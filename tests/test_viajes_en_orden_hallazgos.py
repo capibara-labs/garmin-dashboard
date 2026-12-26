@@ -212,3 +212,74 @@ def test_the_old_camino_credential_keeps_its_figures_with_the_switch_off(web_ctx
     esperado = [OLD_FIGURES.get(d, "concha") for d in [zona["inicio"]["dibujo"], *[p["dibujo"] for p in larga["paradas"]]]]
     hoja = next(h for h in cl.get("/api/viaje").json()["pasaporte"]["hojas"] if h["pais"] == "camino_primitivo")
     assert [c["figura"] for c in hoja["credencial"]["casillas"]] == esperado
+
+
+# ---- #3: the passport with the switch on ----
+def _hojas(cl):
+    return {h["pais"]: h for h in cl.get("/api/viaje").json()["pasaporte"]["hojas"]}
+
+
+def _old_stamp(web_ctx, uid, pais, ruta, clave="p", dias=30, regresos=0, nombre=None):
+    from datetime import timedelta
+    from web.modelos import Sello
+    with web_ctx.sesiones() as db:
+        f = D0 - timedelta(days=dias)
+        db.add(Sello(usuario_id=uid, pais=pais, ruta=ruta, clave=clave, fecha=f, idas=1, regresos=regresos, ultima=f, grupo_nombre=nombre))
+        db.commit()
+
+
+def test_the_passport_lists_one_stamp_per_place_and_one_sheet_per_trip_with_the_switch_on(web_ctx):
+    uid, cl = persona(web_ctx, "p3a@x.com", encendido=False)
+    _old_stamp(web_ctx, uid, "yucatan", "progreso")
+    _old_stamp(web_ctx, uid, "yucatan", "izamal")
+    _old_stamp(web_ctx, uid, "camino_primitivo", "salas")
+    _old_stamp(web_ctx, uid, "holanda", "keukenhof")
+    antes = _hojas(cl)
+    assert {"yucatan", "camino_primitivo", "holanda"} <= set(antes) and "yucatan_orden" not in antes   # switch off: as before
+    prender(web_ctx, uid)
+    d = cl.get("/api/viaje").json()["pasaporte"]
+    hojas = {h["pais"]: h for h in d["hojas"]}
+    assert not {"yucatan", "camino_primitivo", "holanda"} & set(hojas)   # nothing left to show there
+    assert {"yucatan_orden", "camino_santiago", "holanda_orden"} <= set(hojas)
+    nombres = [x["nombre"] for h in d["hojas"] for x in h["sellos"] if x["hecho"]]
+    assert len(nombres) == len(set(nombres))   # one stamp per place
+    assert d["total"] == len(nombres) and d["total"] == sum(1 for h in d["hojas"] for x in h["sellos"] if x["hecho"])
+    n_yuc = sum(1 for x in hojas["yucatan_orden"]["sellos"] if x["hecho"])
+    assert n_yuc == 2   # Progreso and Izamal, once each (the stamp of the stage that arrives there)
+
+
+def test_the_passport_keeps_both_versions_group_stamps_and_return_trips_of_the_old_zones(web_ctx):
+    uid, cl = persona(web_ctx, "p3b@x.com", encendido=False)
+    _old_stamp(web_ctx, uid, "camino_primitivo", "pola_allande", dias=20)
+    _old_stamp(web_ctx, uid, "camino_primitivo", "pola_allande__caminata", dias=5)
+    _old_stamp(web_ctx, uid, "camino_primitivo", "lugo", clave="g7", nombre="Los Caminantes")
+    _old_stamp(web_ctx, uid, "yucatan", "progreso", regresos=1)   # went and came back («⇄»): the return stays visible
+    _old_stamp(web_ctx, uid, "holanda", "ruta_que_ya_no_existe")   # no equivalent: kept
+    prender(web_ctx, uid)
+    d = cl.get("/api/viaje").json()["pasaporte"]
+    hojas = {h["pais"]: h for h in d["hojas"]}
+    camino = [x for x in hojas["camino_santiago"]["sellos"] if x["hecho"]]
+    assert {x["ruta"] for x in camino} >= {"cp_pola_allande", "cp_pola_allande__caminata", "cp_lugo"}
+    assert any(x.get("grupo") and x.get("grupo_nombre", x.get("nombre")) for x in camino)   # the group stamp is there once
+    assert "camino_primitivo" not in hojas   # all of it has its equivalent in the ordered sheet
+    assert any(x["hecho"] and x["ruta"] == "progreso" for x in hojas["yucatan"]["sellos"])   # the return trip stays on the old sheet
+    assert any(x["hecho"] for x in hojas["holanda"]["sellos"])   # the stamp with no equivalent too
+    assert all(x["estado"] != "candado" for x in hojas["yucatan"]["sellos"])   # no holes to win in a replaced zone
+
+
+def test_the_old_gold_stamp_shows_in_the_ordered_sheet(web_ctx):
+    from web.modelos import Premio
+    uid, cl = persona(web_ctx, "p3c@x.com", encendido=False)
+    with web_ctx.sesiones() as db:
+        db.add(Premio(usuario_id=uid, zona="camino_primitivo", clave="oro", fecha=D0, avisado=True))
+        db.commit()
+    prender(web_ctx, uid)
+    hojas = _hojas(cl)
+    assert hojas["camino_santiago"]["oro"]["hecho"] is True
+
+
+def test_with_the_switch_off_the_passport_is_as_before(web_ctx):
+    uid, cl = persona(web_ctx, "p3d@x.com", encendido=False)
+    _old_stamp(web_ctx, uid, "yucatan", "progreso")
+    hojas = _hojas(cl)
+    assert any(x["hecho"] and x["ruta"] == "progreso" for x in hojas["yucatan"]["sellos"]) and "yucatan_orden" not in hojas
