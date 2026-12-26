@@ -46,6 +46,7 @@ const MAPA_GRANDE = (() => {
   const WAKE_MARGIN = 140;   // px outside the window where a moving thing is already awake
   const WAKE_STEP = 32;   // px the window moves before the rested and the awake are decided again
   const GLIDE_MS = 300;
+  const INDEX_PX = 48;   // cell of the index of what is taken
   const STEP_PX = 5;   // spacing of the points that stand for the route when checking that nothing is drawn on it
   const STAGE_BOX = [-27, -54, 27, 2];   // what the drawing of a place takes, from its base (viaje_dibujos.js)
   const TOWN_BOX = [-17, -21, 17, 1];
@@ -125,15 +126,53 @@ const MAPA_GRANDE = (() => {
     return items.flatMap((item, index) => (overlaps(item.sweep, window) ? [index] : []));
   }
 
+  /** An index of boxes by cells of `INDEX_PX`: `near(box, gap)` runs `test` only on what shares a cell with the box, not on everything. */
+  function createIndex() {
+    const cells = new Map();
+    const range = (low, high) => [Math.floor(low / INDEX_PX), Math.floor(high / INDEX_PX)];
+    const add = (box, value) => {
+      const [x0, x1] = range(box[0], box[2]);
+      const [y0, y1] = range(box[1], box[3]);
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          const key = x * 4096 + y;
+          const cell = cells.get(key);
+          if (cell) cell.push(value);
+          else cells.set(key, [value]);
+        }
+      }
+    };
+    const some = (box, gap, test) => {
+      const [x0, x1] = range(box[0] - gap, box[2] + gap);
+      const [y0, y1] = range(box[1] - gap, box[3] + gap);
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          const cell = cells.get(x * 4096 + y);
+          if (cell && cell.some(test)) return true;
+        }
+      }
+      return false;
+    };
+    return { add, some };
+  }
+
   /** The planner of a map: what is already taken (boxes) and the points of the route. `free(box, gap)` says whether a new thing fits. */
   function createPlanner(routeLines) {
     const taken = [];
     const samples = sampleLines(routeLines, STEP_PX);
-    const onRoute = (box, gap) => samples.some(([x, y]) => x > box[0] - gap && x < box[2] + gap && y > box[1] - gap && y < box[3] + gap);
+    const route = createIndex();
+    const boxes = createIndex();
+    samples.forEach((point) => route.add([point[0], point[1], point[0], point[1]], point));
+    const onRoute = (box, gap) => route.some(box, gap,
+      ([x, y]) => x > box[0] - gap && x < box[2] + gap && y > box[1] - gap && y < box[3] + gap);
     // `own` ("kind:id") is a thing that does not count: the place a name belongs to
     const free = (box, gap = 3, own = "") => !onRoute(box, gap)
-      && !taken.some((other) => `${other.kind}:${other.id}` !== own && overlaps(box, other.box, gap));
-    const add = (kind, id, box) => { taken.push({ kind, id, box }); };
+      && !boxes.some(box, gap, (other) => overlaps(box, other.box, gap) && `${other.kind}:${other.id}` !== own);
+    const add = (kind, id, box) => {
+      const thing = { kind, id, box };
+      taken.push(thing);
+      boxes.add(box, thing);
+    };
     return { taken, samples, free, add, onRoute };
   }
 
@@ -245,6 +284,8 @@ const MAPA_GRANDE = (() => {
     return { inside, seen, project, cells, area: wide.reduce((sum, value) => sum + value, 0) * CELL * CELL };
   }
 
+  const curveCache = new Map();   // the line of each stage: the same in every mode and on every repaint
+
   /** The world of a trip: the projection of lon/lat to px (the same scale on both axes), its size and a `land(x, y)` test. */
   function geometry(trip, scene, mode, frame) {
     const stages = trip.etapas;
@@ -264,8 +305,12 @@ const MAPA_GRANDE = (() => {
     const lakesLL = scene.lakes || [];
     const landLL = (lon, lat) => [coastLL, ...islandsLL].some((outline) => insidePolygon(outline, lon, lat))
       && !lakesLL.some((outline) => insidePolygon(outline, lon, lat));
-    const curves = {};
-    const curveOf = (e) => { curves[e.id] = curves[e.id] || VIAJE_ORDEN.lineaDe(e, landLL); return curves[e.id]; };
+    const curveOf = (e) => {
+      const at = (p) => `${p.lon},${p.lat},${p.km}`;
+      const key = `${trip.pais}|${e.id}|${at(e.salida)}|${e.pueblos.map(at).join("|")}`;
+      if (!curveCache.has(key)) curveCache.set(key, VIAJE_ORDEN.lineaDe(e, landLL));
+      return curveCache.get(key);
+    };
     let origin;
     let world;
     let reach = null;
@@ -480,23 +525,23 @@ const MAPA_GRANDE = (() => {
     // standing wins (every drawing beside its place, no town without its name)
     const cost = (built) => built.missing * 100 + built.stagePlaces.filter((p) => p.leader).length * 10 + built.dropped.length
       + built.labels.filter((l) => l.leader).length * 5;
-    let best = planOnce(trip, scene, mode, frame, false);
+    const geo = geometry(trip, scene, mode, frame);   // the same for every order tried
+    let best = planOnce(trip, scene, mode, frame, geo, false);
     if (!best.dropped.length && !best.missing) return best;
     // then the small towns before the drawings; and, when a place still has none, its drawing before the names
-    const second = planOnce(trip, scene, mode, frame, true);
+    const second = planOnce(trip, scene, mode, frame, geo, true);
     if (cost(second) < cost(best)) best = second;
     for (const base of [false, true]) {
       if (!best.missing) break;
       const drawn = new Set(best.stagePlaces.map((p) => p.id));
       const lacking = new Set([...best.nodes.map((n) => n.id), "start"].filter((id) => !drawn.has(id)));
-      const next = planOnce(trip, scene, mode, frame, base, lacking);
+      const next = planOnce(trip, scene, mode, frame, geo, base, lacking);
       if (cost(next) < cost(best)) best = next;
     }
     return best;
   }
 
-  function planOnce(trip, scene, mode, frame, townsFirst, early = new Set()) {
-    const geo = geometry(trip, scene, mode, frame);
+  function planOnce(trip, scene, mode, frame, geo, townsFirst, early = new Set()) {
     const inWorld = (box) => box[0] >= 0 && box[1] >= 0 && box[2] <= geo.world.w && box[3] <= geo.world.h;
     const k = mode.drawScale;
     const stages = trip.etapas;

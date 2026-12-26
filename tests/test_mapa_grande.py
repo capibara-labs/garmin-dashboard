@@ -703,3 +703,24 @@ def test_without_the_switch_there_is_no_big_map_and_no_piece_map(web_ctx):
     cl.get("/api/viaje")
     out = abrir(m, cl, "#viaje/mio", "return { big: document.querySelectorAll('.mg-caja').length };")
     assert out["big"] == 0   # a person without the ordered trips sees the same page as before
+
+
+def test_the_index_answers_like_checking_every_box_one_by_one():
+    out = node("""
+const random = G.seeded(3);
+const planner = G.createPlanner([[[10, 10], [300, 260]], [[300, 260], [20, 400]]]);
+for (let i = 0; i < 120; i++) { const [x, y] = [random() * 380 - 20, random() * 480 - 20];
+  planner.add("thing", String(i), [x, y, x + random() * 90, y + random() * 40]); }
+let checked = 0, wrong = 0;
+for (let i = 0; i < 3000; i++) {
+  const [x, y, gap] = [random() * 420 - 40, random() * 520 - 40, Math.floor(random() * 9)];
+  const box = [x, y, x + random() * 120, y + random() * 60];
+  const own = i % 3 ? "" : `thing:${i % 120}`;
+  const slow = !planner.samples.some(([a, b]) => a > box[0] - gap && a < box[2] + gap && b > box[1] - gap && b < box[3] + gap)
+    && !planner.taken.some((t) => `${t.kind}:${t.id}` !== own && G.overlaps(box, t.box, gap));
+  checked += slow ? 1 : 0;
+  if (planner.free(box, gap, own) !== slow) wrong++;
+}
+console.log(JSON.stringify({ wrong, checked }));
+""")
+    assert out["wrong"] == 0 and out["checked"] > 100
