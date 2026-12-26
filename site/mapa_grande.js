@@ -242,6 +242,16 @@ const MAPA_GRANDE = (() => {
       out.labels.push(name);
       planner.add("label", name.text, name.box);
     });
+    // a name that is not touching its place says which one it is with a thin line
+    const between = (value, low, high) => Math.max(low, Math.min(high, value));
+    points.filter((point) => point.texto).forEach((point) => {
+      const name = names.find((other) => other.text === point.texto);
+      if (!name) return;
+      const [bx, by] = [between(point.x, name.box[0], name.box[2]), between(point.y, name.box[1], name.box[3])];
+      if (Math.hypot(bx - point.x, by - point.y) <= point.r + 5) return;
+      out.scratch.append(sv("path", { d: `M${point.x.toFixed(1)} ${point.y.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`,
+        stroke: "var(--ink)", "stroke-width": 1, opacity: 0.6 }));
+    });
 
     // what lives: each in its own habitat, with the room its movement takes
     const isSea = (box) => [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]], [(box[0] + box[2]) / 2, box[3]]]
