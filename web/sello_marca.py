@@ -68,6 +68,6 @@ def caras_de_grupo(db: Session, viewer_id: int, gid: int, ocultos: set[int]) -> 
         u = usuarios.get(i)
         if u is None:
             continue
-        caras.append({"iniciales": grupos.iniciales(grupos.nombre_de(u)), "color": len(caras) % 6, "foto": f"/perfil/foto/{i}" if i in con_foto else None})
+        caras.append({"iniciales": grupos.iniciales(grupos.nombre_de(u)), "color": len(caras) % 6, "foto": grupos.url_foto(i, con_foto[i]) if i in con_foto else None})
     visibles, mas = recortar(caras)
     return {"caras": visibles, "mas": mas}

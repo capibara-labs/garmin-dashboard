@@ -46,7 +46,7 @@ def test_pocos_salen_todos_y_la_pausa_esconde(web_ctx):
         db.add(FotoPerfil(usuario_id=m.ids["Beto"], contenido=b"x", tipo="image/webp"))
         db.commit()
     lista = monitos(m)
-    assert nombres(lista) == ["Ana", "Beto", "Carla"] and lista[1]["foto"] == f"/perfil/foto/{m.ids['Beto']}"
+    assert nombres(lista) == ["Ana", "Beto", "Carla"] and lista[1]["foto"] == f"/perfil/foto/{m.ids['Beto']}?v=2d711642b726"
     assert len({x["color"] for x in lista}) == 3
     assert m.post("Carla", f"/grupos/{m.gid}/pausar", pausado="1").status_code == 303
     assert nombres(monitos(m)) == ["Ana", "Beto"]

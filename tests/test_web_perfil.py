@@ -118,7 +118,9 @@ def test_el_avatar_sin_foto_muestra_iniciales_y_clase_de_color(web_ctx):
     html = cl.get("/perfil").text
     assert f'avatar av-{uid % 6} g' in html and ">MR<" in html
     enviar(cl, foto=con_exif_gps())
-    assert f'src="/perfil/foto/{uid}"' in cl.get("/perfil").text
+    with web_ctx.sesiones() as db:
+        h = perfil.con_foto(db, [uid])[uid]
+    assert f'src="/perfil/foto/{uid}?v={h}"' in cl.get("/perfil").text
 
 
 def test_invitacion_perfil_inicio_sin_pasar_por_bienvenida(web_ctx):
@@ -216,3 +218,49 @@ def test_profile_photo_with_too_many_pixels_is_refused_before_decoding():
     with pytest.raises(perfil.FotoInvalida) as error:
         perfil.procesar_foto(grande.getvalue())
     assert error.value.args[0] == "perfil.err_grande"
+
+
+def test_la_foto_con_su_huella_se_guarda_un_anio_y_sin_ella_o_vieja_no(web_ctx):
+    uid, cl = usuario_sin_nombre(web_ctx)
+    enviar(cl, foto=con_exif_gps())
+    with web_ctx.sesiones() as db:
+        h = perfil.con_foto(db, [uid])[uid]
+        assert db.get(FotoPerfil, uid).huella == h and perfil.urls_foto(db, [uid]) == {uid: f"/perfil/foto/{uid}?v={h}"}
+    r = cl.get(f"/perfil/foto/{uid}?v={h}")
+    assert r.status_code == 200 and r.headers["cache-control"] == "private, max-age=31536000, immutable"
+    assert cl.get(f"/perfil/foto/{uid}").headers["cache-control"] == "private, no-store"
+    assert cl.get(f"/perfil/foto/{uid}?v=vieja").headers["cache-control"] == "private, no-store"
+    # the permission is checked with the right hash too
+    crear_usuario(web_ctx, "q@x.com")
+    otro = entrar(web_ctx, web_ctx.cliente(), "q@x.com")
+    assert otro.get(f"/perfil/foto/{uid}?v={h}").status_code == 404
+    assert web_ctx.cliente().get(f"/perfil/foto/{uid}?v={h}").status_code == 404
+    # a new photo is a new address; deleting it removes the address
+    enviar(cl, foto=con_exif_gps(color=(1, 2, 3)))
+    with web_ctx.sesiones() as db:
+        h2 = perfil.con_foto(db, [uid])[uid]
+    assert h2 != h and cl.get(f"/perfil/foto/{uid}?v={h}").headers["cache-control"] == "private, no-store"
+    assert cl.get(f"/perfil/foto/{uid}?v={h2}").headers["cache-control"].endswith("immutable")
+    enviar(cl, quitar_foto="on")
+    with web_ctx.sesiones() as db:
+        assert perfil.urls_foto(db, [uid]) == {}
+    assert cl.get(f"/perfil/foto/{uid}?v={h2}").status_code == 404
+
+
+def test_una_foto_sin_huella_guardada_se_calcula_al_vuelo(web_ctx):
+    uid, cl = usuario_sin_nombre(web_ctx)
+    enviar(cl, foto=con_exif_gps())
+    with web_ctx.sesiones() as db:
+        db.get(FotoPerfil, uid).huella = None
+        db.commit()
+    with web_ctx.sesiones() as db:
+        h = perfil.con_foto(db, [uid])[uid]
+        assert h == perfil.huella_de(db.get(FotoPerfil, uid).contenido)
+    assert cl.get(f"/perfil/foto/{uid}?v={h}").headers["cache-control"].endswith("immutable")
+
+
+def test_con_una_sesion_que_ya_no_vale_la_pagina_limpia_la_cache_del_navegador(web_ctx):
+    cl = web_ctx.cliente()
+    assert "clear-site-data" not in cl.get("/entrar").headers
+    cl.cookies.set("sesion", "ya-no-vale")
+    assert cl.get("/entrar").headers["clear-site-data"] == '"cache"'

@@ -13,7 +13,7 @@
   <li>
   {% call tarjeta() %}
     <div class="acciones">
-      {{ avatar(u, u.id in fotos) }}
+      {{ avatar(u, fotos.get(u.id, False)) }}
       <span class="card-t"><a href="/#juntos/persona/{{ u.id }}">{{ ((u.nombre or "") ~ " " ~ (u.apellido or ""))|trim or u.correo }}</a>{% set a = acciones[u.id] %}{% if a.rol == "creador" %} <small>({{ t("grupos.creador") }})</small>{% elif a.rol == "admin" %} <small>({{ t("grupos.admin") }})</small>{% endif %}{% if u.id == atleta.id %} <small>({{ t("grupos.tu") }})</small>{% endif %}</span>
       {% set quien = ((u.nombre or '') ~ ' ' ~ (u.apellido or ''))|trim or u.correo %}
       <span class="fila-acc">

@@ -82,6 +82,8 @@ def render(request: Request, nombre: str, status: int = 200, **ctx) -> Response:
                           "sin_sesion": sin_sesion, **ctx}, status_code=status)
     if nueva:
         resp.set_cookie(auth.COOKIE_CSRF, cookie, httponly=True, secure=cfg.cookie_segura, samesite="lax", path="/")
+    if request.cookies.get(auth.COOKIE_SESION) and getattr(request.state, "sin_sesion", False):
+        resp.headers["Clear-Site-Data"] = '"cache"'   # a session cookie that no longer works: the photos kept by the browser go too (see `salir`)
     return resp
 
 

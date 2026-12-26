@@ -403,7 +403,7 @@ def test_peloton_en_la_salida_tu_y_los_demas_por_nombre_con_su_foto(web_ctx):
     # 7 miembros, 6 lugares: tú (Gus), luego quienes tienen foto (Ana) y el resto por nombre; el último (Fer) queda en «+1»
     assert [q["color"] for q in p["corredores"]] == [1, 2, 3, 4, 5, 7] and p["mas"] == 1 and p["mas_mapa"] == 4
     assert sum(q["mapa"] for q in p["corredores"]) == 3   # en el mapa, a lo más 3
-    assert [q["foto"] for q in p["corredores"]][0] == f"/perfil/foto/{m.ids['Ana']}" and p["corredores"][-1]["foto"] == f"/perfil/foto/{m.ids['Gus']}"
+    assert [q["foto"] for q in p["corredores"]][0] == f"/perfil/foto/{m.ids['Ana']}?v=2d711642b726" and p["corredores"][-1]["foto"] == f"/perfil/foto/{m.ids['Gus']}?v=2d711642b726"
     assert all(set(q) == {"color", "foto", "reloj", "mapa", "yo"} for q in p["corredores"])
     assert [q["yo"] for q in p["corredores"]] == [False] * 5 + [True]
 
@@ -438,7 +438,7 @@ def test_peloton_nunca_trae_a_quien_salio_o_pauso(m):
         r = m.ver(quien).json()
         assert all(len(x["vista"]["peloton"]["corredores"]) == 1 and x["vista"]["peloton"]["mas"] == 0 for x in r["rutas"])
         texto = json.dumps(r)
-        assert all(f"/perfil/foto/{m.ids[n]}" not in texto for n in ("Beto", "Carla")) and f"/perfil/foto/{m.ids['Ana']}" in texto
+        assert all(f"/perfil/foto/{m.ids[n]}" not in texto for n in ("Beto", "Carla")) and f"/perfil/foto/{m.ids['Ana']}?v=2d711642b726" in texto
 
 
 def test_pausar_y_volver_recupera_nombre_y_color_y_suma_desde_ese_dia(m):

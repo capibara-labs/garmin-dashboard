@@ -203,7 +203,7 @@ def _json(request: Request, usuario: Usuario, admin: bool, m: ChatMensaje, autor
     texto, tramos = (None, []) if m.borrado else menciones.armar(m.texto, noms or {}, idioma, usuario.id)
     return {"id": m.id, "tipo": "persona", "yo": m.autor_id == usuario.id,
             "autor": None if autor is None else {"id": autor.id, "nombre": _pila(autor),
-                                                  "foto": f"/perfil/foto/{autor.id}" if autor.id in fotos else None},
+                                                  "foto": grupos.url_foto(autor.id, fotos[autor.id]) if autor.id in fotos else None},
             "texto": texto, **({"menciones": tramos} if tramos else {}), "borrado": bool(m.borrado), "creado": m.creado.isoformat(),
             **({"foto": {"url": f"/api/grupos/{m.grupo_id}/chat/foto/{m.id}", "ancho": m.foto_ancho, "alto": m.foto_alto}}
                if m.foto_clave and not m.borrado else {}),
@@ -302,7 +302,7 @@ def _armar_en(db: Session, request: Request, usuario: Usuario, gid: int, admin: 
     ocultos = ocultos or hidden_for(db, usuario.id)   # what this person reported or blocked: gone for them only
     ids_autor = {m.autor_id for m in filas if m.autor_id is not None}
     autores = {u.id: u for u in db.scalars(select(Usuario).where(Usuario.id.in_(ids_autor), Usuario.borrado.is_(None)))} if ids_autor else {}
-    fotos = grupos.con_foto(db, list(ids_autor)) if ids_autor else set()
+    fotos = grupos.con_foto(db, list(ids_autor)) if ids_autor else {}
     pausados = {u for (u,) in db.execute(select(MiembroGrupo.usuario_id).where(
         MiembroGrupo.grupo_id == gid, MiembroGrupo.pausado.is_(True)))}
     cuenta: dict[int, dict[str, int]] = {}
@@ -428,8 +428,8 @@ def api_chat(gid: int, request: Request, despues: int | None = None, antes: int 
     db.commit()
     otros = db.scalars(select(Usuario).join(MiembroGrupo, MiembroGrupo.usuario_id == Usuario.id).where(
         MiembroGrupo.grupo_id == gid, Usuario.id != usuario.id, Usuario.borrado.is_(None), Usuario.id.not_in(ocultos.blocked)).order_by(Usuario.id)).all()   # the mention picker never offers a blocked person
-    con_foto = grupos.con_foto(db, [u.id for u in otros]) if otros else set()
-    miembros = [{"id": u.id, "nombre": _pila(u), "foto": f"/perfil/foto/{u.id}" if u.id in con_foto else None} for u in otros]
+    con_foto = grupos.con_foto(db, [u.id for u in otros]) if otros else {}
+    miembros = [{"id": u.id, "nombre": _pila(u), "foto": grupos.url_foto(u.id, con_foto[u.id]) if u.id in con_foto else None} for u in otros]
     return {"mensajes": mensajes, "miembros": miembros, "anteriores": anteriores, "silenciado": bool(miembro.chat_silenciado), "yo": usuario.id,
             "emojis": list(EMOJIS), "max": MAX_TEXTO, "leido": leido}
 

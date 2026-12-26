@@ -101,7 +101,7 @@ def test_hoy_manda_a_todos_con_turno_la_propia_al_frente_aunque_no_tenga_km(web_
         db.add_all(FotoPerfil(usuario_id=m.ids[n], contenido=b"x", tipo="image/webp") for n in ("Ana", "Carla", "Beto"))
         db.commit()
     c = colores(m)
-    foto = lambda n: f"/perfil/foto/{m.ids[n]}"   # noqa: E731
+    foto = lambda n: f"/perfil/foto/{m.ids[n]}?v=2d711642b726"   # noqa: E731
     # Ana (0 km) al frente, luego alfabético; el turno es la regla: tú, Carla 9, Eli 5, Beto 2, Dani (0.5 = 0, sin foto)
     assert hoy(m, "Ana")[0]["corredores"] == [
         {"foto": foto("Ana"), "reloj": False, "color": c["Ana"], "turno": 0}, {"foto": foto("Beto"), "reloj": False, "color": c["Beto"], "turno": 3},
@@ -319,7 +319,7 @@ def test_cabezas_la_propia_primero_y_las_dos_con_mas_km_de_la_semana(web_ctx):
     with web_ctx.sesiones() as db:
         db.add_all(FotoPerfil(usuario_id=m.ids[n], contenido=b"x", tipo="image/webp") for n in ("Ana", "Eli"))
         db.commit()
-    foto = lambda n: f"/perfil/foto/{m.ids[n]}"   # noqa: E731
+    foto = lambda n: f"/perfil/foto/{m.ids[n]}?v=2d711642b726"   # noqa: E731
     # sin viaje: el color va por orden de membresía. Carla (9 km) y Eli (6) en orden alfabético
     g = lista(m)[m.gid]
     assert set(g) == {"id", "nombre", "miembros_n", "cabezas", "sin_leer", "chat", "caras"} and g["miembros_n"] == 5

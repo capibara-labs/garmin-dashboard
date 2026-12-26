@@ -306,8 +306,8 @@ def test_la_foto_del_corredor_es_solo_la_propia(web_ctx):
     with web_ctx.sesiones() as db:
         db.add(FotoPerfil(usuario_id=uid, contenido=b"x", tipo="image/webp"))
         db.commit()
-    assert cl.get("/api/viaje").json()["foto"] == f"/perfil/foto/{uid}"
-    assert elegir(cl, "progreso").json()["foto"] == f"/perfil/foto/{uid}"
+    assert cl.get("/api/viaje").json()["foto"] == f"/perfil/foto/{uid}?v=2d711642b726"
+    assert elegir(cl, "progreso").json()["foto"] == f"/perfil/foto/{uid}?v=2d711642b726"
 
 
 def test_empezar_cambiar_de_ruta_guarda_el_avance(web_ctx):

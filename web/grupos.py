@@ -187,7 +187,7 @@ def cabezas_de(db: Session, yo: int, miembros: dict[int, list[tuple[MiembroGrupo
         # con viaje, `yo` va al final: en pausa y sin tramo toma el siguiente libre
         sin_tramo = [*activos[gid], yo] if gid in tramos else [u.id for _, u in miembros[gid]]
         color = _viaje().colores_de(tramos.get(gid, ()), sin_tramo)
-        salida[gid] = [{"foto": f"/perfil/foto/{u}" if u in fotos else None, "color": color[u]} for u in ids]
+        salida[gid] = [{"foto": url_foto(u, fotos[u]) if u in fotos else None, "color": color[u]} for u in ids]
     return salida
 
 
@@ -212,7 +212,7 @@ def caras_de(db: Session, yo: int, miembros: dict[int, list[tuple[MiembroGrupo, 
         filas = [{"uid": u, "km": km.get(u, 0.0), "yo": False, "foto": u in fotos} for u in sorted(a, key=lambda u: (nombre_de(a[u]).casefold(), u)) if u not in ocultos]
         salen, total = peloton(filas, CARAS, CARAS)
         color = _viaje().colores_de(tramos.get(gid, ()), [*a, yo] if gid in tramos else [u.id for _, u in miembros[gid]])
-        salida[gid] = {"caras": [{"foto": f"/perfil/foto/{f['uid']}" if f["foto"] else None, "color": color[f["uid"]], "iniciales": iniciales(nombre_de(a[f["uid"]]))}
+        salida[gid] = {"caras": [{"foto": url_foto(f["uid"], fotos[f["uid"]]) if f["foto"] else None, "color": color[f["uid"]], "iniciales": iniciales(nombre_de(a[f["uid"]]))}
                                  for f in salen], "mas": total - len(salen)}
     return salida
 
@@ -348,7 +348,7 @@ def api_grupo(gid: int, request: Request, usuario=Depends(actual), db: Session =
     insignias = [i for i in insignias if i["usuario_ids"]]
     salida = {"grupo": {"id": gid, "nombre": db.get(Grupo, gid).nombre}, "yo": usuario.id,
             "miembros": [{"usuario_id": u.id, "nombre": nombres[u.id],
-                          "foto": f"/perfil/foto/{u.id}" if u.id in fotos else None,
+                          "foto": url_foto(u.id, fotos[u.id]) if u.id in fotos else None,
                           "tarjeta": res["tarjetas"][u.id]}
                          for m, u in miembros],
             "total": res["total"], "insignias": insignias, "novedades": novedades,
@@ -619,6 +619,11 @@ def perfil_tiene_foto(db: Session, uid: int) -> bool:
     return tiene_foto(db, uid)
 
 
-def con_foto(db: Session, ids) -> set[int]:
+def con_foto(db: Session, ids) -> dict[int, str]:
     from .perfil import con_foto as _con_foto
     return _con_foto(db, ids)
+
+
+def url_foto(usuario_id: int, huella: str) -> str:
+    from .perfil import url_foto as _url_foto
+    return _url_foto(usuario_id, huella)

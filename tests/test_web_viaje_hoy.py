@@ -108,7 +108,7 @@ def test_casi_en_la_meta_no_se_redondea_a_llegado_y_la_foto_es_la_propia(web_ctx
     garmin(web_ctx, uid, "b", "2026-11-26", 29.97)
     v = viaje(cl)
     assert (v["estado"], v["km"], v["falta"]) == ("en_camino", 29.9, {"lugar": "Progreso", "km": 0.1, "dibujo": "faro"})
-    assert v["foto"] == f"/perfil/foto/{uid}"
+    assert v["foto"] == f"/perfil/foto/{uid}?v=2d711642b726"
 
 
 def test_costo_en_consultas(web_ctx):
@@ -172,7 +172,7 @@ def test_validar_exige_la_forma_exacta():
     bien = {"estado": "llego", "ruta_id": "x", "ruta": "X", "sentido": "ida", "km": 1, "total": 1, "foto": None,
             "lugares": [{"nombre": "A", "km": 0, "dibujo": "faro"}]}
     revisa = lambda v: any("ui.viaje" in p for p in validar.problemas({"ui": {"viaje": v}}))   # noqa: E731
-    assert not revisa(bien) and not revisa({**bien, "foto": "/perfil/foto/3"})
+    assert not revisa(bien) and not revisa({**bien, "foto": "/perfil/foto/3"}) and not revisa({**bien, "foto": "/perfil/foto/3?v=0123456789ab"}) and revisa({**bien, "foto": "/perfil/foto/3?v=x"})
     assert not revisa({**bien, "sentido": "regreso"}) and revisa({**bien, "sentido": "vuelta"})
     assert revisa({**bien, "desde": "2026-11-25"}) and revisa({**bien, "foto": "/otra/3"})
     assert revisa({**bien, "lugares": [{"nombre": "A", "km": 0, "dibujo": "faro", "lat": 1}]})

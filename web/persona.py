@@ -77,7 +77,7 @@ def perfil(db: Session, viewer: Usuario, dueno_id: int, secret: str) -> dict | N
     ver_plan = False if pausa else bool(dueno.compartir_plan) if mia else permisos.puede_ver_plan(db, viewer, dueno.id)
     ver_act = False if pausa else bool(dueno.compartir_actividades) if mia else permisos.puede_ver_actividades(db, viewer, dueno.id)
     out = {"usuario_id": dueno.id, "usuario": dueno.usuario, "nombre": grupos.nombre_de(dueno), "mia": mia, "pausa": pausa,
-           "foto": f"/perfil/foto/{dueno.id}" if grupos.perfil_tiene_foto(db, dueno.id) else None,
+           "foto": grupos.url_foto(dueno.id, huella) if (huella := grupos.con_foto(db, [dueno.id]).get(dueno.id)) else None,
            "nivel": _nivel(db, dueno.id), "grupos": _en_comun(db, viewer, dueno),
            "comparte": {"plan": ver_plan, "actividades": ver_act},
            "interruptores": {"plan": bool(dueno.compartir_plan), "actividades": bool(dueno.compartir_actividades)},
