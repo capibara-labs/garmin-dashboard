@@ -126,7 +126,7 @@ def revisar(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
         _linea(db, bloq, ruta_id, vuelta)
         tramos = d.leer_tramos(db, bloq)
         done = terminadas(tramos, zona)
-        proxima = viaje_etapas.siguiente(zona, tramos, done, ruta_id)
+        proxima = viaje_etapas.con_version_pendiente(bloq, viaje_etapas.siguiente(zona, tramos, done, ruta_id), tramos, done)
         activos = [u.id for m, u in grupos.miembros_de(db, gid) if not m.pausado]
         faltan = [u for u in activos if u not in d.acts]
         if faltan:
@@ -180,6 +180,7 @@ def elegir(db: Session, grupo_id: int, zona: str, ruta: str | None, hoy: date, v
         viaje.ruta = viaje.sentido = None
         viaje.abandonado = True
         viaje.pais = zona
+        viaje.version_siguiente = None
         db.flush()
         d = vg._Datos(db, viaje, grupo_id)
     revisar(db, viaje, d, hoy)
@@ -190,6 +191,13 @@ def elegir(db: Session, grupo_id: int, zona: str, ruta: str | None, hoy: date, v
     if oferta.action == "locked":
         raise EtapaCerrada(oferta.finish_first)
     ruta_id = base + (datos_viaje.SUFIJO_CAMINATA if version == "caminar" else "")
+    abiertos = [t for t in d.tramos if not t.cerrado]
+    cerrados = [t for t in d.tramos if t.cerrado and not t.terminado and t.ruta == viaje.ruta]
+    km_en_curso = sum(d.km_vivo(t) for t in abiertos) + (viaje_largo.previos(zona, cerrados, True) if viaje.ruta else 0.0)
+    propia = viaje_etapas.etapa_con_km(zona, d.tramos, done, base, viaje.ruta, km_en_curso)
+    # running/walking change only when a stage starts: with km done in this one, the other version waits for the next stage
+    viaje.version_siguiente = version if propia is not None and propia != ruta_id else None
+    ruta_id = propia or ruta_id
     if viaje.ruta == ruta_id:
         for t in d.tramos:
             if not t.cerrado:
@@ -230,6 +238,7 @@ def dejar(db: Session, grupo_id: int, pais: str) -> None:
     viaje.ruta = viaje.sentido = None
     viaje.abandonado = True
     viaje.pais = pais
+    viaje.version_siguiente = None
     db.flush()
 
 
@@ -240,6 +249,7 @@ def apagar(db: Session, viaje: Viaje) -> None:
     _guardar(vg._Datos(db, viaje, viaje.grupo_id), viaje)
     viaje.ruta = viaje.sentido = None
     viaje.abandonado = True
+    viaje.version_siguiente = None
     viaje.pais = datos_viaje.PAISES[0]
     db.commit()
 
@@ -273,6 +283,7 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
         item = viaje_etapas.construir(
             zona, idioma, activo=activo, propios=tramos, veces=veces(db, viaje.grupo_id, zona, d.tramos) if viaje is not None else {},   # all the laps: the old routes of the replaced zone count too
             abierto=abierto if en_zona else None, km_abierto=total_km if en_zona else 0.0, caminar=caminar, grupo=True,
+            version_siguiente=viaje.version_siguiente if viaje is not None else None,
             largo_nuevo_de=lambda rid, z=zona: viaje_etapas.largo_nuevo(z, rid, solo=False),
             anterior=previos[-1].ruta if auto and previos else None,
             proxima=base_de(viaje.ruta) if en_zona else entrada(db, viaje, zona) if viaje is not None else orden.stage_ids(zona)[0],

@@ -1469,6 +1469,7 @@
 "sitio.viaje.orden.veces": "Done {n} times",
 "sitio.viaje.orden.ver_llegada": "See the arrival at {lugar}",
 "sitio.viaje.orden.ver_todas": "See all {n} stages",
+"sitio.viaje.orden.version_luego": "Applies from the next stage",
 "sitio.viaje.otra_vez": "Do it again",
 "sitio.viaje.pais_etq": "Country for your trip",
 "sitio.viaje.parte_desde_entrada": "Counts from when you joined the group",

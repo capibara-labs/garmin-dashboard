@@ -32,3 +32,64 @@ def test_a_group_repeating_a_done_stage_right_after_an_arrival_keeps_the_km_of_t
     assert etapa_grupo(m, ORDEN[1])["km_hechos"] == pytest.approx(20.0, abs=0.2)
     assert m.elegir(ORDEN[1], pais=ZONA).status_code == 200
     assert etapa_grupo(m, ORDEN[1])["km_hechos"] == pytest.approx(20.0, abs=0.2)
+
+
+# ---- #4: running/walking change only when a stage starts ----
+def _seed_two_stamps_and_start_the_third(web_ctx):
+    from test_viaje_etapas import empezar, sembrar_sello
+    uid, cl = persona(web_ctx)
+    for sid in ORDEN[:2]:
+        sembrar_sello(web_ctx, uid, sid)
+    empezar(web_ctx, uid, ORDEN[2])
+    return uid, cl
+
+
+def test_asking_for_walking_with_km_done_waits_for_the_next_stage_and_never_finishes_this_one(web_ctx):
+    from test_viaje_etapas import sola, revisar, sellos, viaje_de
+    uid, cl = _seed_two_stamps_and_start_the_third(web_ctx)
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 40.0)   # 40 of 60 km running; walking the stage is 30 km
+    trip = elegir(cl, ORDEN[2], "caminar").json()["orden"]["viajes"][0]
+    assert trip["version"] == "correr" and trip["version_siguiente"] == "caminar" and trip["ruta_actual"] == ORDEN[2]
+    assert trip["etapas"][2]["estado"] == "en_curso" and trip["etapas"][2]["km_hechos"] == pytest.approx(40.0, abs=0.1)
+    revisar(web_ctx, uid)
+    with web_ctx.sesiones() as db:
+        assert ORDEN[2] not in {r.split("__")[0] for r in sellos(db, uid)}   # no stamp
+        assert viaje_de(db, uid).ruta == ORDEN[2]
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, sola(ORDEN[2]) - 40.0 + 0.05)   # finishes the stage running
+    revisar(web_ctx, uid)
+    with web_ctx.sesiones() as db:
+        assert viaje_de(db, uid).ruta == ORDEN[3] + "__caminata" and viaje_de(db, uid).version_siguiente is None
+
+
+def test_with_no_km_done_the_version_changes_at_once(web_ctx):
+    uid, cl = _seed_two_stamps_and_start_the_third(web_ctx)
+    trip = elegir(cl, ORDEN[2], "caminar").json()["orden"]["viajes"][0]
+    assert trip["version"] == "caminar" and trip["version_siguiente"] is None and trip["ruta_actual"] == ORDEN[2]
+
+
+def test_a_stage_left_aside_with_km_resumes_in_its_own_version(web_ctx):
+    from test_viaje_etapas import sola, sellos
+    uid, cl = _seed_two_stamps_and_start_the_third(web_ctx)
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 40.0)
+    assert elegir(cl, ORDEN[0]).status_code == 200   # «Repetir» the first leaves the third aside with its 40 km
+    trip = elegir(cl, ORDEN[2], "caminar").json()["orden"]["viajes"][0]   # back to the third, asking for walking
+    assert trip["ruta_actual"] == ORDEN[2] and trip["version"] == "correr" and trip["version_siguiente"] == "caminar"
+    assert trip["etapas"][2]["km_hechos"] == pytest.approx(40.0, abs=0.1) and trip["etapas"][2]["faltan"] == pytest.approx(sola(ORDEN[2]) - 40.0, abs=0.1)
+
+
+def test_a_group_asking_for_walking_with_km_done_waits_for_the_next_stage(m):  # noqa: F811
+    empezar_grupo(m)
+    m.corre("Ana", 21, 109 + 150)   # stage 2 is 192 km running, 96 walking: 150 km would finish it walking
+    m.dia(21)
+    assert api_grupo(m)["orden"]["viajes"][0]["ruta_actual"] == ORDEN[1]
+    assert m.elegir(ORDEN[1], pais=ZONA, version="caminar").status_code == 200
+    trip = api_grupo(m)["orden"]["viajes"][0]
+    assert trip["ruta_actual"] == ORDEN[1] and trip["version"] == "correr" and trip["version_siguiente"] == "caminar"
+    assert trip["etapas"][1]["estado"] == "en_curso" and trip["etapas"][1]["km_hechos"] == pytest.approx(150.0, abs=0.2)
+    m.corre("Ana", 21, 43, clave="fin")
+    m.dia(21)
+    trip = api_grupo(m)["orden"]["viajes"][0]
+    assert trip["ruta_actual"] == ORDEN[2] and trip["version"] == "caminar" and trip["version_siguiente"] is None

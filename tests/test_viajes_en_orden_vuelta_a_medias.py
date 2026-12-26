@@ -44,4 +44,4 @@ def test_a_group_half_way_through_the_second_lap_comes_back_to_that_stage(m, web
     assert m.elegir("cp_salas", pais="camino_santiago").status_code == 200
     assert m.elegir("", pais=ZONA).status_code == 200
     assert api_grupo(m)["orden"]["viajes"][0]["ruta_actual"] == ORDEN[1]
-    assert etapa_grupo(m, ORDEN[1])["km_hechos"] == pytest.approx(13.0, abs=0.2)   # the 5 km of the lap just started carry over (first days), plus the 8
+    assert etapa_grupo(m, ORDEN[1])["km_hechos"] == pytest.approx(8.0, abs=0.2)   # the 5 km of the lap just started stay saved in it (plan rule 4), plus the 8 here

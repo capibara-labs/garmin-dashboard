@@ -76,11 +76,12 @@ class Mundo:
     def ver(self, quien="Ana", gid=None):
         return self.cl[quien].get(f"/api/grupos/{gid or self.gid}/viaje")
 
-    def elegir(self, ruta, quien="Ana", gid=None, pais="yucatan", sentido=None):
+    def elegir(self, ruta, quien="Ana", gid=None, pais="yucatan", sentido=None, version=None):
         cl = self.cl[quien]
         csrf = csrf_de(cl.get("/grupos/nuevo").text)
         return cl.post(f"/api/grupos/{gid or self.gid}/viaje/elegir", data={"csrf": csrf, "pais": pais, "ruta": ruta,
-                                                                           **({} if sentido is None else {"sentido": sentido})})
+                                                                           **({} if sentido is None else {"sentido": sentido}),
+                                                                           **({} if version is None else {"version": version})})
 
     def post(self, quien, url, **campos):
         return post_grupos(self.cl[quien], url, **campos)

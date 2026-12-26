@@ -354,17 +354,17 @@ def test_walking_a_stage_counts_as_done_and_opens_the_next_in_the_same_version(w
     assert cl.get("/api/viaje").json()["orden"]["viajes"][0]["etapas"][0]["veces"] == 2
 
 
-def test_a_stage_keeps_the_length_it_started_with_when_the_version_changes_half_way(web_ctx):
+def test_a_stage_keeps_the_length_it_started_with_when_the_version_is_asked_half_way(web_ctx):
     uid, cl = persona(web_ctx)
     empezar(web_ctx, uid, "bc_ensenada", "caminar")
     with web_ctx.sesiones() as db:
         correr(db, uid, "2026-11-26", 10)
-    elegir(cl, "bc_ensenada", "correr")   # another version is another stage under way: the walking one is left aside with its 10 km
-    estado = cl.get("/api/viaje").json()["orden"]["viajes"][0]
-    assert estado["etapas"][0]["km"] == round(sola("bc_ensenada"), 1)
-    elegir(cl, "bc_ensenada", "caminar")
+    elegir(cl, "bc_ensenada", "correr")   # with km done the other version waits for the next stage (running/walking change only when one starts)
     estado = cl.get("/api/viaje").json()["orden"]["viajes"][0]
     assert estado["etapas"][0]["km"] == round(sola("bc_ensenada", True), 1) and estado["etapas"][0]["km_hechos"] == pytest.approx(10, abs=0.1)
+    assert estado["version"] == "caminar" and estado["version_siguiente"] == "correr"
+    elegir(cl, "bc_ensenada", "caminar")   # asking for the one under way again takes the request back
+    assert cl.get("/api/viaje").json()["orden"]["viajes"][0]["version_siguiente"] is None
 
 
 # ---- Between trips and the switch ----

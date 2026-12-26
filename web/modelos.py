@@ -602,6 +602,7 @@ class Viaje(Base):
     abandonado: Mapped[bool | None] = mapped_column()
     sentido: Mapped[str | None] = mapped_column(sa.String(10))   # de la ruta actual: «ida» (o nulo) | «regreso»
     llegada: Mapped[date | None] = mapped_column(sa.Date)   # solo grupo: la fecha de la última llegada (la tarjeta de Hoy)
+    version_siguiente: Mapped[str | None] = mapped_column(sa.String(8))   # ordered trips: «correr» | «caminar» asked with km done in the stage under way; applies to the next stage
 
 
 class ViajeTramo(Base):

@@ -306,6 +306,12 @@ const VIAJE_ORDEN = (() => {
     });
   }
 
+  /** One line under the control that is always there (a no-break space when empty), so the sheet never changes height: running/walking
+   *  only change when a stage starts, so with km done in the stage the other version waits for the next one. */
+  function notaVersion(visible) {
+    return h("p", { class: "vo-detalle vo-version-nota" }, visible ? T("sitio.viaje.orden.version_luego") : "\u00a0");
+  }
+
   /** La lista de etapas: cada fila es un botón que toca la etapa (lo mismo que tocarla en el mapa). `desde` = su lugar en el viaje. */
   function lista(trip, etapas, ops, etiqueta) {
     const filas = etapas.map((e) => {
@@ -403,7 +409,7 @@ const VIAJE_ORDEN = (() => {
         accionBoton(e, acc)].filter(Boolean);
     }
     function accionBoton(e, acc) {
-      if (acc.que === "aqui") return h("p", { class: "vo-aqui" }, acc.texto);
+      if (acc.que === "aqui") return h("div", {}, h("p", { class: "vo-aqui" }, acc.texto), notaVersion(Boolean(trip.version_siguiente)));
       if (!ops.puedeElegir) return quienElige(ops);
       if (acc.que === "cerrada") {
         const cerrada = DS.boton(acc.texto, { id: "vo-accion", variante: "sec", "aria-disabled": "true",
@@ -411,7 +417,9 @@ const VIAJE_ORDEN = (() => {
         return h("div", { class: "vo-botones" }, cerrada);
       }
       const hacer = DS.boton(acc.texto, { id: "vo-accion", onclick: () => cambiar(e) });
-      return h("div", { class: "vo-botones" }, hacer, versionNodo(trip, ops, () => llenarHoja()));
+      const pide = estado.version || trip.version;
+      const espera = e.km_hechos > 0 && e.version_etapa !== pide && (e.estado === "a_medias" || e.estado === "en_curso");
+      return h("div", {}, h("div", { class: "vo-botones" }, hacer, versionNodo(trip, ops, () => llenarHoja())), notaVersion(espera));
     }
     function cuerpoViajes() {
       const filas = ops.viajes().map((x) => h("li", {}, h("button", { type: "button", class: "vo-viaje", "data-viaje": x.id,
