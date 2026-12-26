@@ -138,3 +138,15 @@ def test_after_the_last_stage_the_trip_goes_on_with_the_first_and_the_stamps_say
         with web_ctx.sesiones() as db:
             assert sellos(db, uid)[primera].idas == 2
         assert trip(viaje_json(cl), zona)["etapas"][0]["veces"] == 2
+
+
+def test_the_goal_stamps_have_gold_edge_and_medal_in_both_trips(web_ctx):
+    for zona, meta, otra in ((YUCATAN, "yu_bacalar", "yu_izamal"), (HOLANDA, "ho_giethoorn", "ho_utrecht")):
+        uid, cl = persona(web_ctx, f"y1meta-{zona}@x.com")
+        with web_ctx.sesiones() as db:
+            for ruta in (meta, otra):
+                db.add(Sello(usuario_id=uid, pais=zona, ruta=ruta, clave="p", fecha=D0, idas=1, ultima=D0))
+            db.commit()
+        hoja = next(h for h in cl.get("/api/viaje").json()["pasaporte"]["hojas"] if h["pais"] == zona)
+        por = {s["ruta"]: s for s in hoja["sellos"]}
+        assert por[meta]["meta"] is True and por[meta]["medalla"]["nombre"] and not por[otra]["meta"] and "medalla" not in por[otra]

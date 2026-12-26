@@ -270,7 +270,7 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
         auto = en_zona and any(t.auto_inicio for t in abiertos)
         total_km = sum(d.km_vivo(t) for t in abiertos)   # the saved km of the closed tramos come from `construir`
         item = viaje_etapas.construir(
-            zona, idioma, activo=activo, propios=tramos, veces=veces(db, viaje.grupo_id, zona, tramos) if viaje is not None else {},
+            zona, idioma, activo=activo, propios=tramos, veces=veces(db, viaje.grupo_id, zona, d.tramos) if viaje is not None else {},   # all the laps: the old routes of the replaced zone count too
             abierto=abierto if en_zona else None, km_abierto=total_km if en_zona else 0.0, caminar=caminar, grupo=True,
             largo_nuevo_de=lambda rid, z=zona: viaje_etapas.largo_nuevo(z, rid, solo=False),
             anterior=previos[-1].ruta if auto and previos else None,
