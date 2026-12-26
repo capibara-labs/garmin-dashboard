@@ -19,7 +19,7 @@ from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
-from . import cambios, datos, hora, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden
+from . import cambios, datos, hora, lecturas, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
 log = logging.getLogger("web.calculo")
@@ -214,27 +214,37 @@ def _huella_codigo(raiz=None) -> str:
 CODIGO = _huella_codigo()
 
 
+def _columnas_huella(uid) -> list:
+    """The scalar subqueries that feed `huella`, for one id or (inside a query over `Usuario`) for each row's id."""
+    return [
+        select(func.count(DatoGarmin.id)).where(DatoGarmin.usuario_id == uid).scalar_subquery(),
+        select(func.max(DatoGarmin.actualizado)).where(DatoGarmin.usuario_id == uid).scalar_subquery(),
+        select(func.count(ActividadManual.id)).where(ActividadManual.usuario_id == uid).scalar_subquery(),
+        select(func.max(ActividadManual.actualizada)).where(ActividadManual.usuario_id == uid).scalar_subquery(),
+        select(func.count(InBody.id)).where(InBody.usuario_id == uid).scalar_subquery(),
+        select(func.max(InBody.actualizado)).where(InBody.usuario_id == uid).scalar_subquery(),
+        select(Plan.version).where(Plan.usuario_id == uid).scalar_subquery(),
+        select(Plan.actualizado).where(Plan.usuario_id == uid).scalar_subquery(),
+        select(func.max(Subida.fecha)).where(Subida.usuario_id == uid, Subida.ok.is_(True)).scalar_subquery(),
+        select(func.coalesce(func.sum(RestingHeartRate.bpm * 1000 + 1), 0)).where(RestingHeartRate.usuario_id == uid)
+        .scalar_subquery(),
+        select(func.count(Noche.id)).where(Noche.usuario_id == uid).scalar_subquery(),
+        select(func.max(Noche.actualizado)).where(Noche.usuario_id == uid).scalar_subquery(),
+        select(func.count(ConexionFuente.id)).where(ConexionFuente.usuario_id == uid, ConexionFuente.revoked_at.is_(None))
+        .scalar_subquery()]
+
+
+def _fila_huella(db: Session, uid: int) -> tuple:
+    """What the database contributes to the hash of one person: one query, read once per request (`precargar` reads many at once)."""
+    return tuple(lecturas.recordar(db, ("huella_fila", uid), lambda: db.execute(select(*_columnas_huella(uid))).one()))
+
+
 def huella(db: Session, usuario: Usuario, hoy_local: str, idioma: str = "es", aj=_CARGAR) -> str:
     """Hash de todo lo que hace cambiar el `data.json`: una sola consulta (subconsultas escalares; sin traer el JSON del plan). `aj`: los
     ajustes con los que se va a calcular; así, si alguien los cambia justo ahora, lo calculado no queda guardado con la huella nueva."""
     if aj is _CARGAR:
         aj = db.get(Ajustes, usuario.id)
-    n, ultimo, man_n, man_ult, ib_n, ib_ult, pl_v, pl_act, subida, reposo_sig, night_n, night_last, health_n = db.execute(select(
-        select(func.count(DatoGarmin.id)).where(DatoGarmin.usuario_id == usuario.id).scalar_subquery(),
-        select(func.max(DatoGarmin.actualizado)).where(DatoGarmin.usuario_id == usuario.id).scalar_subquery(),
-        select(func.count(ActividadManual.id)).where(ActividadManual.usuario_id == usuario.id).scalar_subquery(),
-        select(func.max(ActividadManual.actualizada)).where(ActividadManual.usuario_id == usuario.id).scalar_subquery(),
-        select(func.count(InBody.id)).where(InBody.usuario_id == usuario.id).scalar_subquery(),
-        select(func.max(InBody.actualizado)).where(InBody.usuario_id == usuario.id).scalar_subquery(),
-        select(Plan.version).where(Plan.usuario_id == usuario.id).scalar_subquery(),
-        select(Plan.actualizado).where(Plan.usuario_id == usuario.id).scalar_subquery(),
-        select(func.max(Subida.fecha)).where(Subida.usuario_id == usuario.id, Subida.ok.is_(True)).scalar_subquery(),
-        select(func.coalesce(func.sum(RestingHeartRate.bpm * 1000 + 1), 0)).where(RestingHeartRate.usuario_id == usuario.id)
-        .scalar_subquery(),
-        select(func.count(Noche.id)).where(Noche.usuario_id == usuario.id).scalar_subquery(),
-        select(func.max(Noche.actualizado)).where(Noche.usuario_id == usuario.id).scalar_subquery(),
-        select(func.count(ConexionFuente.id)).where(ConexionFuente.usuario_id == usuario.id, ConexionFuente.revoked_at.is_(None))
-        .scalar_subquery())).one()
+    n, ultimo, man_n, man_ult, ib_n, ib_ult, pl_v, pl_act, subida, reposo_sig, night_n, night_last, health_n = _fila_huella(db, usuario.id)
     partes = [hoy_local, idioma, json.dumps([menu_de(idioma), plan_acciones(idioma), PLAN_URL]), n, str(ultimo), aj.version if aj else 0, str(aj.actualizado) if aj else "",
               pl_v or 0, str(pl_act) if pl_act else "", (str(ib_n), str(ib_ult)),
               usuario.repo, usuario.repo_id, usuario.historial_pendiente, str(subida), usuario.sensor, bool(usuario.sin_plan), unidades.normalize(usuario.unidades), CODIGO,
@@ -529,6 +539,11 @@ def precargar(db: Session, ids) -> None:
     if ids:
         db.scalars(select(Ajustes).where(Ajustes.usuario_id.in_(ids))).all()
         db.scalars(select(CacheData).where(CacheData.usuario_id.in_(ids))).all()
+        faltan = [u for u in ids if ("huella_fila", u) not in db.info.get(lecturas.CLAVE, {})]
+        if len(faltan) > 1:   # the hash of each person: one query for all of them
+            filas = db.execute(select(Usuario.id, *_columnas_huella(Usuario.id)).where(Usuario.id.in_(faltan))).all()
+            for fila in filas:
+                lecturas.recordar(db, ("huella_fila", fila[0]), lambda fila=fila: tuple(fila[1:]))
 
 
 def calcular_base(db: Session, usuario: Usuario, ahora_utc: datetime | None = None, idioma: str | None = None) -> dict:

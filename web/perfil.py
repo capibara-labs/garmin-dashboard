@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, oauth, onboarding, permisos, usuario_nombre, usuario_web
+from . import auth, lecturas, oauth, onboarding, permisos, usuario_nombre, usuario_web
 from .deps import actual, formulario, get_db, render
 from .modelos import Ajustes, Consentimiento, FotoPerfil, ahora
 from .privacidad import VERSION_AVISO
@@ -56,9 +56,13 @@ def huella_de(datos: bytes) -> str:
 def con_foto(db: Session, ids) -> dict[int, str]:
     """{id: hash of the photo} of those in `ids` who have one: one query, no image bytes (a row without hash, from before the
     column, is hashed on the fly and the one query that reads its bytes is the only extra)."""
-    ids = list(ids)
+    ids = sorted(set(ids))
     if not ids:
         return {}
+    return dict(lecturas.recordar(db, ("con_foto", tuple(ids)), lambda: _leer_con_foto(db, ids)))
+
+
+def _leer_con_foto(db: Session, ids: list) -> dict[int, str]:
     filas = db.execute(select(FotoPerfil.usuario_id, FotoPerfil.huella).where(FotoPerfil.usuario_id.in_(ids))).all()
     huellas = {u: h for u, h in filas if h}
     faltan = [u for u, h in filas if not h]

@@ -14,9 +14,9 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, inspect, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, attributes
 
 import viaje as datos_viaje
 from dashboard import viaje as v
@@ -122,9 +122,10 @@ def _rutas_vigentes(pais: str, tramos: list[ViajeTramo], rutas: list, idioma: st
 class _Datos:
     """Lo que hace falta para contar: los tramos del viaje, los km de cada persona y (si se pide) los miembros. Pocas consultas fijas."""
 
-    def __init__(self, db: Session, viaje: Viaje | None, grupo_id: int, hoy: date | None = None, miembros: bool = False, viewer: int | None = None):
+    def __init__(self, db: Session, viaje: Viaje | None, grupo_id: int, hoy: date | None = None, miembros: bool = False, viewer: int | None = None,
+                 memo_tramos: bool = False):
         self.ocultos: set[int] = hidden_for(db, viewer).people if viewer is not None else set()   # blocked/reported people: no face or name for `viewer`; their km still count
-        self.tramos: list[ViajeTramo] = self.leer_tramos(db, viaje)
+        self.tramos: list[ViajeTramo] = self.leer_tramos(db, viaje, memo_tramos)
         self.miembros = grupos.miembros_de(db, grupo_id) if miembros else []
         activos = {u.id for m, u in self.miembros if not m.pausado}
         self.fotos: dict[int, str] = {}   # la llena `armar`
@@ -136,9 +137,13 @@ class _Datos:
         self.acts = viaje_km.de_personas(db, uids, min(desdes)) if uids and desdes else {}
 
     @staticmethod
-    def leer_tramos(db: Session, viaje: Viaje | None) -> list[ViajeTramo]:
+    def leer_tramos(db: Session, viaje: Viaje | None, memo: bool = False) -> list[ViajeTramo]:
+        """`memo`: read once per request (until something is written). Only for the read-only previews of `previa_cambio`, which put the tramos
+        back as they were; everything that writes reads fresh."""
         if viaje is None:
             return []
+        if memo:
+            return list(lecturas.recordar(db, ("tramos_previa", viaje.id), lambda: tuple(_Datos.leer_tramos(db, viaje))))
         return list(db.scalars(select(ViajeTramo).where(ViajeTramo.viaje_id == viaje.id).order_by(ViajeTramo.id)
                                .execution_options(populate_existing=True)))
 
@@ -442,7 +447,7 @@ def elegir(db: Session, grupo_id: int, pais: str, ruta_id: str, hoy: date, senti
         if not solo_leer:
             db.flush()
         return
-    d = _Datos(db, viaje, grupo_id)
+    d = _Datos(db, viaje, grupo_id, memo_tramos=solo_leer)
     if not solo_leer:
         _revisar(db, viaje, d, hoy)   # primero: la ida que se acaba de terminar ya abre su regreso
     if viaje.pais != pais:   # otro país solo al llegar (sin ruta en curso): lo hecho y los sellos de antes se quedan donde estaban
@@ -513,7 +518,8 @@ def _inicio_semana(db: Session, miembros: list, activos: list[int], suyos: dict[
     zone, but not before the day they joined the group (their local day) and never after their today. Docs/PLAN_NIVELES_RUTAS.md, T1."""
     if not activos:
         return {}
-    crudos = dict(db.execute(select(Ajustes.usuario_id, Ajustes.config).where(Ajustes.usuario_id.in_(activos))).all())
+    crudos = lecturas.recordar(db, ("ajustes_crudos", tuple(sorted(activos))), lambda: dict(
+        db.execute(select(Ajustes.usuario_id, Ajustes.config).where(Ajustes.usuario_id.in_(activos))).all()))
     unidos = {u.id: m.unido for m, u in miembros}
     salida = {}
     for u in activos:
@@ -560,8 +566,14 @@ def previa_cambio(db: Session, grupo_id: int, pais: str, ruta_id: str, hoy: date
     except ValueError:
         return None
     finally:
-        for obj in list(db.dirty):   # what the simulation changed in memory (closed tramos, the route) is never written
-            db.expire(obj)
+        for obj in list(db.dirty):   # what the simulation changed in memory (closed tramos, the route) is never written: put back as it was
+            estado = inspect(obj)
+            for clave, antes in list(estado.committed_state.items()):
+                if antes is attributes.NO_VALUE:
+                    estado.dict.pop(clave, None)
+                else:
+                    attributes.set_committed_value(obj, clave, antes)
+            estado.committed_state.clear()
 
 
 def recomendada_de_grupo(pendientes: list, ritmo_defecto: float, ritmo_real: float, tras_llegar: bool = False) -> str:
