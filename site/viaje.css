@@ -482,12 +482,13 @@
 .vo-cerrada { color: var(--ink-2); }
 
 /* Km de toda la vida (viaje_pasaporte.js): one collapsed row; the rows inside have a fixed height so opening never moves the rest. */
-.vida-card { padding: var(--space-12); }
+.vida-card { padding: 0 var(--space-16); }   /* the row is 44 px by itself; no line above it (the card is its own frame) */
+.vida-card .desplegable.vida-d { border-top: 0; }
 .vida-fila { display: flex; justify-content: space-between; min-height: 1.6lh; }
 .vida-insignias { display: flex; flex-wrap: wrap; gap: var(--space-8); min-height: 2lh; }
 .vida-ins { color: var(--muted); }
 .vida-ins.lograda { color: inherit; }
-.vida-nueva { margin: 0 0 var(--space-8); min-height: 2lh; }
+.vida-nueva { margin: var(--space-12) 0 var(--space-4); min-height: 2lh; }
 .vida-grupo { margin: 0; min-height: 2lh; }
 
 /* The layered big map (mapa_grande.js). `.mg-mundo` is the one element that moves (a transform, one write per frame): the fixed layer

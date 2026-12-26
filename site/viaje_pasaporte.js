@@ -954,7 +954,7 @@ const EMBLEMAS = {
       ? h("p", { class: "vida-nueva", role: "status" }, T("sitio.vida.nueva", { km: kmVida(vida.nueva), u: U.label() })) : null;
     const titulo = T("sitio.vida.titulo");
     const sub = T("sitio.vida.sub", { km: total, u: U.label() });
-    return h("section", { class: "v-card vida-card" }, aviso, DS.desplegable({ titulo, sub }, ...cuerpo));
+    return h("section", { class: "v-card vida-card" }, aviso, DS.desplegable({ titulo, sub, clase: "vida-d" }, ...cuerpo));
   }
   /** The group's line (Python only sends it when it keeps everybody's own number private). */
   function vidaGrupoNodo(vida) {

@@ -1,6 +1,8 @@
 """V1 «Km de toda la vida» (docs/PLAN_VIAJES_EN_ORDEN.md): the pure rules and the web with the ordered-trips switch."""
 import json
+import re
 from datetime import date
+from pathlib import Path
 
 import sqlalchemy as sa
 
@@ -8,6 +10,8 @@ from dashboard import km_vida as regla
 from web import km_vida, viaje_grupo, viajes_en_orden
 from web.modelos import ActividadManual, AvisoOculto, Usuario
 from test_web_viaje_grupo import Mundo
+
+SITE = Path(__file__).resolve().parent.parent / "site"
 
 D = date(2026, 11, 1)
 
@@ -261,3 +265,15 @@ VIAJE.pintarGrupo(raiz, { ...d, vida: { total_km: 54.0 } }, {});
 console.log(JSON.stringify({ sin, linea: textos(raiz.querySelector(".vida-grupo")).join("|") }));
 """)
     assert r["sin"] is False and "vida.grupo" in r["linea"] and '"km":"54"' in r["linea"]
+
+
+@con_node
+def test_the_card_has_no_line_above_its_title_and_no_extra_room_around_the_row():
+    r = _pantalla(PINTA.replace("UNIDAD", '"km"') + """
+VIAJE.pintar(raiz, { ...d, vida: %s }, {});
+console.log(JSON.stringify({ cls: vida(raiz).querySelector("details").attrs.class }));
+""" % json.dumps(VIDA))
+    assert "vida-d" in r["cls"]
+    css = (SITE / "viaje.css").read_text(encoding="utf-8")
+    assert re.search(r"\.vida-card \.desplegable\.vida-d \{ border-top: 0; \}", css)   # the stray divider
+    assert re.search(r"\.vida-card \{ padding: 0 var\(--space-16\); \}", css)   # the row is 44 px by itself: no empty band above and below
