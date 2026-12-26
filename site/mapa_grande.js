@@ -148,6 +148,28 @@ const MAPA_GRANDE = (() => {
     return distances.flatMap((d) => directions.map(([dx, dy]) => [dx * d, dy * d]));
   }
 
+  /** The names beside their own point, on its row: to the left if it is free, else to the right ([{point, text, box, x, y}]), or null when
+   *  one does not fit. Every name touches its point, so the order of the names is the order of the trip and no thin line is needed. */
+  function namesBeside(planner, points, size, accept) {
+    const found = [];
+    for (const point of points.filter((p) => p.texto)) {
+      const width = point.texto.length * size * 0.66;
+      const spot = [0, -4, 4, -8, 8].flatMap((dy) => [-1, 1].map((side) => {
+        const x = point.x + side * (point.r + 4 + width / 2);
+        const y = point.y + dy;
+        return { x, y, box: [x - width / 2, y - size * 0.55, x + width / 2, y + size * 0.55] };
+      })).find((s) => accept(s.box) && planner.free(s.box, 0) && !found.some((other) => overlaps(other.box, s.box, 1)));
+      if (!spot) return null;
+      found.push({ ...spot, text: point.texto });
+    }
+    return found;
+  }
+
+  /** The text of a name, with the same look as the ones VIAJE_ORDEN places. */
+  const nameText = (name, size) => sv("text", { x: name.x.toFixed(1), y: (name.y + size * 0.35).toFixed(1), "text-anchor": "middle",
+    "font-size": size, "font-weight": 700, fill: "var(--ink)", stroke: "var(--page)", "stroke-width": 3, "paint-order": "stroke",
+    "stroke-linejoin": "round", "aria-hidden": "true" }, name.text);
+
   // ── the plan: where every thing goes (no DOM except the names, which VIAJE_ORDEN places) ──
   /** Everything the map of `mode` has and where it goes. `frame` = [width, height] of the box in px. */
   function plan(trip, scene, mode, frame) {
@@ -182,6 +204,19 @@ const MAPA_GRANDE = (() => {
     out.runner = here ? geo.toXY(...VIAJE_ORDEN.hastaKm(lineOf(here), Math.min(here.km_hechos, here.km)).slice(-1)[0].slice(0, 2)) : null;
     if (out.runner) planner.add("runner", "runner", moveBox(scaleBox(RUNNER_BOX, k), out.runner[0], out.runner[1]));
 
+    // the whole view is small: its names go first, each beside its point, and the drawings take what is left
+    const namePoints = out.nodes.map((n) => ({ x: n.x, y: n.y, r: n.r, texto: n.place.nombre, fuerte: true }));
+    namePoints.push({ x: start[0], y: start[1], r: 8, texto: closes ? "" : stages[0].salida.nombre, fuerte: true });
+    const beside = mode.townNames ? null : namesBeside(planner, namePoints, mode.label, inWorld);
+    if (beside) {
+      out.scratch = sv("svg", {});
+      out.scratch.append(...beside.map((name) => nameText(name, mode.label)));
+      beside.forEach((name) => {
+        out.labels.push({ text: name.text, box: name.box });
+        planner.add("label", name.text, name.box);
+      });
+    }
+
     // the drawing of each place (the end of every stage and the start), beside its button, never on the route
     const lastTown = (e) => e.pueblos[e.pueblos.length - 1];
     const placeSpots = stages.map((e) => ({ id: e.id, name: lastTown(e).dibujo, anchor: out.nodes.find((n) => n.id === e.id) }));
@@ -196,7 +231,8 @@ const MAPA_GRANDE = (() => {
     });
     const startName = stages[0].salida.dibujo;
     if (startName && !closes) {
-      const spot = findSpot(planner, scaleBox(STAGE_BOX, k), start[0], start[1], ringOffsets([34 * k, 50 * k, 70 * k, 95 * k]), inWorld);
+      const around = ringOffsets([34, 50, 70, 95, 125, 160].map((d) => d * k));
+      const spot = findSpot(planner, scaleBox(STAGE_BOX, k), start[0], start[1], around, inWorld);
       if (spot) {
         planner.add("place", "start", spot.box);
         out.stagePlaces.push({ id: "start", name: startName, x: spot.x, y: spot.y, box: spot.box, k });
@@ -213,45 +249,49 @@ const MAPA_GRANDE = (() => {
       out.towns.push({ id: town.id, name: town.dibujo || "pueblo", x: spot.x, y: spot.y, box: spot.box, k: 0.6 * k });
     }));
 
-    // the names (VIAJE_ORDEN places them on a scratch svg: they avoid the dots, the buttons, the drawings and the runner)
-    const points = [];
-    out.nodes.forEach((n) => points.push({ x: n.x, y: n.y, r: n.r, texto: n.place.nombre, fuerte: true }));
-    stages.forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
-      const [tx, ty] = geo.toXY(town.lon, town.lat);
-      points.push({ x: tx, y: ty, r: 7, texto: mode.townNames ? town.nombre : "", fuerte: false });
-    }));
-    points.push({ x: start[0], y: start[1], r: 6, texto: closes ? "" : stages[0].salida.nombre, fuerte: true });
-    const blockers = planner.taken.filter((t) => t.kind === "place" || t.kind === "town" || t.kind === "runner").map((t) => t.box);
-    // the placer of the names only prefers free room: when a name still lands on a drawing, it is asked again with them grown
-    const nameBoxes = (svg) => [...svg.querySelectorAll("text")].map((text) => {
-      const size = Number(text.getAttribute("font-size"));
-      const half = (text.textContent.length * size * 0.66) / 2;
-      const [x, y] = [Number(text.getAttribute("x")), Number(text.getAttribute("y"))];
-      return { text: text.textContent, box: [x - half, y - size * 0.9, x + half, y + size * 0.25] };
-    });
-    let names = [];
-    for (const grow of [0, 5, 10, 16]) {
-      const attempt = sv("svg", {});
-      const grown = blockers.map((box) => growBox(box, grow, grow));
-      VIAJE_ORDEN.colocarLetreros(attempt, points, lines, geo.world.w, geo.world.h, mode.label, grown);
-      names = nameBoxes(attempt);
-      out.scratch = attempt;
-      if (!names.some((name) => blockers.some((box) => overlaps(name.box, box)))) break;
+    function placeNames() {
+      // the names (VIAJE_ORDEN places them on a scratch svg: they avoid the dots, the buttons, the drawings and the runner)
+      const points = [];
+      out.nodes.forEach((n) => points.push({ x: n.x, y: n.y, r: n.r, texto: n.place.nombre, fuerte: true }));
+      stages.forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
+        const [tx, ty] = geo.toXY(town.lon, town.lat);
+        points.push({ x: tx, y: ty, r: 7, texto: mode.townNames ? town.nombre : "", fuerte: false });
+      }));
+      points.push({ x: start[0], y: start[1], r: 6, texto: closes ? "" : stages[0].salida.nombre, fuerte: true });
+      const blockers = planner.taken.filter((t) => t.kind === "place" || t.kind === "town" || t.kind === "runner").map((t) => t.box);
+      // the placer of the names only prefers free room: when a name still lands on a drawing, it is asked again with them grown
+      const nameBoxes = (svg) => [...svg.querySelectorAll("text")].map((text) => {
+        const size = Number(text.getAttribute("font-size"));
+        const half = (text.textContent.length * size * 0.66) / 2;
+        const [x, y] = [Number(text.getAttribute("x")), Number(text.getAttribute("y"))];
+        return { text: text.textContent, box: [x - half, y - size * 0.9, x + half, y + size * 0.25] };
+      });
+      let names = [];
+      for (const grow of [0, 5, 10, 16]) {
+        const attempt = sv("svg", {});
+        const grown = blockers.map((box) => growBox(box, grow, grow));
+        VIAJE_ORDEN.colocarLetreros(attempt, points, lines, geo.world.w, geo.world.h, mode.label, grown);
+        names = nameBoxes(attempt);
+        out.scratch = attempt;
+        if (!names.some((name) => blockers.some((box) => overlaps(name.box, box)))) break;
+      }
+      names.forEach((name) => {
+        out.labels.push(name);
+        planner.add("label", name.text, name.box);
+      });
+      // a name that is not touching its place says which one it is with a thin line
+      const between = (value, low, high) => Math.max(low, Math.min(high, value));
+      points.filter((point) => point.texto).forEach((point) => {
+        const name = names.find((other) => other.text === point.texto);
+        if (!name) return;
+        const [bx, by] = [between(point.x, name.box[0], name.box[2]), between(point.y, name.box[1], name.box[3])];
+        if (Math.hypot(bx - point.x, by - point.y) <= point.r + 5) return;
+        out.scratch.append(sv("path", { d: `M${point.x.toFixed(1)} ${point.y.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`,
+          stroke: "var(--ink)", "stroke-width": 1, opacity: 0.6 }));
+      });
     }
-    names.forEach((name) => {
-      out.labels.push(name);
-      planner.add("label", name.text, name.box);
-    });
-    // a name that is not touching its place says which one it is with a thin line
-    const between = (value, low, high) => Math.max(low, Math.min(high, value));
-    points.filter((point) => point.texto).forEach((point) => {
-      const name = names.find((other) => other.text === point.texto);
-      if (!name) return;
-      const [bx, by] = [between(point.x, name.box[0], name.box[2]), between(point.y, name.box[1], name.box[3])];
-      if (Math.hypot(bx - point.x, by - point.y) <= point.r + 5) return;
-      out.scratch.append(sv("path", { d: `M${point.x.toFixed(1)} ${point.y.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`,
-        stroke: "var(--ink)", "stroke-width": 1, opacity: 0.6 }));
-    });
+
+    if (!beside) placeNames();
 
     // what lives: each in its own habitat, with the room its movement takes
     const isSea = (box) => [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]], [(box[0] + box[2]) / 2, box[3]]]

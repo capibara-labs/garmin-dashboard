@@ -182,6 +182,24 @@ return { near, far };
     assert len(near["labels"]) > len(out["far"]["labels"])   # the small towns are named only when close
 
 
+def test_in_the_whole_view_every_name_touches_its_own_place_and_they_go_in_the_order_of_the_trip(web_ctx):
+    m, cl = persona_en_baja(web_ctx, km=70.0)
+    out = abrir(m, cl, "#viaje/mio", """
+MAPA_GRANDE.ultimo.show("far");
+const built = MAPA_GRANDE.ultimo.built.far.built;
+const start = built.lines[0][0];
+const points = [{ name: "Tijuana", x: start[0], y: start[1], r: 8 }, ...built.nodes.map((n) => ({ name: n.place.nombre, x: n.x, y: n.y, r: n.r }))];
+return points.map((p) => {
+  const box = built.labels.find((l) => l.text === p.name).box;
+  const gap = (q) => Math.hypot(Math.max(box[0] - q.x, 0, q.x - box[2]), Math.max(box[1] - q.y, 0, q.y - box[3])) - q.r;
+  return { name: p.name, own: gap(p), others: Math.min(...points.filter((q) => q !== p).map(gap)), y: (box[1] + box[3]) / 2 };
+});
+""")
+    assert [x["name"] for x in sorted(out, key=lambda x: x["y"])] == [x["name"] for x in out]   # north to south, as the trip goes
+    for x in out:
+        assert x["own"] <= 6 and x["own"] < x["others"], x
+
+
 def test_each_animal_lives_where_it_really_lives(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=70.0)
     out = abrir(m, cl, "#viaje/mio", """
