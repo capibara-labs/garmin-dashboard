@@ -488,7 +488,8 @@ const VIAJE_ORDEN = (() => {
       const sigue = e.km_hechos >= 0.1 && e.estado === "a_medias";
       const guarda = llevan ? "sitio.viaje.orden.confirma_guarda" : "sitio.viaje.orden.confirma_nada";
       const sigueClave = `sitio.viaje.orden.confirma_sigue${llevan ? "" : "_nada"}`;
-      const claves = trip.mueve ? "sitio.viaje.orden.confirma_mueve" : sigue ? sigueClave : guarda;
+      const mueve = trip.mueve && e.accion !== "repeat";   // a repeat never takes the km of the stage under way
+      const claves = mueve ? "sitio.viaje.orden.confirma_mueve" : sigue ? sigueClave : guarda;
       const texto = T(claves, { km: llevan, de: quien.nombre, a: e.nombre, n: ops.personas, km_a: km(e.km_hechos) });
       let confirmado = false;
       ops.confirmar(T("sitio.viaje.orden.confirma_t"), texto, T("sitio.viaje.orden.confirma_si"), T("sitio.viaje.abandonar_no"),

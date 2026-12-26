@@ -276,6 +276,7 @@ def test_the_old_gold_stamp_shows_in_the_ordered_sheet(web_ctx):
     prender(web_ctx, uid)
     hojas = _hojas(cl)
     assert hojas["camino_santiago"]["oro"]["hecho"] is True
+    assert all(hoja["oro"] is None for pais, hoja in hojas.items() if pais == "camino_primitivo")   # one gold stamp per trip
 
 
 def test_with_the_switch_off_the_passport_is_as_before(web_ctx):

@@ -158,7 +158,8 @@ return { hecha, aqui, pregunta, registro: registro.map((r) => r[1].replace(/^csr
 """
     ana = abrir(m, cl, ruta, guion)
     assert ana["hecha"] == [["Repetir"], "Hecha · Entre todos: 109 km"] and "Vas en esta etapa" in ana["aqui"]
-    assert ana["pregunta"][:2] == ["¿Cambiar de etapa?", "Es para todo el grupo (2 personas). Los 11 km que llevan en «San Quintín» pasan a «Tijuana a Ensenada»."]
+    # a repeat leaves the km where they are
+    assert ana["pregunta"][:2] == ["¿Cambiar de etapa?", "Es para todo el grupo (2 personas). Los 11 km que llevan en «San Quintín» se quedan guardados ahí, y «Tijuana a Ensenada» empieza a contar desde hoy."]
     assert ana["pregunta"][2:] == [["Sí, cambiar", "Cancelar"], 0] and ana["registro"] == ["pais=baja_california&ruta=bc_ensenada&version=correr"]
     de_beto = m.capturar(cb)
     de_beto[f"/api/grupos/{m.gid}/viaje"]["orden"]["viajes"][0]["puede_elegir"] = False   # Python's call: the first days of the stage have passed

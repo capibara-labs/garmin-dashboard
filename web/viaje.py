@@ -472,7 +472,7 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
             extra = {"credencial": cred, **_compostelas(request, usuario, pais, fechas, desde)}
         elif pid in orden.TRIPS and pid not in solo_ganados:   # an ordered trip: its sticker album
             extra = {"credencial": _album(db, request, usuario, pid, pais, fechas)}
-        hojas.append({"pais": pid, "nombre": pais["nombre"], "variante": pais["variante"], "cuenta": _t(request, "viaje.pas_cuenta_destinos", n=hechos, m=total), "completo": pid in completas, "sellos": slots, "oro": _sello_oro(request, pais, pid in con_oro or (orden.replaced(pid) in con_oro if encendido else False)), **extra})
+        hojas.append({"pais": pid, "nombre": pais["nombre"], "variante": pais["variante"], "cuenta": _t(request, "viaje.pas_cuenta_destinos", n=hechos, m=total), "completo": pid in completas, "sellos": slots, "oro": None if pid in reemplazadas else _sello_oro(request, pais, pid in con_oro or (orden.replaced(pid) in con_oro if encendido else False)), **extra})   # one gold stamp per trip
         todos += [x for x in slots if x["hecho"]]
     en_orden = [f"{f.pais}/{f.ruta}/{f.clave}" for f in filas if f.pais in visibles]
     return {"total": len(todos),
