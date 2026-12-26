@@ -154,7 +154,7 @@ def entrada(db: Session, viaje: Viaje | None, zona: str) -> str:
     secuencia = orden.stage_ids(zona)
     tramos = d_tramos(db, viaje)
     done = terminadas(tramos, zona)
-    aside = viaje_etapas._a_medias(zona, tramos, done)
+    aside = viaje_etapas._a_medias(zona, tramos, done) or viaje_etapas._a_medias(zona, tramos, set())   # a lap of a done stage under way counts too
     return base_de(aside) if aside else next((s for s in secuencia if s not in done), secuencia[0])
 
 
