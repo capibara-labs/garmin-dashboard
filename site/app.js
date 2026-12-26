@@ -718,7 +718,7 @@ function tarjetaCamino(v) {
   const versionTxt = v.version && !v.corto ? T("sitio.viaje.version_caminata") : "";
   const espera = deOrden ? deOrden.espera : "";   // a repeat: the goal that waits, with what was done towards it
   const avisos = [autoTxt, traeCard, desdeTxt, notaParte, versionTxt, espera].filter(Boolean);   // long sentences wrap under the footer
-  const cifrasHoy = { km: num(U.dist(v.km, 1)), total: U.total(v.total) };
+  const cifrasHoy = { km: U.avance(v.km, v.total), total: U.total(v.total) };   // never «160 de 160» before arriving
   const km = typeof v.km === "number" && !espera ? T("sitio.viaje.hoy_km", cifrasHoy) : "";   // a repeat says it above
   const abrir = grupo ? "sitio.viaje.g_abrir" : "sitio.viaje.hoy_abrir";
   const grande = tit ? titularNodo(tit, "vr-titular") : null;
@@ -752,9 +752,9 @@ function textosOrdenHoy(v, k) {
     return {
       titulo,
       falta: T(grupo ? "sitio.viaje.orden.g_repite" : "sitio.viaje.orden.repite",
-        { etapa: repite.nombre, n: cuanto(repite.km_hechos), total: cuanto(repite.km) }),
+        { etapa: repite.nombre, n: U.avance(repite.km_hechos, repite.km), total: cuanto(repite.km) }),
       espera: T(grupo ? "sitio.viaje.orden.g_te_espera" : "sitio.viaje.orden.te_espera",
-        { meta: meta.nombre, n: cuanto(k), total: U.total(v.total) }),
+        { meta: meta.nombre, n: U.avance(k, v.total), total: U.total(v.total) }),
     };
   }
   return { titulo, falta: T("sitio.viaje.orden.meta_faltan", { lugar: meta.nombre, n: cuanto(meta.km - k) }) };

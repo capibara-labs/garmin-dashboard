@@ -83,3 +83,26 @@ def coleccion_de(db: Session, uid: int, zona: str) -> list:
         return v.coleccion_por_numero(zona, [tuple(x) for x in filas])
     filas = db.execute(sa.select(PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(PasoLugar.usuario_id == uid, PasoLugar.pais == zona).group_by(PasoLugar.lugar)).all()
     return v.coleccion(zona, [tuple(x) for x in filas])
+
+
+def colecciones_de(db: Session, uid: int, zonas) -> dict[str, list]:
+    """What the person won in each of `zonas`, oldest first, with the day (`coleccion_de` for several zones): {zona: [{cosa, lugar, ranura, sobre, fecha}]}.
+    Two queries (places passed, clothing prizes); it feeds «Así ibas» of the passport, the outfit on the day of a stamp."""
+    zonas = list(zonas)
+    de_lugares = [z for z in zonas if z not in orden.TRIPS]
+    por: dict[str, list] = {z: [] for z in zonas}
+    if de_lugares:
+        for zona, lugar, fecha in db.execute(sa.select(PasoLugar.pais, PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(
+                PasoLugar.usuario_id == uid, PasoLugar.pais.in_(de_lugares)).group_by(PasoLugar.pais, PasoLugar.lugar)):
+            por[zona].append((lugar, fecha))
+    de_numero = [z for z in zonas if z in orden.TRIPS]
+    if de_numero:
+        for zona, clave, fecha in db.execute(sa.select(Premio.zona, Premio.clave, Premio.fecha).where(
+                Premio.usuario_id == uid, Premio.zona.in_(de_numero), Premio.clave.in_(motor_premios.ROPA))):
+            por[zona].append((clave, fecha))
+    return {z: v.coleccion(z, lugares) for z, lugares in por.items()}
+
+
+def puesto_el_dia(coleccion: list, dia) -> list[str]:
+    """The things worn on `dia` by default (the newest of each slot among what was already won that day); what the person chose to wear since does not apply."""
+    return v.puesto([c for c in coleccion if c["fecha"] is not None and c["fecha"] <= dia])

@@ -231,6 +231,14 @@ const U = (() => {
       const r = Math.abs(valor) >= 10 ? Math.round(valor) : Math.round(valor * 10) / 10;
       return fmt(r, r % 1 ? 1 : 0);
     },
+    /** Km done as text for «N de TOTAL»: the rule of `cuanto`, but never the full total before arriving (159.7 of 160 says 159, not 160). */
+    avance: (km, total) => {
+      const texto = U.cuanto(km);
+      if (!(km < total - 1e-6) || texto !== U.cuanto(total)) return texto;
+      const valor = !mi() ? km : km / KM_PER_MI;
+      const abajo = Math.abs(valor) >= 10 ? Math.floor(valor) : Math.floor(valor * 10) / 10;
+      return fmt(abajo, abajo % 1 ? 1 : 0);
+    },
     /** A trip total as text, with the same rule as `cuanto`: whole from 10 on (278 mi), one decimal below (6.2 mi). */
     total: (km) => U.cuanto(km),
     paceLabel: () => `/${unit()}`,

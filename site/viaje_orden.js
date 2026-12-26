@@ -15,15 +15,15 @@ const VIAJE_ORDEN = (() => {
   const nombreMeta = (e) => ultimo(e.pueblos).nombre;
 
   /** lon/lat -> x/y del mapa: la misma escala en los dos ejes (la longitud se encoge con la latitud), el dibujo centrado. */
-  function proyeccion(puntos, ancho, alto, margenX, margenY) {
+  function proyeccion(puntos, ancho, alto, margenX, margenY, arriba = 0) {
     const latMedia = puntos.reduce((suma, p) => suma + p[1], 0) / puntos.length;
     const coseno = Math.cos((latMedia * Math.PI) / 180);
     const xs = puntos.map((p) => p[0] * coseno);
     const ys = puntos.map((p) => -p[1]);
     const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
     const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
-    const escala = Math.min((ancho - 2 * margenX) / Math.max(x1 - x0, 1e-6), (alto - 2 * margenY) / Math.max(y1 - y0, 1e-6));
-    return (lon, lat) => [ancho / 2 + (lon * coseno - (x0 + x1) / 2) * escala, alto / 2 + (-lat - (y0 + y1) / 2) * escala];
+    const escala = Math.min((ancho - 2 * margenX) / Math.max(x1 - x0, 1e-6), (alto - 2 * margenY - arriba) / Math.max(y1 - y0, 1e-6));
+    return (lon, lat) => [ancho / 2 + (lon * coseno - (x0 + x1) / 2) * escala, (alto + arriba) / 2 + (-lat - (y0 + y1) / 2) * escala];
   }
   const trazo = (puntos) => "M" + puntos.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L");
 
@@ -115,7 +115,7 @@ const VIAJE_ORDEN = (() => {
     const etapas = pieza === null ? trip.etapas : trip.etapas.filter((e) => e.pieza === pieza);
     const lineas = etapas.map(lineaDe);
     const geo = [[etapas[0].salida.lon, etapas[0].salida.lat], ...lineas.flatMap((l) => l.map((p) => [p[0], p[1]]))];
-    const xy = proyeccion(geo, ANCHO, alto, pieza === null ? 64 : 58, 34);
+    const xy = proyeccion(geo, ANCHO, alto, pieza === null ? 64 : 58, 34, pieza === null ? 12 : 18);   // room above for the monito's head
     const aXY = (p) => xy(p[0], p[1]);
     const rotulo = pieza === null ? T("sitio.viaje.orden.mapa_todo", { viaje: trip.nombre })
       : T("sitio.viaje.orden.mapa_pieza", { n: pieza + 1 });
@@ -280,14 +280,14 @@ const VIAJE_ORDEN = (() => {
   function textoRepite(trip, ops) {
     const r = trip.repite;
     const clave = ops.grupo ? "sitio.viaje.orden.g_repite" : "sitio.viaje.orden.repite";
-    return T(clave, { etapa: r.nombre, n: km(r.km_hechos), total: km(r.km) });
+    return T(clave, { etapa: r.nombre, n: U.avance(r.km_hechos, r.km), total: km(r.km) });
   }
   const textoTeEspera = (trip, ops) => T(ops.grupo ? "sitio.viaje.orden.g_te_espera" : "sitio.viaje.orden.te_espera",
-    { meta: trip.siguiente_meta.nombre, n: km(trip.hoy.km), total: km(trip.hoy.total) });
+    { meta: trip.siguiente_meta.nombre, n: U.avance(trip.hoy.km, trip.hoy.total), total: km(trip.hoy.total) });
   const textoIbas = (trip, ops) => {
     const r = trip.retoma;
     if (!(r.km_hechos > 0)) return T("sitio.viaje.orden.sigue_etapa", { etapa: r.nombre, total: km(r.km) });
-    return T(ops.grupo ? "sitio.viaje.orden.g_ibas" : "sitio.viaje.orden.ibas", { etapa: r.nombre, n: km(r.km_hechos), total: km(r.km) });
+    return T(ops.grupo ? "sitio.viaje.orden.g_ibas" : "sitio.viaje.orden.ibas", { etapa: r.nombre, n: U.avance(r.km_hechos, r.km), total: km(r.km) });
   };
 
   /** Correr | Caminar de la etapa que se va a hacer (siempre el mismo segmento: no cambia el alto). */

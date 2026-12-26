@@ -193,7 +193,7 @@ def _veces(request: Request, ruta: dict | None, pais: dict, idas: int, regresos:
 
 def _sello(request: Request, pais: dict, ruta: dict | None, ruta_id: str, fila: Sello | None, hoy: date, *, grupo: bool = False,
            inscrita: bool = False, con_regreso: bool = False, viste: dict | None = None, km_hecho: float | None = None,
-           nombre_grupo: str | None = None) -> dict:
+           nombre_grupo: str | None = None, colecciones: dict | None = None) -> dict:
     """Un hueco del pasaporte. `ruta` es None si la ruta ya no está en el yaml (el sello se conserva igual, sin dibujo). Sin `fila`
     es un hueco pendiente: `candado` o, si ya se inscribió a la ruta, `en_camino`. La fecha sale formateada: solo la ve la propia persona."""
     nombre = ruta["nombre"] if ruta else ruta_id
@@ -226,7 +226,7 @@ def _sello(request: Request, pais: dict, ruta: dict | None, ruta_id: str, fila: 
             "reciente": bool(hecho and not fila.de_paso and viaje_llegada.es_reciente(fila.ultima or fila.fecha, hoy)),
             "reciente_regreso": bool(hecho and not fila.de_paso and fila.ultimo_sentido == "regreso"
                                      and viaje_llegada.es_reciente(fila.ultima or fila.fecha, hoy)), "de_paso": bool(hecho and fila.de_paso),
-            **({"monito": monito} if (monito := _monito(request, pais, ruta, (viste or {}).get(pais['pais'], []))) and (hecho or inscrita) else {})}
+            **({"monito": monito} if (monito := _monito(request, pais, ruta, _llevaba(pais["pais"], fila, viste, colecciones))) and (hecho or inscrita) else {})}
 
 
 def _meta(request: Request, ruta: dict | None, hecho: bool) -> dict:
@@ -237,6 +237,14 @@ def _meta(request: Request, ruta: dict | None, hecho: bool) -> dict:
     lugar = ruta["paradas"][-1]
     return {"meta": bool(ruta.get("meta")), **({"medalla": {"nombre": _t(request, "viaje.medalla_de", lugar=lugar["nombre"]), "dibujo": lugar["dibujo"]}}
                                                if ruta.get("meta") and hecho else {})}
+
+
+def _llevaba(zona: str, fila: Sello | None, viste: dict | None, colecciones: dict | None) -> list:
+    """What the monito wears in the panel of a stamp: the outfit of the day of the stamp («Así ibas»), when the won things are known; otherwise (a
+    hole not done yet, or no collections given) what is worn now."""
+    if fila is not None and colecciones is not None and zona in colecciones:
+        return vestuario.puesto_el_dia(colecciones[zona], fila.fecha)
+    return (viste or {}).get(zona, [])
 
 
 def _monito(request: Request, pais: dict, ruta: dict | None, viste: list) -> dict | None:
@@ -363,6 +371,7 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
     if viste is None:
         viste, completas = vestuario.de_zonas_completo(db, usuario.id, zonas_del_pasaporte(usuario))   # lo que lleva en cada zona (una sola consulta)
     completas = completas or set()
+    colecciones = vestuario.colecciones_de(db, usuario.id, zonas_del_pasaporte(usuario))   # what was won and the day: «Así ibas» wears that day's outfit
     hojas, todos = [], []
     idioma = request.state.idioma
     alcanzados = premios.alcanzados_por_zona(db, usuario.id)
@@ -386,22 +395,22 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
         pais = datos_viaje.cargar(pid, idioma)
         propios = {f.ruta: f for f in filas if f.pais == pid and f.clave == "p"}
         slots = [_sello(request, pais, r, r["id"], propios.get(r["id"]), hoy, inscrita=r["id"] in inscritas,
-                        con_regreso=r["id"] in de_regreso, viste=viste) for r in pais["rutas"]]
+                        con_regreso=r["id"] in de_regreso, viste=viste, colecciones=colecciones) for r in pais["rutas"]]
         for f in filas:
             if f.pais == pid and f.clave != "p":
                 r = datos_viaje.ruta_de(pid, f.ruta, grupo=True, idioma=idioma) or datos_viaje.ruta_de(pid, f.ruta, idioma=idioma)
-                slots.append(_sello(request, pais, r, f.ruta, f, hoy, grupo=True, viste=viste, km_hecho=km_de_grupo.get((f.clave, f.ruta)),
+                slots.append(_sello(request, pais, r, f.ruta, f, hoy, grupo=True, viste=viste, colecciones=colecciones, km_hecho=km_de_grupo.get((f.clave, f.ruta)),
                                     nombre_grupo=nombres_grupo.get(f.clave)))
         # the walking version has its own stamps (earned) and its holes only while the person walks it; never a locked hole
         for r in pais["rutas_caminata"]:
             if r["id"] in propios or r["id"] in inscritas:
                 slots.append(_sello(request, pais, r, r["id"], propios.get(r["id"]), hoy, inscrita=r["id"] in inscritas,
-                                    con_regreso=r["id"] in de_regreso, viste=viste))
+                                    con_regreso=r["id"] in de_regreso, viste=viste, colecciones=colecciones))
         # un sello personal de una ruta que ya no existe también se conserva
         conocidas = {r["id"] for r in pais["rutas"] + pais["rutas_caminata"]}
         for f in filas:
             if f.pais == pid and f.clave == "p" and f.ruta not in conocidas:
-                slots.append(_sello(request, pais, None, f.ruta, f, hoy, viste=viste))
+                slots.append(_sello(request, pais, None, f.ruta, f, hoy, viste=viste, colecciones=colecciones))
         # la ruta que ya se ganó con un grupo no repite su candado (se veía como «sin ganar» aunque el sello estaba arriba)
         ganadas_grupo = {f.ruta for f in filas if f.pais == pid and f.clave != "p"}
         slots = [x for x in slots if not (x["estado"] == "candado" and not x.get("grupo") and x["ruta"] in ganadas_grupo)]
@@ -418,7 +427,7 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
         for gid, grupo_nombre, de_pais, rid in en_grupo:
             r = (datos_viaje.ruta_de(pid, rid, grupo=True, idioma=idioma) or datos_viaje.ruta_de(pid, rid, idioma=idioma)) if de_pais == pid else None
             if r is not None:
-                camino.append({**_sello(request, pais, r, rid, None, hoy, grupo=True, inscrita=True, viste=viste), "id": f"{pid}/{rid}/g{gid}/camino",
+                camino.append({**_sello(request, pais, r, rid, None, hoy, grupo=True, inscrita=True, viste=viste, colecciones=colecciones), "id": f"{pid}/{rid}/g{gid}/camino",
                                "grupo": True, "grupo_nombre": grupo_nombre})
         con_grupo = {x["ruta"] for x in camino}
         slots = [x for x in slots if not (x["estado"] == "candado" and x["ruta"] in con_grupo)] + camino

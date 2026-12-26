@@ -1015,9 +1015,11 @@ def test_monito_en_el_camino_lleva_lo_ganado_y_sin_fila_de_piezas(web_ctx):
     assert set(m["viste"]) == {"baston", "botas", "mochila", "calabaza"} and "fila" not in m and "piezas" not in m and "paso" not in m
     assert m["titulo"] == "Tu peregrino" and m["texto"] == "Cosas puestas: 4"
     with web_ctx.sesiones() as db:
-        db.add_all(PasoLugar(usuario_id=uid, pais="camino_primitivo", ruta="fisterra", clave="p", lugar=l, fecha=D(2026, 11, 22)) for l in ("arzua", "fisterra"))
+        db.add_all(PasoLugar(usuario_id=uid, pais="camino_primitivo", ruta="fisterra", clave="p", lugar=l, fecha=D(2026, 11, 22)) for l in ("negreira", "cee"))
+        db.add_all(PasoLugar(usuario_id=uid, pais="camino_primitivo", ruta="fisterra", clave="p", lugar=l, fecha=D(2026, 11, 20)) for l in ("arzua", "fisterra"))
         db.commit()
     m = _sello_de(cl.get("/api/viaje").json(), "camino_primitivo", "lugo")["monito"]
+    assert not {"flor_sombrero", "estrella_mar"} & set(m["viste"])   # «Así ibas»: what was won AFTER the day of the stamp (Nov 21) is not worn in it
     assert m["viste"].index("concha_oro") == m["viste"].index("concha") + 1   # la dorada va justo sobre la concha, que va sobre la mochila
 
 

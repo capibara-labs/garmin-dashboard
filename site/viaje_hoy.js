@@ -186,7 +186,7 @@ const VIAJE_HOY = (() => {
       const seguirTexto = sigue ? T("sitio.viaje.hoy_falta", { n: num(U.dist(sigue.km - k, 1)), lugar: sigue.nombre }) : "";
       const faltaTexto = orden ? orden.falta : seguirTexto;
       falta.textContent = estatico ? finales[1] : letrero || (quieto ? finales[1] : faltaTexto);
-      const hastaAqui = { km: num(U.dist(k, 1)), total: U.total(v.total) };
+      const hastaAqui = { km: U.avance(k, v.total), total: U.total(v.total) };   // never «160 de 160» before arriving
       const kmTexto = orden && orden.espera ? "" : T("sitio.viaje.hoy_km", hastaAqui);   // a repeat says it above
       kms.textContent = quieto || estatico ? finales[2] : kmTexto;
       if (orden) nombresOrden(k);
