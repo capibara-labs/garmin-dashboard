@@ -207,7 +207,8 @@ def _sencillo_vale(x) -> bool:
         if "titular" in v and not _titular_vale(v["titular"]):
             return False
         if v.get("tipo") == "grupo":
-            return (set(v) - {"linea", "titular", "puede_elegir", "pausado"} == {"tipo", "grupo_id", "estado", "admin"} and type(v.get("puede_elegir", True)) is bool
+            return (set(v) - {"linea", "titular", "puede_elegir", "pausado", "meta"} == {"tipo", "grupo_id", "estado", "admin"}
+                    and type(v.get("meta", "")) is str and len(v.get("meta", "")) <= 160 and type(v.get("puede_elegir", True)) is bool
                     and v.get("pausado", True) is True and (type(v.get("linea", "")) is str and len(v.get("linea", "")) <= 120) and type(v["grupo_id"]) is int and type(v["admin"]) is bool
                     and v["estado"] in ("en_camino", "llego", "sin_ruta"))
         return (v.get("tipo") == "personal" and set(v) - {"linea", "titular"} == {"tipo", "estado"} and type(v.get("linea", "")) is str and len(v.get("linea", "")) <= 120
@@ -291,6 +292,10 @@ def problemas(datos: dict) -> list:
     de_grupo = (datos.get("ui") or {}).get("viajes_grupo")   # los viajes de grupo en Hoy
     if de_grupo is not None and not (isinstance(de_grupo, list) and all(_viaje_grupo_vale(x) for x in de_grupo)):
         out.append("ui.viajes_grupo no vale")
+    diseno = (datos.get("ui") or {}).get("diseno_grupos")   # redesigned group screens (test switch): the chat list order, ids only
+    if diseno is not None and not (isinstance(diseno, dict) and set(diseno) == {"chats"} and isinstance(diseno["chats"], list) and len(diseno["chats"]) <= 200
+                                   and all(type(g) is int for g in diseno["chats"])):
+        out.append("ui.diseno_grupos no vale")
     sencillo = (datos.get("ui") or {}).get("sencillo")   # modo sencillo: orden y estado de los viajes, solo ids y textos fijos
     if sencillo is not None and not _sencillo_vale(sencillo):
         out.append("ui.sencillo no vale")

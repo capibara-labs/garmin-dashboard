@@ -24,7 +24,7 @@ from dashboard.fechas import lunes
 from viaje import orden
 
 from .atleta import crudo_de
-from . import grupos, hora, km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
+from . import diseno_grupos, grupos, hora, km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import Ajustes, Grupo, MiembroGrupo, Sello, Usuario, Viaje, ViajeTramo
@@ -1022,6 +1022,8 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
         lecturas.confirmar(db)   # nothing written (the usual case of a read): no COMMIT round trip
     en_orden = {"orden": viaje_etapas_grupo.estado(db, viaje, d, usuario, admin, hoy, idioma)} if viaje_etapas_grupo.tiene(grupo) else {}
     vida = km_vida.de_grupo(usuario, d)   # before the ordered trip empties `d.tramos`: it adds every tramo of the group
+    diseno = diseno_grupos.persona_lo_tiene(usuario)   # the redesigned group screens (test switch): off, no key and no work more
+    aporte_orden = _aporte_orden(db, d, viaje, en_orden, usuario) if diseno and en_orden else None
     if viaje_etapas_grupo.es_orden(viaje):   # the rest of the answer is the one of a group with no trip; the stages are in `orden`
         viaje, d.tramos = None, []
     cambio = cambio_auto(db, viaje, hoy, d.tramos)   # `d.tramos` is the list of this viaje (kept fresh by `_revisar`): no second read
@@ -1137,7 +1139,38 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
             **({"cambiar_semana": True} if _cambio_visible(d.tramos, estado, cambio, previa, hoy) else {}),
             **({"admin_nombre": _quien_administra(db, grupo.id, d.miembros, usuario.id)[1]} if not es_admin and d.miembros else {}),
             **({"mi_tarde": True} if _joined_late(tramos_ruta, usuario.id) else {}), "personas": personas, "otros": otros, "pasaporte": _pasaporte_de(db, request, usuario, hoy),
-            **en_orden, **({"vida": vida} if vida else {})}
+            **en_orden, **({"vida": vida} if vida else {}),
+            **_aporte_de(diseno, aporte_orden, ruta, av, personas, otros, tramos_ruta, usuario)}
+
+
+def _aporte_orden(db: Session, d: "_Datos", viaje: Viaje | None, en_orden: dict, usuario) -> dict | None:
+    """`aporte` of an ordered trip under way: what each member put into the STAGE under way (the colours and km of `_personas`, the rest as
+    «Otros»), measured against that stage's length. None with no stage under way (arrived, nothing chosen, or another zone)."""
+    if viaje is None or viaje.ruta is None or not viaje_etapas_grupo.es_orden(viaje):
+        return None
+    item = next((x for x in en_orden["orden"]["viajes"] if x["pais"] == viaje.pais), None)
+    etapa = next((e for e in item["etapas"] if e["id"] == item["ruta_actual"]), None) if item else None
+    if etapa is None:
+        return None
+    lap = _de_la_ruta([t for t in d.tramos if orden.zone_of(t.ruta) == viaje.pais], viaje.ruta, "ida")
+    hecho = sum(d.km_vivo(t) for t in lap)
+    largo = float(etapa["km"])
+    km = round(min(hecho, largo), 1)
+    pct = round(min(100.0, hecho / largo * 100), 1) if largo else 0.0
+    d.fotos = d.fotos if getattr(d, "fotos", None) else perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
+    personas, otros, _ = _personas(d, lap, largo, usuario.id, km, pct)
+    return diseno_grupos.aporte(personas, otros, km, largo, pct, _joined_late(lap, usuario.id))
+
+
+def _aporte_de(diseno: bool, orden_aporte: dict | None, ruta: dict | None, av: dict | None, personas: list, otros: dict, tramos_ruta: list, usuario) -> dict:
+    """The `aporte` key of the answer (only with the switch on): the ordered trip's or the classic route's, nothing when there is no trip under way."""
+    if not diseno:
+        return {}
+    if orden_aporte is not None:
+        return {"aporte": orden_aporte}
+    if ruta and av and personas:
+        return {"aporte": diseno_grupos.aporte(personas, otros, av["km"], ruta["km"], av["pct"], _joined_late(tramos_ruta, usuario.id))}
+    return {}
 
 
 def _cambiar_semana_hoy(db: Session, grupo_id: int, d: "_Datos", tramos: list, llego: bool, hoy: date, yo: int) -> dict:

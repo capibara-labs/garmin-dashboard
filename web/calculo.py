@@ -19,7 +19,7 @@ from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
-from . import cambios, datos, hora, lecturas, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden
+from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
 log = logging.getLogger("web.calculo")
@@ -392,8 +392,11 @@ def _ui_viaje_en(db: Session, usuario: Usuario, salida: dict, base: dict, cfg: d
                 salida["ui"]["salida_grupo"] = {"texto": salidas[0]}
         except Exception:   # noqa: BLE001 - the card works without it
             db.rollback()
+    diseno = diseno_grupos.persona_lo_tiene(usuario)   # the redesigned group screens (test switch): off, nothing below changes
     salida["ui"]["sencillo"] = viajes_orden.armar(db, usuario, hoy_viaje, estado_viaje, salida["ui"].get("viajes_grupo") or [], cfg["idioma"],
-                                              unidades.normalize(cfg.get("unidades")))
+                                              unidades.normalize(cfg.get("unidades")), diseno)
+    if diseno:
+        salida["ui"]["diseno_grupos"] = {"chats": salida["ui"]["sencillo"].pop("chats", [])}
     if (pendiente := pendientes_hoy.de(db, usuario, hoy_viaje, cfg["idioma"], estado_viaje, salida["ui"]["sencillo"], unidades.normalize(cfg.get("unidades")), filas_premios, callado[0])):
         salida["ui"]["pendiente"] = pendiente   # the one thing waiting on Hoy (web/pendientes.py)
     if hechos.plan:   # la línea de hoy de Viajes (V2); pura, nunca tumba el data.json

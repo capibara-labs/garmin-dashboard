@@ -47,6 +47,7 @@ class Usuario(Base):
     verificado: Mapped[datetime | None] = mapped_column()   # primera vez que entró de verdad (código, liga o Google); None = nunca (se limpia a las 24 h, web/cuentas_limpieza.py)
     ve_diseno: Mapped[bool | None] = mapped_column()   # el admin le dio permiso de ver /diseno (None = no; el admin lo ve siempre)
     viajes_en_orden: Mapped[bool | None] = mapped_column()   # O2 test switch for the new trips in order (None/False = off; the admin turns it on)
+    diseno_grupos: Mapped[bool | None] = mapped_column()   # test switch for the redesigned group screens (None/False = off; the admin turns it on)
     suspendido: Mapped[datetime | None] = mapped_column()   # moderation: the admin suspended the account (sessions and tokens stop working); None = active
     reglas_aceptadas: Mapped[datetime | None] = mapped_column()   # terms of use: when the person accepted them (UTC); None = not yet
     reglas_version: Mapped[int | None] = mapped_column()   # terms of use: the version accepted (web/reglas_uso.py VERSION)

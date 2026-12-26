@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n, unidades as unidades_mod
 
-from . import viaje_km
+from . import diseno_grupos, viaje_km
 from .modelos import ActividadManual, ChatMensaje, DatoGarmin, Grupo, MiembroGrupo, Usuario, Viaje
 
 log = logging.getLogger("ahi.sencillo")
@@ -68,9 +68,11 @@ def _nombres_de_admin(db: Session, grupo_ids: list[int]) -> dict[int, str]:
     return salida
 
 
-def armar(db: Session, usuario, hoy: date, viaje: dict | None, de_grupo: list[dict], idioma: str = "es", unidades: str = "km") -> dict:
+def armar(db: Session, usuario, hoy: date, viaje: dict | None, de_grupo: list[dict], idioma: str = "es", unidades: str = "km", diseno: bool = False) -> dict:
     """`viaje` = `ui.viaje` y `de_grupo` = `ui.viajes_grupo` ya calculados (se reutilizan, no se recalculan). Nunca tumba el data.json.
-    Cada viaje lleva su `titular` (ver `titular`) y la salida `nuevo`: las opciones del «+ Nuevo viaje» (empezar, crear, unirme)."""
+    Cada viaje lleva su `titular` (ver `titular`) y la salida `nuevo`: las opciones del «+ Nuevo viaje» (empezar, crear, unirme).
+    `diseno` (the switch «Diseño nuevo de grupos», web/diseno_grupos.py): each group also carries `meta` (the goal line) and the answer `chats` (the ids
+    of all the person's groups, newest message first); off, not one key or query more."""
     yo = usuario.id
     personal = viaje["estado"] if isinstance(viaje, dict) and viaje.get("estado") in ("en_camino", "llego") else None
     estados = {t["grupo_id"]: t["estado"] for t in de_grupo or []}
@@ -121,7 +123,9 @@ def armar(db: Session, usuario, hoy: date, viaje: dict | None, de_grupo: list[di
                                                                               "puede_elegir": puede,
                                                                               "linea": linea_grupo(estado, por_grupo.get(gid), idioma),
                                                                               "titular": titular(estado, por_grupo.get(gid), idioma, unidades, False, puede,
-                                                                                                 None if rol == "admin" else admins.get(gid))}))
+                                                                                                 None if rol == "admin" else admins.get(gid)),
+                                                                              **({"meta": diseno_grupos.meta_linea(por_grupo.get(gid), idioma, unidades)}
+                                                                                 if diseno and por_grupo.get(gid) else {})}))
     # Tu viaje is always there (Pedro, 2026-12-20): with no trip in progress it is «sin_ruta» (start one), with or without groups
     ult = max((f for f, _ in km.get(yo, [])), default=NUNCA) if personal == "en_camino" else NUNCA
     estado_personal = personal or "sin_ruta"
@@ -129,8 +133,11 @@ def armar(db: Session, usuario, hoy: date, viaje: dict | None, de_grupo: list[di
                                                        "titular": titular(estado_personal, viaje, idioma, unidades, True)}))
     items.sort(key=lambda i: i[:3])
     puede_empezar = personal != "en_camino"
-    return {"viajes": [i[3] for i in items], "puede_empezar": puede_empezar,
-            "nuevo": (["empezar"] if puede_empezar else []) + ["crear", "unirme"]}
+    salida = {"viajes": [i[3] for i in items], "puede_empezar": puede_empezar,
+              "nuevo": (["empezar"] if puede_empezar else []) + ["crear", "unirme"]}
+    if diseno:
+        salida["chats"] = diseno_grupos.orden_chats([f[0] for f in filas], {g: m for g, m in mensajes.items()})
+    return salida
 
 
 def _minuscula(texto: str) -> str:
