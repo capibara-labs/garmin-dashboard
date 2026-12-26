@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import viaje as v
 
+from . import lecturas
 from .modelos import ActividadManual, AvisoOculto, DatoGarmin
 
 # typeKey de Garmin que suman: correr (los `run_types` del motor) y caminar. Los de a mano: correr, caminar y senderismo.
@@ -27,10 +28,22 @@ def de_personas(db: Session, ids, desde: date) -> dict[int, list[tuple[date, flo
 
 
 def con_clase(db: Session, ids, desde: date) -> dict[int, list[tuple[date, str, float]]]:
-    """Lo mismo que `de_personas` pero con la clase de cada actividad: [(fecha, «correr»|«caminar», km)]."""
+    """Lo mismo que `de_personas` pero con la clase de cada actividad: [(fecha, «correr»|«caminar», km)].
+    Within a request a person's activities are read once, from the earliest day asked (a later, shorter question is answered from them)."""
     ids = list(dict.fromkeys(ids))
     if not ids:
         return {}
+    lecturas._alinear(db)
+    leidas = db.info.setdefault(lecturas.CLAVE, {}).setdefault("actividades", {})   # {uid: (desde, [(fecha, clase, km)])}
+    faltan = [i for i in ids if i not in leidas or leidas[i][0] > desde]
+    if faltan:
+        for i, a in _leer_con_clase(db, faltan, desde).items():
+            db.info.setdefault(lecturas.CLAVE, {}).setdefault("actividades", {})[i] = (desde, a)
+        leidas = db.info[lecturas.CLAVE]["actividades"]
+    return {i: [x for x in leidas[i][1] if x[0] >= desde] for i in ids}
+
+
+def _leer_con_clase(db: Session, ids: list, desde: date) -> dict[int, list[tuple[date, str, float]]]:
     c = DatoGarmin.contenido
     tipo = c[("activityType", "typeKey")].as_string()
     inicio = c["startTimeLocal"].as_string()

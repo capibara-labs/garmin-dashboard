@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n
 
-from .modelos import CodigoLogin, CorreoCuenta, Dispositivo, Invitacion, LigaLogin, Sesion, SuscripcionPush, Usuario, ahora
+from .modelos import Ajustes, CodigoLogin, CorreoCuenta, Dispositivo, Invitacion, LigaLogin, Sesion, SuscripcionPush, Usuario, ahora
 
 COOKIE_SESION = "sesion"
 COOKIE_CSRF = "csrf"
@@ -313,11 +313,13 @@ def usuario_de_sesion(db: Session, valor: str | None) -> Usuario | None:
     """Usuario de la cookie; renueva la sesión (60 días desde el último uso, anotado a lo más cada hora). Una sola consulta."""
     if not valor:
         return None
-    fila = db.execute(select(Sesion, Usuario).join(Usuario, Usuario.id == Sesion.usuario_id)
-                      .where(Sesion.id == hash_token(valor))).first()
+    # The person's settings come in the same query (they are read by nearly every request, for the time zone): `db.get(Ajustes, id)` then
+    # finds them in the session and asks nothing.
+    fila = db.execute(select(Sesion, Usuario, Ajustes).join(Usuario, Usuario.id == Sesion.usuario_id)
+                      .outerjoin(Ajustes, Ajustes.usuario_id == Usuario.id).where(Sesion.id == hash_token(valor))).first()
     if fila is None:
         return None
-    s, u = fila
+    s, u, _ajustes = fila
     if s.expira < ahora() or u.borrado is not None or u.fusionada_en is not None or u.suspendido is not None:
         return None
     if ahora() - s.ultima_vez > timedelta(hours=1):

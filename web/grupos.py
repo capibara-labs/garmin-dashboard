@@ -17,7 +17,7 @@ from dashboard import i18n, unidades
 from dashboard.fechas import lunes
 from dashboard.viaje import peloton
 
-from . import auth, invita_contexto, oauth, fotos_chat, grupos_resumen, invitaciones_persona, permisos, viaje_km
+from . import auth, invita_contexto, lecturas, oauth, fotos_chat, grupos_resumen, invitaciones_persona, permisos, viaje_km
 from .deps import actual, formulario, get_db, render, settings as get_settings
 from .moderation.hidden import hidden_for
 from .modelos import ChatLeido, ChatMensaje, ChatReaccion, Grupo, InvitacionGrupo, MiembroGrupo, Comentario, ReaccionActividad, SalidaGrupo, Usuario, ahora
@@ -43,10 +43,11 @@ def es_demo(db: Session, grupo_id: int) -> bool:
 
 
 def miembros_de(db: Session, grupo_id: int) -> list[tuple[MiembroGrupo, Usuario]]:
-    filas = db.execute(select(MiembroGrupo, Usuario).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
-                       .where(MiembroGrupo.grupo_id == grupo_id, Usuario.borrado.is_(None))
-                       .order_by(MiembroGrupo.unido, MiembroGrupo.id)).all()
-    return [(m, u) for m, u in filas]
+    """The members of a group with their accounts, in the order they joined. Read once per request until something is written."""
+    return list(lecturas.recordar(db, ("miembros_de", grupo_id), lambda: tuple(
+        (m, u) for m, u in db.execute(select(MiembroGrupo, Usuario).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
+                                      .where(MiembroGrupo.grupo_id == grupo_id, Usuario.borrado.is_(None))
+                                      .order_by(MiembroGrupo.unido, MiembroGrupo.id)).all())))
 
 
 def grupos_de(db: Session, usuario_id: int) -> list[Grupo]:
@@ -252,7 +253,7 @@ def pagina(request, usuario, db, grupo, settings, status=200, liga=None, error=N
 
 def propio(request, usuario, db, gid):
     """(grupo, mi membresía) o None si no soy miembro (404 igual que si no existe)."""
-    m = db.scalar(select(MiembroGrupo).where(MiembroGrupo.grupo_id == gid, MiembroGrupo.usuario_id == usuario.id))
+    m = next((m for m, _ in miembros_de(db, gid) if m.usuario_id == usuario.id), None)   # the members are read anyway by what comes next (once per request)
     return (db.get(Grupo, gid), m) if m is not None else None
 
 def is_admin(db: Session, grupo: Grupo | None, usuario: Usuario | None) -> bool:
@@ -330,6 +331,8 @@ def api_grupo(gid: int, request: Request, usuario=Depends(actual), db: Session =
     if p is None:
         return JSONResponse({"error": "No encontrado."}, status_code=404)
     miembros = miembros_de(db, gid)
+    from . import calculo   # late: calculo imports this module's neighbours
+    calculo.precargar(db, [u.id for _, u in miembros])
     db.info["memo_base"] = {}   # las tarjetas y las corridas leen el data.json base de cada miembro: una sola consulta de caché por persona
     try:
         res = grupos_resumen.resumen(db, miembros, _ahora_utc(request))

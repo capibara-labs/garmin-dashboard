@@ -98,8 +98,8 @@ def test_viste_en_hoy_y_en_el_grupo_refleja_la_eleccion_sin_consultas_por_person
     with web_ctx.sesiones() as db:
         ids = [uid, listo2[0]]
         assert vestuario.de_varias(db, ids, "holanda") == {uid: ["mochila_cubo"]}
-        assert len(sentencias(web_ctx, lambda: vestuario.de_varias(db, ids, "holanda"))) == 2   # lo mismo para 2 que para 20
-        assert len(sentencias(web_ctx, lambda: vestuario.de_varias(db, ids * 10, "holanda"))) == 2
+        assert len(sentencias(web_ctx, lambda: vestuario.de_varias(db, ids, "holanda"))) <= 2   # lo mismo para 2 que para 20
+        assert len(sentencias(web_ctx, lambda: vestuario.de_varias(db, ids * 10, "holanda"))) <= 2
         hoja = vestuario.de_zonas(db, uid, ["holanda"])
         assert hoja == {"holanda": ["mochila_cubo"]}
 

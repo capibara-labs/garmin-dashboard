@@ -522,6 +522,15 @@ def _viaje_en_tu_semana(db: Session, usuario: Usuario, salida: dict, estado_viaj
         db.rollback()
 
 
+def precargar(db: Session, ids) -> None:
+    """Loads the settings and the cache row of several people in two queries, so the `db.get` of each one later finds them in the session
+    (a group page reads the base data of every member: one pair of queries per person became one pair in all)."""
+    ids = sorted(set(ids))
+    if ids:
+        db.scalars(select(Ajustes).where(Ajustes.usuario_id.in_(ids))).all()
+        db.scalars(select(CacheData).where(CacheData.usuario_id.in_(ids))).all()
+
+
 def calcular_base(db: Session, usuario: Usuario, ahora_utc: datetime | None = None, idioma: str | None = None) -> dict:
     """Solo lo común del data.json de la persona (la parte con caché): sin lo que `calcular` agrega a `ui` de la propia persona
     (primer inicio, vacíos, logros, avisos, menú, ligas de edición...). Para quien lee a otra persona (tarjetas, feed, perfil).

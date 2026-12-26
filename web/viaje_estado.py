@@ -14,7 +14,7 @@ from dashboard import viaje as v
 
 from viaje import orden
 
-from . import perfil, premios, tubo, vestuario, viaje_etapas, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
+from . import lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
 from .modelos import PasoLugar, Sello, Viaje, ViajeTramo, Usuario
 
 log = logging.getLogger(__name__)
@@ -29,6 +29,10 @@ AVISO_HOY = "viaje_hoy"   # `avisos_ocultos`: dijo «Ahora no» a la invitación
 
 
 def viaje_de(db: Session, usuario: Usuario) -> Viaje | None:
+    return lecturas.recordar(db, ("viaje_de", usuario.id), lambda: _viaje_de(db, usuario))   # once per request until something is written
+
+
+def _viaje_de(db: Session, usuario: Usuario) -> Viaje | None:
     viaje = db.scalar(sa.select(Viaje).where(Viaje.usuario_id == usuario.id))
     if viaje is not None and viaje.pais in orden.TRIPS and not viajes_en_orden.persona_lo_tiene(usuario):
         viaje_etapas.apagar(db, usuario, viaje)   # the switch is off: the app of today must not see the ordered trip (nothing is lost)
