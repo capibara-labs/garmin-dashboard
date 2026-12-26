@@ -145,8 +145,9 @@ def revisar(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, fecha_minima
     viaje_estado._reparar_cerrados(db, usuario.id, viaje, tramos)
     zona = viaje.pais
     llegadas: list[dict] = []
-    if viaje_relleno.entregar(db, usuario.id, zona):   # the stamps they already had in the old zone count (once)
+    if viaje_relleno.entregar(db, usuario.id, zona):   # the stamps they already had in the old zone count (once), with the prizes they are due
         db.commit()
+        viaje_relleno.premiar(db, usuario.id, hoy)
     done = set(hechas(db, usuario.id, zona))
     for _ in range(SALIDA_MAX):
         t = tramos[-1] if tramos and not tramos[-1].cerrado else None
@@ -260,7 +261,9 @@ def elegir(db: Session, usuario: Usuario, zona: str, ruta: str | None, hoy: date
         viaje_estado.revisar(db, usuario, hoy)
         _dejar_lo_de_antes(db, usuario, viaje, zona, hoy)
         viaje.version_siguiente = None
-    viaje_relleno.entregar(db, usuario.id, zona)
+    if viaje_relleno.entregar(db, usuario.id, zona):
+        db.commit()
+        viaje_relleno.premiar(db, usuario.id, hoy)
     llegada = revisar(db, usuario, viaje, hoy)
     secuencia = orden.stage_ids(zona)
     base = base_de(ruta) if ruta else entrada(db, usuario, viaje, zona)
@@ -442,7 +445,7 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
     ultima_llegada: {id, nombre, meta}, llego_meta}]}. `estado`: en_curso (under way) | a_medias (left aside with km) | hecha | abierta | cerrada."""
     salida = []
     tramos_todos = viaje_estado._tramos(db, viaje) if viaje is not None else []
-    viaje_relleno.asegurar(db, usuario.id)   # what they already had in the zone an ordered trip replaces
+    viaje_relleno.asegurar(db, usuario.id, hoy)   # what they already had in the zone an ordered trip replaces
     for zona in zonas:
         propios = [t for t in tramos_todos if orden.zone_of(t.ruta) == zona]
         activo = viaje is not None and viaje.pais == zona

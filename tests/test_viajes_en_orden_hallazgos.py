@@ -2,7 +2,7 @@
 import pytest
 
 from viaje import orden
-from test_viaje_etapas import D0, ZONA, correr, elegir, persona, terminar
+from test_viaje_etapas import D0, ZONA, correr, elegir, persona, prender, terminar
 from test_viaje_etapas_grupo import api as api_grupo, empezar as empezar_grupo, etapa as etapa_grupo, m  # noqa: F401
 
 ORDEN = orden.stage_ids(ZONA)
@@ -148,3 +148,50 @@ def test_the_group_arrival_banner_goes_when_km_are_recorded_in_the_next_lap(m): 
     m.corre("Beto", 22, 3)
     m.dia(22)
     assert api_grupo(m)["orden"]["viajes"][0]["llego_meta"] is False
+
+
+# ---- #7: the prizes due for old stamps arrive with the backfill, not in the next day's job ----
+def _old_camino_stamps(web_ctx, correo):
+    from datetime import timedelta
+    from web.modelos import Sello
+    uid, cl = persona(web_ctx, correo, encendido=False)
+    with web_ctx.sesiones() as db:
+        for ruta in ("salas", "pola_allande", "grandas"):
+            db.add(Sello(usuario_id=uid, pais="camino_primitivo", ruta=ruta, clave="p", fecha=D0 - timedelta(days=30), idas=1, ultima=D0 - timedelta(days=30)))
+        db.commit()
+    return uid, cl
+
+
+def _prizes_of(web_ctx, uid):
+    from sqlalchemy import select
+    from web.modelos import Premio
+    with web_ctx.sesiones() as db:
+        return {p.clave: p.avisado for p in db.scalars(select(Premio).where(Premio.usuario_id == uid, Premio.zona == "camino_santiago"))}
+
+
+def test_prizes_due_for_old_stamps_are_delivered_when_the_switch_goes_on_without_chat_notices(web_ctx):
+    from web import premios
+    uid, cl = _old_camino_stamps(web_ctx, "p7a@x.com")
+    prender(web_ctx, uid)   # `viajes_en_orden.poner`: no trip opened, no activity, no daily job
+    ganados = _prizes_of(web_ctx, uid)
+    with web_ctx.sesiones() as db:
+        debidos = set(premios.calificados(db, uid).get("camino_santiago", []))
+    assert debidos and set(ganados) >= debidos
+    assert all(ganados[c] is True for c in debidos)   # handled: the only notice is the backfill's own
+    again = {c for c in _prizes_of(web_ctx, uid)}
+    cl.get("/api/viaje")
+    assert {c for c in _prizes_of(web_ctx, uid)} == again   # once
+
+
+def test_prizes_due_for_old_stamps_are_delivered_the_first_time_the_trip_is_opened(web_ctx):
+    from web import viaje_relleno
+    from web.modelos import Usuario
+    uid, cl = _old_camino_stamps(web_ctx, "p7b@x.com")
+    with web_ctx.sesiones() as db:   # the switch went on before this code existed: only the stamps were delivered
+        db.get(Usuario, uid).viajes_en_orden = True
+        db.commit()
+        viaje_relleno.entregar(db, uid, "camino_santiago")
+        db.commit()
+    assert not _prizes_of(web_ctx, uid)
+    cl.get("/api/viaje")
+    assert _prizes_of(web_ctx, uid)

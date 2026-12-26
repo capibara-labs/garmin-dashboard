@@ -5,6 +5,9 @@ origin, date and version) and the stickers of its towns, each with the day the p
 invented; a stage the person already has (in any version) is skipped. It is idempotent by its own data: running it twice, or turning the switch off and
 on, delivers nothing twice and takes nothing away. The delivered stamps carry `Sello.relleno` = True until their ONE notice is shown (`aviso`).
 Never `async`; the callers only run it for a person with the switch on."""
+import logging
+from datetime import date
+
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
@@ -13,6 +16,8 @@ from dashboard import i18n
 from viaje import orden
 
 from .modelos import PasoLugar, Sello
+
+log = logging.getLogger(__name__)
 
 
 def _claves_viejas(db: Session, uid: int, vieja: str, fines: dict[str, str]) -> tuple[dict, dict]:
@@ -79,11 +84,27 @@ def entregar(db: Session, uid: int, zona: str) -> list[str]:
     return entregadas
 
 
-def asegurar(db: Session, uid: int) -> None:
-    """Delivers in every ordered trip that replaces a zone. Commits only when something was delivered."""
+def premiar(db: Session, uid: int, hoy: date | None = None) -> None:
+    """Stores right away the prizes (clothes, dances...) the delivered stamps are due, instead of waiting for the next activity or the daily job.
+    Their notice is the backfill's own, so they are born handled (`avisado`: no chat line). Idempotent. Commits; never raises."""
+    from . import premios   # lazy: premios reads the trip tables
+    try:
+        for p in premios.revisar(db, uid, hoy or date.today()):
+            p.avisado = True
+        db.commit()
+    except Exception:   # noqa: BLE001 - prizes never break a page
+        log.exception("viaje_relleno: premios de %s", uid)
+        db.rollback()
+
+
+def asegurar(db: Session, uid: int, hoy: date | None = None) -> None:
+    """Delivers in every ordered trip that replaces a zone, and the prizes those stamps are due (now, and the first time the trip is opened after
+    a delivery whose notice has not been shown). Commits only when something was delivered."""
     nuevas = [e for zona in orden.TRIPS if orden.replaced(zona) for e in entregar(db, uid, zona)]
     if nuevas:
         db.commit()
+    if nuevas or db.scalar(sa.select(Sello.id).where(Sello.usuario_id == uid, Sello.relleno.is_(True)).limit(1)) is not None:
+        premiar(db, uid, hoy)
 
 
 def aviso(db: Session, uid: int, zona: str, idioma: str) -> dict | None:
