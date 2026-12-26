@@ -160,10 +160,12 @@ const MAPA_GRANDE = (() => {
     const tests = [coast, ...islands].map((outline) => landTest(outline, world.h));
     const lakeTests = lakes.map((outline) => landTest(outline, world.h));
     const land = (x, y) => tests.some((inside) => inside(x, y)) && !lakeTests.some((inside) => inside(x, y));
-    return { toXY, world, coast, islands, lakes, land, scale };
+    // the line of a stage: curved, on land where it can be (the same for the same stage on every call)
+    const curves = {};
+    const landAt = (lon, lat) => land(...toXY(lon, lat));
+    const curveOf = (e) => { curves[e.id] = curves[e.id] || VIAJE_ORDEN.lineaDe(e, landAt); return curves[e.id]; };
+    return { toXY, world, coast, islands, lakes, land, scale, curveOf };
   }
-
-  const lineOf = (e) => VIAJE_ORDEN.lineaDe(e);
 
   /** The drawing `name` of a scene: its own, else the one of the classic map of mapa_vida.js (its resting box is the room it takes). */
   function artOf(scene, name) {
@@ -256,7 +258,7 @@ const MAPA_GRANDE = (() => {
     const k = mode.drawScale;
     const stages = trip.etapas;
     const random = seeded(seedOf(`${trip.pais}-${mode.name}${trip.pieza === undefined ? "" : trip.pieza}`));
-    const lines = stages.map((e) => lineOf(e).map((p) => geo.toXY(p[0], p[1])));
+    const lines = stages.map((e) => geo.curveOf(e).map((p) => geo.toXY(p[0], p[1])));
     const planner = createPlanner(lines);
     const out = { mode: mode.name, geo, k, lines, planner };
     ["stagePlaces", "towns", "nodes", "decor", "living", "ripples", "labels"].forEach((name) => { out[name] = []; });
@@ -279,7 +281,8 @@ const MAPA_GRANDE = (() => {
 
     // the runner: a box that no name takes
     const here = stages.find((e) => e.id === trip.ruta_actual);
-    out.runner = here ? geo.toXY(...VIAJE_ORDEN.hastaKm(lineOf(here), Math.min(here.km_hechos, here.km)).slice(-1)[0].slice(0, 2)) : null;
+    const walkedLine = here ? VIAJE_ORDEN.hastaKm(geo.curveOf(here), Math.min(here.km_hechos, here.km)) : null;
+    out.runner = walkedLine ? geo.toXY(...walkedLine.slice(-1)[0].slice(0, 2)) : null;
     if (out.runner) planner.add("runner", "runner", moveBox(scaleBox(RUNNER_BOX, k), out.runner[0], out.runner[1]));
 
     // the whole view is small: its names go first, each beside its point, and the drawings take what is left
@@ -492,7 +495,7 @@ const MAPA_GRANDE = (() => {
       const line = `<path d="M${dot(built.lines[i])}" fill="none" stroke="${color}" stroke-width="${3 * k}" stroke-linecap="round"`
         + ` stroke-dasharray="0.1 ${7 * k}" opacity="0.9"/>`;
       if (walked <= 0) return line;
-      const done = VIAJE_ORDEN.hastaKm(lineOf(e), walked).map((p) => geo.toXY(p[0], p[1]));
+      const done = VIAJE_ORDEN.hastaKm(geo.curveOf(e), walked).map((p) => geo.toXY(p[0], p[1]));
       return `${line}<path d="M${dot(done)}" fill="none" stroke="${color}" stroke-width="${4.5 * k}" stroke-linecap="round"`
         + ` stroke-linejoin="round"/>`;
     }).join("");

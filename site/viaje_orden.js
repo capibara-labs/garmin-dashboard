@@ -28,7 +28,70 @@ const VIAJE_ORDEN = (() => {
   const trazo = (puntos) => "M" + puntos.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L");
 
   /** La línea de una etapa como [lon, lat, km]: su salida y sus pueblos. */
-  const lineaDe = (e) => [[e.salida.lon, e.salida.lat, 0], ...e.pueblos.map((p) => [p.lon, p.lat, p.km])];
+  const rectaDe = (e) => [[e.salida.lon, e.salida.lat, 0], ...e.pueblos.map((p) => [p.lon, p.lat, p.km])];
+
+  /** A number between 0 and 1 that is always the same for the same text (so a trip is drawn the same on every opening). */
+  function azarDe(texto) {
+    let h = 2166136261;
+    for (let i = 0; i < texto.length; i++) h = Math.imul(h ^ texto.charCodeAt(i), 16777619);
+    h ^= h >>> 15;
+    h = Math.imul(h, 2246822507);
+    return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+  }
+
+  const TRAMOS_CURVA = 8;   // points of the curve between two control points
+  const CURVA_MAX = 0.12;   // the most a leg bends sideways, as a share of its length
+  const CURVA_LARGO = 0.9;   // length (degrees) of the leg from which it bends the most
+
+  /** The control points of one leg (in a plane where 1 unit = 1 degree of latitude): two points that pull it a little to one side.
+   *  `lado` is +1 or -1 and `fuerza` between 0 and 1; a short leg hardly bends (almost straight), a long one clearly does. */
+  function controlesDe(desde, hasta, lado, fuerza, forma) {
+    const [dx, dy] = [hasta[0] - desde[0], hasta[1] - desde[1]];
+    const largo = Math.hypot(dx, dy);
+    const parte = Math.max(0, Math.min(1, (largo - 0.05) / CURVA_LARGO));
+    const tamano = CURVA_MAX * 1.35 * parte * fuerza * lado;
+    return [[0.3, tamano], [0.68, tamano * forma]].map(([a, o]) => [desde[0] + dx * a - dy * o, desde[1] + dy * a + dx * o]);
+  }
+
+  /** The line of a stage as [lon, lat, km]: its start and its places joined by gentle curves (never straight over a long leg).
+   *  The curve goes exactly through every place; the km of each point is its distance along the curve inside its leg, so the walked part
+   *  and the runner follow the curve. `tierra(lon, lat)` (optional) says whether a point is on land: of a few possible bends the leg takes
+   *  the one that crosses the least water. Always the same for the same stage. */
+  function lineaDe(e, tierra) {
+    const recta = rectaDe(e);
+    if (typeof VIAJE_MAPA === "undefined" || !VIAJE_MAPA.cat || recta.length < 2) return recta;
+    const coseno = Math.cos((recta[0][1] * Math.PI) / 180);
+    const plano = (p) => [p[0] * coseno, p[1]];
+    const lugares = recta.map(plano);
+    const tramoDe = (i, lado, fuerza, forma) => {
+      const controles = controlesDe(lugares[i], lugares[i + 1], lado, fuerza, forma);
+      const antes = lugares[Math.max(0, i - 1)];
+      const despues = lugares[Math.min(lugares.length - 1, i + 2)];
+      const curva = VIAJE_MAPA.cat([antes, lugares[i], ...controles, lugares[i + 1], despues], TRAMOS_CURVA);
+      return curva.slice(TRAMOS_CURVA, TRAMOS_CURVA * 4 + 1);
+    };
+    const agua = (puntos) => (tierra ? puntos.filter((q) => !tierra(q[0] / coseno, q[1])).length : 0);
+    const salida = [recta[0]];
+    for (let i = 0; i < recta.length - 1; i++) {
+      const clave = `${e.id}-${i}`;
+      const lado = azarDe(clave) < 0.5 ? 1 : -1;
+      const fuerza = 0.65 + 0.35 * azarDe(clave + "f");
+      const forma = azarDe(clave + "s") < 0.5 ? -0.9 : 0.7;
+      const candidatos = [[lado, fuerza], [-lado, fuerza], [lado, fuerza / 2], [-lado, fuerza / 2], [lado, 0]]
+        .map(([l, f]) => tramoDe(i, l, f, forma));
+      const mejor = candidatos.reduce((a, c) => (agua(c) < agua(a) ? c : a));
+      const largos = mejor.slice(1).map((q, k) => Math.hypot(q[0] - mejor[k][0], q[1] - mejor[k][1]));
+      const total = Math.max(largos.reduce((a, c) => a + c, 0), 1e-9);
+      const [km0, km1] = [recta[i][2], recta[i + 1][2]];
+      let corrido = 0;
+      mejor.slice(1).forEach((q, k) => {
+        corrido += largos[k];
+        const ultimo = k === mejor.length - 2;
+        salida.push(ultimo ? recta[i + 1] : [q[0] / coseno, q[1], km0 + ((km1 - km0) * corrido) / total]);
+      });
+    }
+    return salida;
+  }
 
   /** La línea de la etapa hasta `kms` km (el punto exacto al final), para pintar lo recorrido. */
   function hastaKm(linea, kms) {
@@ -131,7 +194,7 @@ const VIAJE_ORDEN = (() => {
   function mapa(trip, pieza, ops) {
     const alto = pieza === null ? ALTO_GRANDE : ALTO_PIEZA;
     const etapas = pieza === null ? trip.etapas : trip.etapas.filter((e) => e.pieza === pieza);
-    const lineas = etapas.map(lineaDe);
+    const lineas = etapas.map((e) => lineaDe(e));
     const geo = [[etapas[0].salida.lon, etapas[0].salida.lat], ...lineas.flatMap((l) => l.map((p) => [p[0], p[1]]))];
     const xy = proyeccion(geo, ANCHO, alto, pieza === null ? 64 : 58, 34, pieza === null ? 12 : 18);   // room above for the monito's head
     const aXY = (p) => xy(p[0], p[1]);
