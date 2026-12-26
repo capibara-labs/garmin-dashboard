@@ -175,6 +175,39 @@ def test_a_backfilled_stamp_is_no_arrival_and_no_row_of_while_you_were_away(web_
         assert ll is None or ll["ruta_id"] != "cp_lugo"
 
 
+def test_a_stage_delivered_along_takes_the_day_and_group_of_the_next_stamp_not_the_earliest(web_ctx):
+    uid, cl = persona(web_ctx, "c1y1a@x.com", encendido=False)
+    with web_ctx.sesiones() as db:   # Salas long ago with a group, Pola de Allande recently with another one
+        db.add(Sello(usuario_id=uid, pais="camino_primitivo", ruta="salas", clave="p", grupo_nombre="Viejos", fecha=D0 - timedelta(days=60),
+                     idas=1, ultima=D0 - timedelta(days=60)))
+        db.add(Sello(usuario_id=uid, pais="camino_primitivo", ruta="pola_allande", clave="p", grupo_nombre="Nuevos", fecha=D0 - timedelta(days=9),
+                     idas=1, ultima=D0 - timedelta(days=9)))
+        db.commit()
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    with web_ctx.sesiones() as db:
+        por = sellos(db, uid)
+        for ruta in ("cp_tineo", "cp_pola_allande"):   # Tineo came with Pola de Allande: its day and group, not the earliest stamp's
+            assert (por[ruta].fecha, por[ruta].grupo_nombre) == (D0 - timedelta(days=9), "Nuevos"), ruta
+        assert (por["cp_salas"].fecha, por["cp_salas"].grupo_nombre) == (D0 - timedelta(days=60), "Viejos")
+
+
+def test_the_running_and_the_walking_old_stamp_of_a_place_are_both_kept(web_ctx):
+    uid, cl = persona(web_ctx, "c1y1b@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "pola_allande", dias=20)
+    sembrar_viejo(web_ctx, uid, "pola_allande__caminata", dias=5)
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    with web_ctx.sesiones() as db:
+        por = sellos(db, uid)
+        assert {"cp_pola_allande", "cp_pola_allande__caminata"} <= set(por)
+        assert por["cp_pola_allande"].fecha == D0 - timedelta(days=20) and por["cp_pola_allande__caminata"].fecha == D0 - timedelta(days=5)
+        assert db.scalar(sa.select(sa.func.count()).select_from(Sello).where(Sello.usuario_id == uid, Sello.pais == CAMINO, Sello.ruta.like("cp_tineo%"))) == 1
+    for _ in range(2):   # idempotent
+        with web_ctx.sesiones() as db:
+            assert viaje_relleno.entregar(db, uid, CAMINO) == []
+
+
 # ---- Prizes ----
 def test_prizes_by_number_of_stamps_in_the_ordered_camino(web_ctx):
     uid, cl = persona(web_ctx, "c1i@x.com")
