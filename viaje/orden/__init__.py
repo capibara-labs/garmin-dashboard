@@ -153,6 +153,33 @@ def replaced(zone: str) -> str | None:
     return load(zone)["replaces"] if zone in TRIPS else None
 
 
+def old_route_ends(zone: str) -> dict[str, str]:
+    """{route id: id of its LAST stop} of the zone an ordered trip replaces ({} if it replaces none). Matched by stop, never by equal ids."""
+    old = replaced(zone)
+    if old is None:
+        return {}
+    import viaje   # lazy: this module is imported by `viaje`
+    return {route["id"]: route["paradas"][-1]["id"] for route in viaje.cargar(old)["rutas"]}
+
+
+def backfill_stages(zone: str, reached: set[str]) -> list[str]:
+    """The stages of `zone` that someone who reached the places `reached` (last stops of old routes done, places passed in the old zone) already did.
+    A stage arriving at a reached place is done; so are the stages right before it whose destination is the end of NO old route (a new stamp place
+    like Tineo, which old routes only passed through): they come with the next stage that has an old stamp. Computed from the data, in trip order."""
+    stages = load(zone)["stages"]
+    ends = set(old_route_ends(zone).values())
+    done: set[int] = set()
+    for i, stage in enumerate(stages):
+        if stage["towns"][-1]["id"] not in reached:
+            continue
+        done.add(i)
+        j = i - 1
+        while j >= 0 and stages[j]["towns"][-1]["id"] not in ends:
+            done.add(j)
+            j -= 1
+    return [stages[i]["id"] for i in sorted(done)]
+
+
 def stage_lengths(stage: dict) -> dict:
     """The four lengths of a stage: team (as in the yaml), alone, walking and alone walking. Exact floats."""
     return {"team": stage_km(stage["km"]), "alone": stage_km(stage["km"], alone=True), "walking": stage_km(stage["km"], walking=True),

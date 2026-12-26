@@ -31,8 +31,12 @@ def tiene(grupo: Grupo | None) -> bool:
 
 
 def terminadas(tramos: list[ViajeTramo], zona: str) -> set:
-    """The stages (base ids) this group has done: those with a closed lap."""
-    return {base_de(t.ruta) for t in tramos if t.terminado and orden.zone_of(t.ruta) == zona}
+    """The stages (base ids) this group has done: those with a closed lap, plus what its closed laps of the replaced zone's routes already did
+    (`orden.backfill_stages`, by the last stop of each old route). Computed, nothing is written; a lap under way (not `terminado`) counts for nothing."""
+    hechas = {base_de(t.ruta) for t in tramos if t.terminado and orden.zone_of(t.ruta) == zona}
+    fines = orden.old_route_ends(zona)
+    viejas = {fines[base_de(t.ruta)] for t in tramos if t.terminado and t.sentido in (None, "ida") and base_de(t.ruta) in fines}
+    return hechas | set(orden.backfill_stages(zona, viejas)) if viejas else hechas
 
 
 def veces(db: Session, grupo_id: int, zona: str, tramos: list[ViajeTramo]) -> dict[str, int]:

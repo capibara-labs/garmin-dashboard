@@ -159,7 +159,7 @@ def test_switching_off_and_on_loses_and_repeats_nothing(web_ctx):
     with web_ctx.sesiones() as db:
         viajes_en_orden.poner(db, "persona", uid, True)
     d = trip(viaje_json(cl))
-    assert d["aviso"] and "Santiago" in d["aviso"]["texto"] and {e["id"] for e in d["etapas"] if e["hecha"]} == {"cp_grandas", "cp_santiago"}
+    assert d["aviso"] and "Santiago" in d["aviso"]["texto"] and {e["id"] for e in d["etapas"] if e["hecha"]} == {"cp_grandas", "cp_melide", "cp_santiago"}
 
 
 def test_a_backfilled_stamp_is_no_arrival_and_no_row_of_while_you_were_away(web_ctx):
@@ -211,3 +211,119 @@ def test_the_goal_stamp_of_lugo_has_gold_edge_and_medal(web_ctx):
     hoja = next(h for h in cl.get("/api/viaje").json()["pasaporte"]["hojas"] if h["pais"] == CAMINO)
     por = {s["ruta"]: s for s in hoja["sellos"]}
     assert por["cp_lugo"]["meta"] is True and por["cp_lugo"]["medalla"]["nombre"] and not por["cp_salas"]["meta"] and "medalla" not in por["cp_salas"]
+
+
+# ---- The backfill leaves no holes (review of C1) ----
+def entregado(web_ctx, uid):
+    with web_ctx.sesiones() as db:
+        return sorted({s.ruta for s in db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, Sello.pais == CAMINO))})
+
+
+def test_a_new_stamp_place_comes_with_the_next_stage_that_has_an_old_stamp(web_ctx):
+    """Old routes to Pola pass through Tineo, and those to Santiago through Melide: whoever did that stretch gets them. Salas gives only itself."""
+    for ruta, esperado in (("pola_allande", ["cp_pola_allande", "cp_tineo"]), ("santiago", ["cp_melide", "cp_santiago"]), ("salas", ["cp_salas"])):
+        uid, cl = persona(web_ctx, f"c1h{ruta}@x.com", encendido=False)
+        sembrar_viejo(web_ctx, uid, ruta)
+        prender(web_ctx, uid)
+        viaje_json(cl)
+        assert entregado(web_ctx, uid) == sorted(esperado), (ruta, entregado(web_ctx, uid))
+
+
+def test_pola_gives_tineo_and_pola_santiago_gives_melide_and_santiago_with_one_notice(web_ctx):
+    uid, cl = persona(web_ctx, "c1i@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "pola_allande")
+    sembrar_viejo(web_ctx, uid, "santiago", dias=5)
+    prender(web_ctx, uid)
+    d = trip(viaje_json(cl))
+    assert {e["id"] for e in d["etapas"] if e["hecha"]} == {"cp_tineo", "cp_pola_allande", "cp_melide", "cp_santiago"}
+    assert d["aviso"] and "Tineo" in d["aviso"]["texto"] and "Melide" in d["aviso"]["texto"]
+    assert "aviso" not in trip(viaje_json(cl))
+    with web_ctx.sesiones() as db:
+        tineo = db.scalar(sa.select(Sello).where(Sello.usuario_id == uid, Sello.ruta == "cp_tineo"))
+        assert tineo.fecha == D0 - timedelta(days=30) and tineo.idas == 1   # the day of the stamp it came with
+        assert db.scalar(sa.select(sa.func.count()).select_from(Sello).where(Sello.usuario_id == uid, Sello.ruta == "cp_tineo")) == 1
+
+
+def test_a_place_passed_in_the_old_zone_gives_its_stage_without_duplicates(web_ctx):
+    uid, cl = persona(web_ctx, "c1j@x.com", encendido=False)
+    with web_ctx.sesiones() as db:   # passed Tineo on a route not finished: the old zone has the sticker, no stamp
+        db.add(PasoLugar(usuario_id=uid, pais="camino_primitivo", ruta="pola_allande", clave="p", lugar="tineo", fecha=D0 - timedelta(days=9)))
+        db.commit()
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    assert entregado(web_ctx, uid) == ["cp_tineo"]
+    viaje_json(cl)
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    assert entregado(web_ctx, uid) == ["cp_tineo"]
+    with web_ctx.sesiones() as db:
+        assert db.scalar(sa.select(Sello.fecha).where(Sello.usuario_id == uid, Sello.ruta == "cp_tineo")) == D0 - timedelta(days=9)
+
+
+def test_the_old_route_is_matched_by_its_last_stop_not_by_its_id(web_ctx, monkeypatch):
+    monkeypatch.setattr(orden, "old_route_ends", lambda zona: {"mi_ruta_a_lugo": "lugo", "salas": "salas", "pola_allande": "pola_allande"})
+    uid, cl = persona(web_ctx, "c1k2@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "mi_ruta_a_lugo", clave="g4")
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    with web_ctx.sesiones() as db:
+        filas = {(s.ruta, s.clave) for s in db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, Sello.pais == CAMINO))}
+    assert filas == {("cp_lugo", "g4"), ("cp_grandas", "g4")}, filas   # found by its last stop; Grandas is no end in this data, so it comes with Lugo
+
+
+def test_the_prizes_of_the_delivered_stamps_appear_once_and_none_is_announced_twice(web_ctx):
+    uid, cl = persona(web_ctx, "c1l2@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "pola_allande")
+    sembrar_viejo(web_ctx, uid, "lugo", dias=20)
+    with web_ctx.sesiones() as db:   # the old zone already gave her a dance (told): it is copied silently
+        db.add(Premio(usuario_id=uid, zona="camino_primitivo", clave="baile1", fecha=D0 - timedelta(days=20), avisado=True))
+        db.commit()
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    with web_ctx.sesiones() as db:
+        premios.revisar(db, uid, D0)
+        premios.revisar(db, uid, D0)
+        filas = db.scalars(sa.select(Premio).where(Premio.usuario_id == uid, Premio.zona == CAMINO)).all()
+        claves = sorted(p.clave for p in filas)
+        assert claves == sorted({"baile1", "botas", "baile2"}), claves   # 3 stamps (Tineo, Pola, Lugo): the dances and boots due, each once
+        stamps = db.scalar(sa.select(sa.func.count()).select_from(Sello).where(Sello.usuario_id == uid, Sello.pais == CAMINO))
+        assert stamps == 3   # Tineo with Pola, and Lugo (Grandas has no old stamp of its own)
+        assert [p.clave for p in filas if p.clave == "baile1" and not p.avisado] == []   # the copied one is not announced again
+
+
+# ---- Groups: what the group did with old routes counts, computed and never written ----
+def vuelta(ruta, terminado=True, sentido="ida"):
+    from web.modelos import ViajeTramo
+    return ViajeTramo(ruta=ruta, desde=D0, cerrado=terminado, terminado=terminado, sentido=sentido)
+
+
+def test_group_done_stages_from_old_laps_by_last_stop(web_ctx, monkeypatch):
+    from dashboard import etapas
+    from web import viaje_etapas, viaje_etapas_grupo as geg
+    assert geg.terminadas([vuelta("lugo")], CAMINO) == {"cp_lugo"}
+    assert geg.terminadas([vuelta("pola_allande")], CAMINO) == {"cp_tineo", "cp_pola_allande"}
+    assert geg.terminadas([vuelta("pola_allande", terminado=False)], CAMINO) == set()   # an old route under way counts for nothing yet
+    assert geg.terminadas([vuelta("pola_allande", sentido="regreso")], CAMINO) == set()
+    assert geg.terminadas([vuelta("santiago"), vuelta("cp_salas")], CAMINO) == {"cp_melide", "cp_santiago", "cp_salas"}
+    done = geg.terminadas([vuelta("salas"), vuelta("pola_allande"), vuelta("grandas"), vuelta("lugo")], CAMINO)
+    assert done == {"cp_salas", "cp_tineo", "cp_pola_allande", "cp_grandas", "cp_lugo"}
+    secuencia = orden.stage_ids(CAMINO)
+    assert viaje_etapas.siguiente(CAMINO, [], done, "cp_lugo") == "cp_melide"   # continues from Melide, not from Salas
+    assert etapas.offer(secuencia, done, "cp_melide").action == "do" and etapas.offer(secuencia, done, "cp_tineo").action == "repeat"
+    assert etapas.offer(secuencia, done, "cp_santiago").action == "locked"
+    with web_ctx.sesiones() as db:   # «times done»: at least once for what the old laps did, nothing written
+        assert geg.veces(db, 99, CAMINO, [vuelta("lugo")]) == {"cp_lugo": 1}
+    monkeypatch.setattr(orden, "old_route_ends", lambda zona: {"otra_ruta": "lugo", "salas": "salas", "pola_allande": "pola_allande", "grandas": "grandas"})
+    assert geg.terminadas([vuelta("otra_ruta")], CAMINO) == {"cp_lugo"}   # a group route whose id differs: its last stop says what it is
+
+
+def test_the_group_switch_off_and_on_changes_nothing_stored_and_a_late_member_gets_no_stamps(web_ctx):
+    from web import viaje_etapas_grupo as geg
+    tramos = [vuelta("lugo")]
+    primero = geg.terminadas(tramos, CAMINO)
+    assert geg.terminadas(tramos, CAMINO) == primero   # a pure computation: same answer every time, switch on or off
+    uid, cl = persona(web_ctx, "c1late@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "salas", clave="p")   # a member who only has his own stamp: the group's laps give him nothing
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    assert entregado(web_ctx, uid) == ["cp_salas"]
