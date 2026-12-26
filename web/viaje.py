@@ -136,7 +136,12 @@ def _fecha(request: Request, d: date) -> str:
 def _escenas(pais: dict, ruta: dict | None, inscrita: bool, terminada: bool, sentido: str = "ida") -> dict:
     """Las escenas que se pueden ver de una ruta en un sentido (`{salida?, llegada?}`): de una bloqueada no sale ni el id."""
     inicio = (ruta.get("salida") or pais["inicio"])["id"] if ruta else None   # a stage of an ordered trip starts where the previous one ended
-    return v.escenas(inicio, ruta["paradas"][-1]["id"], inscrita, terminada, sentido) if ruta else {}
+    if not ruta:
+        return {}
+    out = v.escenas(inicio, ruta["paradas"][-1]["id"], inscrita, terminada, sentido)
+    if ruta.get("escena") and "llegada" in out and sentido != "regreso":   # a stage of an ordered trip: its own arrival scene (a goal has the special touch)
+        out["llegada"] = f"llegada-{ruta['escena']}"
+    return out
 
 
 def _lado(pais: dict, ruta: dict, sentido: str) -> tuple[dict, dict]:
@@ -252,7 +257,8 @@ def fechas_de_paso(db: Session, usuario: Usuario) -> dict:
 
 FIGURAS = {"catedral": "catedral", "torre": "torre", "faro": "torre", "iglesia": "cruz", "presa": "cruz",   # dibujo del lugar -> figura de su sello (si no, concha)
            "playa": "ola", "blowhole": "ola", "laguna": "ola", "pueblo": "casa", "clam": "almeja", "cirio": "cirio", "whale": "ballena",
-           "metal_church": "torre", "mission": "mision", "farm_fields": "espiga", "sailboat": "vela", "sea_arch": "arco"}
+           "metal_church": "torre", "mission": "mision", "farm_fields": "espiga", "sailboat": "vela", "sea_arch": "arco",
+           "muralla": "torre", "horreo": "casa", "puente": "arco", "olla": "casa", "pulpo": "almeja"}   # the ordered Camino
 
 
 GENERICAS = ("Ciudad", "Punta", "Santa", "Santo", "Puerto", "Cabo")   # first words that say nothing on a small stamp

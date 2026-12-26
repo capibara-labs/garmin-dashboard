@@ -78,21 +78,25 @@ def test_the_three_derived_lengths(trip):
 
 
 def test_ids_do_not_collide_with_existing_ones(trip):
-    route_ids, place_ids = set(), set()
+    route_ids, place_ids, old_routes = set(), set(), set()
     for country in viaje.PAISES:
         data = viaje.cargar(country)
-        place_ids.add(data["inicio"]["id"])
         for source in (data, data["legado"]):
             for key in ("rutas", "grupo", "rutas_caminata", "grupo_caminata"):
                 for route in source[key]:
+                    if country == trip["replaces"]:   # the ordered Camino reuses the place ids of the zone it takes the place of on purpose
+                        old_routes.add(route["id"])   # (the stamps people have count); only its stage ids must stay apart from the old route ids
+                        continue
                     route_ids.add(route["id"])
                     place_ids |= {p["id"] for p in route["paradas"]}
+        if country != trip["replaces"]:
+            place_ids.add(data["inicio"]["id"])
     stage_ids = [s["id"] for s in trip["stages"]]
-    assert not set(stage_ids) & route_ids
+    assert not set(stage_ids) & (route_ids | old_routes)
     assert not set(stage_ids) & place_ids
     assert not any(i.endswith(viaje.SUFIJO_CAMINATA) for i in stage_ids)
     assert not {p["id"] for p in _places(trip)} & (route_ids | place_ids)
-    assert not {viaje.ruta_base(i) for i in stage_ids} & route_ids
+    assert not {viaje.ruta_base(i) for i in stage_ids} & (route_ids | old_routes)
     for stage_id in stage_ids:   # B2: a stage is found as a route of its own trip, never of a zone of `PAISES`
         zone, route = viaje.buscar_ruta(stage_id)
         assert zone == trip["zone"] and route["id"] == stage_id and route["paradas"][-1]["id"] == next(

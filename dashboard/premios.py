@@ -5,14 +5,20 @@ from viaje import cargar
 
 CLAVES = ("baile1", "baile2", "baile3", "mascota")   # km prizes, in the order they are won
 MASCOTAS = {"yucatan": ("flamenco", "iguana"), "holanda": ("vaca", "bici"), "camino_primitivo": ("perrito", "burro"),
-            "baja_california": ("correcaminos", "zorrito")}
+            "baja_california": ("correcaminos", "zorrito"), "camino_santiago": ("perrito", "burro")}   # the ordered Camino keeps the pets of the old one
 # Ordered trips (docs/PLAN_VIAJES_EN_ORDEN.md, B4): the prizes come by NUMBER of distinct stamps, any order, alone or in a group. The thresholds live
 # here and only here (the owner may still change them): (prize key, stamps it asks for), in the order they are won. A key that is not a dance or
 # the pet is a piece of clothing (`COSA_DE_ROPA`: the wardrobe thing it gives). The gold stamp is not here: it is every destination of the trip.
 POR_SELLOS = {"baja_california": (("baile1", 1), ("paliacate", 2), ("baile2", 3), ("botas", 4), ("baile3", 5), ("cinturon", 6),
-                                  ("mascota", 7), ("chaleco", 8), ("sombrero", 9))}
+                                  ("mascota", 7), ("chaleco", 8), ("sombrero", 9)),
+              # Camino (8 stamps): dances 1/3/5, pet 7, clothes between (2, 4, 6); the gold stamp is every destination (the 8th stamp)
+              "camino_santiago": (("baile1", 1), ("botas", 2), ("baile2", 3), ("mochila", 4), ("baile3", 5), ("sombrero", 6), ("mascota", 7))}
+# An ordered trip that takes the place of a zone of `viaje.PAISES` (`replaces` in its yaml): what the person already won there is never taken away
+# (`web.premios.revisar` copies the prizes of the old zone: dances, pet and gold).
+COPIA_DEL_VIEJO = ("baile1", "baile2", "baile3", "mascota", "oro")
 COSA_DE_ROPA = {"baja_california": {"paliacate": "paliacate_baja", "botas": "botas_vaqueras", "cinturon": "cinto_hebilla",
-                                     "chaleco": "chaleco_vaquero", "sombrero": "sombrero_vaquero"}}
+                                     "chaleco": "chaleco_vaquero", "sombrero": "sombrero_vaquero"},
+                 "camino_santiago": {"botas": "botas", "mochila": "mochila", "sombrero": "sombrero"}}   # existing clothes of the Camino
 ROPA = tuple(dict.fromkeys(k for cosas in COSA_DE_ROPA.values() for k in cosas))   # every clothing prize key (the Premio column holds 10 characters)
 
 

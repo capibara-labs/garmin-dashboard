@@ -540,7 +540,7 @@ def vestuario(zona: str) -> dict:
         vistas: dict = {}
         for z, v in todas.items():
             for cosa in v["cosas"]:
-                if cosa in vistas:
+                if cosa in vistas and not (trips.replaced(z) == vistas[cosa]):   # the ordered Camino reuses clothes of the zone it takes the place of
                     raise ViajeError(f"vestuario: la cosa «{cosa}» está en las zonas {vistas[cosa]} y {z}")
                 vistas[cosa] = z
         _VESTUARIO.update(todas)

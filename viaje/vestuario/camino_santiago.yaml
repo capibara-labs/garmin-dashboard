@@ -1,0 +1,18 @@
+# Vestuario del Camino de Santiago en orden (docs/PLAN_VIAJES_EN_ORDEN.md, C1): se gana por NÚMERO de sellos, no por lugar (`dashboard/premios.py`, `POR_SELLOS`).
+# Reutiliza tres cosas que ya existen en `camino_primitivo` (mismos ids y dibujos); quien ya las tenía no las pierde. La «llave» de cada entrada es la
+# clave del premio (`COSA_DE_ROPA`). Mismo formato que el de Baja; `dato`/`dato_en` de 100 caracteres o menos.
+botas:
+  cosa: botas
+  ranura: pies
+  dato: "Tras Tineo empieza lo duro de la montaña asturiana. Para eso, unas buenas botas."
+  dato_en: "After Tineo the hard Asturian mountains begin. For that, a good pair of boots."
+mochila:
+  cosa: mochila
+  ranura: espalda
+  dato: "A Fonsagrada está en lo alto de la sierra, ya en Galicia. Aquí cargas tu mochila."
+  dato_en: "A Fonsagrada sits high in the mountains, already in Galicia. Here you carry your backpack."
+sombrero:
+  cosa: sombrero
+  ranura: cabeza
+  dato: "San Romao da Retorta, pura campiña gallega, el sol pega, y ya tienes sombrero."
+  dato_en: "San Romao da Retorta is pure Galician countryside, the sun bites, and now you have a hat."

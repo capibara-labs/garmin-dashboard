@@ -13,7 +13,7 @@ from dashboard.etapas import stage_km
 from viaje import ID_LUGAR, SUFIJO_CAMINATA
 
 FOLDER = Path(__file__).parent
-TRIPS = ("baja_california",)   # the registry of ordered trips (not `viaje.PAISES`)
+TRIPS = ("baja_california", "camino_santiago")   # the registry of ordered trips (not `viaje.PAISES`)
 LANGUAGES = ("es", "en")
 STAGE_ID = re.compile(r"[a-z][a-z0-9_]{0,19}")   # at most 20: `<id>__caminata` must fit the 30 characters of a route column
 
@@ -74,8 +74,11 @@ def _stage(raw, begin: dict, where: str) -> dict:
     goal = raw.get("goal", False)
     if not isinstance(goal, bool):
         raise OrderedTripError(f"{where}: goal is true or false")
+    scene = raw.get("scene", towns[-1]["id"])   # the arrival scene (`llegada-<scene>`): by default the place the stage reaches
+    if not isinstance(scene, str) or not ID_LUGAR.fullmatch(scene):
+        raise OrderedTripError(f"{where}: scene {scene!r} is not an id")
     return {"id": stage_id, "name": _text(raw.get("name"), f"{where}.name"), "fact": _text(raw.get("fact"), f"{where}.fact"),
-            "km": km, "goal": goal, "start": begin, "towns": towns}
+            "km": km, "goal": goal, "start": begin, "towns": towns, "scene": scene}
 
 
 def validate(raw: dict, zone: str) -> dict:
@@ -102,7 +105,10 @@ def validate(raw: dict, zone: str) -> dict:
         raise OrderedTripError(f"{zone}: repeated place id")
     if not stages[-1]["goal"]:
         raise OrderedTripError(f"{zone}: the last stage must be a goal")
-    return {"zone": zone, "name": _text(raw.get("name"), f"{zone}.name"), "start": start, "coast": coast, "stages": stages}
+    replaces = raw.get("replaces")   # the zone of `viaje.PAISES` this trip takes the place of for who has the switch on (its routes are no longer offered)
+    if replaces is not None and not isinstance(replaces, str):
+        raise OrderedTripError(f"{zone}: replaces is the id of a zone")
+    return {"zone": zone, "name": _text(raw.get("name"), f"{zone}.name"), "start": start, "coast": coast, "stages": stages, "replaces": replaces}
 
 
 _CACHE: dict = {}
@@ -130,6 +136,21 @@ def pieces(zone: str) -> list:
             out.append(current)
             current = []
     return out
+
+
+def scene_of(zone: str, stage_id: str) -> str:
+    """The arrival scene id of a stage (`llegada-<this>` in site/escenas_*.js)."""
+    return next(s["scene"] for s in load(zone)["stages"] if s["id"] == stage_id)
+
+
+def replacement(old_zone: str | None) -> str | None:
+    """The ordered trip that takes the place of a zone of `viaje.PAISES` (its routes are not offered with the switch on), or None."""
+    return next((zone for zone in TRIPS if old_zone is not None and load(zone)["replaces"] == old_zone), None)
+
+
+def replaced(zone: str) -> str | None:
+    """The zone of `viaje.PAISES` an ordered trip takes the place of, or None."""
+    return load(zone)["replaces"] if zone in TRIPS else None
 
 
 def stage_lengths(stage: dict) -> dict:
@@ -175,7 +196,7 @@ def route(zone: str, route_id: str, km: float | None = None, idioma: str = "es")
     out = {"id": route_id, "nombre": _name(stage["name"], idioma), "nombre_en": stage["name"]["en"], "km": total,
            "paradas": [{**place(t), "km_base": o["km"]} if walking else place(t) for t, o in zip(towns, stage["towns"])],
            "dato": _name(stage["fact"], idioma), "dato_en": stage["fact"]["en"], "nivel": None, "km_tabla": None,
-           "salida": place({**stage["start"], "km": 0.0}), "meta": stage["goal"], "orden": zone}
+           "salida": place({**stage["start"], "km": 0.0}), "meta": stage["goal"], "orden": zone, "escena": stage["scene"]}
     if walking:
         out.update({"caminata": True, "km_base": stage["km"]})
     return out
