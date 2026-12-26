@@ -6,12 +6,18 @@ name: Web
 # GCP_PROYECTO, GCP_PROVEEDOR_WIF, GCP_CUENTA_SERVICIO, ADMIN_CORREO (opcional: contacto del aviso de privacidad).
 on:
   workflow_dispatch:
+    inputs:
+      region:
+        description: "Cloud Run region: us-central1 = where ahilallevas.com points today; us-east4 = next to the database (Neon, N. Virginia)"
+        type: choice
+        options: [us-central1, us-east4]
+        default: us-central1
 
 permissions:
   contents: read
 
 env:
-  REGION: us-central1
+  REGION: ${{ inputs.region || 'us-central1' }}
   SERVICIO: ahi-la-llevas
   REPOSITORIO: web   # repo de Artifact Registry
   UV_VERSION: "0.13.10"   # installer for the review step (the image and the tube repos still use pip)
