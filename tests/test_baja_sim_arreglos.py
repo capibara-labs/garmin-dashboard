@@ -105,9 +105,10 @@ def test_bj8_with_the_switch_on_every_trip_is_listed_on_every_screen(m, web_ctx)
     personal = cl.get("/api/viaje").json()
     de_grupo = m.ver("Ana").json()
     ids = [p["id"] for p in personal["paises"]]
-    assert ids == ["yucatan", "holanda", "camino_primitivo"]
+    assert ids == ["yucatan", "holanda"]   # the old Camino is not offered with the switch on (C1): the ordered one takes its place
     assert [p["id"] for p in de_grupo["paises"]] == ids
     assert [x["pais"] for x in personal["orden"]["viajes"]] == [x["pais"] for x in de_grupo["orden"]["viajes"]]
+    assert [x["pais"] for x in personal["orden"]["viajes"]] == ["baja_california", "camino_santiago"]
 
 
 def test_bj6_repeating_keeps_the_goal_progress_and_says_what_is_repeated(web_ctx):
