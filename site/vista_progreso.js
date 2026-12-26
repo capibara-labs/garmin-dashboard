@@ -155,18 +155,42 @@ async function abrirViaje() {
   const caja = $("prog-viaje");
   if (!caja || subProgreso !== "viaje" || caja.dataset.listo || caja.dataset.cargando) return;
   caja.dataset.cargando = "1";
-  caja.replaceChildren(DS.esqueletoPagina("tarjeta", T("sitio.viaje.cargando")));
+  const cambiar = tomarPedidoCambio();
+  if (cambiar || COPIA.leer("p") === null) {   // with a copy there is no skeleton
+    caja.replaceChildren(DS.esqueletoPagina("tarjeta", T("sitio.viaje.cargando")));
+  }
+  caja.classList.add("copia-ancla");
+  const csrf = ($("app") && $("app").dataset.csrf) || "";
+  const enPasaporte = mioNivel === "pasaporte" && location.hash.includes("/pasaporte");
+  const ops = { csrf, ...(enPasaporte ? { estado: { nivel: "pasaporte" } } : {}) };
+  let pintado = false;
+  const soloCopia = (activa) => { ops.copia = activa; VIAJE.copiaVieja(activa); caja.classList.toggle("copia-vieja", activa); };
+  const pintarCon = async (json, repintar) => {
+    await cargarMascotas(hayMascota(json));
+    const arriba = window.scrollY;
+    if (pintado) VIAJE.pintar(caja, json, ops);
+    else DS.conFundido(caja, () => VIAJE.pintar(caja, json, ops));
+    pintado = true;
+    if (repintar) window.scrollTo(0, arriba);
+  };
   try {
     await cargarViaje();
-    const resp = await fetch("/api/viaje", { credentials: "same-origin", headers: { Accept: "application/json" } });
-    if (!resp.ok) throw new Error(String(resp.status));
-    const json = await resp.json();
-    await cargarMascotas(hayMascota(json));
-    const csrf = ($("app") && $("app").dataset.csrf) || "";
-    const enPasaporte = mioNivel === "pasaporte" && location.hash.includes("/pasaporte");
-    DS.conFundido(caja, () => VIAJE.pintar(caja, json, { csrf, ...(enPasaporte ? { estado: { nivel: "pasaporte" } } : {}) }));
+    const como = await cargarConCopia({
+      url: cambiar ? "/api/viaje?cambiar=1" : "/api/viaje", clave: "p", cambiar,
+      pintarCopia: async (json) => { soloCopia(true); await pintarCon(json, false); },
+      pintarFresco: async (json, habiaCopia) => { soloCopia(false); await pintarCon(json, habiaCopia); },
+      alActualizar: (on) => {
+        const hay = caja.querySelector(":scope > .actualizando");
+        if (on && !hay) caja.append(DS.actualizando(T("sitio.viaje.actualizando")));
+        if (!on && hay) hay.remove();
+      },
+      alFallar: () => caja.append(h("p", { class: "nota", role: "status" }, T("sitio.red.offline"))),
+    });
+    soloCopia(false);
     caja.dataset.listo = "1";
+    return como;
   } catch (e) {
+    soloCopia(false);
     const reintentar = () => { abrirViaje(); };
     caja.replaceChildren(DS.errorCarga({ titulo: T("sitio.viaje.error_t"), texto: T("sitio.viaje.error_x"), onReintentar: reintentar }));
   } finally {

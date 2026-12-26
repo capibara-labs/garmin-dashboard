@@ -71,6 +71,7 @@ class FotoPerfil(Base):
     contenido: Mapped[bytes] = mapped_column(sa.LargeBinary)
     tipo: Mapped[str] = mapped_column(sa.String(20), default="image/webp")
     actualizada: Mapped[datetime] = mapped_column(default=ahora)
+    huella: Mapped[str | None] = mapped_column(sa.String(16))   # short hash of `contenido` (address `?v=`); null = not computed yet
 
 
 class Grupo(Base):

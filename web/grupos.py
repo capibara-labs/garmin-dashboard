@@ -17,7 +17,7 @@ from dashboard import i18n, unidades
 from dashboard.fechas import lunes
 from dashboard.viaje import peloton
 
-from . import auth, invita_contexto, oauth, fotos_chat, grupos_resumen, invitaciones_persona, permisos, viaje_km
+from . import auth, invita_contexto, lecturas, oauth, fotos_chat, grupos_resumen, invitaciones_persona, permisos, viaje_km
 from .deps import actual, formulario, get_db, render, settings as get_settings
 from .moderation.hidden import hidden_for
 from .modelos import ChatLeido, ChatMensaje, ChatReaccion, Grupo, InvitacionGrupo, MiembroGrupo, Comentario, ReaccionActividad, SalidaGrupo, Usuario, ahora
@@ -43,10 +43,11 @@ def es_demo(db: Session, grupo_id: int) -> bool:
 
 
 def miembros_de(db: Session, grupo_id: int) -> list[tuple[MiembroGrupo, Usuario]]:
-    filas = db.execute(select(MiembroGrupo, Usuario).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
-                       .where(MiembroGrupo.grupo_id == grupo_id, Usuario.borrado.is_(None))
-                       .order_by(MiembroGrupo.unido, MiembroGrupo.id)).all()
-    return [(m, u) for m, u in filas]
+    """The members of a group with their accounts, in the order they joined. Read once per request until something is written."""
+    return list(lecturas.recordar(db, ("miembros_de", grupo_id), lambda: tuple(
+        (m, u) for m, u in db.execute(select(MiembroGrupo, Usuario).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
+                                      .where(MiembroGrupo.grupo_id == grupo_id, Usuario.borrado.is_(None))
+                                      .order_by(MiembroGrupo.unido, MiembroGrupo.id)).all())))
 
 
 def grupos_de(db: Session, usuario_id: int) -> list[Grupo]:
@@ -187,7 +188,7 @@ def cabezas_de(db: Session, yo: int, miembros: dict[int, list[tuple[MiembroGrupo
         # con viaje, `yo` va al final: en pausa y sin tramo toma el siguiente libre
         sin_tramo = [*activos[gid], yo] if gid in tramos else [u.id for _, u in miembros[gid]]
         color = _viaje().colores_de(tramos.get(gid, ()), sin_tramo)
-        salida[gid] = [{"foto": f"/perfil/foto/{u}" if u in fotos else None, "color": color[u]} for u in ids]
+        salida[gid] = [{"foto": url_foto(u, fotos[u]) if u in fotos else None, "color": color[u]} for u in ids]
     return salida
 
 
@@ -212,7 +213,7 @@ def caras_de(db: Session, yo: int, miembros: dict[int, list[tuple[MiembroGrupo, 
         filas = [{"uid": u, "km": km.get(u, 0.0), "yo": False, "foto": u in fotos} for u in sorted(a, key=lambda u: (nombre_de(a[u]).casefold(), u)) if u not in ocultos]
         salen, total = peloton(filas, CARAS, CARAS)
         color = _viaje().colores_de(tramos.get(gid, ()), [*a, yo] if gid in tramos else [u.id for _, u in miembros[gid]])
-        salida[gid] = {"caras": [{"foto": f"/perfil/foto/{f['uid']}" if f["foto"] else None, "color": color[f["uid"]], "iniciales": iniciales(nombre_de(a[f["uid"]]))}
+        salida[gid] = {"caras": [{"foto": url_foto(f["uid"], fotos[f["uid"]]) if f["foto"] else None, "color": color[f["uid"]], "iniciales": iniciales(nombre_de(a[f["uid"]]))}
                                  for f in salen], "mas": total - len(salen)}
     return salida
 
@@ -252,7 +253,7 @@ def pagina(request, usuario, db, grupo, settings, status=200, liga=None, error=N
 
 def propio(request, usuario, db, gid):
     """(grupo, mi membresía) o None si no soy miembro (404 igual que si no existe)."""
-    m = db.scalar(select(MiembroGrupo).where(MiembroGrupo.grupo_id == gid, MiembroGrupo.usuario_id == usuario.id))
+    m = next((m for m, _ in miembros_de(db, gid) if m.usuario_id == usuario.id), None)   # the members are read anyway by what comes next (once per request)
     return (db.get(Grupo, gid), m) if m is not None else None
 
 def is_admin(db: Session, grupo: Grupo | None, usuario: Usuario | None) -> bool:
@@ -330,6 +331,8 @@ def api_grupo(gid: int, request: Request, usuario=Depends(actual), db: Session =
     if p is None:
         return JSONResponse({"error": "No encontrado."}, status_code=404)
     miembros = miembros_de(db, gid)
+    from . import calculo   # late: calculo imports this module's neighbours
+    calculo.precargar(db, [u.id for _, u in miembros])
     db.info["memo_base"] = {}   # las tarjetas y las corridas leen el data.json base de cada miembro: una sola consulta de caché por persona
     try:
         res = grupos_resumen.resumen(db, miembros, _ahora_utc(request))
@@ -348,7 +351,7 @@ def api_grupo(gid: int, request: Request, usuario=Depends(actual), db: Session =
     insignias = [i for i in insignias if i["usuario_ids"]]
     salida = {"grupo": {"id": gid, "nombre": db.get(Grupo, gid).nombre}, "yo": usuario.id,
             "miembros": [{"usuario_id": u.id, "nombre": nombres[u.id],
-                          "foto": f"/perfil/foto/{u.id}" if u.id in fotos else None,
+                          "foto": url_foto(u.id, fotos[u.id]) if u.id in fotos else None,
                           "tarjeta": res["tarjetas"][u.id]}
                          for m, u in miembros],
             "total": res["total"], "insignias": insignias, "novedades": novedades,
@@ -619,6 +622,11 @@ def perfil_tiene_foto(db: Session, uid: int) -> bool:
     return tiene_foto(db, uid)
 
 
-def con_foto(db: Session, ids) -> set[int]:
+def con_foto(db: Session, ids) -> dict[int, str]:
     from .perfil import con_foto as _con_foto
     return _con_foto(db, ids)
+
+
+def url_foto(usuario_id: int, huella: str) -> str:
+    from .perfil import url_foto as _url_foto
+    return _url_foto(usuario_id, huella)

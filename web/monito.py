@@ -18,11 +18,11 @@ from dashboard import vestuario as motor
 
 from .atleta import crudo_de
 from . import hora
-from . import perfil, tubo, viaje_estado, viajes_en_orden
+from . import lecturas, perfil, tubo, viaje_estado, viajes_en_orden
 from . import premios as premios_web
 from . import vestuario as vestuario_web
 from .deps import actual, formulario, get_db
-from .modelos import PasoLugar, Premio, VestuarioPuesto, ahora
+from .modelos import Premio, VestuarioPuesto, ahora
 from .viaje import _SIN_CACHE, _fecha, _num
 
 router = APIRouter()
@@ -90,8 +90,7 @@ def armar(db, request: Request, usuario, zona: str | None) -> dict:
     hoy = hora.hoy_de(request.app.state.reloj, crudo_de(db, usuario))
     _revisar_premios(db, usuario.id, hoy)
     en_viaje = viaje_estado.para_hoy(db, usuario, hoy, set(), False, idioma) or {}   # la zona del viaje en curso y lo que falta para el siguiente lugar
-    filas = db.execute(sa.select(PasoLugar.pais, PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(
-        PasoLugar.usuario_id == usuario.id).group_by(PasoLugar.pais, PasoLugar.lugar)).all()   # todo lo cruzado, de todas las zonas
+    filas = lecturas.lugares_cruzados(db, [usuario.id])[usuario.id]   # todo lo cruzado, de todas las zonas (una consulta por petición)
     por: dict[str, list] = {}
     for pais, lugar, fecha in filas:
         por.setdefault(pais, []).append((lugar, fecha))

@@ -1827,7 +1827,77 @@ d.rutas.forEach((x) => {
 console.log(JSON.stringify({ out, actual: d.ruta.id }));
 """, estado="sin_empezar")
     for ruta_id, (texto, quieta) in r["out"].items():
-        assert (texto, quieta) == (("g_van_en_esta", True) if ruta_id == r["actual"] else ("cambiar_a_esta", False)), ruta_id
+        assert (texto, quieta) == (("g_quedarnos_con_esta", False) if ruta_id == r["actual"] else ("cambiar_a_esta", False)), ruta_id
+
+
+# The notice's change button: Python answers the change view (looking, `ruta_en_curso` = the route under way, `cambio`).
+VISTA_CAMBIO = """
+T = (k, v) => k.replace("sitio.viaje.", "") + (v ? JSON.stringify(v) : "");
+const cambio = { ...d, estado: "sin_empezar", ruta: null, previa: true, cambio: true, puede_elegir: true, n_personas: 3, recomendada: "progreso",
+  ruta_en_curso: "izamal", textos: { mirando: "mirando" } };
+const puestas = [];
+globalThis.window.dispatchEvent = (e) => puestas.push(e.type);
+const txt = (n) => (n.texto !== undefined ? n.texto : n.textContent !== undefined ? n.textContent : (n.hijos || []).map(txt).join(" "));
+const aviso = () => txt(raiz.querySelector(".v-aviso"));
+const sinRuta = () => document.body.hijos.length;
+"""
+
+
+@con_node
+def test_change_view_opens_on_the_route_under_way_with_a_badge_and_staying_confirms_it_for_a_person():
+    r = _pantalla(VISTA_CAMBIO + """
+VIAJE.pintar(raiz, cambio, { csrf: "c" });
+const abre = { seleccionada: raiz.querySelectorAll(".v-ruta").filter((b) => b.attrs["aria-pressed"] === "true").map((b) => b.attrs.id),
+  boton: el("v-accion").textContent, quieta: !!el("v-accion").disabled, insignia: txt(el("v-fila-izamal")),
+  otras: txt(el("v-fila-progreso")) };
+respuesta = { ...d, estado: "en_camino", ruta: { id: "izamal", nombre: "Izamal", km: 30 }, cambio: undefined };
+el("v-accion").toca("click");
+espera().then(() => console.log(JSON.stringify({ abre, posts, aviso: aviso(), puestas, dialogos: sinRuta() })));
+""", estado="sin_empezar", ruta=None)
+    assert r["abre"]["seleccionada"] == ["v-fila-izamal"] and r["abre"]["boton"] == "quedarme_con_esta" and not r["abre"]["quieta"]
+    assert "vas_en_esta" in r["abre"]["insignia"] and "vas_en_esta" not in r["abre"]["otras"]
+    assert r["posts"][0][1]["ruta"] == "izamal" and r["puestas"] == ["viaje:cambio"] and r["dialogos"] == 0
+    assert r["aviso"].startswith("cambio_sigue")   # back on the trip's map with «Listo, sigues en …»
+
+
+@con_node
+def test_change_view_choosing_another_route_names_it_and_a_non_change_look_has_the_badge_but_no_button():
+    r = _pantalla(VISTA_CAMBIO + """
+VIAJE.pintar(raiz, cambio, { csrf: "c" });
+el("v-fila-progreso").toca("click");
+const boton = el("v-accion").textContent;
+respuesta = { ...d, estado: "en_camino", ruta: { id: "progreso", nombre: "Progreso", km: 30 } };
+el("v-accion").toca("click");
+espera().then(() => {
+  const aviso1 = aviso();
+  VIAJE.pintar(raiz, { ...cambio, cambio: undefined }, { csrf: "c" });
+  const mirar = { sel: raiz.querySelectorAll(".v-ruta").filter((b) => b.attrs["aria-pressed"] === "true").map((b) => b.attrs.id),
+    accion: !!el("v-accion"), insignia: txt(el("v-fila-izamal")) };
+  VIAJE.pintar(raiz, { ...cambio, ruta_en_curso: undefined }, { csrf: "c" });
+  const otro = raiz.querySelectorAll(".v-ruta").filter((b) => b.attrs["aria-pressed"] === "true").map((b) => b.attrs.id);
+  console.log(JSON.stringify({ boton, aviso1, mirar, otro }));
+});
+""", estado="sin_empezar", ruta=None)
+    assert r["boton"] == "cambiar_a_esta" and r["aviso1"].startswith("cambio_nueva") and '"Progreso"' in r["aviso1"]
+    assert r["mirar"]["sel"] == ["v-fila-izamal"] and r["mirar"]["accion"] is False and "vas_en_esta" in r["mirar"]["insignia"]
+    assert r["otro"] == ["v-fila-progreso"]   # no route under way said: the recommended one, as before
+
+
+@con_node
+def test_group_change_view_opens_on_the_route_under_way_and_staying_asks_nothing_and_updates_hoy():
+    r = _pantalla(VISTA_CAMBIO + """
+const alElegir = [];
+VIAJE.pintarGrupo(raiz, cambio, { url: "/api/grupos/3/viaje/elegir", csrf: "c", alElegir: () => alElegir.push(1) });
+const abre = { seleccionada: raiz.querySelectorAll(".v-ruta").filter((b) => b.attrs["aria-pressed"] === "true").map((b) => b.attrs.id),
+  boton: el("v-accion").textContent, quieta: !!el("v-accion").disabled, insignia: txt(el("v-fila-izamal")) };
+respuesta = { ...d, estado: "en_camino", ruta: { id: "izamal", nombre: "Izamal", km: 30 }, cambio: undefined, puede_elegir: false };
+el("v-accion").toca("click");   // three people, and still no «change for everyone» dialog
+espera().then(() => console.log(JSON.stringify({ abre, posts, aviso: aviso(), alElegir, dialogos: sinRuta() })));
+""", estado="sin_empezar", ruta=None)
+    assert r["abre"]["seleccionada"] == ["v-fila-izamal"] and r["abre"]["boton"] == "g_quedarnos_con_esta" and not r["abre"]["quieta"]
+    assert "g_van_en_esta" in r["abre"]["insignia"]
+    assert r["posts"][0][1]["ruta"] == "izamal" and r["alElegir"] == [1] and r["dialogos"] == 0
+    assert r["aviso"].startswith("g_cambio_sigue")
 
 
 @con_node
@@ -1877,3 +1947,25 @@ console.log(JSON.stringify([el("v-hacer-ida").textContent, el("v-hacer-regreso")
 """.replace("CAMBIO", cambio))
     assert [t.split("{")[0] for t in botones("false")] == ["hacer_ida", "hacer_regreso"]
     assert [t.split("{")[0] for t in botones("true")] == ["cambiar_hacer_ida", "cambiar_hacer_regreso"]
+
+
+@con_node
+def test_the_change_request_is_taken_once_and_only_within_fifteen_seconds():
+    r = _node("""
+globalThis.window = {};
+window.VIAJE_CAMBIAR = Date.now();
+const first = tomarPedidoCambio();
+const second = tomarPedidoCambio();   // already taken: the next opening is a normal page
+window.VIAJE_CAMBIAR = Date.now() - 20000;
+const stale = tomarPedidoCambio();
+console.log(JSON.stringify({ first, second, stale, none: tomarPedidoCambio() }));
+""")
+    assert r == {"first": True, "second": False, "stale": False, "none": False}
+
+
+def test_both_trip_pages_ask_the_change_view_in_one_request_and_there_is_no_second_click():
+    progreso = (SITE / "vista_progreso.js").read_text(encoding="utf-8")
+    grupo = (SITE / "vista_grupo.js").read_text(encoding="utf-8")
+    assert "/api/viaje?cambiar=1" in progreso and "tomarPedidoCambio()" in progreso
+    assert "?cambiar=1" in grupo and "tomarPedidoCambio()" in grupo
+    assert "abrirCambioPedido" not in (SITE / "viaje.js").read_text(encoding="utf-8")   # the second request (and its flash) is gone

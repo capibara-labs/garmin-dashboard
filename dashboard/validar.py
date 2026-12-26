@@ -110,7 +110,7 @@ def _mascota_vale(mascota) -> bool:
 
 
 def _foto_vale(foto) -> bool:
-    return foto is None or bool(re.fullmatch(r"/perfil/foto/\d+", str(foto)))
+    return foto is None or bool(re.fullmatch(r"/perfil/foto/\d+(\?v=[0-9a-f]{12})?", str(foto)))
 
 
 def _km_antes_vale(antes, km) -> bool:

@@ -403,7 +403,7 @@ def test_peloton_en_la_salida_tu_y_los_demas_por_nombre_con_su_foto(web_ctx):
     # 7 miembros, 6 lugares: tú (Gus), luego quienes tienen foto (Ana) y el resto por nombre; el último (Fer) queda en «+1»
     assert [q["color"] for q in p["corredores"]] == [1, 2, 3, 4, 5, 7] and p["mas"] == 1 and p["mas_mapa"] == 4
     assert sum(q["mapa"] for q in p["corredores"]) == 3   # en el mapa, a lo más 3
-    assert [q["foto"] for q in p["corredores"]][0] == f"/perfil/foto/{m.ids['Ana']}" and p["corredores"][-1]["foto"] == f"/perfil/foto/{m.ids['Gus']}"
+    assert [q["foto"] for q in p["corredores"]][0] == f"/perfil/foto/{m.ids['Ana']}?v=2d711642b726" and p["corredores"][-1]["foto"] == f"/perfil/foto/{m.ids['Gus']}?v=2d711642b726"
     assert all(set(q) == {"color", "foto", "reloj", "mapa", "yo"} for q in p["corredores"])
     assert [q["yo"] for q in p["corredores"]] == [False] * 5 + [True]
 
@@ -438,7 +438,7 @@ def test_peloton_nunca_trae_a_quien_salio_o_pauso(m):
         r = m.ver(quien).json()
         assert all(len(x["vista"]["peloton"]["corredores"]) == 1 and x["vista"]["peloton"]["mas"] == 0 for x in r["rutas"])
         texto = json.dumps(r)
-        assert all(f"/perfil/foto/{m.ids[n]}" not in texto for n in ("Beto", "Carla")) and f"/perfil/foto/{m.ids['Ana']}" in texto
+        assert all(f"/perfil/foto/{m.ids[n]}" not in texto for n in ("Beto", "Carla")) and f"/perfil/foto/{m.ids['Ana']}?v=2d711642b726" in texto
 
 
 def test_pausar_y_volver_recupera_nombre_y_color_y_suma_desde_ese_dia(m):
@@ -1194,3 +1194,30 @@ def test_group_auto_start_with_the_zone_finished(m, monkeypatch):
     m.dia(27)
     r = m.ver().json()
     assert r["estado"] == "en_camino" and r["pais"]["id"] == "holanda"
+
+
+# --- the notice's change button: ONE request that already is the change view, opened on the route under way ------------------------------
+
+def test_group_cambiar_is_the_change_view_in_one_request_and_names_the_route_under_way(m):
+    llegar(m, exacto=True)
+    m.dia(27)
+    auto = m.ver("Beto").json()["ruta"]["id"]
+    normal = m.ver("Beto").json()
+    assert "ruta_en_curso" not in normal
+    r = m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?cambiar=1").json()
+    assert r["textos"]["mirando"] and r["cambio"] is True and r["puede_elegir"] is True and r["ruta"] is None
+    assert r["ruta_en_curso"] == auto and auto in [x["id"] for x in r["rutas"]]
+    assert m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?pais=yucatan").json()["ruta_en_curso"] == auto
+    assert "ruta_en_curso" not in m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?pais=holanda").json()   # another country: the recommended one
+
+
+def test_group_cambiar_is_ignored_for_a_route_somebody_chose_and_after_confirming(m):
+    m.elegir("progreso")
+    r = m.cl["Ana"].get(f"/api/grupos/{m.gid}/viaje?cambiar=1").json()
+    assert r["ruta"]["id"] == "progreso" and "mirando" not in r["textos"] and "ruta_en_curso" not in r
+    llegar(m, exacto=True)
+    m.dia(27)
+    auto = m.ver().json()["ruta"]["id"]
+    assert m.elegir(auto, "Beto").status_code == 200   # «stay with this one»
+    r = m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?cambiar=1").json()
+    assert r["ruta"]["id"] == auto and "mirando" not in r["textos"] and "cambio" not in r

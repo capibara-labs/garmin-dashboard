@@ -32,14 +32,26 @@ def blocked_with(db: Session, user_id: int) -> set[int]:
 
 
 def hidden_for(db: Session, user_id: int) -> Hidden:
+    """What this person reported or blocked. Read once per request (the answer is shared: callers only read it)."""
+    from .. import lecturas
+    return lecturas.recordar(db, ("hidden", user_id), lambda: _leer_hidden(db, user_id))
+
+
+def _leer_hidden(db: Session, user_id: int) -> Hidden:
+    """Reports and blocks in ONE query (a union): two separate ones were two round trips on nearly every request."""
     out = Hidden()
-    for tipo, objetivo in db.execute(select(Reporte.tipo, Reporte.objetivo_id).where(Reporte.reportante_id == user_id)):
-        if tipo in ("chat_mensaje", "chat_foto"):
-            out.chat.add(objetivo)
+    reportes = select(sa.literal(0).label("k"), Reporte.tipo.label("t"), Reporte.objetivo_id.label("a"), sa.literal(None, sa.Integer).label("b")).where(
+        Reporte.reportante_id == user_id)
+    bloqueos = select(sa.literal(1), sa.literal(None, sa.String), Bloqueo.bloqueador_id, Bloqueo.bloqueado_id).where(
+        sa.or_(Bloqueo.bloqueador_id == user_id, Bloqueo.bloqueado_id == user_id))
+    for k, tipo, a, b in db.execute(reportes.union_all(bloqueos)):
+        if k == 1:
+            out.blocked.add(b if a == user_id else a)
+        elif tipo in ("chat_mensaje", "chat_foto"):
+            out.chat.add(a)
         elif tipo == "comentario":
-            out.comments.add(objetivo)
+            out.comments.add(a)
         elif tipo == "persona":
-            out.people.add(objetivo)
-    out.blocked = blocked_with(db, user_id)
+            out.people.add(a)
     out.people |= out.blocked
     return out

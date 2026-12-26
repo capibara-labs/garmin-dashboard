@@ -23,6 +23,148 @@ function T(clave, vars) {
    textoFallo(tipo, status, mensaje): el texto para la persona (offline, timeout, server error o el mensaje del servidor).
    accion(boton, hacer, {exito, clave, alFallar}): pone el botón en espera, bloquea toques repetidos, y avisa el éxito o el motivo del fallo. */
 const ESPERA_RED_MS = 15000;
+
+/* ---- Copia local de Tu viaje y de las fotos (carga instantánea) ----
+   COPIA guarda en este teléfono la última respuesta de un viaje (con su ETag) para pintarla de inmediato y pedir la nueva detrás:
+   el servidor contesta 304 si es la misma. Una copia es de una cuenta, tiene a lo más 14 días, se descarta con una versión nueva del
+   sitio y se borra al salir, al borrar la cuenta, con una sesión que ya no vale (páginas sin sesión: actualizar.js) y con un
+   401/403/404 de ese viaje. Solo guarda lo que el servidor ya le mandó a esa misma persona. FOTOS recuerda la última dirección de
+   cada foto (`/perfil/foto/<id>?v=`) para dejarla visible mientras carga la nueva. */
+const VERSION_SITIO = "v420";   // igual a VERSION de sw.js (una prueba lo vigila): con otra versión las copias se descartan
+const COPIA = (() => {
+  const PREFIJO = "copiaViaje:", MAX = 4, VIDA_MS = 14 * 24 * 3600 * 1000;
+  const CLAVES_UNA_VEZ = ["escenas", "escenas_regreso", "reciente"];   // lo que dispara escenas o avisos de una sola vez
+  const cuentaActual = () => { try { return (typeof ui === "function" && ui().usuario) || ""; } catch (e) { return ""; } };
+  const todas = () => {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(PREFIJO)) out.push(k);
+      }
+    } catch (e) { /* nada */ }
+    return out;
+  };
+  const borrar = (clave) => { try { localStorage.removeItem(PREFIJO + clave); } catch (e) { /* nada */ } };
+  const borrarTodas = () => {
+    todas().forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
+    try { localStorage.removeItem("fotosVistas"); } catch (e) { /* nada */ }
+  };
+  const leer = (clave) => {
+    try {
+      const c = JSON.parse(localStorage.getItem(PREFIJO + clave));
+      if (c && c.cuenta === cuentaActual() && c.ver === VERSION_SITIO && Date.now() - c.t < VIDA_MS && c.etag && c.json) return c;
+    } catch (e) { /* ilegible: se descarta */ }
+    borrar(clave);
+    return null;
+  };
+  const guardar = (clave, etag, json) => {
+    if (!etag) return;
+    const registro = JSON.stringify({ cuenta: cuentaActual(), ver: VERSION_SITIO, t: Date.now(), etag, json });
+    for (let intento = 0; intento < 2; intento++) {
+      try {
+        localStorage.setItem(PREFIJO + clave, registro);
+        const viejas = todas().map((k) => { try { return [k, JSON.parse(localStorage.getItem(k)).t || 0]; } catch (e) { return [k, 0]; } })
+          .sort((a, b) => b[1] - a[1]).slice(MAX);
+        viejas.forEach(([k]) => localStorage.removeItem(k));
+        return;
+      } catch (e) { todas().forEach((k) => { if (k !== PREFIJO + clave) localStorage.removeItem(k); }); }   // lleno: deja solo esta
+    }
+  };
+  /** ¿La respuesta trae algo que se celebra o se avisa una sola vez? Una copia nunca lo dispara: se pinta sin eso. */
+  const tieneUnaVez = (x) => {
+    if (Array.isArray(x)) return x.some(tieneUnaVez);
+    if (!x || typeof x !== "object") return false;
+    const lleno = (v) => !!v && (typeof v !== "object" || Object.keys(v).length > 0);
+    return Object.keys(x).some((k) => (CLAVES_UNA_VEZ.includes(k) && lleno(x[k])) || tieneUnaVez(x[k]));
+  };
+  const sinUnaVez = (x) => {
+    if (Array.isArray(x)) return x.map(sinUnaVez);
+    if (!x || typeof x !== "object") return x;
+    const out = {};
+    Object.keys(x).forEach((k) => { if (!CLAVES_UNA_VEZ.includes(k)) out[k] = sinUnaVez(x[k]); });
+    return out;
+  };
+  const renovar = (clave) => {   // the server said «the same»: the copy is as fresh as now
+    const c = leer(clave);
+    if (c) guardar(clave, c.etag, c.json);
+  };
+  return { leer, guardar, renovar, borrar, borrarTodas, tieneUnaVez, sinUnaVez, MAX, VIDA_MS };
+})();
+
+const FOTOS = (() => {
+  const LLAVE = "fotosVistas", TOPE = 200;
+  const mapa = () => { try { return JSON.parse(localStorage.getItem(LLAVE)) || {}; } catch (e) { return {}; } };
+  const idDe = (url) => { const m = /^\/perfil\/foto\/(\d+)/.exec(String(url || "")); return m ? m[1] : null; };
+  const vista = (id) => mapa()[id] || null;
+  const anotar = (id, url) => {
+    try {
+      const m = mapa();
+      delete m[id];
+      m[id] = url;   // el más reciente al final
+      const ids = Object.keys(m);
+      ids.slice(0, Math.max(0, ids.length - TOPE)).forEach((k) => delete m[k]);
+      localStorage.setItem(LLAVE, JSON.stringify(m));
+    } catch (e) { /* sin almacenamiento: solo no se recuerda */ }
+  };
+  return { idDe, vista, anotar };
+})();
+
+/** With the group page open and idle: asks once for its trip if the copy is older than 10 minutes (or there is none), so «Ver mapa» paints
+ *  at once. Never in data-saver mode or with the page hidden; paints nothing; any failure is silent (the real open asks again). */
+const PRECARGA_MS = 10 * 60 * 1000;
+function precargarViaje(url, clave) {
+  const ahorro = typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData;
+  if (ahorro || (typeof document !== "undefined" && document.hidden)) return Promise.resolve("no");
+  const copia = COPIA.leer(clave);
+  if (copia && Date.now() - copia.t < PRECARGA_MS) return Promise.resolve("reciente");
+  const cabeceras = { Accept: "application/json", ...(copia && !COPIA.tieneUnaVez(copia.json) ? { "If-None-Match": copia.etag } : {}) };
+  return fetchRed(url, { headers: cabeceras, cache: "no-store", credentials: "same-origin" }).then(async (r) => {
+    if (r.status === 304) { COPIA.renovar(clave); return "igual"; }
+    if (!r.ok) return "error";
+    COPIA.guardar(clave, r.headers.get("ETag"), await r.json());
+    return "guardada";
+  }).catch(() => "error");
+}
+
+/** Abre un viaje enseñando primero la copia del teléfono y pidiendo la nueva detrás. `o`: { url, clave, cambiar, pintarCopia(json),
+ *  pintarFresco(json, habiaCopia), alActualizar(bool) (el aro), alFallar(err, habiaCopia) }. Devuelve "copia" | "igual" | "nuevo". Con la
+ *  misma huella no se baja ni se repinta nada (salvo que la copia lleve escenas de una sola vez: entonces llega completa y se repinta). */
+async function cargarConCopia(o) {
+  const copia = o.cambiar ? null : COPIA.leer(o.clave);
+  const conUnaVez = !!copia && COPIA.tieneUnaVez(copia.json);
+  const aro = copia ? setTimeout(() => o.alActualizar(true), 400) : null;
+  try {
+    const cabeceras = { Accept: "application/json", ...(copia && !conUnaVez ? { "If-None-Match": copia.etag } : {}) };
+    const opcionesRed = { headers: cabeceras, cache: "no-store", credentials: "same-origin" };
+    const pedido = fetchRed(o.url, opcionesRed);   // starts before the copy is painted
+    pedido.catch(() => null);
+    if (copia) await o.pintarCopia(COPIA.sinUnaVez(copia.json));
+    const r = await pedido;
+    if (r.status === 304 && copia) return "igual";
+    if (r.status === 401) COPIA.borrarTodas();
+    if (r.status === 403 || r.status === 404) COPIA.borrar(o.clave);
+    if (!r.ok) throw await falloHttp(r);
+    const json = await r.json();
+    if (!o.cambiar) COPIA.guardar(o.clave, r.headers.get("ETag"), json);
+    await o.pintarFresco(json, !!copia);
+    return "nuevo";
+  } catch (e) {
+    if (!copia || (e && (e.status === 401 || e.status === 403 || e.status === 404))) throw e;
+    if (o.alFallar) o.alFallar(e, true);
+    return "copia";   // la copia sigue a la vista; el texto de «sin red» lo pone quien llama
+  } finally {
+    if (aro) clearTimeout(aro);
+    o.alActualizar(false);
+  }
+}
+/** The notice's change button leaves its tap time in `window.VIAJE_CAMBIAR`; whoever opens the trip takes it ONCE (valid 15 s) and asks
+ *  Python for the change view directly (`?cambiar=1`): no normal page first. */
+function tomarPedidoCambio() {
+  const pedido = window.VIAJE_CAMBIAR;
+  window.VIAJE_CAMBIAR = 0;
+  return !!pedido && Date.now() - pedido < 15000;
+}
 /** Classifies a failure. `err` = exception from fetch (or null), `status` = HTTP status (or 0), `enLinea` = navigator.onLine, `mensaje` = text the server sent. -> { tipo, texto } */
 function clasificarFallo({ err = null, status = 0, enLinea = true, mensaje = "" } = {}) {
   if (err && err.tipo) return { tipo: err.tipo, texto: err.message };

@@ -241,7 +241,7 @@ def feed(db: Session, viewer: Usuario, secret: str, *, antes: str | None = None,
         propia = u.id == viewer.id and x["manual"] and str(x.get("_id") or "").startswith("m")   # only the owner gets the way to edit or delete it
         salida.append({**{k: v for k, v in x.items() if k not in ("orden", "_id")}, **({"editar": f"/actividad/{x['_id'][1:]}"} if propia else {}),
                        "nombre": grupos.nombre_de(u),
-                       "foto": f"/perfil/foto/{u.id}" if u.id in con_foto else None,
+                       "foto": grupos.url_foto(u.id, con_foto[u.id]) if u.id in con_foto else None,
                        "mia": u.id == viewer.id, "reacciones": reac.get(x["clave"], {}),
                        "comentarios": ncom.get(x["clave"], 0)})
     return {"items": salida, "siguiente": _cursor(pagina[-1]) if hay_mas else None, "emojis": list(EMOJIS), "yo": viewer.id}

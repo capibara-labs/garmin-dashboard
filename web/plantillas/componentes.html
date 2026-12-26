@@ -122,6 +122,6 @@
 {% macro avatar(u, foto=False, tam="") -%}
 {%- set ini = (((u.nombre or "")[:1] ~ (u.apellido or "")[:1]) or (u.correo or "?")[:1])|upper -%}
 <span class="avatar av-{{ u.id % 6 }}{% if tam %} {{ tam }}{% endif %}" aria-hidden="true">
-  {%- if foto %}<img src="/perfil/foto/{{ u.id }}" alt="" width="256" height="256">{% else %}{{ ini }}{% endif -%}
+  {%- if foto %}<img src="/perfil/foto/{{ u.id }}{% if foto is string %}?v={{ foto }}{% endif %}" alt="" width="256" height="256">{% else %}{{ ini }}{% endif -%}
 </span>
 {%- endmacro %}

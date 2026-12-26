@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,10 +19,10 @@ from .atleta import crudo_de
 from . import hora
 from dashboard import premios as motor_premios
 from viaje import orden
-from . import km_vida, perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden
+from . import km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
-from .modelos import AvisoOculto, Grupo, MiembroGrupo, PasoLugar, Premio, Sello, Usuario, Viaje, ViajeTramo
+from .modelos import AvisoOculto, Grupo, MiembroGrupo, Sello, Usuario, Viaje
 
 router = APIRouter()
 
@@ -259,8 +259,10 @@ def _monito(request: Request, pais: dict, ruta: dict | None, viste: list) -> dic
 
 def fechas_de_paso(db: Session, usuario: Usuario) -> dict:
     """{id de lugar: primera fecha} de todos los lugares que la persona ya cruzó (una consulta; quien la usa filtra lo que le toca)."""
-    return dict(db.execute(select(PasoLugar.lugar, func.min(PasoLugar.fecha)).where(
-        PasoLugar.usuario_id == usuario.id).group_by(PasoLugar.lugar)).all())
+    primeras: dict = {}
+    for _, lugar, fecha in lecturas.lugares_cruzados(db, [usuario.id])[usuario.id]:
+        primeras[lugar] = min(primeras[lugar], fecha) if lugar in primeras else fecha
+    return primeras
 
 
 FIGURAS = {"catedral": "catedral", "torre": "torre", "faro": "torre", "iglesia": "cruz", "presa": "cruz",   # dibujo del lugar -> figura de su sello (si no, concha)
@@ -299,8 +301,8 @@ def _dia_de_salida(db: Session, usuario: Usuario, rutas: list) -> date | None:
     """The day the person first set out on any of `rutas` (either version), alone or in a group. By route and not by `Viaje.pais`, which only says where
     the trip is now: a person who came from another zone would get the day of that one, and lose the date when moving on."""
     ids = {x for r in rutas for x in (r, r + datos_viaje.SUFIJO_CAMINATA)}
-    return db.scalar(select(func.min(func.coalesce(ViajeTramo.abierto, ViajeTramo.desde))).where(
-        ViajeTramo.usuario_id == usuario.id, ViajeTramo.ruta.in_(ids)))
+    dias = [dia for _, ruta, _, dia, _ in lecturas.tramos_de_persona(db, usuario.id) if ruta in ids and dia is not None]
+    return min(dias) if dias else None
 
 
 def _album(db: Session, request: Request, usuario: Usuario, pid: str, pais: dict, fechas: dict) -> dict:
@@ -384,7 +386,7 @@ def _repetidos_del_viejo(filas: list, zonas: tuple) -> set:
 def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, inscritas: set, de_regreso: set, viste: dict | None = None, completas: set | None = None) -> dict:
     """El pasaporte: una hoja por país con un hueco por ruta personal (sello si hay fila en `sellos`, silueta si no) y, después, los
     sellos de grupo de ese país. Los sellos salen de la tabla, nunca se recalculan."""
-    filas = list(db.scalars(select(Sello).where(Sello.usuario_id == usuario.id).order_by(Sello.fecha, Sello.id)))
+    filas = list(lecturas.sellos_de(db, usuario.id))
     fechas = fechas_de_paso(db, usuario)
     if viste is None:
         viste, completas = vestuario.de_zonas_completo(db, usuario.id, zonas_del_pasaporte(usuario))   # lo que lleva en cada zona (una sola consulta)
@@ -393,18 +395,19 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
     hojas, todos = [], []
     idioma = request.state.idioma
     alcanzados = premios.alcanzados_por_zona(db, usuario.id)
-    con_oro = set(db.scalars(select(Premio.zona).where(Premio.usuario_id == usuario.id, Premio.clave == "oro")))   # dances B7
+    con_oro = {zona for zona, clave, _ in lecturas.premios_de(db, [usuario.id])[usuario.id] if clave == "oro"}   # dances B7
     ocultos = hidden_for(db, usuario.id).people   # blocked or reported people never show their face to this person
     en_grupo = db.execute(select(Grupo.id, Grupo.nombre, Viaje.pais, Viaje.ruta).join(MiembroGrupo, MiembroGrupo.grupo_id == Grupo.id)
                           .join(Viaje, Viaje.grupo_id == Grupo.id)
                           .where(MiembroGrupo.usuario_id == usuario.id, MiembroGrupo.pausado.is_(False), Viaje.ruta.is_not(None))
                           .order_by(Grupo.nombre, Grupo.id)).all()
-    nombres_grupo = {f"g{gid}": nombre for gid, nombre in db.execute(select(Grupo.id, Grupo.nombre).where(
-        Grupo.id.in_([int(f.clave[1:]) for f in filas if f.clave[1:].isdigit() and f.clave[0] == "g"])))}   # a renamed group shows its new name on old stamps
+    con_grupo = [int(f.clave[1:]) for f in filas if f.clave[1:].isdigit() and f.clave[0] == "g"]
+    nombres_grupo = {f"g{gid}": nombre for gid, nombre in db.execute(select(Grupo.id, Grupo.nombre).where(Grupo.id.in_(con_grupo)))} if con_grupo else {}   # a renamed group shows its new name on old stamps
     # the length of each group trip this person walked ({(«g<id>», route): km}): the stamp says that, not the catalog length of the route
     km_de_grupo = {}
-    for gid, ruta_id, km_ruta in db.execute(select(Viaje.grupo_id, ViajeTramo.ruta, ViajeTramo.km_ruta).join(Viaje, Viaje.id == ViajeTramo.viaje_id).where(
-            ViajeTramo.usuario_id == usuario.id, Viaje.grupo_id.is_not(None), ViajeTramo.km_ruta.is_not(None)).order_by(ViajeTramo.id)):
+    for gid, ruta_id, km_ruta, _, _ in lecturas.tramos_de_persona(db, usuario.id):
+        if gid is None or km_ruta is None:
+            continue
         km_de_grupo[(f"g{gid}", ruta_id)] = km_ruta
     visibles = zonas_del_pasaporte(usuario, filas)
     # switch on: one sheet per trip and one stamp per place. The old stamps the ordered trip already shows are not listed again, and the sheet of
@@ -687,11 +690,14 @@ def texto_algo_mas_largo(request: Request, pais_id: str, rutas_en, hechas: set, 
     return _t(request, "viaje.g_algo_largo" if g else "viaje.algo_largo", ruta=mejor[1]["nombre"], km=_num(mejor[1]["km"]), zona=zona)
 
 
-def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None = None) -> dict:
+def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None = None, cambiar: bool = False) -> dict:
     """El estado de «Tu viaje» de esta persona (revisa la llegada primero). Es lo único que sale por la API. `pais_id` (de `?pais=`, lista
     blanca; uno raro se ignora) solo se mira para ver las rutas de un país antes de empezar, sin ruta tras abandonar (`sin_ruta`) o, tras
     llegar, antes de elegir la siguiente (`previa`: se ve como «sin empezar» de ese país, con lo que sobró). Con el viaje en camino, `?pais=`
-    solo deja mirar (`previa` y `textos.mirando` = por qué no se elige; nada se guarda ni se cambia); sin él manda el viaje."""
+    solo deja mirar (`previa` y `textos.mirando` = por qué no se elige; nada se guarda ni se cambia); sin él manda el viaje.
+    `cambiar` (from `?cambiar=1`, the notice's change button) asks for that look at the trip's own country in ONE request; it is honoured only
+    while the system-started route may still be changed, otherwise the normal page comes back. Looking at the own country says which route is
+    under way in `ruta_en_curso`."""
     hoy = hora.hoy_de(request.app.state.reloj, crudo_de(db, usuario))
     idioma = request.state.idioma
     viaje_estado.revisar(db, usuario, hoy)
@@ -702,6 +708,10 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     if viaje_etapas.es_orden(viaje_real):
         viaje_real = None
     pedido = pais_id if pais_id in datos_viaje.PAISES else None
+    abierto = viaje_estado.tramo_abierto(db, viaje_real) if viaje_real is not None and viaje_real.ruta is not None else None
+    cambio = viaje_estado.auto_cambiable(abierto, hoy)   # the route was started by the system and may still be swapped without losing km
+    if cambiar and cambio and pedido is None:
+        pedido = viaje_real.pais   # the change view of the trip's own country (the same look as «Ver otras rutas»)
     suelto = viaje_real is not None and viaje_real.ruta is None and bool(viaje_real.abandonado)   # abandonó: se mira como sin ruta
     mirando = viaje_real is not None and viaje_real.ruta is not None and pedido is not None   # en camino: solo mirar (cualquier país, también el propio)
     previa = mirando or (viaje_real is not None and viaje_real.ruta is None and not suelto and pedido is not None and pedido != viaje_real.pais)
@@ -736,8 +746,6 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     pendientes = [r for r in para_empezar if r["id"] not in hechas] or para_empezar
 
     en_curso = viaje.ruta if viaje is not None else None
-    abierto = viaje_estado.tramo_abierto(db, viaje_real) if viaje_real is not None and viaje_real.ruta is not None else None
-    cambio = viaje_estado.auto_cambiable(abierto, hoy)   # the route was started by the system and may still be swapped without losing km
     estado = "sin_ruta" if suelto else "sin_empezar" if viaje is None else "en_camino" if en_curso else "llego"
     # after an arrival with real pace data: the longest pending route that pace finishes in SEMANAS_META weeks (the same one the auto start takes)
     recomendada = (v.mas_larga_que_cabe(pendientes, ritmo, SEMANAS_META) if estado == "llego" else None) or v.recomendada(pendientes, ritmo, SEMANAS_META)
@@ -781,9 +789,10 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     respuesta = {**respuesta_viaje(pais_id=pais_id, pais=pais, idioma=idioma, estado=estado, previa=previa, ruta=ruta, rv=rv, av=av, sentido=sentido,
                                    textos=textos, filas=filas, hoy=hoy, version=version,
                                    ya_llego=viaje_etapas.tiene(usuario)   # with the switch on every trip is offered, the same list on every screen
-                                   or db.scalar(select(Sello.id).where(Sello.usuario_id == usuario.id, Sello.pais.in_(datos_viaje.PAISES)).limit(1)) is not None,
+                                   or any(s.pais in datos_viaje.PAISES for s in lecturas.sellos_de(db, usuario.id)),
                                    ocultas=frozenset(ocultas)),
                  "sobrante": sobrante, "parada": parada, "siguiente": siguiente, "recomendada": recomendada,
+                 **({"ruta_en_curso": viaje_real.ruta} if mirando and pais_id == viaje_real.pais else {}),   # the picker opens on it
                  "pasaporte": pasaporte(db, request, usuario, hoy=hoy, inscritas=inscritas, de_regreso=de_regreso, viste=viste, completas=completas), "foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id),
                  "reloj": usuario.id in tubo.con_reloj(db, [usuario.id])}
     puesto = viste.get(pais_id, []) if estado in ("en_camino", "llego") else []   # la zona del viaje (sin viaje, sin nada)
@@ -794,10 +803,10 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
 
 
 @router.get("/api/viaje")
-def ver(request: Request, pais: str | None = None, usuario=Depends(actual), db=Depends(get_db)):
+def ver(request: Request, pais: str | None = None, cambiar: bool = False, usuario=Depends(actual), db=Depends(get_db)):
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401, headers=_SIN_CACHE)
-    return JSONResponse(armar(db, request, usuario, pais), headers=_SIN_CACHE)
+    return lecturas.json_con_huella(request, armar(db, request, usuario, pais, cambiar), _SIN_CACHE)
 
 
 @router.post("/api/viaje/elegir")

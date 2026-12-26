@@ -94,6 +94,12 @@ def("Marca", "Marca", "DS.marca()",
     + "y en oscuro) y el nombre.",
   DS.marca());
 def("Marca", "Cargando", "DS.cargando()", "El monito aparece (cabeza, diadema, carita) y saluda mientras llegan los datos. Con { pagina: true } queda al centro de la pantalla (carga inicial).", DS.cargando("Armando tu semana…"));
+def("Marca", "Actualizando", "DS.actualizando(texto)",
+  "Aro pequeño y flotante en la esquina de un componente (dentro de .copia-ancla): ya se muestra la versión del teléfono "
+  + "y llega una nueva. No ocupa lugar; role=status con el texto para lectores. "
+  + "Con una foto, el aro fino va alrededor del avatar (.av-act).",
+  h("div", { class: "copia-ancla", style: "min-height:48px" },
+    h("p", { class: "nota" }, "Tarjeta con la versión anterior"), DS.actualizando("Actualizando el mapa")));
 def("Marca", "Error de carga", "DS.errorCarga()", "Cuando data.json no llega.",
   DS.errorCarga({ texto: "Revisa tu conexión y vuelve a intentar. Si sigue igual, puede que tu repo no haya subido datos hoy.", detalle: "data.json: 404" }));
 

@@ -46,7 +46,7 @@ def test_pocos_salen_todos_y_la_pausa_esconde(web_ctx):
         db.add(FotoPerfil(usuario_id=m.ids["Beto"], contenido=b"x", tipo="image/webp"))
         db.commit()
     lista = monitos(m)
-    assert nombres(lista) == ["Ana", "Beto", "Carla"] and lista[1]["foto"] == f"/perfil/foto/{m.ids['Beto']}"
+    assert nombres(lista) == ["Ana", "Beto", "Carla"] and lista[1]["foto"] == f"/perfil/foto/{m.ids['Beto']}?v=2d711642b726"
     assert len({x["color"] for x in lista}) == 3
     assert m.post("Carla", f"/grupos/{m.gid}/pausar", pausado="1").status_code == 303
     assert nombres(monitos(m)) == ["Ana", "Beto"]
@@ -89,4 +89,4 @@ def test_baile_y_mascota_de_cada_quien_en_la_zona_del_viaje_con_pocas_consultas(
             monitos_de(db, m.gid, m.ids["Beto"], date(2026, 12, 1))
         finally:
             sa.event.remove(db.get_bind(), "before_cursor_execute", escucha)
-    assert base == len(consultas) and sum("premios" in c for c in consultas) <= 3   # prizes: the first-revision mark, one query for pets, one for dances (+ the choice, no `premios`)
+    assert len(consultas) <= base and sum("premios" in c for c in consultas) <= 3   # prizes: the first-revision mark, one query for pets, one for dances (+ the choice, no `premios`)

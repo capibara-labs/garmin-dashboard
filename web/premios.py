@@ -28,7 +28,7 @@ from dashboard import i18n
 from dashboard import premios as motor
 from dashboard import viaje as v
 
-from . import viaje_km, viajes_en_orden
+from . import lecturas, viaje_km, viajes_en_orden
 from .modelos import MiembroGrupo, PasoLugar, Premio, PremioKm, Sello, Usuario, VestuarioPuesto, Viaje, ViajeTramo, ahora
 
 log = logging.getLogger(__name__)
@@ -104,9 +104,9 @@ def km_por_zona(db: Session, uid: int) -> dict[str, float]:
 def _alcanzados_todas(db: Session, uid: int) -> dict[str, set]:
     """{zone: ids of the places reached}: places passed (`PasoLugar`, personal and group) and destinations of the routes with a stamp."""
     out: dict[str, set] = {}
-    for pais, lugar in db.execute(sa.select(PasoLugar.pais, PasoLugar.lugar).where(PasoLugar.usuario_id == uid)):
+    for pais, lugar, _ in lecturas.lugares_cruzados(db, [uid])[uid]:
         out.setdefault(pais, set()).add(lugar)
-    for pais, ruta, clave in db.execute(sa.select(Sello.pais, Sello.ruta, Sello.clave).where(Sello.usuario_id == uid, Sello.idas >= 1)):
+    for pais, ruta, clave in [(s.pais, s.ruta, s.clave) for s in lecturas.sellos_de(db, uid) if s.idas is not None and s.idas >= 1]:
         _, r = datos_viaje.buscar_ruta(ruta, grupo=clave != "p")
         if r is not None:
             out.setdefault(pais, set()).add(r["paradas"][-1]["id"])
@@ -235,8 +235,8 @@ def mascotas_de(db: Session, uids, zona: str | None) -> dict[int, str]:
     uids = sorted(set(uids))
     if zona is None or not uids:
         return {}
-    filas = db.execute(sa.select(Premio.usuario_id, Premio.eleccion).where(Premio.usuario_id.in_(uids), Premio.zona == zona, Premio.clave == "mascota",
-                                                                          Premio.eleccion.is_not(None)))
+    filas = [(uid, eleccion) for uid, premios in lecturas.premios_de(db, uids).items() for z, clave, eleccion in premios
+             if z == zona and clave == "mascota" and eleccion is not None]
     return {uid: pet for uid, pet in filas if zona in motor.MASCOTAS and pet in motor.MASCOTAS[zona]}
 
 

@@ -3,6 +3,7 @@
 La foto se recodifica con Pillow (256x256, recorte al centro, WebP): eso borra el EXIF/GPS. Se guarda en la base y solo
 la sirve la ruta autenticada `/perfil/foto/{id}` (la dueña, su coach y quienes comparten grupo).
 """
+import hashlib
 import io
 
 from fastapi import APIRouter, Depends, Request
@@ -12,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, oauth, onboarding, permisos, usuario_nombre, usuario_web
+from . import auth, lecturas, oauth, onboarding, permisos, usuario_nombre, usuario_web
 from .deps import actual, formulario, get_db, render
 from .modelos import Ajustes, Consentimiento, FotoPerfil, ahora
 from .privacidad import VERSION_AVISO
@@ -47,17 +48,37 @@ def tiene_foto(db: Session, usuario_id: int) -> bool:
     return db.get(FotoPerfil, usuario_id) is not None
 
 
-def con_foto(db: Session, ids) -> set[int]:
-    """Cuáles de `ids` tienen foto, con una sola consulta (sin traer los bytes)."""
-    ids = list(ids)
+def huella_de(datos: bytes) -> str:
+    """Short hash of the image bytes: the `?v=` of its address."""
+    return hashlib.sha256(datos).hexdigest()[:12]
+
+
+def con_foto(db: Session, ids) -> dict[int, str]:
+    """{id: hash of the photo} of those in `ids` who have one: one query, no image bytes (a row without hash, from before the
+    column, is hashed on the fly and the one query that reads its bytes is the only extra)."""
+    ids = sorted(set(ids))
     if not ids:
-        return set()
-    return set(db.scalars(select(FotoPerfil.usuario_id).where(FotoPerfil.usuario_id.in_(ids))).all())
+        return {}
+    return dict(lecturas.recordar(db, ("con_foto", tuple(ids)), lambda: _leer_con_foto(db, ids)))
+
+
+def _leer_con_foto(db: Session, ids: list) -> dict[int, str]:
+    filas = db.execute(select(FotoPerfil.usuario_id, FotoPerfil.huella).where(FotoPerfil.usuario_id.in_(ids))).all()
+    huellas = {u: h for u, h in filas if h}
+    faltan = [u for u, h in filas if not h]
+    if faltan:
+        for u, contenido in db.execute(select(FotoPerfil.usuario_id, FotoPerfil.contenido).where(FotoPerfil.usuario_id.in_(faltan))):
+            huellas[u] = huella_de(contenido)
+    return huellas
+
+
+def url_foto(usuario_id: int, huella: str) -> str:
+    return f"/perfil/foto/{usuario_id}?v={huella}"
 
 
 def urls_foto(db: Session, ids) -> dict[int, str]:
-    """{id: dirección de su foto} de quienes tienen (una consulta). Quien llama decide a quién se le puede mandar."""
-    return {i: f"/perfil/foto/{i}" for i in con_foto(db, ids)}
+    """{id: dirección de su foto, con la huella} de quienes tienen (una consulta). Quien llama decide a quién se le puede mandar."""
+    return {i: url_foto(i, h) for i, h in con_foto(db, ids).items()}
 
 
 def procesar_foto(datos: bytes) -> bytes:
@@ -86,9 +107,9 @@ def procesar_foto(datos: bytes) -> bytes:
 def guardar_foto(db: Session, usuario_id: int, datos: bytes) -> None:
     f = db.get(FotoPerfil, usuario_id)
     if f is None:
-        db.add(FotoPerfil(usuario_id=usuario_id, contenido=datos, tipo="image/webp", actualizada=ahora()))
+        db.add(FotoPerfil(usuario_id=usuario_id, contenido=datos, tipo="image/webp", actualizada=ahora(), huella=huella_de(datos)))
     else:
-        f.contenido, f.tipo, f.actualizada = datos, "image/webp", ahora()
+        f.contenido, f.tipo, f.actualizada, f.huella = datos, "image/webp", ahora(), huella_de(datos)
 
 
 def quitar_foto(db: Session, usuario_id: int) -> None:
@@ -108,7 +129,7 @@ def pantalla(request, usuario, db, status=200, error=None, valores=None):
         if prueba and not usuario.nombre:   # llega lleno: así el navegador no mete el nombre de quien la está probando
             valores = {"nombre": usuario.correo.partition("@")[0].capitalize(), "apellido": request.state.t("perfil.apellido_prueba")}
     return render(request, "perfil.html", status=status, atleta=usuario, pref="", error=error, v=valores, prueba=prueba,
-                  foto=tiene_foto(db, usuario.id), primera_vez=not onboarding.completo(db, usuario),
+                  foto=con_foto(db, [usuario.id]).get(usuario.id) or False, primera_vez=not onboarding.completo(db, usuario),
                   falta_aviso=not onboarding.tiene_aviso(db, usuario), version=VERSION_AVISO)
 
 
@@ -191,11 +212,15 @@ def aceptar_aviso(form=Depends(formulario), usuario=Depends(actual), db: Session
 
 
 @router.get("/perfil/foto/{usuario_id}")
-def foto(usuario_id: int, usuario=Depends(actual), db: Session = Depends(get_db)):
+def foto(usuario_id: int, v: str = "", usuario=Depends(actual), db: Session = Depends(get_db)):
     # La dueña, su coach y quienes comparten un grupo con ella.
     if not (permisos.puede_ver(db, usuario, usuario_id) or permisos.mismo_grupo(db, usuario, usuario_id)):
         return Response(status_code=404)
     f = db.get(FotoPerfil, usuario_id)
     if f is None:
         return Response(status_code=404)
+    # With the current hash the bytes can never change under that address: the browser keeps them for a year (it still asks the
+    # server for nothing, but every request that does arrive is permission-checked above). Without it, or with an old one: as always.
+    if v and v == (f.huella or huella_de(f.contenido)):
+        return Response(f.contenido, media_type=f.tipo, headers={"Cache-Control": "private, max-age=31536000, immutable"})
     return Response(f.contenido, media_type=f.tipo, headers={"Cache-Control": "private, no-store"})

@@ -10,7 +10,8 @@ from dashboard import vestuario as v
 from viaje import orden
 from viaje import vestuario as catalogo
 
-from .modelos import PasoLugar, Premio, VestuarioPuesto
+from . import lecturas
+from .modelos import Premio, VestuarioPuesto
 
 
 def elecciones_de(db: Session, uids, zonas) -> dict:
@@ -26,8 +27,8 @@ def _puestos(db: Session, uids, zonas, elecciones: dict | None = None) -> dict:
     """{(uid, zona): ([ids de cosa], ¿tiene todas las de la zona?)} de lo que lleva cada persona en cada zona; una consulta de lo ganado y otra de
     lo elegido (solo si hay algo ganado). Solo las que llevan algo. `elecciones` {(uid, zona): {ranura: {cosa, ultima}}} reemplaza la lectura."""
     de_lugares = [z for z in zonas if z not in orden.TRIPS]
-    filas = db.execute(sa.select(PasoLugar.usuario_id, PasoLugar.pais, PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(
-        PasoLugar.usuario_id.in_(uids), PasoLugar.pais.in_(de_lugares)).group_by(PasoLugar.usuario_id, PasoLugar.pais, PasoLugar.lugar)).all() if de_lugares else []
+    filas = [(uid, pais, lugar, fecha) for uid, cruzados in lecturas.lugares_cruzados(db, uids).items() for pais, lugar, fecha in cruzados
+             if pais in de_lugares] if de_lugares else []
     por: dict[tuple, list] = {}
     for uid, zona, lugar, fecha in filas:
         por.setdefault((uid, zona), []).append((lugar, fecha))
@@ -81,7 +82,7 @@ def coleccion_de(db: Session, uid: int, zona: str) -> list:
         filas = db.execute(sa.select(Premio.clave, Premio.fecha).where(Premio.usuario_id == uid, Premio.zona == zona,
                                                                          Premio.clave.in_(motor_premios.ROPA))).all()
         return v.coleccion_por_numero(zona, [tuple(x) for x in filas])
-    filas = db.execute(sa.select(PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(PasoLugar.usuario_id == uid, PasoLugar.pais == zona).group_by(PasoLugar.lugar)).all()
+    filas = [(lugar, fecha) for pais, lugar, fecha in lecturas.lugares_cruzados(db, [uid])[uid] if pais == zona]
     return v.coleccion(zona, [tuple(x) for x in filas])
 
 
@@ -92,9 +93,9 @@ def colecciones_de(db: Session, uid: int, zonas) -> dict[str, list]:
     de_lugares = [z for z in zonas if z not in orden.TRIPS]
     por: dict[str, list] = {z: [] for z in zonas}
     if de_lugares:
-        for zona, lugar, fecha in db.execute(sa.select(PasoLugar.pais, PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(
-                PasoLugar.usuario_id == uid, PasoLugar.pais.in_(de_lugares)).group_by(PasoLugar.pais, PasoLugar.lugar)):
-            por[zona].append((lugar, fecha))
+        for zona, lugar, fecha in lecturas.lugares_cruzados(db, [uid])[uid]:
+            if zona in de_lugares:
+                por[zona].append((lugar, fecha))
     de_numero = [z for z in zonas if z in orden.TRIPS]
     if de_numero:
         for zona, clave, fecha in db.execute(sa.select(Premio.zona, Premio.clave, Premio.fecha).where(

@@ -14,9 +14,9 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, inspect, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, attributes
 
 import viaje as datos_viaje
 from dashboard import viaje as v
@@ -24,7 +24,7 @@ from dashboard.fechas import lunes
 from viaje import orden
 
 from .atleta import crudo_de
-from . import grupos, hora, km_vida, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
+from . import grupos, hora, km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import Ajustes, Grupo, MiembroGrupo, Sello, Usuario, Viaje, ViajeTramo
@@ -49,6 +49,12 @@ def hoy_de(request: Request, db: Session, usuario) -> date:
 
 def viaje_de(db: Session, grupo_id: int, bloquear: bool = False) -> Viaje | None:
     """`bloquear`: toma la fila hasta el commit (todo lo que abre o cierra tramos), para que dos a la vez no dejen dos abiertos."""
+    if not bloquear:   # read once per request until something is written (`lecturas`)
+        return lecturas.recordar(db, ("viaje_de_grupo", grupo_id), lambda: _viaje_de(db, grupo_id, False))
+    return _viaje_de(db, grupo_id, True)
+
+
+def _viaje_de(db: Session, grupo_id: int, bloquear: bool) -> Viaje | None:
     q = select(Viaje).where(Viaje.grupo_id == grupo_id)
     viaje = db.scalar(q.with_for_update().execution_options(populate_existing=True) if bloquear else q)
     if viaje is not None and viaje.pais in orden.TRIPS and not viaje_etapas_grupo.tiene(db.get(Grupo, grupo_id)):
@@ -116,9 +122,10 @@ def _rutas_vigentes(pais: str, tramos: list[ViajeTramo], rutas: list, idioma: st
 class _Datos:
     """Lo que hace falta para contar: los tramos del viaje, los km de cada persona y (si se pide) los miembros. Pocas consultas fijas."""
 
-    def __init__(self, db: Session, viaje: Viaje | None, grupo_id: int, hoy: date | None = None, miembros: bool = False, viewer: int | None = None):
+    def __init__(self, db: Session, viaje: Viaje | None, grupo_id: int, hoy: date | None = None, miembros: bool = False, viewer: int | None = None,
+                 memo_tramos: bool = False):
         self.ocultos: set[int] = hidden_for(db, viewer).people if viewer is not None else set()   # blocked/reported people: no face or name for `viewer`; their km still count
-        self.tramos: list[ViajeTramo] = self.leer_tramos(db, viaje)
+        self.tramos: list[ViajeTramo] = self.leer_tramos(db, viaje, memo_tramos)
         self.miembros = grupos.miembros_de(db, grupo_id) if miembros else []
         activos = {u.id for m, u in self.miembros if not m.pausado}
         self.fotos: dict[int, str] = {}   # la llena `armar`
@@ -130,9 +137,13 @@ class _Datos:
         self.acts = viaje_km.de_personas(db, uids, min(desdes)) if uids and desdes else {}
 
     @staticmethod
-    def leer_tramos(db: Session, viaje: Viaje | None) -> list[ViajeTramo]:
+    def leer_tramos(db: Session, viaje: Viaje | None, memo: bool = False) -> list[ViajeTramo]:
+        """`memo`: read once per request (until something is written). Only for the read-only previews of `previa_cambio`, which put the tramos
+        back as they were; everything that writes reads fresh."""
         if viaje is None:
             return []
+        if memo:
+            return list(lecturas.recordar(db, ("tramos_previa", viaje.id), lambda: tuple(_Datos.leer_tramos(db, viaje))))
         return list(db.scalars(select(ViajeTramo).where(ViajeTramo.viaje_id == viaje.id).order_by(ViajeTramo.id)
                                .execution_options(populate_existing=True)))
 
@@ -165,7 +176,8 @@ def _terminadas(tramos: list[ViajeTramo], sentido: str) -> set:
 
 def _idas_selladas(db: Session, grupo_id: int) -> set:
     """Las rutas cuya ida tiene sello de este grupo (en la cuenta de quien sea)."""
-    return set(db.scalars(select(Sello.ruta).where(Sello.clave == f"g{grupo_id}", Sello.idas >= 1).distinct()))
+    return set(lecturas.recordar(db, ("idas_selladas", grupo_id), lambda: frozenset(
+        db.scalars(select(Sello.ruta).where(Sello.clave == f"g{grupo_id}", Sello.idas >= 1).distinct()))))
 
 
 def puede_regreso(pais: str, ruta: dict, idas_hechas: set) -> bool:
@@ -435,7 +447,7 @@ def elegir(db: Session, grupo_id: int, pais: str, ruta_id: str, hoy: date, senti
         if not solo_leer:
             db.flush()
         return
-    d = _Datos(db, viaje, grupo_id)
+    d = _Datos(db, viaje, grupo_id, memo_tramos=solo_leer)
     if not solo_leer:
         _revisar(db, viaje, d, hoy)   # primero: la ida que se acaba de terminar ya abre su regreso
     if viaje.pais != pais:   # otro país solo al llegar (sin ruta en curso): lo hecho y los sellos de antes se quedan donde estaban
@@ -506,7 +518,8 @@ def _inicio_semana(db: Session, miembros: list, activos: list[int], suyos: dict[
     zone, but not before the day they joined the group (their local day) and never after their today. Docs/PLAN_NIVELES_RUTAS.md, T1."""
     if not activos:
         return {}
-    crudos = dict(db.execute(select(Ajustes.usuario_id, Ajustes.config).where(Ajustes.usuario_id.in_(activos))).all())
+    crudos = lecturas.recordar(db, ("ajustes_crudos", tuple(sorted(activos))), lambda: dict(
+        db.execute(select(Ajustes.usuario_id, Ajustes.config).where(Ajustes.usuario_id.in_(activos))).all()))
     unidos = {u.id: m.unido for m, u in miembros}
     salida = {}
     for u in activos:
@@ -553,8 +566,14 @@ def previa_cambio(db: Session, grupo_id: int, pais: str, ruta_id: str, hoy: date
     except ValueError:
         return None
     finally:
-        for obj in list(db.dirty):   # what the simulation changed in memory (closed tramos, the route) is never written
-            db.expire(obj)
+        for obj in list(db.dirty):   # what the simulation changed in memory (closed tramos, the route) is never written: put back as it was
+            estado = inspect(obj)
+            for clave, antes in list(estado.committed_state.items()):
+                if antes is attributes.NO_VALUE:
+                    estado.dict.pop(clave, None)
+                else:
+                    attributes.set_committed_value(obj, clave, antes)
+            estado.committed_state.clear()
 
 
 def recomendada_de_grupo(pendientes: list, ritmo_defecto: float, ritmo_real: float, tras_llegar: bool = False) -> str:
@@ -748,12 +767,11 @@ def puede_elegir(admin: bool, viaje: Viaje | None, auto: bool = False) -> bool:
     return admin or auto or viaje is None or viaje.ruta is None
 
 
-def cambio_auto(db: Session, viaje: Viaje | None, hoy: date) -> bool:
+def cambio_auto(db: Session, viaje: Viaje | None, hoy: date, tramos: list[ViajeTramo] | None = None) -> bool:
     """True while the group's route in progress was started by the system and may still be changed by anyone without losing km."""
     if viaje is None or viaje.ruta is None:
         return False
-    abiertos = db.scalars(select(ViajeTramo).where(ViajeTramo.viaje_id == viaje.id, ViajeTramo.cerrado.is_(False)))
-    return any(auto_cambiable(t, hoy) for t in abiertos)
+    return any(auto_cambiable(t, hoy) for t in (_Datos.leer_tramos(db, viaje) if tramos is None else tramos) if not t.cerrado)
 
 
 def resumen(db: Session, grupo_id: int, admin: bool, idioma: str = "es") -> dict | None:
@@ -985,10 +1003,12 @@ def para_hoy(db: Session, usuario, hoy: date, idioma: str = "es", pendientes: li
     return salida
 
 
-def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pais_id: str | None = None) -> dict:
+def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pais_id: str | None = None, cambiar: bool = False) -> dict:
     """El estado del viaje del grupo, para quien lo mira (revisa la llegada primero). Es lo único que sale por la API. `pais_id` (`?pais=`, lista
     blanca) solo cambia lo que se ve antes de empezar, sin ruta (`sin_ruta`, tras abandonar) o tras llegar (`previa`); con el viaje en camino
-    manda el país del viaje, salvo que `?pais=` pida mirar (`previa` y `textos.mirando`: solo mirar, nada se guarda)."""
+    manda el país del viaje, salvo que `?pais=` pida mirar (`previa` y `textos.mirando`: solo mirar, nada se guarda). `cambiar` (`?cambiar=1`)
+    pide esa mirada al país del propio viaje en una sola respuesta, solo mientras la ruta puesta por el sistema se puede cambiar. Al mirar el
+    propio país, `ruta_en_curso` dice cuál va en camino."""
     hoy = hoy_de(request, db, usuario)
     idioma = request.state.idioma
     viaje = viaje_de(db, grupo.id)
@@ -999,18 +1019,20 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
             viaje = viaje_de(db, grupo.id)
             d = _Datos(db, viaje, grupo.id, hoy, miembros=True, viewer=usuario.id)
         _lugares(db, viaje, d)
-        db.commit()
+        lecturas.confirmar(db)   # nothing written (the usual case of a read): no COMMIT round trip
     en_orden = {"orden": viaje_etapas_grupo.estado(db, viaje, d, usuario, admin, hoy, idioma)} if viaje_etapas_grupo.tiene(grupo) else {}
     vida = km_vida.de_grupo(usuario, d)   # before the ordered trip empties `d.tramos`: it adds every tramo of the group
     if viaje_etapas_grupo.es_orden(viaje):   # the rest of the answer is the one of a group with no trip; the stages are in `orden`
         viaje, d.tramos = None, []
-    cambio = cambio_auto(db, viaje, hoy)
+    cambio = cambio_auto(db, viaje, hoy, d.tramos)   # `d.tramos` is the list of this viaje (kept fresh by `_revisar`): no second read
     es_admin = admin
     admin = puede_elegir(admin, viaje, cambio)   # from here on «admin» means «may choose the route»: texts and `puede_elegir` follow it
     d.fotos = perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
     d.relojes = tubo.con_reloj(db, [u.id for m, u in d.miembros if not m.pausado])
     viaje_real = viaje
     pedido = pais_id if pais_id in datos_viaje.PAISES else None
+    if cambiar and cambio and pedido is None:
+        pedido = viaje_real.pais   # the change view of the group's own country (the same look as «Ver otras rutas»)
     suelto = viaje_real is not None and viaje_real.ruta is None and bool(viaje_real.abandonado)
     mirando = viaje_real is not None and viaje_real.ruta is not None and pedido is not None   # en camino: solo mirar (cualquier país, también el propio)
     previa = mirando or (viaje_real is not None and viaje_real.ruta is None and not suelto and pedido is not None and pedido != viaje_real.pais)
@@ -1107,9 +1129,10 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
     return {**respuesta_viaje(pais_id=pais_id, pais=pais, idioma=idioma, estado=estado, previa=previa, ruta=ruta, rv=rv, av=av, sentido=sentido,
                               textos=textos, filas=filas, hoy=hoy, version=version,
                               ya_llego=viaje_etapas_grupo.tiene(grupo) or viaje_etapas.tiene(usuario)   # switch on: every trip, the same list everywhere
-                              or db.scalar(select(Sello.id).where(Sello.usuario_id == usuario.id, Sello.pais.in_(datos_viaje.PAISES)).limit(1)) is not None
+                              or any(s.pais in datos_viaje.PAISES for s in lecturas.sellos_de(db, usuario.id))
                               or bool(_idas_selladas(db, grupo.id)), ocultas=frozenset(ocultas)),
             **({"cambio": True} if cambio and (viaje_real is None or pais_id == viaje_real.pais) else {}),   # another country: no change button (only on arrival)
+            **({"ruta_en_curso": viaje_real.ruta} if mirando and pais_id == viaje_real.pais else {}),   # the picker opens on it
             "es_admin": es_admin, "puede_elegir": admin, "n_personas": sum(1 for m, _ in d.miembros if not m.pausado),
             **({"cambiar_semana": True} if _cambio_visible(d.tramos, estado, cambio, previa, hoy) else {}),
             **({"admin_nombre": _quien_administra(db, grupo.id, d.miembros, usuario.id)[1]} if not es_admin and d.miembros else {}),
@@ -1147,13 +1170,13 @@ def _pasaporte_de(db: Session, request: Request, usuario, hoy: date) -> dict:
 
 
 @router.get("/api/grupos/{gid}/viaje")
-def ver(gid: int, request: Request, pais: str | None = None, usuario=Depends(actual), db=Depends(get_db)):
+def ver(gid: int, request: Request, pais: str | None = None, cambiar: bool = False, usuario=Depends(actual), db=Depends(get_db)):
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401, headers=_SIN_CACHE)
     p = grupos.propio(None, usuario, db, gid)
     if p is None:
         return JSONResponse({"error": "No encontrado."}, status_code=404, headers=_SIN_CACHE)
-    return JSONResponse(armar(db, request, usuario, p[0], grupos.admin_de(p[0], p[1]), pais), headers=_SIN_CACHE)
+    return lecturas.json_con_huella(request, armar(db, request, usuario, p[0], grupos.admin_de(p[0], p[1]), pais, cambiar), _SIN_CACHE)
 
 
 @router.post("/api/grupos/{gid}/viaje/elegir")

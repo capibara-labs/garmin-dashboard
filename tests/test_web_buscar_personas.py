@@ -139,7 +139,7 @@ def test_photo_url_only_for_people_sharing_a_group(web_ctx):
         db.commit()
     grupo(web_ctx, yo_id, comun)
     r = {p["usuario"]: p["foto"] for p in buscar(cl, "ana")}
-    assert r["ana.comun"] == f"/perfil/foto/{comun}" and r["ana.lejos"] is None
+    assert r["ana.comun"] == f"/perfil/foto/{comun}?v=2d711642b726" and r["ana.lejos"] is None
 
 
 def test_rate_limit(web_ctx):

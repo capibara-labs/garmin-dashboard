@@ -1,13 +1,11 @@
 """What a passport stamp says besides its drawing (docs/PLAN_PULIDO_UX.md F5): the ink tier (the route's level), running or walking, and the faces of
 the people who did a group trip. Python decides; `site/viaje_sellos.js` only paints. No dates, no place ids, no names."""
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import viaje as datos_viaje
 from viaje import orden
 
 from . import grupos
-from .modelos import MiembroGrupo, Usuario
 
 MAX_CARAS = 3   # faces on a group stamp; the rest is «+N»
 
@@ -55,19 +53,19 @@ def caras_de_grupo(db: Session, viewer_id: int, gid: int, ocultos: set[int]) -> 
     """The faces on a group stamp: the viewer first, then the members who share (not paused) that the viewer has not blocked or reported, at most
     `MAX_CARAS`, and `mas` = how many more. Each: {iniciales, color (0-5, by order, like the group's little faces), foto (the profile photo url or None)}.
     Only what the group screen already shows to this person."""
-    filas = db.execute(select(MiembroGrupo.usuario_id).where(MiembroGrupo.grupo_id == gid, MiembroGrupo.pausado.is_(False))
-                       .order_by(MiembroGrupo.id)).all()
-    ids = [u for (u,) in filas if u == viewer_id or u not in ocultos]
+    miembros = grupos.miembros_de(db, gid)   # read once per request (the group page and the trip ask for it too)
+    activos = sorted(((m.id, u) for m, u in miembros if not m.pausado), key=lambda x: x[0])
+    ids = [u.id for _, u in activos if u.id == viewer_id or u.id not in ocultos]
     ids.sort(key=lambda u: u != viewer_id)   # the viewer first; the rest keep the join order
     if not ids:
         return {"caras": [], "mas": 0}
-    usuarios = {u.id: u for u in db.scalars(select(Usuario).where(Usuario.id.in_(ids), Usuario.borrado.is_(None)))}
+    usuarios = {u.id: u for _, u in activos if u.id in ids}
     con_foto = grupos.con_foto(db, ids)
     caras = []
     for i in ids:
         u = usuarios.get(i)
         if u is None:
             continue
-        caras.append({"iniciales": grupos.iniciales(grupos.nombre_de(u)), "color": len(caras) % 6, "foto": f"/perfil/foto/{i}" if i in con_foto else None})
+        caras.append({"iniciales": grupos.iniciales(grupos.nombre_de(u)), "color": len(caras) % 6, "foto": grupos.url_foto(i, con_foto[i]) if i in con_foto else None})
     visibles, mas = recortar(caras)
     return {"caras": visibles, "mas": mas}

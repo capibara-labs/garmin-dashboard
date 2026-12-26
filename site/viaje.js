@@ -21,7 +21,9 @@ const VIAJE = (() => {
 
   /** Lo que comparten Tu viaje y el del grupo. */
   // POST de «elegir» o «abandonar»; devuelve la respuesta nueva o lanza Error("<estado>")
+  let copiaVieja = false;   // a stale copy is on screen: no request that changes something (never an old decision)
   async function pedirViaje(url, csrf, campos) {
+    if (copiaVieja) throw new Error("copia");
     const resp = await fetchRed(url, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
@@ -133,8 +135,9 @@ const VIAJE = (() => {
   }
   /** Saved km as text: whole km, tenths of a mile. */
   const enteros = (km) => (U.mi() ? U.dist(km, 1) : Math.floor(km));
-  function insignia(x) {
+  function insignia(x, vanEnEsta) {
     if (x.locked) return insigniaCerrada(x.motivo || "");
+    if (vanEnEsta) return h("em", { class: "v-ins" }, vanEnEsta);   // the route under way, when the picker shows the others too
     // un regreso a medias (abandonado): sus km siguen guardados
     if (x.puede_regreso && x.regreso_km >= 1 && x.regreso_km < x.km)
       return h("em", { class: "v-ins suave" }, T("sitio.viaje.guardado_regreso", { km: enteros(x.regreso_km) }));
@@ -162,9 +165,22 @@ const VIAJE = (() => {
   };
   /** La ruta que se ve al abrir: la del viaje en curso; recién llegado o sin viaje, la recomendada (la siguiente, no la ya hecha). */
   const rutaInicial = (d) => {
+    // looking at the own country of a trip under way (change view or «Ver otras rutas»): Python says which route is under way
+    const enCurso = d.ruta_en_curso ? d.rutas.find((x) => x.id === d.ruta_en_curso) : null;
+    if (enCurso) return enCurso.id;
     const recomendada = d.rutas.find((x) => x.id === d.recomendada) || d.rutas.find((x) => x.recomendada);
     const primera = d.estado === "llego" && recomendada ? recomendada : d.ruta || recomendada || d.rutas[0];
     return primera.id;
+  };
+  /** The id of the route under way: Python's `ruta_en_curso` when looking at the own country, the card's own route otherwise. */
+  const rutaEnCurso = (d) => d.ruta_en_curso || (d.ruta ? d.ruta.id : null);
+  /** After choosing in the change mode of an auto-started route: «Listo, siguen en X.» (the same route) or the new route's name. */
+  const mensajeCambio = (d, nuevo, eligio, grupo) => {
+    if (!d.cambio || !eligio || !nuevo.ruta || nuevo.estado !== "en_camino") return "";
+    const sigue = nuevo.ruta.id === rutaEnCurso(d);
+    const clave = sigue ? (grupo ? "sitio.viaje.g_cambio_sigue" : "sitio.viaje.cambio_sigue")
+      : (grupo ? "sitio.viaje.g_cambio_nueva" : "sitio.viaje.cambio_nueva");
+    return T(clave, { ruta: nuevo.ruta.nombre });
   };
   /** Deja a la vista el botón de la ruta mostrada moviendo solo la fila (nunca la página). */
   function aLaVista(fila, b) {
@@ -231,10 +247,12 @@ const VIAJE = (() => {
       return x.nivel ? T("sitio.viaje.nivel_km", { n: x.nivel, km }) : T("sitio.viaje.km_ruta", { km });
     };
     const chicos = solo ? [] : d.rutas.map((x) => h("small", {}, kmTexto(x)));
+    const claveVanEnEsta = o.quien === "p" ? "sitio.viaje.vas_en_esta" : "sitio.viaje.g_van_en_esta";
+    const vanEnEsta = (x) => (d.ruta_en_curso && x.id === d.ruta_en_curso ? T(claveVanEnEsta) : "");
     const botones = solo ? [] : d.rutas.map((x, j) => h("button", {
       type: "button", class: x.locked ? "v-ruta bloqueada" : "v-ruta", id: "v-fila-" + x.id, "aria-pressed": "false",
       onclick: () => { mira.id = x.id; mira.todo = false; o.aviso.textContent = ""; mostrar(); },
-    }, svgDib(x.dibujo), h("span", { class: "v-rn" }, x.nombre), chicos[j], h("span", { class: "v-slot" }, insignia(x))));
+    }, svgDib(x.dibujo), h("span", { class: "v-rn" }, x.nombre), chicos[j], h("span", { class: "v-slot" }, insignia(x, vanEnEsta(x)))));
     const fila = solo ? null : h("div", { class: "v-fila-rutas", role: "group", "aria-label": T("sitio.viaje.rutas_t") }, botones);
     const refs = [];   // the lines the version selector swaps, per panel
     // looking at other routes there is no version selector (`puede_version` false): the version line reserves nothing
@@ -588,15 +606,6 @@ const VIAJE = (() => {
       estado: Object.assign(est.orden || (est.orden = {}), { nivel: est.nivel }),
     });
   }
-  /** From the Hoy notice's «Cambiar mi viaje» (`window.VIAJE_CAMBIAR` = tap time, valid 15 s): opens the picker at once. */
-  function abrirCambioPedido(raiz, d) {
-    const pedido = window.VIAJE_CAMBIAR;
-    window.VIAJE_CAMBIAR = 0;
-    const reciente = pedido && Date.now() - pedido < 15000;
-    const mirando = !!(d.textos && d.textos.mirando);
-    const boton = reciente && d.cambio && !mirando ? raiz.querySelector("#v-mirar") : null;
-    if (boton) boton.click();
-  }
   /** «Ver otras rutas» (viaje en camino) y «Volver a mi ruta» (ya mirando): un solo renglón de botón en el mismo lugar, así abrir y
    *  cerrar no cambian la altura. Pide `GET <urlVer>[?pais=<id>]`; Python manda `textos.mirando` solo al mirar. Nada se guarda. */
   function mirarNodo(d, urlVer, repintar, falla, grupo = false) {
@@ -649,7 +658,7 @@ const VIAJE = (() => {
     const sola = solaPersonal(d, quienes);
 
     async function guardar(destino, campos, boton, enfocar) {
-      if (enviando) return;
+      if (enviando || ops.copia) return;   // only the stale copy is on screen: nothing that changes something until the fresh answer
       enviando = true;
       aviso.textContent = "";
       aviso.classList.remove("v-ok");
@@ -663,7 +672,7 @@ const VIAJE = (() => {
         raiz.classList.remove("ocupado");
         const empezo = vacio && !previa && nuevo.estado === "en_camino" && nuevo.ruta;
         const datosEmpezo = empezo ? { ruta: nuevo.ruta.nombre, total: fmt(nuevo.ruta.km, 0) } : null;   // confirms the start
-        const mensaje = empezo ? T("sitio.viaje.empezo", datosEmpezo) : "";
+        const mensaje = empezo ? T("sitio.viaje.empezo", datosEmpezo) : mensajeCambio(d, nuevo, destino === url, false);
         pintar(raiz, nuevo, { ...ops, estado: est, mensaje });
         enfocar(nuevo);
       } catch (e) {
@@ -681,7 +690,7 @@ const VIAJE = (() => {
     const elige = vacio && !previa;
     // el botón aparte, para la ruta que se está viendo
     function accion(x, sentido) {
-      const actual = !!d.ruta && x.id === d.ruta.id;
+      const actual = x.id === rutaEnCurso(d);
       // the route already open: choosing it keeps it (the auto-start becomes a chosen trip)
       const keyOrChange = T(actual ? "sitio.viaje.quedarme_con_esta" : "sitio.viaje.cambiar_a_esta");
       const texto = d.cambio ? keyOrChange : elige ? T("sitio.viaje.empezar_este")
@@ -756,7 +765,6 @@ const VIAJE = (() => {
       if (!pasaporte) esperarSola(raiz, sola, tarjeta);   // the scene waits for the map: the passport is what was asked for
     }
     dibujar(foco0);
-    abrirCambioPedido(raiz, d);
   }
 
   /** La pantalla de «llegaste» sobre el mapa; los botones de repetir van a los lados del dibujo (no le suman alto). */
@@ -800,7 +808,7 @@ const VIAJE = (() => {
     const aviso = h("p", { class: avisoTexto ? "v-aviso v-ok" : "v-aviso", role: "alert" }, avisoTexto);
 
     async function guardar(destino, campos, boton, enfocar) {
-      if (enviando) return;
+      if (enviando || ops.copia) return;   // only the stale copy is on screen: nothing that changes something until the fresh answer
       enviando = true;
       aviso.textContent = "";
       aviso.classList.remove("v-ok");
@@ -812,7 +820,8 @@ const VIAJE = (() => {
         // la tarjeta de la página del grupo se pone al día (no es la línea de Hoy)
         if (ops.alElegir) ops.alElegir();
         const empezo = vacio && !previa && nuevo.estado === "en_camino" && nuevo.ruta;
-        const mensaje = empezo ? T("sitio.viaje.g_empezo", { ruta: nuevo.ruta.nombre, total: fmt(nuevo.ruta.km, 0) }) : "";
+        const mensaje = empezo ? T("sitio.viaje.g_empezo", { ruta: nuevo.ruta.nombre, total: fmt(nuevo.ruta.km, 0) })
+          : mensajeCambio(d, nuevo, destino === url, true);
         pintarGrupo(raiz, nuevo, { ...ops, mensaje });
         enfocar(nuevo);
       } catch (e) {
@@ -832,7 +841,7 @@ const VIAJE = (() => {
     // choosing a route starts or changes the trip of EVERYONE: ask first (a group of one has nobody else to ask about)
     function confirmarElegir(x, boton, sentido) {
       const people = d.n_personas || 0;
-      if (people < 2) return enviar(x.id, boton, sentido);
+      if (people < 2 || (d.cambio && x.id === rutaEnCurso(d))) return enviar(x.id, boton, sentido);   // staying changes nothing for anybody
       const alt = est.version && x.versiones && x.version !== est.version ? x.versiones[est.version] : null;
       const longitud = T("sitio.viaje.km_ruta", { km: U.dist((alt || x).km, 1) });
       const carried = x.llevaria && x.llevaria.km >= 0.1 ? U.dist(x.llevaria.km, 1) : 0;   // km already done: they move to the new route
@@ -849,11 +858,11 @@ const VIAJE = (() => {
     const elige = vacio && !previa;
     function accion(x, sentido) {
       // change mode on the route they are already on: nothing to change, so the button says so and cannot be pressed
-      const actual = !!d.cambio && !!d.ruta && x.id === d.ruta.id;
-      const texto = actual ? T("sitio.viaje.g_van_en_esta")
+      const actual = !!d.cambio && x.id === rutaEnCurso(d);
+      const texto = actual ? T("sitio.viaje.g_quedarnos_con_esta")
         : d.cambio ? T("sitio.viaje.cambiar_a_esta") : elige ? T("sitio.viaje.g_empezar")
         : suelto ? textoSinRuta(x) : T(x.hecha ? "sitio.viaje.otra_vez" : "sitio.viaje.elegir_esta");
-      return { texto, quieta: actual, alTocar: (b) => confirmarElegir(x, b, sentido) };
+      return { texto, alTocar: (b) => confirmarElegir(x, b, sentido) };
     }
     const tramos = (x) => [
       ...x.vista.personas.map((p) => ({ km: p.km, color: "g" + p.color })),
@@ -979,11 +988,11 @@ const VIAJE = (() => {
       esperarSola(raiz, sola, tarjeta);
     }
     dibujar(foco0);
-    abrirCambioPedido(raiz, d);
   }
 
   // `dib` y `sello`: también el catálogo (/diseno)
   return {
+    copiaVieja: (v) => { copiaVieja = !!v; },
     pintar, pintarGrupo, nuevos, llegadaPendiente, desdeDe, piesDe, cuerpoDe, lugarLibre, dib, sello: selloSVG, giro: giroDe,
   };
 })();
