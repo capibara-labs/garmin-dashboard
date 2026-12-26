@@ -13,7 +13,7 @@ const MAPA_GRANDE = (() => {
   const tiene = (country) => !!scenes[country];
 
   const NEAR = { name: "near", pxPerDegree: 130, pad: 90, drawScale: 1, label: 12.5, townNames: true, ripples: 110 };
-  const FAR = { name: "far", pad: 40, drawScale: 0.55, label: 11, townNames: false, ripples: 28 };
+  const FAR = { name: "far", pad: 40, reserve: 56, drawScale: 0.55, label: 11, townNames: false, ripples: 28 };
   const BOX_SIZE = [360, 440];   // the same frame as the plain big map (a fixed height: nothing jumps)
   const DRAG_PX = 6;
   const WAKE_MARGIN = 140;   // px outside the window where a moving thing is already awake
@@ -117,9 +117,14 @@ const MAPA_GRANDE = (() => {
     const cosine = Math.cos((((south + north) / 2) * Math.PI) / 180);
     const spanX = Math.max((east - west) * cosine, 1e-6);
     const spanY = Math.max(north - south, 1e-6);
-    const scale = mode.pxPerDegree || Math.min((frame[0] - 2 * mode.pad) / spanX, (frame[1] - 2 * mode.pad) / spanY);
-    const toXY = (lon, lat) => [(lon - west) * cosine * scale + mode.pad, (north - lat) * scale + mode.pad];
-    const world = { w: Math.round(spanX * scale + 2 * mode.pad), h: Math.round(spanY * scale + 2 * mode.pad) };
+    const reserve = mode.reserve || 0;   // room kept free at the bottom for the buttons of the frame
+    const scale = mode.pxPerDegree || Math.min((frame[0] - 2 * mode.pad) / spanX, (frame[1] - 2 * mode.pad - reserve) / spanY);
+    // a close view is as big as the trip plus its margin; the whole view is exactly the frame, with the drawing centered in it
+    const whole = !mode.pxPerDegree;
+    const origin = whole ? [(frame[0] - spanX * scale) / 2, (frame[1] - reserve - spanY * scale) / 2] : [mode.pad, mode.pad];
+    const toXY = (lon, lat) => [(lon - west) * cosine * scale + origin[0], (north - lat) * scale + origin[1]];
+    const world = whole ? { w: Math.round(frame[0]), h: Math.round(frame[1]) }
+      : { w: Math.round(spanX * scale + 2 * mode.pad), h: Math.round(spanY * scale + 2 * mode.pad) };
     const coast = trip.mapa.costa.map(([lon, lat]) => toXY(lon, lat));
     const land = landTest(coast, world.h);
     return { toXY, world, coast, land, scale };
@@ -209,7 +214,6 @@ const MAPA_GRANDE = (() => {
     }));
 
     // the names (VIAJE_ORDEN places them on a scratch svg: they avoid the dots, the buttons, the drawings and the runner)
-    const scratch = sv("svg", {});
     const points = [];
     out.nodes.forEach((n) => points.push({ x: n.x, y: n.y, r: n.r, texto: n.place.nombre, fuerte: true }));
     stages.forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
@@ -218,16 +222,25 @@ const MAPA_GRANDE = (() => {
     }));
     points.push({ x: start[0], y: start[1], r: 6, texto: closes ? "" : stages[0].salida.nombre, fuerte: true });
     const blockers = planner.taken.filter((t) => t.kind === "place" || t.kind === "town" || t.kind === "runner").map((t) => t.box);
-    VIAJE_ORDEN.colocarLetreros(scratch, points, lines, geo.world.w, geo.world.h, mode.label, blockers);
-    out.scratch = scratch;
-    scratch.querySelectorAll("text").forEach((text) => {
+    // the placer of the names only prefers free room: when a name still lands on a drawing, it is asked again with them grown
+    const nameBoxes = (svg) => [...svg.querySelectorAll("text")].map((text) => {
       const size = Number(text.getAttribute("font-size"));
       const half = (text.textContent.length * size * 0.66) / 2;
-      const x = Number(text.getAttribute("x"));
-      const y = Number(text.getAttribute("y"));
-      const box = [x - half, y - size * 0.9, x + half, y + size * 0.25];
-      out.labels.push({ text: text.textContent, box });
-      planner.add("label", text.textContent, box);
+      const [x, y] = [Number(text.getAttribute("x")), Number(text.getAttribute("y"))];
+      return { text: text.textContent, box: [x - half, y - size * 0.9, x + half, y + size * 0.25] };
+    });
+    let names = [];
+    for (const grow of [0, 5, 10, 16]) {
+      const attempt = sv("svg", {});
+      const grown = blockers.map((box) => growBox(box, grow, grow));
+      VIAJE_ORDEN.colocarLetreros(attempt, points, lines, geo.world.w, geo.world.h, mode.label, grown);
+      names = nameBoxes(attempt);
+      out.scratch = attempt;
+      if (!names.some((name) => blockers.some((box) => overlaps(name.box, box)))) break;
+    }
+    names.forEach((name) => {
+      out.labels.push(name);
+      planner.add("label", name.text, name.box);
     });
 
     // what lives: each in its own habitat, with the room its movement takes
