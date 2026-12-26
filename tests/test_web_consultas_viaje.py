@@ -79,3 +79,24 @@ def test_una_escritura_en_la_peticion_invalida_lo_recordado(web_ctx):
         assert lecturas.premios_de(db, [uid])[uid] == []
         db.rollback()
         assert len(lecturas.premios_de(db, [uid])[uid]) == len(antes)
+
+
+def test_la_respuesta_del_viaje_trae_huella_y_da_304_con_la_misma(web_ctx):
+    m = _mundo(web_ctx)
+    cl = m.cl["Ana"]
+    for url in (f"/api/grupos/{m.gid}/viaje", "/api/viaje"):
+        r = cl.get(url)
+        etag = r.headers["etag"]
+        assert r.status_code == 200 and etag.startswith('"') and r.headers["cache-control"] == "no-store"
+        assert cl.get(url).headers["etag"] == etag   # the same answer, the same hash
+        igual = cl.get(url, headers={"If-None-Match": etag})
+        assert igual.status_code == 304 and igual.content == b"" and igual.headers["etag"] == etag
+        otra = cl.get(url, headers={"If-None-Match": '"viejo"'})
+        assert otra.status_code == 200 and otra.content == r.content
+    url = f"/api/grupos/{m.gid}/viaje"
+    etag = cl.get(url).headers["etag"]
+    m.dia(23)
+    m.corre("Ana", 22, 9)
+    nuevo = cl.get(url, headers={"If-None-Match": etag})
+    assert nuevo.status_code == 200 and nuevo.headers["etag"] != etag   # something changed: a new answer with a new hash
+    assert web_ctx.cliente().get(url, headers={"If-None-Match": etag}).status_code == 401   # no session: never a 304

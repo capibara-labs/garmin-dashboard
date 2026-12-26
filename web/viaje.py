@@ -806,7 +806,7 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
 def ver(request: Request, pais: str | None = None, cambiar: bool = False, usuario=Depends(actual), db=Depends(get_db)):
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401, headers=_SIN_CACHE)
-    return JSONResponse(armar(db, request, usuario, pais, cambiar), headers=_SIN_CACHE)
+    return lecturas.json_con_huella(request, armar(db, request, usuario, pais, cambiar), _SIN_CACHE)
 
 
 @router.post("/api/viaje/elegir")

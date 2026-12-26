@@ -1164,7 +1164,7 @@ def ver(gid: int, request: Request, pais: str | None = None, cambiar: bool = Fal
     p = grupos.propio(None, usuario, db, gid)
     if p is None:
         return JSONResponse({"error": "No encontrado."}, status_code=404, headers=_SIN_CACHE)
-    return JSONResponse(armar(db, request, usuario, p[0], grupos.admin_de(p[0], p[1]), pais, cambiar), headers=_SIN_CACHE)
+    return lecturas.json_con_huella(request, armar(db, request, usuario, p[0], grupos.admin_de(p[0], p[1]), pais, cambiar), _SIN_CACHE)
 
 
 @router.post("/api/grupos/{gid}/viaje/elegir")

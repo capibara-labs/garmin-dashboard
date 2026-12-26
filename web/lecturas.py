@@ -121,3 +121,16 @@ def tramos_de_persona(db: Session, uid: int) -> list[tuple]:
     return recordar(db, ("tramos_persona", uid), lambda: [tuple(f) for f in db.execute(
         select(Viaje.grupo_id, ViajeTramo.ruta, ViajeTramo.km_ruta, func.coalesce(ViajeTramo.abierto, ViajeTramo.desde), ViajeTramo.id)
         .select_from(ViajeTramo).outerjoin(Viaje, Viaje.id == ViajeTramo.viaje_id).where(ViajeTramo.usuario_id == uid).order_by(ViajeTramo.id))])
+
+
+def json_con_huella(request, datos, headers: dict):
+    """The JSON answer with an `ETag` (hash of its exact bytes: everything that changes the answer changes it, language, units and day
+    included). A phone that already holds that version (`If-None-Match`) gets a 304 with no body. The whole answer is computed either way:
+    this saves the download and the repaint, not the queries."""
+    import hashlib
+    from fastapi.responses import JSONResponse, Response
+    cuerpo = JSONResponse(datos).body
+    etag = '"' + hashlib.sha256(cuerpo).hexdigest()[:16] + '"'
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={**headers, "ETag": etag})
+    return Response(cuerpo, media_type="application/json", headers={**headers, "ETag": etag})
