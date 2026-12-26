@@ -58,3 +58,20 @@ def test_the_celebration_runner_on_hoy_has_its_clothes_in_an_ordered_trip(web_ct
         db.commit()
     tarjeta = cl.get("/data.json").json()["ui"]["viaje"]
     assert tarjeta["viste"] == ["botas"] and tarjeta["mascota"] == "burro"
+
+
+def test_the_backfill_notice_is_painted_once_on_the_trip_page(web_ctx):
+    from test_viaje_orden_pantalla import abrir
+    from test_camino_orden_viaje import sembrar_viejo
+    from test_pantallas_node import Mundo
+    from web import viajes_en_orden
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Relleno", con_datos=True)
+    sembrar_viejo(web_ctx, uid, "lugo")
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, True)
+    out = abrir(m, cl, "#viaje/mio", """
+q("#v-pais button").find((b) => b.textContent === "Camino de Santiago").click(); await asentar(10);
+return { avisos: q(".vo-aviso").map((p) => p.textContent) };
+""")
+    assert len(out["avisos"]) == 1 and "Lugo" in out["avisos"][0] and out["avisos"][0].startswith("Tu Camino ya cuenta")

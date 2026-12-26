@@ -329,5 +329,40 @@ const ESCENAS = (() => {
     return { poner(nuevo) { if (cerrada) return; parar(); sinCierre(); mostrarFin(false); datos = nuevo; empezar(nuevo.desde || "salida"); } };
   }
 
-  return { abrir, armar, registrar, propias, abierta: () => !!actual, util: { el, pon, entre, tramo, suave } };
+  // ── The special touch of the arrival at a goal of an ordered trip: golden pennants over the top and big fireworks (`registrar("llegada-x", comoMeta(escena))`) ──
+  const COLORES_CHISPA = ["oro", "coral", "turquesa", "blanco", "naranja"];
+  const colEsc = (nombre) => "var(--" + "viaje-esc-" + nombre + ")";
+  /** The same scene plus the touch of a goal; returns a background with the same contract as any other. */
+  function comoMeta(escena) {
+    return (svg, opciones) => {
+      const mueve = escena(svg, opciones);
+      const banderines = [];
+      for (let k = 0; k < 11; k++) {
+        const grupo = el("g", {}, svg);
+        el("path", { d: "M-9 0H9V16L0 11L-9 16Z", fill: colEsc(COLORES_CHISPA[k % 3 === 2 ? 4 : k % 2 ? 0 : 1]), stroke: colEsc("oscuro"), "stroke-width": 0.8 }, grupo);
+        banderines.push({ grupo, x: 6 + k * 39, y: 112 + 14 * Math.sin((k / 10) * Math.PI) });
+      }
+      el("path", { d: "M0 110Q200 150 400 110", fill: "none", stroke: colEsc("oscuro"), "stroke-width": 1.3, "stroke-linecap": "round" }, svg);
+      const fuegos = [[88, 186, 700], [318, 170, 1700], [200, 190, 2700], [100, 230, 3900], [300, 226, 4700]].map(([x, y, inicio]) => ({
+        x, y, inicio, rayos: Array.from({ length: 12 }, (_, k) => el("path", { d: "", stroke: colEsc(COLORES_CHISPA[(k + inicio) % 5]), "stroke-width": 3.4,
+          "stroke-linecap": "round", fill: "none" }, svg)) }));
+      const pinta = (ms) => {
+        mueve(ms);
+        banderines.forEach((p, i) => pon(p.grupo, { transform: `translate(${p.x} ${p.y}) rotate(${Math.sin(ms / 300 + i) * 8})` }));
+        fuegos.forEach((f) => {
+          const t = tramo(ms, f.inicio, 1500);
+          f.rayos.forEach((r, k) => {
+            const angulo = (k / f.rayos.length) * Math.PI * 2;
+            const cerca = 8 + 50 * suave(t);   // a goal's fireworks are big: they open over half the sky
+            const lejos = cerca + 16 * (1 - t);
+            pon(r, { d: t > 0 && t < 1 ? `M${f.x + Math.cos(angulo) * cerca} ${f.y + Math.sin(angulo) * cerca}L${f.x + Math.cos(angulo) * lejos} ${f.y + Math.sin(angulo) * lejos}` : "",
+              opacity: entre(1.4 - t) });
+          });
+        });
+      };
+      if (mueve.deja) pinta.deja = mueve.deja;   // the zone the scene keeps free (a marker, a sign) stays free
+      return pinta;
+    };
+  }
+  return { abrir, armar, registrar, propias, abierta: () => !!actual, util: { el, pon, entre, tramo, suave, comoMeta } };
 })();

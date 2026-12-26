@@ -271,37 +271,7 @@
     };
   }
 
-  // ── The special touch of a goal: golden pennants over the top and fireworks ──
-  const SPARK_COLORS = ["oro", "coral", "turquesa", "blanco", "naranja"];
-
-  /** The same scene plus pennants and fireworks; returns a background with the same contract as any other. */
-  function asGoal(scene, id) {
-    return (svg, options) => {
-      const move = scene(svg, options);
-      const pennants = [];
-      for (let k = 0; k < 11; k++) {
-        const group = el("g", {}, svg);
-        path("M-9 0H9V16L0 11L-9 16Z", SPARK_COLORS[k % 3 === 2 ? 4 : k % 2 ? 0 : 1], group, { stroke: col("oscuro"), "stroke-width": 0.8 });
-        pennants.push({ group, x: 6 + k * 39, y: 112 + 14 * Math.sin((k / 10) * Math.PI) });
-      }
-      stroke("M0 110Q200 150 400 110", "oscuro", 1.3, svg);
-      const bursts = [[88, 186, 700], [318, 170, 1700], [200, 190, 2700], [100, 230, 3900], [300, 226, 4700]].map(([x, y, start]) => ({
-        x, y, start, rays: Array.from({ length: 12 }, (_, k) => el("path", { d: "", stroke: col(SPARK_COLORS[(k + start) % 5]), "stroke-width": 3.4, "stroke-linecap": "round", fill: "none" }, svg)) }));
-      return (ms) => {
-        move(ms);
-        pennants.forEach((p, i) => pon(p.group, { transform: `translate(${p.x} ${p.y}) rotate(${Math.sin(ms / 300 + i) * 8})` }));
-        bursts.forEach((b) => {
-          const t = tramo(ms, b.start, 1500);
-          b.rays.forEach((r, k) => {
-            const angle = (k / b.rays.length) * Math.PI * 2;
-            const near = 8 + 50 * suave(t);   // a goal's fireworks are big: they open over half the sky
-            const far = near + 16 * (1 - t);
-            pon(r, { d: t > 0 && t < 1 ? `M${b.x + Math.cos(angle) * near} ${b.y + Math.sin(angle) * near}L${b.x + Math.cos(angle) * far} ${b.y + Math.sin(angle) * far}` : "", opacity: entre(1.4 - t) });
-          });
-        });
-      };
-    };
-  }
+  const asGoal = ESCENAS.util.comoMeta;   // the special touch of a goal (pennants and fireworks) is shared with the other ordered trips
 
   const SCENES = { ensenada, san_quintin: sanQuintin, catavina: asGoal(catavina), guerrero_negro: guerreroNegro, santa_rosalia: asGoal(santaRosalia),
     loreto, ciudad_constitucion: asGoal(ciudadConstitucion), la_paz: laPaz, los_cabos: asGoal(losCabos) };

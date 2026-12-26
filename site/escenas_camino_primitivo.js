@@ -526,6 +526,60 @@
     return pinta;
   }
 
+  // ── The Camino in order (docs/PLAN_VIAJES_EN_ORDEN.md, C1): the two stamp places that had no scene, and the goals Lugo and Fisterra with their special touch ──
+
+  /** Llegada a Tineo: atardece entre montes y en la lumbre cuece la olla de fabes, con su vapor. */
+  function tineoLlegada(svg) {
+    cielo(svg, "v-esc-cielo-tineo-tarde", ATARDECER);
+    const sol = el("circle", { cx: 70, cy: 170, r: 26, fill: col("sol") }, svg);
+    montes(svg, [[236, 30, "selva", 0.7], [268, 26, "selva2", 0.9]]);
+    caja(0, 300, 400, 46, "selva2", svg);
+    horreo(svg, 335, 336, 1); arbol(svg, 50, 330, 1.2);
+    const olla = el("g", { transform: "translate(200 336)" }, svg);
+    forma("M-34 0Q0 -8 34 0L26 -6H-26Z", "oscuro2", olla);
+    caja(-24, -36, 48, 30, "oscuro2", olla, { rx: 6 });
+    caja(-28, -40, 56, 7, "piedra4", olla, { rx: 3 });
+    const llama = forma("M-14 -2Q-10 -16 -4 -4Q0 -20 4 -4Q10 -14 14 -2Z", "naranja", olla);
+    const vapor = [-10, 0, 10].map((x) => el("circle", { cx: x, cy: -44, r: 6, fill: col("blanco"), opacity: 0 }, olla));
+    calle(svg);
+    return (ms) => {
+      pon(sol, { cy: 170 + 62 * suave(tramo(ms, 0, 6000)) });
+      pon(llama, { opacity: 0.7 + 0.3 * Math.sin(ms / 90) });
+      vapor.forEach((c, i) => {
+        const u = ((ms / 1800 + i / 3) % 1);
+        pon(c, { cy: -44 - 52 * u, cx: -10 + i * 10 + Math.sin(ms / 400 + i) * 6, r: 5 + 7 * u, opacity: 0.55 * (1 - u) });
+      });
+    };
+  }
+
+  /** Llegada a Melide: atardece sobre la plaza; en la mesa de madera, el pulpo a feira sobre su tabla, que mueve los tentáculos. */
+  function melideLlegada(svg) {
+    cielo(svg, "v-esc-cielo-melide-tarde", ATARDECER);
+    const sol = el("circle", { cx: 320, cy: 176, r: 28, fill: col("sol") }, svg);
+    montes(svg, [[246, 26, "selva", 0.7], [272, 22, "selva2", 0.9]]);
+    caja(0, 300, 400, 46, "selva2", svg);
+    arbol(svg, 44, 330, 1.3); arbol(svg, 360, 334, 1.1);
+    caja(112, 312, 176, 9, "madera", svg, { rx: 2 });
+    caja(124, 321, 7, 25, "madera", svg); caja(269, 321, 7, 25, "madera", svg);
+    el("ellipse", { cx: 200, cy: 311, rx: 52, ry: 6, fill: col("crema") }, svg);
+    forma("M184 308Q184 276 200 276Q216 276 216 308Z", "rosa", svg);
+    el("circle", { cx: 195, cy: 292, r: 2.2, fill: col("oscuro") }, svg); el("circle", { cx: 205, cy: 292, r: 2.2, fill: col("oscuro") }, svg);
+    const brazos = [-1, -0.4, 0.4, 1].map(() => el("path", { fill: "none", stroke: col("rosa"), "stroke-width": 6, "stroke-linecap": "round" }, svg));
+    calle(svg);
+    return (ms) => {
+      pon(sol, { cy: 176 + 60 * suave(tramo(ms, 0, 6000)) });
+      brazos.forEach((b, i) => {
+        const lado = i < 2 ? -1 : 1, ondea = Math.sin(ms / 420 + i * 1.3) * 5;
+        const x0 = 200 + (i % 2 ? 4 : 12) * lado, x1 = 200 + (24 + (i % 2) * 12) * lado;
+        pon(b, { d: `M${x0} 306Q${x0 + 10 * lado} ${296 + ondea} ${x1} ${306 + ondea / 2}` });
+      });
+    };
+  }
+
+  ESCENAS.registrar("llegada-tineo", tineoLlegada);
+  ESCENAS.registrar("llegada-melide", melideLlegada);
+  ESCENAS.registrar("llegada-cp_lugo", ESCENAS.util.comoMeta(lugoLlegada));   // the goals of the ordered Camino (its yaml says `scene:`)
+  ESCENAS.registrar("llegada-cp_fisterra", ESCENAS.util.comoMeta(fisterraLlegada));
   ESCENAS.registrar("salida-oviedo", oviedoSalida);
   ESCENAS.registrar("llegada-oviedo", oviedoLlegada);
   ESCENAS.registrar("salida-salas", salasSalida);

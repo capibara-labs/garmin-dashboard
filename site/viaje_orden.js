@@ -534,6 +534,7 @@ const VIAJE_ORDEN = (() => {
         h("section", { class: "v-card vo-card" },
           h("h2", { class: "vo-t" }, trip.nombre),
           ...metaNodos(),
+          trip.aviso ? h("p", { class: "vo-meta vo-aviso", role: "status" }, h("b", {}, trip.aviso.titulo + " "), trip.aviso.texto) : null,   // the backfill's single notice
           llego,
           trip.activo ? null : arrancarNodo(trip, opsPantalla),
           h("h3", { class: "vo-h" }, T("sitio.viaje.orden.pieza_t", { n: pieza + 1, de: trip.piezas.length, meta: piezaMeta })),
