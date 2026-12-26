@@ -107,6 +107,8 @@ function cargarViaje() {
   const vidaPaises = ["dif-mapa-vida-yucatan-js", "dif-mapa-vida-holanda-js", "dif-mapa-vida-camino-primitivo-js"]
     .map((id) => document.getElementById(id));
   const pasaporte = document.getElementById("dif-viaje-pasaporte-js");
+  const grande = document.getElementById("dif-mapa-grande-js");   // the layered big map of an ordered trip: an extra, the plain map is the fallback
+  const grandeBaja = document.getElementById("dif-mapa-grande-baja-js");
   const enOrden = document.getElementById("dif-viaje-orden-js");   // Tu viaje en orden: an extra, only used with the switch on
   // los fondos propios de cada país
   const fondos = ["dif-escenas-yucatan-js", "dif-escenas-holanda-js", "dif-escenas-camino-primitivo-js", "dif-escenas-baja-california-js"];
@@ -140,6 +142,8 @@ function cargarViaje() {
     .then(() => (mapa && typeof VIAJE_MAPA === "undefined" ? guion(mapa) : null))
     .then(() => (pasaporte && typeof VIAJE_PASAPORTE === "undefined" ? guion(pasaporte) : null))
     .then(() => (enOrden && typeof VIAJE_ORDEN === "undefined" ? fondo(enOrden) : null))
+    .then(() => (grande && typeof VIAJE_ORDEN !== "undefined" && typeof MAPA_GRANDE === "undefined" ? fondo(grande) : null))
+    .then(() => (grandeBaja && typeof MAPA_GRANDE !== "undefined" ? fondo(grandeBaja) : null))
     .then(() => guion(js));
   return diferidos.viaje;
 }
