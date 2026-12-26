@@ -98,7 +98,7 @@ def test_the_map_has_no_color_of_its_own_and_is_loaded_only_with_the_trip_page()
     for name in ("mapa_grande.js", "mapa_grande_baja.js"):
         assert f'<link rel="x-diferido" id="dif-{name.replace("_", "-").replace(".", "-")}" href="{name}">' in index and f'<script src="{name}"' not in index
     assert index.index("dif-viaje-orden-js") < index.index("dif-mapa-grande-js") < index.index("dif-mapa-grande-baja-js") < index.index("dif-viaje-js")
-    assert 'VERSION = "v417"' in (SITE / "sw.js").read_text(encoding="utf-8")
+    assert 'VERSION = "v419"' in (SITE / "sw.js").read_text(encoding="utf-8")
 
 
 def test_the_big_map_reuses_the_handoff_and_does_not_copy_it():
@@ -152,7 +152,7 @@ const stats = (mode) => {
   return { pairs, onRoute, outside, lost, places: built.stagePlaces.map((s) => s.id), nodes: built.nodes.length, labels: built.labels.map((l) => l.text),
     towns: built.towns.length, decor: built.decor.length, living: built.living.length, ripples: built.ripples.length,
     kinds: [...new Set(built.decor.map((d) => d.name))], world: built.geo.world,
-    sides: [built.ripples.filter((r) => r.side === "west").length, built.ripples.filter((r) => r.side === "east").length],
+    halves: [built.ripples.filter((r) => r.x < built.geo.world.w / 2).length, built.ripples.filter((r) => r.x >= built.geo.world.w / 2).length],
     runner: built.runner, runnerBox: taken.find((t) => t.kind === "runner").box };
 };
 """
@@ -177,7 +177,7 @@ return { near, far };
     near = out["near"]
     assert near["towns"] >= 8 and near["decor"] >= 70 and near["living"] >= 25 and near["ripples"] >= 60
     assert {"cirio", "cardon", "agave", "palma", "mata", "roca"} <= set(near["kinds"])
-    assert min(near["sides"]) >= 20   # waves on both seas
+    assert min(near["halves"]) >= 15   # waves on both seas (they are spread over the whole map, no side is assumed)
     assert out["far"]["living"] >= 14 and out["far"]["world"]["w"] <= 360 and out["far"]["world"]["h"] <= 440
     assert len(near["labels"]) > len(out["far"]["labels"])   # the small towns are named only when close
 
@@ -228,7 +228,7 @@ return { ids, byId: Object.fromEntries(ids.map((id) => [id, place(id).map((p) =>
 
 
 DRAG = """
-const box = document.querySelector(".mg-caja");
+const box = document.querySelector(".mg-caja:not(.mg-pieza)");
 const ctl = MAPA_GRANDE.ultimo;
 const mundo = ctl.world;
 const writes = [];
@@ -344,7 +344,7 @@ send("pointerup", 254, 342);
 const looking = [ctl.camera.state.cx, ctl.camera.state.cy];
 box.querySelector(".vo-nodo[data-etapa='bc_catavina']").toca("click"); await asentar(6);
 const sheet = document.querySelector("dialog.vo-hoja");
-const again = document.querySelector(".mg-caja");
+const again = document.querySelector(".mg-caja:not(.mg-pieza)");
 return { open: sheet.open, title: sheet.textContent.slice(0, 20), sameBox: again === box, sameFixed: again.querySelector(".mg-fijo") === fixed,
   looking, now: [MAPA_GRANDE.ultimo.camera.state.cx, MAPA_GRANDE.ultimo.camera.state.cy], pressed: box.querySelector(".vo-nodo[data-etapa='bc_catavina']").getAttribute("aria-pressed"),
   ring: !MAPA_GRANDE.ultimo.built.near.mark.hidden };
@@ -380,6 +380,6 @@ return { baja: MAPA_GRANDE.tiene("baja_california"), other: ["camino_primitivo",
   plain: document.querySelectorAll(".vo-mapa").length, big: document.querySelectorAll(".mg-caja").length };
 """)
     assert out["baja"] and out["other"] == [False, False, False]
-    assert out["plain"] == 1 and out["big"] == 1   # the small map of the current piece stays as it was
+    assert out["plain"] == 0 and out["big"] == 2   # the map of the current piece is drawn with the same engine: two frames, no plain map
     engine = (SITE / "mapa_grande.js").read_text(encoding="utf-8")
     assert "baja" not in engine.lower() and "yucatan" not in engine.lower()   # the engine knows no trip: it is all data and drawings

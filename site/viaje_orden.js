@@ -547,7 +547,7 @@ const VIAJE_ORDEN = (() => {
       const pieza = trip.pieza_actual;
       const rica = typeof MAPA_GRANDE !== "undefined" && MAPA_GRANDE.tiene(trip.pais);   // a trip with a scene gets the layered big map
       const grande = rica ? { svg: MAPA_GRANDE.obtener(trip, opsPantalla).box } : mapa(trip, null, opsPantalla);
-      const chico = mapa(trip, pieza, opsPantalla);
+      const chico = rica ? { svg: MAPA_GRANDE.pieza(trip, pieza, opsPantalla).box } : mapa(trip, pieza, opsPantalla);
       const piezaMeta = trip.piezas[pieza].meta.nombre;
       const llego = trip.activo && trip.llego_meta ? llegadaNodo(trip, opsPantalla) : null;
       return h("div", { class: "v-raiz vo-raiz" },

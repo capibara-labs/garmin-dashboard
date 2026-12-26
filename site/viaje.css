@@ -494,6 +494,7 @@
    `.mg-fijo` (an svg the browser rasterises once) and the living layer `.mg-vivo` (small elements that animate transform and opacity). */
 .mg-caja { position: relative; overflow: hidden; width: 100%; aspect-ratio: 360 / 440; border-radius: var(--radius-inner); background: var(--viaje-mar);
   contain: layout paint; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.mg-caja.mg-pieza { aspect-ratio: 360 / 280; }   /* the map of a piece: the frame of the plain one, and the page scrolls over it */
 .mg-caja.v-pan { touch-action: none; overscroll-behavior: contain; cursor: grab; }
 .mg-mundo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .mg-fijo { display: block; }
