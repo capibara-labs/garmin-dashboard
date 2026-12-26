@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import viaje as datos_viaje
+from viaje import orden
 
 from . import grupos
 from .modelos import MiembroGrupo, Usuario
@@ -26,11 +27,21 @@ def modo_de(ruta_id: str | None) -> str:
     return "caminar" if datos_viaje.es_caminata(ruta_id) else "correr"
 
 
+def _orden_de(ruta_id: str | None) -> tuple[str, int] | None:
+    """(ordered trip, position of the stage in it from 1), or None for any other route."""
+    zona = orden.zone_of(ruta_id) if ruta_id else None
+    return (zona, orden.stage_ids(zona).index(datos_viaje.ruta_base(ruta_id)) + 1) if zona else None
+
+
 def marca_de(pais: dict, ruta_id: str | None, *, oro: bool = False) -> dict:
     """{nivel (None for gold and routes outside the ladder), tinta, modo[, emblema]} of a stamp."""
     if oro:
         return {"nivel": None, "tinta": "oro", "modo": "correr", "emblema": pais.get("emblema") or "trofeo"}
     nivel = datos_viaje.nivel_de(ruta_id) if ruta_id else None
+    etapa = _orden_de(ruta_id)
+    if etapa is not None:   # an ordered trip: the ornament grows with the stage; the Camino keeps its own yellow and blue
+        zona, n = etapa
+        return {"nivel": None, "tinta": tinta_de(n, camino=zona == "camino_santiago"), "modo": modo_de(ruta_id)}
     camino = pais.get("pais") == "camino_primitivo"
     return {"nivel": None if camino else nivel, "tinta": tinta_de(nivel, camino=camino), "modo": modo_de(ruta_id)}
 

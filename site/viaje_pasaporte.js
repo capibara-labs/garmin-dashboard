@@ -127,6 +127,139 @@ const D = {
     + `<rect x="9" y="-22" width="11" height="16" fill="{piedra-claro}" stroke="{piedra-os}" stroke-width="1"/>`
     + `<path d="M-21-22L-14.5-32L-8-22ZM8-22L14.5-32L21-22Z" fill="{piedra}"/><path d="M-6-6a6 6 0 0 1 12 0Z" fill="{piedra}"/>`
     + `<path d="M-4 18V6a4 4 0 0 1 8 0V18Z" fill="{cafe-os2}"/><path d="M0-14V-18M-2-16H2" stroke="{oro-hoja}" stroke-width="1.2"/>`,
+  // ── Baja California (ordered trip) ──
+  blowhole: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(20,-20,6)}${OLAS(4,"{ola-1}")}${OLAS(10,"{ola-2}")}
+    <path d="M-5 6Q-11-10-19-18Q-12-17-7-12Q-9-24-3-31Q0-24 1-14Q6-22 13-22Q6-12 5 6Z" fill="{blanco}" stroke="{ola-1}" stroke-width="1"/>
+    <path d="M-1 4Q-4-10-3-22M3 4Q4-8 7-15" fill="none" stroke="{ola-3}" stroke-width="1.4" stroke-linecap="round"/>
+    ${[[-23,-12],[-14,-25],[8,-27],[16,-14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="{blanco}"/>`).join("")}
+    <path d="M-30 24V8L-22 1L-13 5L-7 3L-4 9L4 10L7 3L16 1L24 6L30 4V24Z" fill="{piedra-2}" stroke="{piedra-os}" stroke-width="1"/>
+    <path d="M-24 12L-15 9M10 10L20 9M-8 17H6" stroke="{piedra-os}" stroke-width="1.2" stroke-linecap="round"/>`,
+  clam: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(-19,-20,6)}${OLAS(-6,"{ola-3}")}${OLAS(0,"{ola-4}")}
+    ${[-24, -14, 14, 24].map((x) => `<path d="M${x} 4V-12" stroke="{madera}" stroke-width="2"/>`).join("")}
+    <path d="M-29-8H-9M9-8H29" stroke="{cafe-os}" stroke-width="1.6"/><path d="M-30 14Q0 6 30 14V24H-30Z" fill="{playa}"/>
+    <path d="M-17 11Q-22-15 0-18Q22-15 17 11Q0 19-17 11Z" fill="{crema}" stroke="{cafe}" stroke-width="1.4"/>
+    <path d="M0 13V-17M-6 13L-11-12M6 13L11-12M-11 11L-17-3M11 11L17-3" stroke="{piedra-3}" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M-17 11Q0 3 17 11Q0 21-17 11Z" fill="{piedra-claro}" stroke="{cafe}" stroke-width="1.2"/>
+    <circle cx="1" cy="11" r="3.6" fill="{blanco}" stroke="{plata-hoja}" stroke-width=".8"/>`,
+  cirio: () => `<rect x="-30" y="-34" width="60" height="58" fill="{luz}"/>${SOL(17,-14,9)}
+    <path d="M-30 8Q-20-4-8 4Q6-8 30 6V24H-30Z" fill="{arena}"/><path d="M-30 14Q0 8 30 14V24H-30Z" fill="{piedra}"/>
+    <path d="M-10 18Q-9-8-5-31Q-2-8 0 18Z" fill="{musgo}" stroke="{cafe-os2}" stroke-width="1"/>
+    <path d="M-8 9L-15 5M-1 5L6 1M-8-1L-14-5M-2-6L4-10M-7-11L-12-15M-4-17L1-20" stroke="{hoja}" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M-5-31L-8-34M-5-31L-1-34M-5-31V-34" stroke="{sol}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M13 17Q13 0 16-7Q18 1 18 17Z" fill="{musgo}"/><path d="M14 7L9 4M18 3L22 0" stroke="{hoja}"
+    stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M-29 21a8 8 0 0 1 15 0ZM14 22a7 6 0 0 1 14 0Z" fill="{piedra-claro}" stroke="{piedra-os}" stroke-width="1"/>`,
+  whale: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(20,-21,6)}
+    <path d="M-30-6Q-16-13-2-7Q14-12 30-6V2H-30Z" fill="{arena}"/>${OLAS(0,"{ola-1}")}
+    <path d="M-10-10Q-12-22-19-24M-10-10Q-8-22-1-24M-10-10V-26" fill="none" stroke="{blanco}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-27 9Q-25-8-8-9Q8-9 15 2Q19 1 20-7Q15-14 21-15Q24-14 24-10Q28-16 31-12Q30-5 25-2Q23 13 6 14H-20Q-27 14-27 9Z"
+    fill="{pizarra}" stroke="{gris}" stroke-width="1"/>
+    <path d="M-27 9Q-14 5-4 13H-20Q-27 14-27 9Z" fill="{plata-hoja}"/><circle cx="-15" cy="2" r="1.6" fill="{blanco}"/>
+    <path d="M-15 2h.1" stroke="{gris}" stroke-width="1.6" stroke-linecap="round"/>
+    ${[[-2,-4],[4,-2],[9,3]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="{plata-hoja}"/>`).join("")}${OLAS(12,"{ola-2}")}`,
+  metal_church: () => `<rect x="-30" y="-34" width="60" height="58" fill="{luz}"/>${SOL(-20,-20,6)}
+    <path d="M-30 9Q-18-4-6 5Q10-7 30 7V24H-30Z" fill="{piedra-2}"/><path d="M-30 18H30V24H-30Z" fill="{arena}"/>
+    <path d="M-21 18V-1H21V18Z" fill="{plata-hoja}" stroke="{pizarra}" stroke-width="1"/>
+    <path d="M-24-1L-10-10H10L24-1Z" fill="{ladrillo}" stroke="{rojo-os}" stroke-width="1"/>
+    <path d="M-9 18V-14H9V18Z" fill="{blanco}" stroke="{pizarra}" stroke-width="1"/><path d="M-11-14L0-27L11-14Z" fill="{ladrillo}"/>
+    <path d="M0-27V-33M-2.4-30.6H2.4" stroke="{cafe-os}" stroke-width="1.6"/><circle cx="0" cy="-7" r="4" fill="{maya}"
+    stroke="{pizarra}" stroke-width="1"/>
+    <path d="M-4 18V7a4 4 0 0 1 8 0V18Z" fill="{cafe-os}"/>
+    ${[-17, 13].map((x) => `<path d="M${x} 11V4a2.2 2.2 0 0 1 4.4 0V11Z" fill="{maya}"/>`).join("")}
+    ${[-20, -11.5, 11.5, 20].map((x) => `<path d="M${x} 17V0" stroke="{plata}" stroke-width=".7"/>`).join("")}`,
+  mission: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(-20,-21,6)}
+    <path d="M-30 5L-20-7L-11 1L2-10L16 1L30-6V24H-30Z" fill="{piedra-3}"/><path d="M-30 18H30V24H-30Z" fill="{pasto-claro}"/>
+    <path d="M-23 18V0H8V18Z" fill="{crema}" stroke="{piedra-os}" stroke-width="1"/><path d="M-26 0L-8-10L11 0Z" fill="{ladrillo}"/>
+    <path d="M7 18V-18H22V18Z" fill="{blanco}" stroke="{piedra-os}" stroke-width="1"/><path d="M5-18L14.5-27L24-18Z" fill="{ladrillo}"/>
+    <path d="M14.5-27V-33M12-30.6H17" stroke="{cafe-os}" stroke-width="1.6"/>
+    <path d="M10.5-5V-11a4 4 0 0 1 8 0V-5Z" fill="{cafe-os2}"/><path d="M12.3-6a2.2 3.6 0 0 1 4.4 0Z" fill="{sol}"/>
+    <path d="M-12 18V8a4 4 0 0 1 8 0V18Z" fill="{cafe-os}"/><circle cx="-8" cy="-3.6" r="2" fill="{cafe-os2}"/>
+    <path d="M-27 18V9M-27 13H-30.5V9" stroke="{hoja}" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+  farm_fields: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(19,-20,7)}
+    <path d="M-30-3Q-14-11 2-5Q18-10 30-4V4H-30Z" fill="{piedra-2}"/><rect x="-30" y="0" width="60" height="24" fill="{pasto-claro}"/>
+    <path d="M-3 0L-30 14V24H-16ZM1 0L-8 24H6ZM5 0L18 24H30V16Z" fill="{sol}"/><path d="M-1 0L-13 24M3 0L10 24"
+    stroke="{hoja}" stroke-width="2"/>
+    ${[[-24,18],[-17,13],[-12,20],[-3,17],[1,10],[14,14],[22,19]].map(([x, y]) =>
+    `<path d="M${x} ${y}V${y - 7}M${x} ${y - 4}l-2.4-2M${x} ${y - 4}l2.4-2" stroke="{amarillo-os}" stroke-width="1.3"
+    stroke-linecap="round"/>`).join("")}
+    <path d="M-20 1L-17-20L-14 1M-19-6H-15" fill="none" stroke="{cafe-os}" stroke-width="1.4"/>
+    ${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M0 0L2.4-8H-2.4Z" fill="{blanco}" stroke="{pizarra}" stroke-width=".6"
+    transform="translate(-17 -21) rotate(${a})"/>`).join("")}<circle cx="-17" cy="-21" r="1.6" fill="{rojo}"/>`,
+  sailboat: () => `<rect x="-30" y="-34" width="60" height="58" fill="{luz}"/>${SOL(-14,-7,10)}
+    <path d="M6-2Q16-10 30-7V0H6Z" fill="{piedra-2}"/>${OLAS(-1,"{laguna-4}")}${OLAS(5,"{ola-4}")}
+    <path d="M5-29V6" stroke="{cafe-os}" stroke-width="1.8"/><path d="M7-27Q23-12 21 3H7Z" fill="{blanco}"
+    stroke="{pizarra}" stroke-width=".9"/>
+    <path d="M3-23Q-10-8-11 3H3Z" fill="{rojo}"/><path d="M5-29L12-32L5-33Z" fill="{maya}"/>
+    <path d="M-15 6H24L18 14H-9Z" fill="{madera}" stroke="{cafe-os}" stroke-width="1"/><path d="M-13 8.6H22"
+    stroke="{crema}" stroke-width="1.6"/>
+    ${OLAS(13,"{ola-2}")}<path d="M-26-20q3-3 6 0q3-3 6 0" fill="none" stroke="{gris-2}" stroke-width="1.2" stroke-linecap="round"/>`,
+  sea_arch: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(1,-3,7)}${OLAS(0,"{ola-3}")}${OLAS(6,"{ola-4}")}
+    <path d="M-30 14V-17L-22-25L-12-24L-4-28L8-24L15-17L22-3L27 13H13L10-1Q6-13-1-13Q-9-12-10 0L-12 14Z" fill="{piedra}"
+    stroke="{piedra-os}"
+    stroke-width="1.2"/><path d="M-30-7L-20-11L-14-9M-28 3L-18 1M-8-20L2-20L9-14M15 0L20 4" fill="none" stroke="{piedra-os}"
+    stroke-width="1.1"/>
+    <path d="M22 13L25 3L29 13Z" fill="{piedra-2}" stroke="{piedra-os}" stroke-width="1"/>${OLAS(12,"{ola-2}")}
+    <path d="M-30 24V20Q-12 14 8 24Z" fill="{playa}"/>
+    <path d="M14-28q3-3 6 0q3-3 6 0" fill="none" stroke="{gris-2}" stroke-width="1.2" stroke-linecap="round"/>`,
+  // ── the new stamp places of the ordered Camino, Yucatán and Holanda ──
+  olla: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/><path d="M-30 4L-18-12L-8-1L6-17L20-2L30-9V24H-30Z"
+    fill="{pasto}"/>
+    <path d="M6-17L1-11L6-9L11-11Z" fill="{blanco}"/><rect x="-30" y="15" width="60" height="9" fill="{madera}"/>
+    <path d="M-5-13Q-9-18-5-23M3-13Q-1-18 3-23M10-13Q6-18 10-23" fill="none" stroke="{blanco}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-17-5H19L16 14Q1 20-14 14Z" fill="{ladrillo}" stroke="{rojo-os}" stroke-width="1.2"/><ellipse cx="1" cy="-5" rx="19"
+    ry="5" fill="{rojo-os}"/>
+    <ellipse cx="1" cy="-5" rx="16" ry="3.6" fill="{sol}"/>
+    ${[[-9,-5],[-3,-6.4],[2,-4],[8,-6],[12,-4.4]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.5"
+    fill="{crema}"/>`).join("")}
+    <path d="M-18 1Q-25 2-22 8M20 1Q27 2 24 8" fill="none" stroke="{rojo-os}" stroke-width="2.4" stroke-linecap="round"/>`,
+  pulpo: () => `<rect x="-30" y="-34" width="60" height="58" fill="{pasto-claro}"/><path d="M-30-34H30V-20Q0-13-30-20Z" fill="{cielo}"/>
+    <ellipse cx="0" cy="8" rx="28" ry="14" fill="{cafe-os}"/><ellipse cx="0" cy="6" rx="28" ry="14" fill="{madera}"/>
+    <ellipse cx="0" cy="6" rx="23" ry="10.5" fill="{arena}"/>
+    <path d="M-7-2Q-22-1-20 7M-3 0Q-14 7-11 13M3 0Q3 9 6 14M7-2Q17 3 14 11M9-5Q24-4 21 6" fill="none" stroke="{ladrillo}"
+    stroke-width="4" stroke-linecap="round"/>
+    <path d="M-10-2Q-14-25 0-26Q14-25 10-2Q0 4-10-2Z" fill="{ladrillo}" stroke="{rojo-os}" stroke-width="1"/>
+    <circle cx="-4" cy="-8" r="2.4" fill="{blanco}"/><circle cx="4" cy="-8" r="2.4" fill="{blanco}"/><circle cx="-4" cy="-8" r="1"
+    fill="{gris}"/>
+    <circle cx="4" cy="-8" r="1" fill="{gris}"/>
+    ${[[-14,4],[-7,10],[1,9],[10,8],[17,2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1" fill="{rojo}"/>`).join("")}`,
+  holbox: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>
+    ${SOL(-19,-21,6)}${OLAS(-3,"{laguna-5}")}${OLAS(4,"{laguna-4}")}
+    <path d="M-30 17Q0 9 30 17V24H-30Z" fill="{playa}"/>
+    <path d="M-19 16V-8M-19-6H-7" stroke="{madera}" stroke-width="2"/><path d="M-26-7L-13-17L0-7Z" fill="{amarillo-os}"/>
+    <path d="M2 17V-1M19 17V-1" stroke="{madera}" stroke-width="2"/><path d="M2 1Q10 14 19 1Q10 8 2 1Z" fill="{rosa}"/>
+    <path d="M-7 16L-6 6M-3 16L-4 6" stroke="{tulipan}" stroke-width="1.4"/><ellipse cx="-4" cy="3" rx="6.4" ry="4.2" fill="{rosa}"/>
+    <path d="M1 1Q6-5 1-9Q-3-12-4-7" fill="none" stroke="{rosa}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-4-7L-6-4" stroke="{gris}" stroke-width="2" stroke-linecap="round"/>`,
+  playa_carmen: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>
+    ${SOL(19,-21,6)}${OLAS(-1,"{laguna-4}")}${OLAS(5,"{ola-4}")}
+    <path d="M-30 15Q0 8 30 15V24H-30Z" fill="{playa}"/>
+    <path d="M-15 16V-16Q-15-24-7-24H7Q15-24 15-16V16H9V-13Q9-18 4-18H-4Q-9-18-9-13V16Z" fill="{piedra-claro}"
+    stroke="{piedra-os}" stroke-width="1.2"/>
+    <path d="M-15-8H-9M-15 1H-9M9-8H15M9 1H15M-4-24V-18M4-24V-18" stroke="{piedra-os}" stroke-width="1"/>
+    <path d="M-6 4H6L4 8H-4Z" fill="{blanco}"/><path d="M0 4V-9L6 2Z" fill="{rojo}"/>
+    <path d="M24 17Q22 4 25-6" fill="none" stroke="{cafe}" stroke-width="2.4"/>
+    <path d="M25-6Q18-12 14-6M25-6Q20-15 27-17M25-6Q32-11 33-3" fill="none" stroke="{hoja}" stroke-width="2.6" stroke-linecap="round"/>`,
+  domtoren: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(20,-21,5)}
+    ${[[-28,"{ladrillo}",15],[-18,"{azul-delft}",19],[9,"{amarillo-os}",18],[19,"{ladrillo}",14]].map(([x, c, a]) =>
+    `<path d="M${x} 16V${16 - a}L${x + 5} ${10 - a}L${x + 10} ${16 - a}V16Z" fill="${c}"/><rect x="${x + 3}" y="${21 - a}" width="4"
+    height="4" fill="{crema}"/>`).join("")}
+    <path d="M-9 16V-6H9V16Z" fill="{piedra}" stroke="{piedra-os}" stroke-width="1"/>
+    <path d="M-7-6V-18H7V-6Z" fill="{piedra-claro}" stroke="{piedra-os}" stroke-width="1"/>
+    <path d="M-5-18V-26H5V-18Z" fill="{crema}" stroke="{piedra-os}" stroke-width="1"/><path d="M-6-26L0-33L6-26Z" fill="{pizarra}"/>
+    <path d="M-2-19V-23a2 2 0 0 1 4 0V-19ZM-4-7V-13a1.6 1.6 0 0 1 3.2 0V-7ZM.8-7V-13a1.6 1.6 0 0 1 3.2 0V-7Z" fill="{cafe-os2}"/>
+    <path d="M-4 16V8a4 4 0 0 1 8 0V16Z" fill="{cafe-os}"/><circle cx="0" cy="0" r="2.8" fill="{blanco}" stroke="{oro-hoja}"
+    stroke-width="1"/>
+    <rect x="-30" y="16" width="60" height="8" fill="{agua}"/><path d="M-26 20q4-2 8 0M8 20q4-2 8 0" fill="none"
+    stroke="{blanco}" stroke-width="1"/>`,
+  oveja: () => `<rect x="-30" y="-34" width="60" height="58" fill="{cielo}"/>${SOL(-20,-21,6)}${OLAS(-10,"{ola-2}")}
+    <path d="M-30 1Q-10-7 8-1Q20-6 30-2V24H-30Z" fill="{pasto-claro}"/><path d="M-30 14Q0 8 30 14V24H-30Z" fill="{pasto}"/>
+    <path d="M17-2L18.6-25H25L27-2Z" fill="{rojo}" stroke="{rojo-os}" stroke-width="1"/><rect x="18.4" y="-29" width="7"
+    height="4.4" fill="{amarillo}"/>
+    <path d="M17.5-29L22-33L26.5-29Z" fill="{rojo-os}"/>
+    <path d="M-12 18V9M-6 18V9M4 18V9M9 18V9" stroke="{gris}" stroke-width="2.4" stroke-linecap="round"/>
+    ${[[-11,3],[-4,0],[4,0],[10,4],[-7,7],[1,7],[7,8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="{blanco}"/>`).join("")}
+    <path d="M-21-2Q-22-8-16-8Q-11-7-11-1Q-12 6-17 6Q-21 5-21-2Z" fill="{gris}"/><path d="M-12-6L-7-7L-9-2Z" fill="{gris}"/>
+    <circle cx="-17.6" cy="-2" r="1.1" fill="{blanco}"/>`,
   // emblems of the gold stamp: a trophy, and on its chest something of the zone (the key comes from the zone's data: `emblema`)
   copa: (emblema) => `${RAYOS}<path d="M-13-18H13V-6Q13 6 0 8Q-13 6-13-6Z" fill="{sol}" stroke="{oro-borde}" stroke-width="1.2"/>`
     + `<path d="M-13-14H-20Q-20-2-11-1M13-14H20Q20-2 11-1" fill="none" stroke="{oro-borde}" stroke-width="2.2" stroke-linecap="round"/>`
@@ -301,7 +434,7 @@ const EMBLEMAS = {
       oro ? "p-dorado" : ""].filter(Boolean).join(" ");
     return pint(`<svg class="${clases}" viewBox="-6 -8 172 174" focusable="false" aria-hidden="true" `
       + `style="transform:rotate(${giro}deg)">`
-      + `${aroSello(x, tinta)}${aroMeta(x)}${escena}${rotulo}${fecha}${modo}${nivel}${rostros}${marcas}</svg>`);
+      + `${aroMeta(x)}${aroSello(x, tinta)}${escena}${rotulo}${fecha}${modo}${nivel}${rostros}${marcas}</svg>`);
   }
   /** A stamp not earned yet: a dashed, pale outline of the same shape with its name and a faint drawing. */
   function selloHueco(x, uid) {
