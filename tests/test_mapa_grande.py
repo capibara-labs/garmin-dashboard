@@ -600,6 +600,24 @@ def test_every_trip_in_every_mode_keeps_everything_in_place_at_several_points_of
         assert r["places"] >= r["nodes"] - 1   # every stage keeps its drawing (the start of a circuit shares the last one)
 
 
+def test_a_map_asked_for_a_taller_place_is_built_to_fill_it(web_ctx):
+    m, cl = persona_en_baja(web_ctx, km=70.0)
+    out = abrir(m, cl, "#viaje/mio", DRAG + """
+const usual = [ctl.camera.state.width, ctl.camera.state.height];
+const tall = MAPA_GRANDE.obtener(ctl.trip, { ...ctl.ops, frame: [390, 660] });
+const again = MAPA_GRANDE.obtener(ctl.trip, { ...ctl.ops, frame: [390, 660] });
+const view = tall.camera.viewBox();
+const world = tall.built.near.built.geo.world;
+const near = [tall.camera.state.width, tall.camera.state.height];
+tall.show("far");
+return { usual, near, place: [tall.box.clientWidth, tall.box.clientHeight], isNew: tall !== ctl, kept: again === tall, far: tall.built.far.built.geo.world,
+  inside: view.y >= 0 && view.y + view.h <= world.h && view.x >= 0 && view.x + view.w <= world.w };
+""")
+    assert out["usual"][1] != out["place"][1]
+    assert out["near"] == out["place"] and out["far"]["h"] == out["place"][1]   # (the stand-in DOM gives every box one height) no empty band above or below, in either view
+    assert out["isNew"] and out["kept"] and out["inside"]
+
+
 def test_a_new_version_of_the_trip_keeps_the_camera_the_mode_and_the_open_sheet_without_a_flash(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=70.0)
     out = abrir(m, cl, "#viaje/mio", DRAG + """

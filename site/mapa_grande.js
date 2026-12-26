@@ -1013,10 +1013,14 @@ const MAPA_GRANDE = (() => {
     ctl.box = box;
     ctl.world = world;
     const proxy = { estado: { sel: null }, tocar: (...args) => ctl.ops.tocar(...args), corredor: ops.corredor };
+    // `ops.frame` = [width, height] of the place it has to fill (the full screen); without it, the usual frame at the width of the box
     const frameSize = () => {
+      const { frame } = ctl.ops;
+      if (frame) return [box.clientWidth || frame[0], box.clientHeight || frame[1]];
       const width = (box.clientWidth || BOX_SIZE[0]);
       return [width, Math.round((width * BOX_SIZE[1]) / BOX_SIZE[0])];
     };
+    ctl.frameSize = frameSize;
     const camera = MAPA_CAMARA.create({ width: BOX_SIZE[0], height: BOX_SIZE[1] });
     ctl.camera = camera;
     const modeOf = (name) => {
@@ -1371,13 +1375,21 @@ const MAPA_GRANDE = (() => {
     }
     if (typeof ResizeObserver === "function") {
       let width = 0;
+      let height = 0;
       const resized = new ResizeObserver(() => {
         const next = box.clientWidth || 0;
-        if (!next || Math.abs(next - width) < 2) return;
+        const nextHeight = ctl.ops.frame ? box.clientHeight : 0;   // the usual frame follows its width alone
+        if (!next || (Math.abs(next - width) < 2 && Math.abs(nextHeight - height) < 2)) return;
         const first = width === 0;
         width = next;
+        height = nextHeight;
         if (first) return;
-        camera.resize(next, Math.round((next * BOX_SIZE[1]) / BOX_SIZE[0]));
+        if (ctl.ops.frame) {   // the room around the route is measured from the frame: both views are built again
+          ctl.built = {};
+          rebuild();
+          return;
+        }
+        camera.resize(...ctl.frameSize());
         if (ctl.mode === "far") {
           delete ctl.built.far;
           rebuild();
@@ -1391,8 +1403,12 @@ const MAPA_GRANDE = (() => {
 
   /** The big map of `trip`: the one already built when the trip has not changed (the page is repainted on every tap), else a new one. */
   function obtener(trip, ops) {
-    const saved = ops.estado.grande;
+    let saved = ops.estado.grande;
     const signature = signatureOf(trip, ops);
+    if (saved && String(saved.ops.frame) !== String(ops.frame)) {   // another place to fill: another map
+      saved.dispose();
+      saved = null;
+    }
     if (saved && saved.signature === signature) {
       saved.ops = ops;
       saved.setSel(ops.estado.sel);

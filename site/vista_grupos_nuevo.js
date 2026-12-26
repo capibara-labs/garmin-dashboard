@@ -270,8 +270,8 @@ function disenoMapaOrden(m, trip) {
   m.estGrande = m.estGrande || { sel: null };
   const opsPieza = disenoOps(m, m.estPieza);
   const opsGrande = disenoOps(m, m.estGrande);
-  m.completo = () => {
-    m.grande = rica ? MAPA_GRANDE.obtener(trip, opsGrande) : null;
+  m.completo = (frame) => {   // `frame` = [width, height] of the free screen: the layered map is built to fill it
+    m.grande = rica ? MAPA_GRANDE.obtener(trip, { ...opsGrande, frame }) : null;
     return rica ? m.grande.box : VIAJE_ORDEN.mapa(trip, null, opsGrande).svg;
   };
   m.devolver = null;
@@ -344,7 +344,7 @@ function disenoAbrirCompleto(m) {
   hermanos.forEach((el) => { el.inert = true; });
   document.body.classList.add("dg-pleno-abierto");
   document.body.append(capa);
-  const nodo = m.completo();
+  const nodo = m.completo(cuerpo.clientWidth && cuerpo.clientHeight ? [cuerpo.clientWidth, cuerpo.clientHeight] : undefined);
   cuerpo.append(nodo);
   m.abierto = true;
   const cerrarYa = () => {
