@@ -50,15 +50,13 @@ caminando, un sexto). Nada se multiplica por integrantes ni cambia si alguien en
 | Viaje | Equipo corriendo | Solo corriendo | Equipo caminando | Solo caminando |
 |---|---|---|---|---|
 | Camino (su distancia real) | 400 | 133 | 200 | 67 |
-| Yucatán | 800 | 267 | 400 | 133 |
+| Yucatán | 900 | 300 | 450 | 150 |
 | Holanda | 1,200 | 400 | 600 | 200 |
 | Baja | 1,638 | 546 | 819 | 273 |
 
 Km de equipo corriendo por etapa (las otras tres columnas salen de aquí; se muestran sin decimales):
 
-- **Yucatán** (circuito desde Mérida): Progreso 60, Izamal 80, Chichén Itzá 110, **Cancún** 150 · Bacalar 140, Campeche 130, **Mérida** 130.
-- **Holanda** (circuito desde La Haya): Kinderdijk 90, Maastricht 130, **Giethoorn** 180 · Groninga 190, **Ámsterdam** 210 · Keukenhof 200, **La Haya** 200.
-- **Camino** (desde Oviedo): Salas 47, Pola de Allande 47, Grandas 37, **Lugo** 81 · Santiago 101, **Fisterra** 87.
+- **Camino, Yucatán y Holanda**: ver «Pedazos y lugares» abajo.
 - **Baja California** (1,638):
 
 | # | Etapa | Km | Pueblos | Premio al juntar ese número de sellos |
@@ -82,8 +80,8 @@ Idea de Pedro (2026-12-25): nadie ve el total; ve lo que falta para su meta. Hay
 
 | Viaje | Metas (km de equipo de cada pedazo) |
 |---|---|
-| Yucatán | Cancún 400, Mérida 400 |
-| Holanda | Giethoorn 400, Ámsterdam 400, La Haya 400 |
+| Yucatán | Chichén Itzá 300, Bacalar 310, Mérida 290 |
+| Holanda | Maastricht 290, Giethoorn 310, Ámsterdam 320, La Haya 280 |
 | Camino | Lugo 212, Fisterra 188 |
 | Baja | Cataviña 481, Santa Rosalía 447, Ciudad Constitución 339, Los Cabos 371 |
 
@@ -96,15 +94,39 @@ Idea de Pedro (2026-12-25): nadie ve el total; ve lo que falta para su meta. Hay
   también vale. Los datos y las pantallas no suponen un número fijo de metas ni de etapas.
 - **Un viaje puede crecer** agregando pedazos al final sin tocar lo ya hecho; quien lo tenía completo ve que hay algo nuevo y conserva sus premios y su sello de oro.
 - **Cada pedazo termina en un lugar con algo especial** (pedido por Pedro, 2026-12-25), también los de en medio como Lugo: escena propia del lugar, sello grande con borde
-  dorado y una medalla del lugar en el pasaporte. Al final del viaje, además, el sello de oro de siempre. Los premios por sellos no cambian.
+  dorado y una medalla del lugar en el pasaporte. Al final del viaje, además, el sello de oro de siempre.
 - **Palabras en la app:** se dice «tu meta» solo para el final del pedazo en que vas; nunca «milestone» ni cuántas metas «intermedias» hay.
 - Meses para terminar el viaje completo, un grupo de 4 (lo normal según Pedro son 10 km por semana cada quien):
 
-| Km por semana cada quien | Camino 400 | Yucatán 800 | Holanda 1,200 | Baja 1,640 |
+| Km por semana cada quien | Camino 400 | Yucatán 900 | Holanda 1,200 | Baja 1,640 |
 |---|---|---|---|---|
-| 8 | 3 | 6 | 8½ | 12 |
-| 10 | 2½ | 4½ | 7 | 9½ |
-| 15 | 1½ | 3 | 4½ | 6½ |
+| 8 | 3 | 7 | 8½ | 12 |
+| 10 | 2½ | 5 | 7 | 9½ |
+| 15 | 1½ | 3½ | 4½ | 6½ |
+
+## Pedazos y lugares
+
+Acordado con Pedro el 2026-12-26. Máximo 8 lugares por pedazo, para que los dibujos del mapa chico respiren. **Negritas** = lugar con sello (termina una
+etapa); los demás dan solo una estampita para coleccionar. El último de cada pedazo es la meta.
+
+| Viaje | Pedazo | Km de equipo | Lugares |
+|---|---|---|---|
+| Camino | Oviedo a Lugo | 212 | Grado, **Salas**, **Tineo**, **Pola de Allande**, **Grandas**, A Fonsagrada, O Cádavo, **Lugo** |
+| Camino | Lugo a Fisterra | 188 | San Romao, **Melide**, Arzúa, **Santiago**, Negreira, Olveiroa, Cee, **Fisterra** |
+| Yucatán | Mérida a Chichén Itzá | 300 | Dzibilchaltún, **Progreso**, Chicxulub, Tixkokob, Hoctún, **Izamal**, **Chichén Itzá** |
+| Yucatán | Chichén Itzá a Bacalar | 310 | Valladolid, Ek Balam, **Holbox**, **Cancún**, **Playa del Carmen**, Tulum, **Bacalar** |
+| Yucatán | Bacalar a Mérida | 290 | Calakmul, Hopelchén, **Campeche**, Uxmal, Celestún, **Mérida** |
+| Holanda | La Haya a Maastricht | 290 | Delft, Róterdam, **Kinderdijk**, Breda, Eindhoven, **Maastricht** |
+| Holanda | Maastricht a Giethoorn | 310 | Nimega, Arnhem, **Utrecht**, Amersfoort, Zwolle, **Giethoorn** |
+| Holanda | Giethoorn a Ámsterdam | 320 | **Groninga**, Leeuwarden, Den Oever, **Texel**, Alkmaar, Zaanse Schans, **Ámsterdam** |
+| Holanda | Ámsterdam a La Haya | 280 | Haarlem, Zandvoort, **Keukenhof**, Leiden, Scheveningen, **La Haya** |
+
+- Sellos: Camino 8, Yucatán 9, Holanda 9, Baja 9.
+- **Premios por número de sellos, igual en los cuatro viajes:** bailes con 1, 3 y 5; mascota con 7; sello de oro con todos. La ropa va en los números de en
+  medio, como en Baja. Es la regla del orden nuevo; con el interruptor apagado siguen las de hoy.
+- **Lo ganado con las reglas de hoy no se quita**, aunque con las nuevas pidiera más sellos.
+- **Lugares nuevos y gente que ya pasó por ahí:** quien ya tiene el sello de un lugar recibe todo lo que hay en la etapa que llega a él (sellos y
+  estampitas), una sola vez y con un solo aviso.
 
 ## Caminar
 
@@ -124,8 +146,7 @@ Idea de Pedro (2026-12-25): nadie ve el total; ve lo que falta para su meta. Hay
 
 ## Lo que ya existe no se pierde
 
-- Sellos, bailes, mascotas, ropa, lugares y sellos de oro: intactos. Los premios de Yucatán y Holanda ya van por número de sellos sin orden, y los del
-  Camino por lugares; esas reglas no cambian.
+- Sellos, bailes, mascotas, ropa, lugares y sellos de oro ya ganados: intactos. Los premios que faltan siguen la regla de «Pedazos y lugares».
 - Un sello ganado = etapa hecha, en cualquier orden. Quien tiene Progreso y Cancún puede ir a Izamal o a Bacalar.
 - Quien va a media ruta la termina con el largo y el mapa con que empezó; al llegar entra al orden nuevo. Vale igual para grupos.
 - Se cierran rutas que hoy están abiertas por nivel y nadie ha empezado. Las empezadas se pueden terminar siempre.
