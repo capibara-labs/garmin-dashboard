@@ -32,6 +32,19 @@ Reemplaza a `docs/PLAN_NIVELES_RUTAS.md`: ni niveles ni km por persona × integr
 6. **En grupo elige** quien puede hoy: cualquiera los primeros 7 días de la etapa; después, quien administra.
 7. **Se va el «regreso»** de una ruta como opción nueva (el viaje va en un solo sentido). Los sellos de regreso ya ganados se quedan.
 
+Afinado tras la simulación del 2026-12-26 (viajes en orden, interruptor prendido):
+- **Repetir no mueve km** (regla 4): elegir «Repetir» una etapa hecha, aun a menos de 7 días de una llegada, deja los km de la etapa en curso guardados en
+  ella y ahí están al volver. Los 7 días solo mueven los km al elegir una etapa sin hacer u otro viaje tras una llegada. Igual en grupos.
+- **Correr o caminar solo cambia al empezar una etapa.** Con km ya hechos en la etapa en curso (o a medias), pedir la otra versión vale desde la siguiente
+  etapa: nunca termina la actual ni da sello. La hoja y el control dicen «Vale desde la siguiente etapa». Con 0 km cambia en el acto. Igual en grupos.
+- **El letrero «¡Terminaste/Terminaron {viaje}!»** se quita con los primeros km de la vuelta siguiente o a los 7 días de la llegada, lo que pase primero;
+  el festejo en sí no se pierde si no se abrió la app (queda en `ultima_llegada`).
+- **Pasaporte con el interruptor prendido: una hoja por viaje y un sello por lugar.** Un sello viejo cuyo lugar ya tiene su sello en el viaje en orden (mismo
+  origen, misma versión) no se lista ni se cuenta otra vez; la hoja de la zona vieja que el viaje reemplaza se quita si no queda nada que mostrar. Se siguen
+  viendo, en la hoja vieja, los sellos sin equivalente y los viajes de regreso («⇄»); el sello de oro viejo se ve en la hoja del viaje en orden. Los
+  sellos de grupo y de correr y caminar pasan con sus caras. Solo cambia lo que se muestra, nunca lo guardado; apagado, el pasaporte es el de siempre.
+- **El borde del sello crece con la etapa** (el adorno del sello crece según la etapa del viaje).
+
 ### Ejemplos (serán las pruebas)
 
 | Tiene hechas | Hace | Sigue sola |
