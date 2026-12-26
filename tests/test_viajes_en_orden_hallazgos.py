@@ -25,9 +25,7 @@ def test_repeating_a_done_stage_right_after_an_arrival_keeps_the_km_of_the_stage
 
 def test_a_group_repeating_a_done_stage_right_after_an_arrival_keeps_the_km_of_the_stage_under_way(m):  # noqa: F811
     empezar_grupo(m)
-    m.corre("Ana", 21, 109.5)   # the team stage 1 (109 km) is done
-    m.dia(21)
-    m.corre("Ana", 21, 20, clave="extra")
+    m.corre("Ana", 21, 109 + 20)   # the team stage 1 (109 km) is done and 20 km of stage 2
     m.dia(21)
     assert api_grupo(m)["orden"]["viajes"][0]["ruta_actual"] == ORDEN[1]
     assert m.elegir(ORDEN[0], pais=ZONA).status_code == 200   # «Repetir»

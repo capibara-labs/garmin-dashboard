@@ -154,10 +154,10 @@ def test_who_may_choose_after_an_arrival_and_how_the_km_carry_in_the_first_days(
     m.corre("Ana", 21, 109 + 30)
     m.dia(21)
     assert etapa(m, "bc_san_quintin")["estado"] == "en_curso" and api(m, "Beto")["orden"]["viajes"][0]["puede_elegir"] is True   # started by the system
-    assert m.elegir("bc_ensenada", "Beto", pais=ZONA).status_code == 200   # repeating the first: any member, the 30 km move there
+    assert m.elegir("bc_ensenada", "Beto", pais=ZONA).status_code == 200   # repeating the first: any member; the 30 km stay saved in the stage under way (plan rule 4)
     assert viaje(m)[1] == "bc_ensenada"
     estado = api(m)["orden"]["viajes"][0]
-    assert estado["etapas"][0]["km_hechos"] == pytest.approx(30.0, abs=0.1) and estado["etapas"][1]["km_hechos"] == 0.0
+    assert estado["etapas"][1]["km_hechos"] == pytest.approx(30.0, abs=0.1) and estado["etapas"][0]["km_hechos"] == 0.0
     assert api(m, "Carla")["orden"]["viajes"][0]["puede_elegir"] is False   # a stage somebody chose: the admin
     assert m.elegir("bc_san_quintin", "Carla", pais=ZONA).status_code == 403
     assert m.elegir("bc_san_quintin", "Ana", pais=ZONA).status_code == 200
