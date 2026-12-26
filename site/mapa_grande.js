@@ -1,0 +1,749 @@
+// The big map of an ordered trip (object `MAPA_GRANDE`), drawn in two layers that are moved together with one CSS transform:
+//   - the fixed layer (`.mg-fijo`): sea, land, route, names, drawings of the places, plants. One <svg>, built once. The browser rasterises
+//     it in tiles and the drag only slides the layer: no viewBox change, no node rebuilt, one write per frame.
+//   - the living layer (`.mg-vivo`): waves, animals, boats, birds, the runner. Each one is a small HTML element that animates only
+//     `transform` and `opacity` in CSS, so it keeps moving while the finger drags. Those far outside the window rest (`mg-rest`,
+//     paused and not painted) and wake `WAKE_MARGIN` px before they come in.
+// The fixed layer is rebuilt only when the zoom (near / whole), the size of a whole view or the walked line of the trip changes.
+// A trip needs only data: `MAPA_GRANDE.registrar(country, scene)` (see the scene file of a trip for the format). Python decides the trip;
+// here it is only painted. Loaded after viaje_orden.js, which it uses for the stage buttons and the names. No libraries.
+const MAPA_GRANDE = (() => {
+  const scenes = {};
+  const registrar = (country, scene) => { scenes[country] = scene; };
+  const tiene = (country) => !!scenes[country];
+
+  const NEAR = { name: "near", pxPerDegree: 130, pad: 90, drawScale: 1, label: 12.5, townNames: true, ripples: 110 };
+  const FAR = { name: "far", pad: 40, reserve: 56, drawScale: 0.55, label: 11, townNames: false, ripples: 28 };
+  const BOX_SIZE = [360, 440];   // the same frame as the plain big map (a fixed height: nothing jumps)
+  const DRAG_PX = 6;
+  const WAKE_MARGIN = 140;   // px outside the window where a moving thing is already awake
+  const WAKE_STEP = 32;   // px the window moves before the rested and the awake are decided again
+  const GLIDE_MS = 300;
+  const STEP_PX = 5;   // spacing of the points that stand for the route when checking that nothing is drawn on it
+  const STAGE_BOX = [-27, -54, 27, 2];   // what the drawing of a place takes, from its base (viaje_dibujos.js)
+  const TOWN_BOX = [-17, -21, 17, 1];
+  const RUNNER_BOX = [-14, -44, 14, 4];
+
+  // ── pure geometry ──
+  /** Seeded random numbers in [0, 1): the same seed gives the same map. */
+  function seeded(seed) {
+    let state = seed | 0;
+    return () => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const seedOf = (text) => [...text].reduce((sum, char) => (Math.imul(sum, 31) + char.charCodeAt(0)) | 0, 7);
+
+  /** Whether (x, y) is inside the polygon `points` ([[x, y], ...]). */
+  function insidePolygon(points, x, y) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [xi, yi] = points[i];
+      const [xj, yj] = points[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  /** `insidePolygon` made quick: the crossings of every `step` px row are worked out once, so a test is a short walk along one row.
+   *  Exact except within `step` px of an edge. */
+  function landTest(points, height, step = 2) {
+    const rows = [];
+    for (let row = 0; row <= Math.ceil(height / step); row++) {
+      const y = (row + 0.5) * step;
+      const cuts = [];
+      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const [xi, yi] = points[i];
+        const [xj, yj] = points[j];
+        if ((yi > y) !== (yj > y)) cuts.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
+      }
+      rows.push(cuts.sort((a, b) => a - b));
+    }
+    return (x, y) => {
+      const cuts = rows[Math.min(rows.length - 1, Math.max(0, Math.floor(y / step)))];
+      let inside = false;
+      for (const cut of cuts) {
+        if (cut > x) break;
+        inside = !inside;
+      }
+      return inside;
+    };
+  }
+
+  const overlaps = (a, b, gap = 0) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] + gap && a[3] > b[1] - gap;
+  const moveBox = (box, dx, dy) => [box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy];
+  const growBox = (box, dx, dy) => [box[0] - dx, box[1] - dy, box[2] + dx, box[3] + dy];
+  const joinBoxes = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  const scaleBox = (box, k) => box.map((value) => value * k);
+
+  /** Points along the polylines `lines`, one every `step` px. */
+  function sampleLines(lines, step) {
+    const points = [];
+    lines.forEach((line) => line.slice(1).forEach((end, i) => {
+      const start = line[i];
+      const count = Math.max(1, Math.ceil(Math.hypot(end[0] - start[0], end[1] - start[1]) / step));
+      for (let n = 0; n <= count; n++) {
+        points.push([start[0] + ((end[0] - start[0]) * n) / count, start[1] + ((end[1] - start[1]) * n) / count]);
+      }
+    }));
+    return points;
+  }
+
+  /** The indexes of the `items` ({sweep: [x0, y0, x1, y1]}) that touch the window `view` ({x, y, w, h}) grown by `margin` px. */
+  function awakeIndexes(items, view, margin) {
+    const window = [view.x - margin, view.y - margin, view.x + view.w + margin, view.y + view.h + margin];
+    return items.flatMap((item, index) => (overlaps(item.sweep, window) ? [index] : []));
+  }
+
+  /** The planner of a map: what is already taken (boxes) and the points of the route. `free(box, gap)` says whether a new thing fits. */
+  function createPlanner(routeLines) {
+    const taken = [];
+    const samples = sampleLines(routeLines, STEP_PX);
+    const onRoute = (box, gap) => samples.some(([x, y]) => x > box[0] - gap && x < box[2] + gap && y > box[1] - gap && y < box[3] + gap);
+    const free = (box, gap = 3) => !onRoute(box, gap) && !taken.some((other) => overlaps(box, other.box, gap));
+    const add = (kind, id, box) => { taken.push({ kind, id, box }); };
+    return { taken, samples, free, add, onRoute };
+  }
+
+  /** The world of a trip: the projection of lon/lat to px (the same scale on both axes), its size and a `land(x, y)` test. */
+  function geometry(trip, scene, mode, frame) {
+    const stages = trip.etapas;
+    const lons = stages.flatMap((e) => [e.salida.lon, ...e.pueblos.map((p) => p.lon)]);
+    const lats = stages.flatMap((e) => [e.salida.lat, ...e.pueblos.map((p) => p.lat)]);
+    const [west, east, south, north] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
+    const cosine = Math.cos((((south + north) / 2) * Math.PI) / 180);
+    const spanX = Math.max((east - west) * cosine, 1e-6);
+    const spanY = Math.max(north - south, 1e-6);
+    const reserve = mode.reserve || 0;   // room kept free at the bottom for the buttons of the frame
+    const scale = mode.pxPerDegree || Math.min((frame[0] - 2 * mode.pad) / spanX, (frame[1] - 2 * mode.pad - reserve) / spanY);
+    // a close view is as big as the trip plus its margin; the whole view is exactly the frame, with the drawing centered in it
+    const whole = !mode.pxPerDegree;
+    const origin = whole ? [(frame[0] - spanX * scale) / 2, (frame[1] - reserve - spanY * scale) / 2] : [mode.pad, mode.pad];
+    const toXY = (lon, lat) => [(lon - west) * cosine * scale + origin[0], (north - lat) * scale + origin[1]];
+    const world = whole ? { w: Math.round(frame[0]), h: Math.round(frame[1]) }
+      : { w: Math.round(spanX * scale + 2 * mode.pad), h: Math.round(spanY * scale + 2 * mode.pad) };
+    const coast = trip.mapa.costa.map(([lon, lat]) => toXY(lon, lat));
+    const land = landTest(coast, world.h);
+    return { toXY, world, coast, land, scale };
+  }
+
+  const lineOf = (e) => VIAJE_ORDEN.lineaDe(e);
+
+  /** The place for something of `box` (relative to its base at 0,0) near (x, y): the first of `offsets` where it is free. */
+  function findSpot(planner, box, x, y, offsets, accept = () => true, gap = 3) {
+    for (const [dx, dy] of offsets) {
+      const placed = moveBox(box, x + dx, y + dy);
+      if (accept(placed, x + dx, y + dy) && planner.free(placed, gap)) return { x: x + dx, y: y + dy, box: placed };
+    }
+    return null;
+  }
+
+  /** Around (x, y): rings of 8 directions, the nearest first. */
+  function ringOffsets(distances) {
+    const directions = [[1, 0], [-1, 0], [0, -1], [0, 1], [0.7, -0.7], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7],
+      [0.92, -0.38], [-0.92, -0.38], [0.92, 0.38], [-0.92, 0.38], [0.38, -0.92], [-0.38, -0.92], [0.38, 0.92], [-0.38, 0.92]];
+    return distances.flatMap((d) => directions.map(([dx, dy]) => [dx * d, dy * d]));
+  }
+
+  // ── the plan: where every thing goes (no DOM except the names, which VIAJE_ORDEN places) ──
+  /** Everything the map of `mode` has and where it goes. `frame` = [width, height] of the box in px. */
+  function plan(trip, scene, mode, frame) {
+    const geo = geometry(trip, scene, mode, frame);
+    const inWorld = (box) => box[0] >= 0 && box[1] >= 0 && box[2] <= geo.world.w && box[3] <= geo.world.h;
+    const k = mode.drawScale;
+    const stages = trip.etapas;
+    const random = seeded(seedOf(`${trip.pais}-${mode.name}`));
+    const lines = stages.map((e) => lineOf(e).map((p) => geo.toXY(p[0], p[1])));
+    const planner = createPlanner(lines);
+    const out = { mode: mode.name, geo, k, lines, planner };
+    ["stagePlaces", "towns", "nodes", "decor", "living", "ripples", "labels"].forEach((name) => { out[name] = []; });
+
+    // the buttons and dots first: nothing is ever drawn on them
+    const start = geo.toXY(stages[0].salida.lon, stages[0].salida.lat);
+    const closes = ((last) => last.id === stages[0].salida.id)(stages[stages.length - 1].pueblos.slice(-1)[0]);
+    planner.add("dot", "start", [start[0] - 8, start[1] - 8, start[0] + 8, start[1] + 8]);
+    stages.forEach((e) => {
+      const end = e.pueblos[e.pueblos.length - 1];
+      const [x, y] = geo.toXY(end.lon, end.lat);
+      const r = (e.meta ? 9 : 7) + 4;
+      out.nodes.push({ id: e.id, x, y, r, stage: e, place: end });
+      planner.add("node", e.id, [x - r, y - r, x + r, y + r]);
+      e.pueblos.slice(0, -1).forEach((town) => {
+        const [tx, ty] = geo.toXY(town.lon, town.lat);
+        planner.add("dot", town.id, [tx - 6, ty - 6, tx + 6, ty + 6]);
+      });
+    });
+
+    // the runner: a box that no name takes
+    const here = stages.find((e) => e.id === trip.ruta_actual);
+    out.runner = here ? geo.toXY(...VIAJE_ORDEN.hastaKm(lineOf(here), Math.min(here.km_hechos, here.km)).slice(-1)[0].slice(0, 2)) : null;
+    if (out.runner) planner.add("runner", "runner", moveBox(scaleBox(RUNNER_BOX, k), out.runner[0], out.runner[1]));
+
+    // the drawing of each place (the end of every stage and the start), beside its button, never on the route
+    const lastTown = (e) => e.pueblos[e.pueblos.length - 1];
+    const placeSpots = stages.map((e) => ({ id: e.id, name: lastTown(e).dibujo, anchor: out.nodes.find((n) => n.id === e.id) }));
+    placeSpots.forEach(({ id, name, anchor }) => {
+      const box = scaleBox(STAGE_BOX, k);
+      const side = (anchor.r + 6 + box[2]);
+      const spots = ringOffsets([side, side + 14, side + 30]).map(([dx, dy]) => [dx, dy + 10 * k]);
+      const spot = findSpot(planner, box, anchor.x, anchor.y, spots, inWorld);
+      if (!spot) return;
+      planner.add("place", id, spot.box);
+      out.stagePlaces.push({ id, name, x: spot.x, y: spot.y, box: spot.box, k });
+    });
+    const startName = stages[0].salida.dibujo;
+    if (startName && !closes) {
+      const spot = findSpot(planner, scaleBox(STAGE_BOX, k), start[0], start[1], ringOffsets([34 * k, 50 * k, 70 * k, 95 * k]), inWorld);
+      if (spot) {
+        planner.add("place", "start", spot.box);
+        out.stagePlaces.push({ id: "start", name: startName, x: spot.x, y: spot.y, box: spot.box, k });
+      }
+    }
+
+    // the small drawing of a town, when there is room
+    stages.forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
+      const [tx, ty] = geo.toXY(town.lon, town.lat);
+      const box = scaleBox(TOWN_BOX, 0.6 * k);
+      const spot = findSpot(planner, box, tx, ty, ringOffsets([14 * k, 22 * k]).map(([dx, dy]) => [dx, dy + 6 * k]), inWorld);
+      if (!spot) return;
+      planner.add("town", town.id, spot.box);
+      out.towns.push({ id: town.id, name: town.dibujo || "pueblo", x: spot.x, y: spot.y, box: spot.box, k: 0.6 * k });
+    }));
+
+    // the names (VIAJE_ORDEN places them on a scratch svg: they avoid the dots, the buttons, the drawings and the runner)
+    const points = [];
+    out.nodes.forEach((n) => points.push({ x: n.x, y: n.y, r: n.r, texto: n.place.nombre, fuerte: true }));
+    stages.forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
+      const [tx, ty] = geo.toXY(town.lon, town.lat);
+      points.push({ x: tx, y: ty, r: 7, texto: mode.townNames ? town.nombre : "", fuerte: false });
+    }));
+    points.push({ x: start[0], y: start[1], r: 6, texto: closes ? "" : stages[0].salida.nombre, fuerte: true });
+    const blockers = planner.taken.filter((t) => t.kind === "place" || t.kind === "town" || t.kind === "runner").map((t) => t.box);
+    // the placer of the names only prefers free room: when a name still lands on a drawing, it is asked again with them grown
+    const nameBoxes = (svg) => [...svg.querySelectorAll("text")].map((text) => {
+      const size = Number(text.getAttribute("font-size"));
+      const half = (text.textContent.length * size * 0.66) / 2;
+      const [x, y] = [Number(text.getAttribute("x")), Number(text.getAttribute("y"))];
+      return { text: text.textContent, box: [x - half, y - size * 0.9, x + half, y + size * 0.25] };
+    });
+    let names = [];
+    for (const grow of [0, 5, 10, 16]) {
+      const attempt = sv("svg", {});
+      const grown = blockers.map((box) => growBox(box, grow, grow));
+      VIAJE_ORDEN.colocarLetreros(attempt, points, lines, geo.world.w, geo.world.h, mode.label, grown);
+      names = nameBoxes(attempt);
+      out.scratch = attempt;
+      if (!names.some((name) => blockers.some((box) => overlaps(name.box, box)))) break;
+    }
+    names.forEach((name) => {
+      out.labels.push(name);
+      planner.add("label", name.text, name.box);
+    });
+    // a name that is not touching its place says which one it is with a thin line
+    const between = (value, low, high) => Math.max(low, Math.min(high, value));
+    points.filter((point) => point.texto).forEach((point) => {
+      const name = names.find((other) => other.text === point.texto);
+      if (!name) return;
+      const [bx, by] = [between(point.x, name.box[0], name.box[2]), between(point.y, name.box[1], name.box[3])];
+      if (Math.hypot(bx - point.x, by - point.y) <= point.r + 5) return;
+      out.scratch.append(sv("path", { d: `M${point.x.toFixed(1)} ${point.y.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`,
+        stroke: "var(--ink)", "stroke-width": 1, opacity: 0.6 }));
+    });
+
+    // what lives: each in its own habitat, with the room its movement takes
+    const isSea = (box) => [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]], [(box[0] + box[2]) / 2, box[3]]]
+      .every(([px, py]) => !geo.land(px, py));
+    const isLand = (box) => [[box[0], box[3]], [box[2], box[3]], [(box[0] + box[2]) / 2, box[3]]].every(([px, py]) => geo.land(px, py));
+    (scene.living || []).forEach((thing) => {
+      if (thing.far === false && mode.name === "far") return;
+      const art = scene.drawings[thing.draw];
+      const [px, py] = geo.toXY(thing.at[0], thing.at[1]);
+      const size = (thing.size || 1) * k;
+      const rest = scaleBox(art.box, size);
+      const reachK = k * (mode.name === "far" ? 0.6 : 1);   // the whole view is small: they travel less
+      const reach = scaleBox(thing.reach || [0, 0, 0, 0], reachK);
+      const sweep = [rest[0] - reach[0], rest[1] - reach[1], rest[2] + reach[2], rest[3] + reach[3]];
+      // what flies only needs its resting place on the water: it crosses the coast; the rest stays inside its habitat
+      const accept = (box, x, y) => {
+        const where = thing.move === "fly" ? moveBox(rest, x, y) : box;
+        return inWorld(box) && (thing.domain === "land" ? isLand(where) : isSea(where));
+      };
+      const spot = findSpot(planner, sweep, px, py, [[0, 0], ...ringOffsets([10, 20, 34, 52, 80, 110, 150, 200, 260])], accept, 4);
+      if (!spot) return;
+      planner.add("living", thing.id, spot.box);
+      out.living.push({ thing, x: spot.x, y: spot.y, k: size, reachK, box: moveBox(rest, spot.x, spot.y), sweep: spot.box });
+    });
+
+    // plants: by habitat, on land, in what the animals left free
+    (scene.land || []).forEach((habitat) => {
+      const art = scene.drawings[habitat.draw];
+      const [x0, y0] = geo.toXY(habitat.area[0], habitat.area[3]);
+      const [x1, y1] = geo.toXY(habitat.area[2], habitat.area[1]);
+      const wanted = Math.max(1, Math.round(habitat.n * (mode.name === "near" ? 1 : 0.4)));
+      let placed = 0;
+      for (let tries = 0; tries < wanted * 30 && placed < wanted; tries++) {
+        const size = (habitat.size[0] + random() * (habitat.size[1] - habitat.size[0])) * k;
+        const x = x0 + random() * (x1 - x0);
+        const y = y0 + random() * (y1 - y0);
+        const box = moveBox(scaleBox(art.box, size), x, y);
+        const onLand = [[x, y], [box[0], y], [box[2], y], [x, box[1]]].every(([px, py]) => geo.land(px, py));
+        if (!onLand || !inWorld(box) || !planner.free(box, 4)) continue;
+        planner.add("decor", habitat.draw, box);
+        out.decor.push({ name: habitat.draw, x, y, k: size, box });
+        placed++;
+      }
+    });
+
+    // waves on both seas: patches of water that are not on anything, a side each (the Pacific is west of the route)
+    const patch = scaleBox([-26, -8, 26, 6], k);
+    const routePoints = lines.flat();
+    const routeX = (y) => routePoints.reduce((best, p) => (Math.abs(p[1] - y) < Math.abs(best[1] - y) ? p : best))[0];
+    const perSide = Math.round(mode.ripples / 2);
+    const count = { west: 0, east: 0 };
+    for (let tries = 0; tries < mode.ripples * 40 && count.west + count.east < perSide * 2; tries++) {
+      const x = random() * geo.world.w;
+      const y = random() * geo.world.h;
+      const side = x < routeX(y) ? "west" : "east";
+      const box = moveBox(patch, x, y);
+      if (count[side] >= perSide || !inWorld(box) || !isSea(growBox(box, 8, 6)) || !planner.free(box, 10)) continue;
+      planner.add("ripple", side, box);
+      out.ripples.push({ x, y, k, side, box, sweep: growBox(box, 8, 0) });
+      count[side]++;
+    }
+    return out;
+  }
+
+  // ── painting ──
+  const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const at = (x, y, k, inner) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})">${inner}</g>`;
+  const dot = (list) => list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
+  const TRAILS = ["var(--viaje-camino)", "var(--viaje-g2)", "var(--viaje-g5)", "var(--viaje-rosa)"];
+
+  /** The fixed layer: one svg. `ops` = what the stage buttons call. */
+  function fixedLayer(trip, scene, built, ops) {
+    const { geo, k } = built;
+    const svg = sv("svg", { class: "mg-fijo", width: geo.world.w, height: geo.world.h, viewBox: `0 0 ${geo.world.w} ${geo.world.h}`,
+      focusable: "false" });
+    const coast = `M${dot(geo.coast)}Z`;
+    const shore = `<path d="${coast}" fill="var(--viaje-tierra)"`;
+    const body = sv("g", {});
+    const drawing = (name) => (scene.drawings[name] ? scene.drawings[name].art : DIBUJOS.dib(name));
+    const places = built.stagePlaces.map((s) => at(s.x, s.y, s.k, DIBUJOS.dib(s.name))).join("");
+    const towns = built.towns.map((t) => at(t.x, t.y, t.k, DIBUJOS.dib(t.name))).join("");
+    const plants = built.decor.map((d) => at(d.x, d.y, d.k, drawing(d.name))).join("");
+    const routes = trip.etapas.map((e, i) => {
+      const color = TRAILS[e.pieza % TRAILS.length];
+      const walked = e.estado === "hecha" ? e.km : e.estado === "cerrada" ? 0 : e.km_hechos;
+      const line = `<path d="M${dot(built.lines[i])}" fill="none" stroke="${color}" stroke-width="${3 * k}" stroke-linecap="round"`
+        + ` stroke-dasharray="0.1 ${7 * k}" opacity="0.9"/>`;
+      if (walked <= 0) return line;
+      const done = VIAJE_ORDEN.hastaKm(lineOf(e), walked).map((p) => geo.toXY(p[0], p[1]));
+      return `${line}<path d="M${dot(done)}" fill="none" stroke="${color}" stroke-width="${4.5 * k}" stroke-linecap="round"`
+        + ` stroke-linejoin="round"/>`;
+    }).join("");
+    const dots = trip.etapas.flatMap((e) => e.pueblos.slice(0, -1).map((town) => {
+      const [x, y] = geo.toXY(town.lon, town.lat);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4 * k}" fill="${town.pasado ? "var(--accent)" : "var(--surface)"}"`
+        + ` stroke="var(--ink)" stroke-width="1.5"/>`;
+    })).join("");
+    const [sx, sy] = geo.toXY(trip.etapas[0].salida.lon, trip.etapas[0].salida.lat);
+    const startDot = `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" fill="var(--surface)" stroke="var(--ink)"`
+      + ` stroke-width="2"/>`;
+    body.innerHTML = `<rect width="${geo.world.w}" height="${geo.world.h}" fill="var(--viaje-mar)"/>`
+      + `${shore} stroke="var(--viaje-mar2)" stroke-opacity=".45" stroke-width="${22 * k}" stroke-linejoin="round"/>`
+      + `${shore} stroke="var(--viaje-orilla)" stroke-width="${3 * k}" stroke-linejoin="round"/>`
+      + plants + towns + places + routes + dots + startDot;
+    svg.append(body);
+    svg.append(...[...built.scratch.children]);   // leaders and names
+    const buttons = built.nodes.map((n) => {
+      const button = VIAJE_ORDEN.botonEtapa(n.stage, n.x, n.y, ops);
+      button.dataset.x = String(Math.round(n.x));
+      button.dataset.y = String(Math.round(n.y));
+      return button;
+    });
+    svg.append(...buttons);
+    return svg;
+  }
+
+  const MOTION = {   // the CSS class of the inner element of a living thing
+    bob: "mg-bob", drift: "mg-drift", fly: "mg-fly", run: "mg-run", drive: "mg-drive", leap: "mg-leap", still: "",
+  };
+
+  /** The living layer: one element per thing, positioned by left/top; the animation runs on the inner element. */
+  function livingLayer(scene, built, ops) {
+    const layer = h("div", { class: "mg-vivo" });
+    const items = [];
+    const random = seeded(seedOf("life"));
+    const add = (element, entry) => {
+      layer.append(element);
+      items.push({ element, sweep: entry.sweep });
+    };
+    built.ripples.forEach((r) => {
+      const wave = h("div", { class: "mg-c mg-ola mg-rest", style: `left:${r.x.toFixed(0)}px;top:${r.y.toFixed(0)}px;` });
+      const timing = `--mg-dur:${(5 + random() * 3).toFixed(1)}s;--mg-delay:-${(random() * 6).toFixed(1)}s`;
+      wave.innerHTML = `<div class="mg-m mg-sway" style="${timing}">`
+        + `<svg width="1" height="1" viewBox="0 0 1 1" overflow="visible" focusable="false" aria-hidden="true">`
+        + `<path transform="scale(${r.k})" d="M-26 0q6.5 -7 13 0t13 0t13 0t13 0M-14 7q5 -5 10 0t10 0" fill="none"`
+        + ` stroke="var(--viaje-mar2)"`
+        + ` stroke-width="2.5" stroke-linecap="round"/></svg></div>`;
+      add(wave, r);
+    });
+    built.living.forEach((entry, index) => {
+      const { thing } = entry;
+      const art = scene.drawings[thing.draw];
+      const tappable = !!thing.react;
+      const [x0, y0, x1, y1] = scaleBox(art.box, entry.k);
+      const side = 44;
+      const hit = [Math.min(x0, (x0 + x1) / 2 - side / 2), Math.min(y0, (y0 + y1) / 2 - side / 2),
+        Math.max(x1, (x0 + x1) / 2 + side / 2), Math.max(y1, (y0 + y1) / 2 + side / 2)];
+      const rectOf = (cls, box) => `<rect class="${cls}" x="${box[0].toFixed(1)}" y="${box[1].toFixed(1)}"`
+        + ` width="${(box[2] - box[0]).toFixed(1)}"`
+        + ` height="${(box[3] - box[1]).toFixed(1)}" fill="transparent"/>`;
+      const name = tappable ? T(`sitio.viaje.${scene.texts}.${thing.id}`) : "";
+      const attrs = tappable
+        ? { class: `mg-c mv-thing mv-react r-${thing.react} mg-rest`, tabindex: "0", role: "button", "data-nombre": name,
+          "aria-label": T("sitio.viaje.cosa_ver", { cosa: name }), "data-i": String(index) }
+        : { class: "mg-c mg-ambient mg-rest", "aria-hidden": "true" };
+      const node = h("div", { ...attrs, style: `left:${entry.x.toFixed(0)}px;top:${entry.y.toFixed(0)}px;` });
+      const mover = thing.reach ? `--mg-dx:${(thing.reach[0] * entry.reachK).toFixed(0)}px;` : "";
+      const timing = `--mg-dur:${thing.duration || 6}s;--mg-delay:-${(random() * 5).toFixed(1)}s;`;
+      node.innerHTML = `<div class="mg-m ${MOTION[thing.move || "bob"]}" style="${mover}${timing}">`
+        + `<svg width="1" height="1" viewBox="0 0 1 1" overflow="visible" focusable="false" aria-hidden="true">`
+        + (tappable ? rectOf("mv-ring", hit) + rectOf("mv-stage", scaleBox(art.box, entry.k)) : "")
+        + `<g transform="scale(${entry.k.toFixed(3)})"><g class="mv-art">${art.art}</g></g></svg></div>`;
+      if (tappable) node.mgFact = T(`sitio.viaje.${scene.texts}.${thing.id}_x`);
+      add(node, entry);
+    });
+    let runner = null;
+    if (built.runner && typeof CORREDOR !== "undefined") {
+      const frame = sv("svg", { viewBox: "-30 -60 60 66", width: 60 * built.k, height: 66 * built.k, class: "mg-mono",
+        "aria-hidden": "true",
+        focusable: "false" });
+      const mono = CORREDOR.monito(frame, ops.corredor || {});
+      mono.coloca(0, -3, 0.5 * built.k, 1);
+      mono.pose("quieto", 0);
+      runner = h("div", { class: "mg-c mg-mono-box", style: `left:${(built.runner[0] - 30 * built.k).toFixed(0)}px;`
+        + `top:${(built.runner[1] - 60 * built.k).toFixed(0)}px;` }, h("div", { class: "mg-m mg-bob", style: "--mg-dur:1.6s" }, frame));
+      layer.append(runner);
+    }
+    const mark = h("div", { class: "mg-sel", hidden: "hidden", "aria-hidden": "true" });
+    layer.append(mark);
+    return { layer, items, runner, mark };
+  }
+
+  /** The two layers of a mode, built once. */
+  function buildMode(trip, scene, mode, frame, ops) {
+    const built = plan(trip, scene, mode, frame);
+    const fixed = fixedLayer(trip, scene, built, ops);
+    const living = livingLayer(scene, built, ops);
+    return { mode, built, fixed, ...living };
+  }
+
+  // ── the controller of one map ──
+  /** What the fixed layer shows: the walked line of every stage, where the runner is and what the runner wears. */
+  const signatureOf = (trip, ops) => [trip.pais, trip.ruta_actual, JSON.stringify(ops.corredor || {}),
+    ...trip.etapas.map((e) => `${e.id}:${e.estado}:${e.km_hechos}`)].join("|");
+  const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nowMs = () => (typeof performance !== "undefined" ? performance.now() : 0);
+
+  function create(trip, ops) {
+    const scene = scenes[trip.pais];
+    const ctl = { trip, scene, ops, mode: "near", built: {}, dragged: false, signature: signatureOf(trip, ops), frame: 0, glide: 0 };
+    const label = T("sitio.viaje.orden.mapa_todo", { viaje: trip.nombre });
+    const world = h("div", { class: "mg-mundo" });
+    const box = h("div", { class: "mg-caja v-pan", role: "group", "aria-label": label }, world);
+    ctl.box = box;
+    ctl.world = world;
+    const proxy = { estado: { sel: null }, tocar: (...args) => ctl.ops.tocar(...args), corredor: ops.corredor };
+    const frameSize = () => {
+      const width = (box.clientWidth || BOX_SIZE[0]);
+      return [width, Math.round((width * BOX_SIZE[1]) / BOX_SIZE[0])];
+    };
+    const camera = MAPA_CAMARA.create({ width: BOX_SIZE[0], height: BOX_SIZE[1] });
+    ctl.camera = camera;
+    const modeOf = (name) => {
+      if (!ctl.built[name]) ctl.built[name] = buildMode(trip, scene, name === "near" ? NEAR : FAR, frameSize(), proxy);
+      return ctl.built[name];
+    };
+
+    // what is on screen, and the one write per frame
+    let awake = new Set();
+    let lastWake = null;
+    const wake = (view, force) => {
+      const current = ctl.built[ctl.mode];
+      if (!force && lastWake && Math.abs(view.x - lastWake.x) + Math.abs(view.y - lastWake.y) < WAKE_STEP) return;
+      lastWake = view;
+      const next = new Set(awakeIndexes(current.items, view, WAKE_MARGIN));
+      current.items.forEach((item, index) => {
+        const on = next.has(index);
+        if (on !== awake.has(index)) item.element.classList.toggle("mg-rest", !on);
+      });
+      awake = next;
+    };
+    const flush = () => {
+      ctl.frame = 0;
+      const view = camera.viewBox();
+      world.style.transform = `translate3d(${(-view.x).toFixed(1)}px, ${(-view.y).toFixed(1)}px, 0)`;
+      wake(view, false);
+    };
+    const schedule = () => {
+      if (ctl.frame) return;
+      ctl.frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(flush) : 0;
+      if (!ctl.frame) flush();
+    };
+    ctl.schedule = schedule;
+
+    const home = () => {
+      const current = ctl.built.near.built;
+      return current.runner || ctl.built.near.built.geo.toXY(trip.etapas[0].salida.lon, trip.etapas[0].salida.lat);
+    };
+    function show(name) {
+      const current = modeOf(name);
+      // coming back finds it where it was
+      if (ctl.mode === "near" && ctl.opened) ctl.nearView = { x: camera.state.cx, y: camera.state.cy };
+      ctl.mode = name;
+      box.classList.toggle("v-pan", name === "near");
+      box.classList.toggle("mg-todo", name === "far");
+      world.replaceChildren(current.fixed, current.layer);
+      world.style.width = `${current.built.geo.world.w}px`;
+      world.style.height = `${current.built.geo.world.h}px`;
+      const [width, height] = frameSize();
+      camera.resize(width, height);
+      const size = current.built.geo.world;
+      camera.state.limits = { box: { x: 0, y: 0, w: size.w, h: size.h }, minZoom: 1, maxZoom: 1 };
+      if (name === "far") camera.centerOn({ x: size.w / 2, y: size.h / 2 });
+      else if (ctl.nearView) camera.centerOn(ctl.nearView);
+      else camera.centerOn({ x: home()[0], y: home()[1] });
+      ctl.opened = ctl.opened || name === "near";
+      awake = new Set();
+      lastWake = null;
+      current.items.forEach((item) => item.element.classList.add("mg-rest"));
+      flush();
+      wake(camera.viewBox(), true);
+      ctl.setSel(ctl.ops.estado.sel);
+    }
+    ctl.show = show;
+
+    ctl.setSel = (id) => {
+      const current = ctl.built[ctl.mode];
+      if (!current) return;
+      const node = current.built.nodes.find((n) => n.id === id);
+      current.mark.hidden = !node;
+      if (node) {
+        const r = (node.stage.meta ? 9 : 7) + 8;
+        const [left, top] = [(node.x - r).toFixed(0), (node.y - r).toFixed(0)];
+        current.mark.style.cssText = `left:${left}px;top:${top}px;width:${2 * r}px;height:${2 * r}px;`;
+      }
+      current.fixed.querySelectorAll(".vo-nodo").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.getAttribute("data-etapa") === id));
+      });
+    };
+
+    // the buttons: «Ver todo» / «Acercar» and back to the runner
+    const toggle = h("button", { type: "button", id: "mg-cerca", class: "v-cerca", onclick: () => {
+      show(ctl.mode === "near" ? "far" : "near");
+      refreshButtons();
+      toggle.focus({ preventScroll: true });
+    } });
+    const center = h("button", { type: "button", id: "mg-center", class: "v-center", onclick: () => {
+      if (typeof MAPA_VIDA !== "undefined") MAPA_VIDA.close();
+      glideTo(home());
+    } });
+    center.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"'
+      + ' stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>'
+      + '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>';
+    function refreshButtons() {
+      const near = ctl.mode === "near";
+      toggle.textContent = T(near ? "sitio.viaje.cerca_todo" : "sitio.viaje.cerca_acercar");
+      const mine = trip.activo && trip.ruta_actual;
+      const key = !mine ? "sitio.viaje.center_start" : ctl.ops.grupo ? "sitio.viaje.center_group" : "sitio.viaje.center_me";
+      center.setAttribute("aria-label", T(key));
+      center.setAttribute("title", T(key));
+      center.hidden = !near;
+    }
+    box.append(center, toggle);
+
+    function glideTo(point) {
+      cancelAnimationFrame(ctl.glide);
+      const from = { x: camera.state.cx, y: camera.state.cy };
+      const goal = { ...from };
+      camera.centerOn({ x: point[0], y: point[1] });
+      goal.x = camera.state.cx;
+      goal.y = camera.state.cy;
+      camera.state.cx = from.x;
+      camera.state.cy = from.y;
+      if (reduced() || typeof requestAnimationFrame !== "function") {
+        camera.centerOn({ x: goal.x, y: goal.y });
+        schedule();
+        return;
+      }
+      let begin = null;
+      const step = (time) => {
+        begin = begin === null ? time : begin;
+        const share = Math.min((time - begin) / GLIDE_MS, 1);
+        const eased = VIAJE_MAPA.suave(share);
+        camera.centerOn({ x: from.x + (goal.x - from.x) * eased, y: from.y + (goal.y - from.y) * eased });
+        flush();
+        if (share < 1) ctl.glide = requestAnimationFrame(step);
+      };
+      ctl.glide = requestAnimationFrame(step);
+    }
+    ctl.glideTo = glideTo;
+
+    wireDrag(ctl);
+    wireTaps(ctl);
+    wireWatch(ctl, flush, schedule, () => show(ctl.mode));
+    ctl.dispose = () => {
+      cancelAnimationFrame(ctl.frame);
+      cancelAnimationFrame(ctl.glide);
+      (ctl.observers || []).forEach((observer) => observer.disconnect());
+    };
+    show("near");
+    refreshButtons();
+    return ctl;
+  }
+
+  /** A finger on the near map moves the window in any direction; past the vertical limit and a dead margin the page takes it. */
+  function wireDrag(ctl) {
+    const { box, camera } = ctl;
+    const { handoffStep, pageCanScroll, vibrateHandoff, glidePage, sinMovimiento } = VIAJE_MAPA;
+    let start = null;
+    box.addEventListener("pointerdown", (e) => {
+      if (ctl.mode !== "near" || e.button) return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId, moving: false, speed: 0, at: e.timeStamp || 0,
+        handoff: { sign: 0, spent: 0, handed: false } };
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (!start.moving) {
+        if (Math.hypot(dx, dy) < DRAG_PX) return;
+        start.moving = true;
+        ctl.dragged = true;
+        cancelAnimationFrame(ctl.glide);
+        if (typeof MAPA_VIDA !== "undefined") MAPA_VIDA.close();
+        if (box.setPointerCapture) {
+          try { box.setPointerCapture(e.pointerId); } catch (x) { /* no capture: it goes on through the box */ }
+        }
+      }
+      start.x = e.clientX;
+      start.y = e.clientY;
+      if (start.handoff.handed) {
+        const followed = handoffStep(start.handoff, { dy, overshoot: 0, canScroll: pageCanScroll });
+        window.scrollBy(0, followed.scroll);
+        const elapsed = (e.timeStamp || 0) - start.at;
+        start.at = e.timeStamp || 0;
+        if (elapsed > 0) start.speed = followed.scroll / elapsed;
+        return;
+      }
+      const before = camera.state.cy;
+      camera.panBy(dx, dy);
+      ctl.schedule();
+      const moved = (before - camera.state.cy) * camera.state.zoom;
+      const upright = Math.abs(dy) > Math.abs(dx);   // a sideways drag that drifts a little is still the map's
+      if (e.pointerType !== "touch" || !upright) return;
+      const notFollowed = dy - moved;
+      const overshoot = Math.abs(notFollowed) <= Math.abs(dy) && notFollowed * dy > 0 ? notFollowed : 0;
+      const result = handoffStep(start.handoff, { dy, overshoot, canScroll: pageCanScroll });
+      start.handoff = result.state;
+      if (result.vibrate) vibrateHandoff();
+      if (result.scroll) window.scrollBy(0, result.scroll);
+    });
+    box.addEventListener("pointerup", (e) => {
+      const done = start;
+      start = null;
+      if (ctl.dragged) setTimeout(() => { ctl.dragged = false; }, 0);   // the click that follows a drag is not a tap
+      if (!done || !done.handoff.handed || e.pointerId !== done.id || sinMovimiento()) return;
+      const rested = (e.timeStamp || 0) - done.at > 80;
+      if (!rested && Math.abs(done.speed) > 0.02) glidePage(done.speed);
+    });
+    box.addEventListener("pointercancel", () => { start = null; });
+    VIAJE_MAPA.holdGesture(box);
+  }
+
+  /** Taps on an animal: the reaction of `mapa_vida` and its balloon. Taps on a stage are its own button's. */
+  function wireTaps(ctl) {
+    const { box } = ctl;
+    box.addEventListener("click", (e) => {
+      if (ctl.dragged) {
+        e.stopPropagation();
+        return;
+      }
+      const node = e.target && e.target.closest ? e.target.closest(".mv-react") : null;
+      if (!node || typeof MAPA_VIDA === "undefined") return;
+      e.stopPropagation();
+      MAPA_VIDA.showPlace(box, null, node, { dato: node.mgFact || "" }, null);
+    }, true);
+    box.addEventListener("keydown", (e) => {
+      const node = e.target && e.target.closest ? e.target.closest(".mv-react") : null;
+      if (!node || (e.key !== "Enter" && e.key !== " ") || typeof MAPA_VIDA === "undefined") return;
+      e.preventDefault();
+      MAPA_VIDA.showPlace(box, null, node, { dato: node.mgFact || "" }, null);
+    });
+    // a focused thing brings the window to it (the browser must not scroll the frame itself)
+    box.addEventListener("focusin", (e) => {
+      const button = e.target && e.target.closest ? e.target.closest(".vo-nodo") : null;
+      if (!button || ctl.mode !== "near") return;
+      const [x, y] = [Number(button.dataset.x), Number(button.dataset.y)];
+      const view = ctl.camera.viewBox();
+      const inside = x > view.x + 40 && x < view.x + view.w - 40 && y > view.y + 40 && y < view.y + view.h - 40;
+      if (!inside) ctl.glideTo([x, y]);
+    });
+    box.addEventListener("scroll", () => { box.scrollTop = 0; box.scrollLeft = 0; });
+  }
+
+  /** The map rests when it is out of the page's window, and follows the size of its frame. */
+  function wireWatch(ctl, flush, schedule, rebuild) {
+    const { box, camera } = ctl;
+    ctl.observers = [];
+    if (typeof IntersectionObserver === "function") {
+      const seen = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => box.classList.toggle("mg-lejos", !entry.isIntersecting));
+      });
+      seen.observe(box);
+      ctl.observers.push(seen);
+    }
+    if (typeof ResizeObserver === "function") {
+      let width = 0;
+      const resized = new ResizeObserver(() => {
+        const next = box.clientWidth || 0;
+        if (!next || Math.abs(next - width) < 2) return;
+        const first = width === 0;
+        width = next;
+        if (first) return;
+        camera.resize(next, Math.round((next * BOX_SIZE[1]) / BOX_SIZE[0]));
+        if (ctl.mode === "far") {
+          delete ctl.built.far;
+          rebuild();
+        }
+        schedule();
+      });
+      resized.observe(box);
+      ctl.observers.push(resized);
+    }
+  }
+
+  /** The big map of `trip`: the one already built when the trip has not changed (the page is repainted on every tap), else a new one. */
+  function obtener(trip, ops) {
+    const saved = ops.estado.grande;
+    const signature = signatureOf(trip, ops);
+    if (saved && saved.signature === signature) {
+      saved.ops = ops;
+      saved.setSel(ops.estado.sel);
+      return saved;
+    }
+    if (saved) saved.dispose();
+    const ctl = create(trip, ops);
+    ops.estado.grande = ctl;
+    ctl.setSel(ops.estado.sel);
+    MAPA_GRANDE.ultimo = ctl;
+    return ctl;
+  }
+
+  return { registrar, tiene, obtener, plan, geometry, seeded, insidePolygon, landTest, overlaps, sampleLines, awakeIndexes,
+    createPlanner, ultimo: null, NEAR, FAR, BOX_SIZE, WAKE_MARGIN, scenes };
+})();

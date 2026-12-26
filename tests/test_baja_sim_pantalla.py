@@ -28,7 +28,7 @@ return { abierta, trasBoton, trasEsc };
 def test_bj4_the_stage_buttons_are_the_last_thing_in_the_map_and_big_enough(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=40.0)
     out = abrir(m, cl, "#viaje/mio", """
-const mapas = q(".vo-mapa");
+const mapas = [...q(".vo-mapa"), ...q(".mg-fijo")];   // the piece map and the fixed layer of the big one
 const finales = mapas.map((svg) => { const h = svg.hijos; const ult = h.slice(-1)[0]; return [ult.getAttribute("class"), h.filter((x) => x.getAttribute("class") === "vo-nodo").length]; });
 const aros = q(".vo-foco").length;
 const area = q(".vo-nodo")[0].querySelector("circle").getAttribute("r");
@@ -43,9 +43,9 @@ def test_bj3_the_trip_page_has_the_map_and_passport_tabs_and_shows_the_stamps(we
     out = abrir(m, cl, "#viaje/mio", """
 const tabs = q("#v-nivel button").map((b) => b.textContent);
 q("#v-nivel-pas")[0].click(); await asentar(10);
-const pas = [q(".vo-mapa").length, q(".p-slot").length, texto(".p-sellos") !== null];
+const pas = [q(".vo-mapa").length + q(".mg-caja").length, q(".p-slot").length, texto(".p-sellos") !== null];
 q("#v-nivel-mapa")[0].click(); await asentar(10);
-return { tabs, pas, vuelve: q(".vo-mapa").length };
+return { tabs, pas, vuelve: q(".vo-mapa").length + q(".mg-caja").length };
 """)
     assert out["tabs"] == ["Mapa", "Pasaporte"] and out["pas"][0] == 0 and out["pas"][1] >= 1 and out["vuelve"] == 2
 

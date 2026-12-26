@@ -1205,5 +1205,6 @@ const VIAJE_MAPA = (() => {
 
   // used by viaje_pasaporte.js and viaje.js
   return { W, arrastre, handoffStep, camino, cuerpoDe, deSentido, desdeDe, esc, holdGesture, leerKm, llaveKm, lugarLibre, mapaSVG,
-    piesDe, ponerCorredor, ponerVB, recenter, rutaAlReves, soltarCorredor, suave, toqueNombre, zoomDe };
+    piesDe, ponerCorredor, ponerVB, recenter, rutaAlReves, soltarCorredor, suave, toqueNombre, zoomDe,
+    glidePage, pageCanScroll, sinMovimiento, vibrateHandoff };
 })();

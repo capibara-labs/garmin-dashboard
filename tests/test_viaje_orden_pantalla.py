@@ -110,13 +110,14 @@ def test_another_trip_and_back_work_from_the_screen_and_baja_starts_from_the_sel
     capturado["/api/viaje?pais=yucatan"] = cl.get("/api/viaje?pais=yucatan").json()
     res = pintar(capturado, ["#viaje/mio"], guion=GRABA_POST + """
 const opciones = () => q("#v-pais button").map((b) => b.textContent);
-const clasico = [opciones(), q(".vo-mapa").length];
+const mapas = () => q(".vo-mapa").length + q(".mg-caja").length;   // the piece map plus the big one (plain or layered)
+const clasico = [opciones(), mapas()];
 q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
-const arranque = [q(".vo-mapa").length, texto(".vo-et .vo-detalle"), q("#vo-empezar").map((b) => b.textContent), opciones()];
+const arranque = [mapas(), texto(".vo-et .vo-detalle"), q("#vo-empezar").map((b) => b.textContent), opciones()];
 q("#v-pais button")[0].click(); await asentar(10);
-const otro = [q(".vo-mapa").length, opciones()];
+const otro = [mapas(), opciones()];
 q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
-const vuelve = [q(".vo-mapa").length, q("#vo-empezar").length];
+const vuelve = [mapas(), q("#vo-empezar").length];
 q("#vo-empezar")[0].click(); await asentar(10);
 return { clasico, arranque, otro, vuelve, registro };
 """)

@@ -40,14 +40,14 @@
 .v-lbl.v-tap.v-ver { display: inline; }
 .v-mapa.v-pan { touch-action: none; overscroll-behavior: contain; }   /* on the HTML box: WebKit does not honour it on an <svg> */
 .v-mapa.v-pan svg { cursor: grab; user-select: none; -webkit-user-select: none; }
-.v-mapa > .v-cerca { position: absolute; bottom: var(--space-8); right: var(--space-8); min-width: 7.5em; min-height: 44px; padding: 0 var(--space-12);
+:is(.v-mapa, .mg-caja) > .v-cerca { position: absolute; bottom: var(--space-8); right: var(--space-8); min-width: 7.5em; min-height: 44px; padding: 0 var(--space-12);
   background: var(--surface); color: var(--ink); border: 0; border-radius: var(--radius-pill); box-shadow: var(--shadow-card); font: 600 var(--text-xs)/44px var(--font-sans); cursor: pointer; }
-.v-mapa > .v-cerca:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.v-mapa, .mg-caja) > .v-cerca:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Zoomed only: «back to my monito», above that pill. */
-.v-mapa > .v-center { position: absolute; bottom: calc(44px + 2 * var(--space-8)); right: var(--space-8); display: grid; place-items: center; width: 44px; height: 44px;
+:is(.v-mapa, .mg-caja) > .v-center { position: absolute; bottom: calc(44px + 2 * var(--space-8)); right: var(--space-8); display: grid; place-items: center; width: 44px; height: 44px;
   padding: 0; background: var(--surface); color: var(--ink); border: 0; border-radius: var(--radius-pill); box-shadow: var(--shadow-card); cursor: pointer; }
-.v-mapa > .v-center svg { width: 22px; height: 22px; cursor: pointer; }
-.v-mapa > .v-center:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.v-mapa, .mg-caja) > .v-center svg { width: 22px; height: 22px; cursor: pointer; }
+:is(.v-mapa, .mg-caja) > .v-center:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* El corredor: el dibujo del lugar que queda debajo se esconde (su etiqueta se acomoda aparte). El letrero flota sobre el mapa. */
 .v-dibujo.v-tapado, .v-deco.v-tapado { opacity: 0; }
@@ -489,3 +489,50 @@
 .vida-ins.lograda { color: inherit; }
 .vida-nueva { margin: 0 0 var(--space-8); min-height: 2lh; }
 .vida-grupo { margin: 0; min-height: 2lh; }
+
+/* The layered big map (mapa_grande.js). `.mg-mundo` is the one element that moves (a transform, one write per frame): the fixed layer
+   `.mg-fijo` (an svg the browser rasterises once) and the living layer `.mg-vivo` (small elements that animate transform and opacity). */
+.mg-caja { position: relative; overflow: hidden; width: 100%; aspect-ratio: 360 / 440; border-radius: var(--radius-inner); background: var(--viaje-mar);
+  contain: layout paint; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.mg-caja.v-pan { touch-action: none; overscroll-behavior: contain; cursor: grab; }
+.mg-mundo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.mg-fijo { display: block; }
+.mg-fijo * { pointer-events: none; }   /* only the stages take the tap (and the drag goes to the frame) */
+.mg-fijo .vo-nodo, .mg-fijo .vo-nodo * { pointer-events: all; }
+.mg-vivo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.mg-c { position: absolute; width: 0; height: 0; --mg-dur: 6s; --mg-delay: 0s; --mg-dx: 20px; }   /* the JS sets them on the inner element */
+.mg-c svg { display: block; overflow: visible; }
+.mg-c.mv-react { pointer-events: all; }
+.mg-c.mv-react .mv-ring, .mg-c.mv-react .mv-art { pointer-events: all; }
+.mg-m { width: 0; height: 0; }
+.mg-rest, .mg-lejos .mg-c { visibility: hidden; }   /* far from the window (or the whole map off the page): not painted, not animated */
+.mg-sel { position: absolute; box-sizing: border-box; border: 2.5px solid var(--focus); border-radius: 50%; pointer-events: none; }
+.mg-sel[hidden] { display: none; }
+.mg-mono-box { pointer-events: none; }
+.mg-todo .mg-c.mv-react { pointer-events: all; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mg-bob, .mg-sway, .mg-drift, .mg-fly, .mg-run, .mg-drive, .mg-leap { animation-duration: var(--mg-dur, 6s); animation-delay: var(--mg-delay, 0s);
+    animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+  .mg-bob { animation-name: mg-bob; animation-direction: alternate; }
+  .mg-sway { animation-name: mg-sway; animation-direction: alternate; }
+  .mg-drift { animation-name: mg-drift; animation-direction: alternate; }
+  .mg-fly { animation-name: mg-fly; animation-timing-function: linear; }
+  .mg-run { animation-name: mg-run; animation-timing-function: linear; }
+  .mg-drive { animation-name: mg-run; animation-timing-function: linear; }
+  .mg-leap { animation-name: mg-leap; }
+  .mg-rest .mg-m, .mg-rest .mg-flap, .mg-lejos .mg-m, .mg-lejos .mg-flap { animation-play-state: paused; }
+  .mg-flap { transform-box: fill-box; transform-origin: center; animation: mg-flap 0.55s ease-in-out infinite alternate; }
+}
+@keyframes mg-bob { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-3px) rotate(1deg); } }
+@keyframes mg-sway { from { transform: translateX(-4px); } to { transform: translateX(5px); } }
+@keyframes mg-drift { from { transform: translateX(calc(var(--mg-dx, 20px) * -1)) rotate(-1deg); } to { transform: translateX(var(--mg-dx, 20px)) rotate(1deg); } }
+@keyframes mg-fly { 0% { transform: translate(calc(var(--mg-dx, 60px) * -1), 3px) scaleX(1); } 49.9% { transform: translate(var(--mg-dx, 60px), -7px) scaleX(1); }
+  50% { transform: translate(var(--mg-dx, 60px), -7px) scaleX(-1); } 100% { transform: translate(calc(var(--mg-dx, 60px) * -1), 3px) scaleX(-1); } }
+@keyframes mg-run { 0% { transform: translateX(calc(var(--mg-dx, 40px) * -1)) scaleX(1); } 49% { transform: translateX(var(--mg-dx, 40px)) scaleX(1); }
+  50% { transform: translateX(var(--mg-dx, 40px)) scaleX(-1); } 99% { transform: translateX(calc(var(--mg-dx, 40px) * -1)) scaleX(-1); }
+  100% { transform: translateX(calc(var(--mg-dx, 40px) * -1)) scaleX(1); } }
+@keyframes mg-leap { 0%, 60% { transform: translate(0, 0); } 72% { transform: translate(8px, -14px) rotate(-28deg); }
+  84% { transform: translate(18px, -6px) rotate(24deg); } 94%, 100% { transform: translate(24px, 2px); } }
+@keyframes mg-flap { from { transform: scaleY(1); } to { transform: scaleY(0.35); } }
+

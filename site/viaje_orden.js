@@ -108,6 +108,24 @@ const VIAJE_ORDEN = (() => {
   const estadoTexto = (e) => T(`sitio.viaje.orden.estado_${e.estado}`);
   const etiquetaEtapa = (e) => `${e.nombre}, ${estadoTexto(e)}${e.meta ? `, ${T("sitio.viaje.orden.es_meta")}` : ""}`;
 
+  /** The tappable end of a stage at (x, y): its glyph (state by shape and color), the selection ring and the round keyboard focus.
+   *  Tapping it, or Enter / Space, calls `ops.tocar(id)`. Used by the plain maps and by the big map (mapa_grande.js). */
+  function botonEtapa(e, x, y, ops) {
+    const r = e.meta ? 9 : 7;
+    const marca = e.id === ops.estado.sel ? sv("circle", { r: r + 8, fill: "none", stroke: "var(--focus)", "stroke-width": 2.5 }) : null;
+    const foco = sv("circle", { r: r + 8, fill: "none", class: "vo-foco" });   // round, and only for the keyboard (CSS: :focus-visible)
+    const boton = sv("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, role: "button", tabindex: "0", class: "vo-nodo",
+      "data-etapa": e.id, "aria-label": etiquetaEtapa(e), "aria-pressed": String(e.id === ops.estado.sel) },
+    sv("circle", { r: HIT, fill: "transparent" }), marca, foco, ...glifoDe(e, r));
+    boton.addEventListener("click", () => ops.tocar(e.id, false, ".vo-nodo"));
+    boton.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      ops.tocar(e.id, false, ".vo-nodo");
+    });
+    return boton;
+  }
+
   /** El mapa de todo el viaje (`pieza` null) o de un pedazo. Devuelve {svg}; tocar una etapa llama `ops.tocar(id)`. Los botones de las
    *  etapas van al final (encima de todo: nada los tapa) y el resto no recibe toques. */
   function mapa(trip, pieza, ops) {
@@ -150,20 +168,8 @@ const VIAJE_ORDEN = (() => {
     etapas.forEach((e) => {
       const fin = ultimo(e.pueblos);
       const [x, y] = xy(fin.lon, fin.lat);
-      const r = e.meta ? 9 : 7;
-      const marca = e.id === ops.estado.sel ? sv("circle", { r: r + 8, fill: "none", stroke: "var(--focus)", "stroke-width": 2.5 }) : null;
-      const foco = sv("circle", { r: r + 8, fill: "none", class: "vo-foco" });   // round, and only for the keyboard (CSS: :focus-visible)
-      const boton = sv("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, role: "button", tabindex: "0", class: "vo-nodo",
-        "data-etapa": e.id, "aria-label": etiquetaEtapa(e), "aria-pressed": String(e.id === ops.estado.sel) },
-      sv("circle", { r: HIT, fill: "transparent" }), marca, foco, ...glifoDe(e, r));
-      boton.addEventListener("click", () => ops.tocar(e.id, false, ".vo-nodo"));
-      boton.addEventListener("keydown", (ev) => {
-        if (ev.key !== "Enter" && ev.key !== " ") return;
-        ev.preventDefault();
-        ops.tocar(e.id, false, ".vo-nodo");
-      });
-      botones.push(boton);
-      puntos.push({ x, y, r: r + 4, texto: fin.nombre, fuerte: true });
+      botones.push(botonEtapa(e, x, y, ops));
+      puntos.push({ x, y, r: (e.meta ? 9 : 7) + 4, texto: fin.nombre, fuerte: true });
     });
     const aqui = etapas.find((e) => e.id === trip.ruta_actual);
     const donde = aqui ? aXY(ultimo(hastaKm(lineaDe(aqui), Math.min(aqui.km_hechos, aqui.km)))) : null;
@@ -539,7 +545,8 @@ const VIAJE_ORDEN = (() => {
         return h("div", { class: "v-raiz vo-raiz" }, ops.nivel(), ops.pasaporte(), ops.vida ? ops.vida() : null);
       }
       const pieza = trip.pieza_actual;
-      const grande = mapa(trip, null, opsPantalla);
+      const rica = typeof MAPA_GRANDE !== "undefined" && MAPA_GRANDE.tiene(trip.pais);   // a trip with a scene gets the layered big map
+      const grande = rica ? { svg: MAPA_GRANDE.obtener(trip, opsPantalla).box } : mapa(trip, null, opsPantalla);
       const chico = mapa(trip, pieza, opsPantalla);
       const piezaMeta = trip.piezas[pieza].meta.nombre;
       const llego = trip.activo && trip.llego_meta ? llegadaNodo(trip, opsPantalla) : null;
@@ -563,5 +570,5 @@ const VIAJE_ORDEN = (() => {
     llegadaSola(trip);
   }
 
-  return { pintar, mapa, proyeccion, hastaKm, colocarLetreros, glifoDe, textoIbas };
+  return { pintar, mapa, proyeccion, hastaKm, colocarLetreros, glifoDe, textoIbas, botonEtapa, lineaDe };
 })();
