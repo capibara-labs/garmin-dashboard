@@ -21,7 +21,9 @@ const VIAJE = (() => {
 
   /** Lo que comparten Tu viaje y el del grupo. */
   // POST de «elegir» o «abandonar»; devuelve la respuesta nueva o lanza Error("<estado>")
+  let copiaVieja = false;   // a stale copy is on screen: no request that changes something (never an old decision)
   async function pedirViaje(url, csrf, campos) {
+    if (copiaVieja) throw new Error("copia");
     const resp = await fetchRed(url, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
@@ -656,7 +658,7 @@ const VIAJE = (() => {
     const sola = solaPersonal(d, quienes);
 
     async function guardar(destino, campos, boton, enfocar) {
-      if (enviando) return;
+      if (enviando || ops.copia) return;   // only the stale copy is on screen: nothing that changes something until the fresh answer
       enviando = true;
       aviso.textContent = "";
       aviso.classList.remove("v-ok");
@@ -806,7 +808,7 @@ const VIAJE = (() => {
     const aviso = h("p", { class: avisoTexto ? "v-aviso v-ok" : "v-aviso", role: "alert" }, avisoTexto);
 
     async function guardar(destino, campos, boton, enfocar) {
-      if (enviando) return;
+      if (enviando || ops.copia) return;   // only the stale copy is on screen: nothing that changes something until the fresh answer
       enviando = true;
       aviso.textContent = "";
       aviso.classList.remove("v-ok");
@@ -990,6 +992,7 @@ const VIAJE = (() => {
 
   // `dib` y `sello`: también el catálogo (/diseno)
   return {
+    copiaVieja: (v) => { copiaVieja = !!v; },
     pintar, pintarGrupo, nuevos, llegadaPendiente, desdeDe, piesDe, cuerpoDe, lugarLibre, dib, sello: selloSVG, giro: giroDe,
   };
 })();

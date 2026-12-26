@@ -230,6 +230,15 @@ body.cargando-app > :not(#carga):not(dialog) * { visibility: hidden !important; 
 .en-espera { position: relative; color: transparent !important; cursor: progress; --giro: var(--ink); }
 .en-espera * { color: transparent !important; }
 .en-espera::after { content: ""; position: absolute; top: calc(50% - 8px); left: calc(50% - 8px); width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--giro); border-right-color: transparent; animation: ahi-gira .8s linear infinite; }
+/* Copia local (base.js COPIA/FOTOS): el aro flota en una esquina del componente (no ocupa lugar, no tapa botones ni nombres: va arriba a la derecha
+   con el puntero libre); la foto vieja se queda a la vista con un aro fino mientras carga la nueva. Con movimiento reducido el aro queda quieto. */
+.copia-ancla { position: relative; }
+.actualizando { position: absolute; top: var(--space-6); right: var(--space-6); width: 18px; height: 18px; pointer-events: none; z-index: 2; }
+.actualizando i { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); border-right-color: transparent; animation: ahi-gira .8s linear infinite; }
+.copia-vieja .boton:not(.texto):not(.sec) { opacity: .6; }   /* lo que cambia algo espera la respuesta nueva: mismo tamaño, solo apagado */
+.avatar.av-act { position: relative; }
+.avatar.av-act::after { content: ""; position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); border-right-color: transparent; animation: ahi-gira .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .actualizando i, .avatar.av-act::after { animation: none; } }
 .boton.en-espera { --giro: var(--on-accent); }
 .boton.en-espera:disabled { background: var(--accent); }
 .boton.sec.en-espera, .boton.texto.en-espera { --giro: var(--ink); background: transparent; }

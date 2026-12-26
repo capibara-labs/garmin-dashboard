@@ -440,6 +440,9 @@ function pintarGrupo(g) {
     h("h3", { class: "grupo-sec ancha" }, T("sitio.gr.esta_semana")), total, ...g.miembros.map(tarjeta), tarjetaCorridasGrupo(g),
     g.admin_url ? pie() : null].filter(Boolean));
   chico.llenar();
+  const idGrupo = g.grupo.id;
+  const alReposo = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+  alReposo(() => { if (hayViaje()) precargarViaje(`/api/grupos/${encodeURIComponent(idGrupo)}/viaje`, `g${idGrupo}`); });
 }
 
 /** #juntos/<id>/viaje: Tu viaje del grupo. Todo lo arma el servidor;
@@ -456,34 +459,66 @@ async function cargarViajeGrupo(id) {
   const csrf = ($("app") && $("app").dataset.csrf) || "";
   let cambiar = tomarPedidoCambio();   // the notice's change button: the first answer already is the change view
   const pintar = async (mensaje) => {
-    raiz.replaceChildren(DS.esqueletoPagina("tarjeta", T("sitio.viaje.cargando"), { pagina: true }));
     const consulta = cambiar ? "?cambiar=1" : "";
+    const copiaLista = !cambiar && COPIA.leer(`g${id}${consulta}`) !== null;   // with a copy the page is painted at once: no skeleton
+    if (!copiaLista) raiz.replaceChildren(DS.esqueletoPagina("tarjeta", T("sitio.viaje.cargando"), { pagina: true }));
+    const cambiando = cambiar;
     cambiar = false;
-    try {
-      await cargarViaje();
-      const pedidos = [grupoGet(`/api/grupos/${encodeURIComponent(id)}/viaje${consulta}`)];
-      if (!nombreConocido()) pedidos.push(grupoBajar(id));
-      const [d] = await Promise.all(pedidos);
-      if (turno !== grupoTurno) return;
-      const hayPeloton = (x) => x.vista && x.vista.peloton && hayMascota(null, x.vista.peloton.corredores);
-      await cargarMascotas((d.rutas || []).some(hayPeloton));
-      if (turno !== grupoTurno) return;
-      const nombre = nombreConocido() || T("sitio.tab.grupo");
-      const caja = h("div", { class: "ancha", id: "grupo-viaje" });
-      DS.conFundido(raiz, () => raiz.replaceChildren(
-        h("div", { class: "grupo-cab ancha" }, h("h2", {}, T("sitio.viaje.g_titulo", { grupo: nombre }))),
+    const nombre = () => nombreConocido() || T("sitio.tab.grupo");
+    let caja = null;
+    const ops = { csrf, url: `/api/grupos/${encodeURIComponent(id)}/viaje/elegir`, mensaje,
+      alElegir: () => {
+        delete grupoCache.grupos[id];   // la tarjeta de la página del grupo se vuelve a pedir
+        window.dispatchEvent(new CustomEvent("viaje:cambio", { detail: { llegada: false } }));   // Hoy: the auto-start notice is gone
+      },
+      recargar: (m) => { setTimeout(() => { if (turno === grupoTurno) pintar(m); }, 1200); } };
+    const armarPagina = () => {
+      caja = h("div", { class: "ancha copia-ancla", id: "grupo-viaje" });
+      raiz.replaceChildren(
+        h("div", { class: "grupo-cab ancha" }, h("h2", {}, T("sitio.viaje.g_titulo", { grupo: nombre() }))),
         h("div", { class: "ancha" },
-          DS.boton(`← ${nombre}`, { variante: "texto", chico: true, onclick: () => { location.hash = grupoRuta(id); } })),
-        caja));
-      VIAJE.pintarGrupo(caja, d, { csrf, url: `/api/grupos/${encodeURIComponent(id)}/viaje/elegir`, mensaje,
-        alElegir: () => {
-          delete grupoCache.grupos[id];   // la tarjeta de la página del grupo se vuelve a pedir
-          window.dispatchEvent(new CustomEvent("viaje:cambio", { detail: { llegada: false } }));   // Hoy: the auto-start notice is gone
-        },
-        recargar: (m) => { setTimeout(() => { if (turno === grupoTurno) pintar(m); }, 1200); } });
-    } catch (e) {
+          DS.boton(`← ${nombre()}`, { variante: "texto", chico: true, onclick: () => { location.hash = grupoRuta(id); } })),
+        caja);
+    };
+    const soloCopia = (activa) => {   // while only the stale copy is shown: what changes something waits
+      ops.copia = activa;
+      VIAJE.copiaVieja(activa);
+      if (caja) caja.classList.toggle("copia-vieja", activa);
+    };
+    const aro = (on) => {
+      if (!caja) return;
+      const hay = caja.querySelector(":scope > .actualizando");
+      if (on && !hay) caja.append(DS.actualizando(T("sitio.viaje.actualizando")));
+      if (!on && hay) hay.remove();
+    };
+    try {
+      const nombrePedido = nombreConocido() ? null : grupoBajar(id).catch(() => null);   // the name, in parallel with the trip
+      await cargarViaje();
+      const pintarCon = async (d, repintar) => {
+        if (turno !== grupoTurno) return;
+        if (nombrePedido) await nombrePedido;
+        const hayPeloton = (x) => x.vista && x.vista.peloton && hayMascota(null, x.vista.peloton.corredores);
+        await cargarMascotas((d.rutas || []).some(hayPeloton));
+        if (turno !== grupoTurno) return;
+        const arriba = window.scrollY;
+        if (!caja || !caja.isConnected) { DS.conFundido(raiz, armarPagina); }
+        VIAJE.pintarGrupo(caja, d, ops);
+        if (repintar) window.scrollTo(0, arriba);   // same layout: the page stays where it was
+      };
+      const como = await cargarConCopia({
+        url: `/api/grupos/${encodeURIComponent(id)}/viaje${consulta}`, clave: `g${id}${consulta}`, cambiar: cambiando,
+        pintarCopia: async (d) => { soloCopia(true); await pintarCon(d, false); soloCopia(true); },
+        pintarFresco: async (d, habiaCopia) => { soloCopia(false); await pintarCon(d, habiaCopia); },
+        alActualizar: aro,
+        alFallar: () => { if (caja) caja.append(h("p", { class: "nota", role: "status" }, T("sitio.red.offline"))); },
+      });
+      if (como === "igual") soloCopia(false);   // the same version: nothing repainted, the buttons come alive
+      if (como === "copia") soloCopia(false);   // no answer: the copy stays; what changes something fails on its own with its text
       if (turno !== grupoTurno) return;
-      const fuera = e && /: 404$/.test(e.message || "");
+    } catch (e) {
+      soloCopia(false);
+      if (turno !== grupoTurno) return;
+      const fuera = e && (e.status === 404 || /: 404$/.test(e.message || ""));
       raiz.replaceChildren(DS.errorCarga(fuera
         ? { titulo: T("sitio.viaje.g_fuera_t"), texto: T("sitio.viaje.g_fuera_x"), onReintentar: () => { location.hash = "#juntos"; } }
         : { titulo: T("sitio.viaje.g_error_t"), texto: T("sitio.viaje.error_x"), onReintentar: () => pintar() }));

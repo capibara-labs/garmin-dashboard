@@ -163,6 +163,20 @@ const DS = (() => {
   /** Pone el brillo de espera (`.av-cargando`) en `caja` hasta que `img` carga (o falla); la caja ya tiene su tamaño, así que nada
    *  cambia de altura. */
   const conBrillo = (caja, img) => {
+    const url = img.getAttribute("src");
+    const id = FOTOS.idDe(url);
+    const previa = id ? FOTOS.vista(id) : null;
+    if (previa && previa !== url) {   // seen before at another address: it stays while the new one loads apart (a ring after ~200 ms)
+      img.setAttribute("src", previa);
+      const aro = setTimeout(() => caja.classList.add("av-act"), 200);
+      const fin = () => { clearTimeout(aro); caja.classList.remove("av-act"); };
+      const nueva = new Image();
+      nueva.addEventListener("load", () => { img.setAttribute("src", url); FOTOS.anotar(id, url); fin(); });
+      nueva.addEventListener("error", fin);   // it failed: the old one stays and the next render tries again
+      nueva.src = url;
+      return img;
+    }
+    if (id) img.addEventListener("load", () => FOTOS.anotar(id, url));
     if (img.complete && img.naturalWidth) return img;
     caja.classList.add("av-cargando");
     const quitar = () => caja.classList.remove("av-cargando");
@@ -406,6 +420,11 @@ const DS = (() => {
     return h("span", { class: `badge ${clase}`, role: dicha ? "img" : null, "aria-label": dicha }, simbolo);
   };
 
+  /** Aro pequeño y flotante (no ocupa lugar) en la esquina de un componente: «hay una versión nueva en camino». Va dentro de un
+   *  contenedor con `.copia-ancla` (position: relative); `role="status"` con el texto para lectores, también con movimiento reducido. */
+  const actualizando = (texto) => h("span", { class: "actualizando", role: "status" },
+    h("i", { "aria-hidden": "true" }), h("span", { class: "solo-lector" }, texto));
+
   /** Línea de estado: insignia + texto. Recibe la clase, el símbolo, el texto y, si hace falta, la etiqueta accesible de la insignia. */
   const estado = (clase, simbolo, texto, etiqueta) => h("p", { class: "estado" }, insignia(clase, simbolo, etiqueta), texto);
 
@@ -413,7 +432,7 @@ const DS = (() => {
 
   return {
     sellosPasos, listaPasos, primerosPasos, cuentaRegresiva, ico, logo, marca, avatar, tarjeta, pie, cargando, errorCarga,
-    estadoVacio, aviso, dialogoVersion, avisoCoach, confirmacion, bannerCambio, filaHistorial, boton, flotante, botonIco,
+    estadoVacio, actualizando, aviso, dialogoVersion, avisoCoach, confirmacion, bannerCambio, filaHistorial, boton, flotante, botonIco,
     dialogo, filaMuestra, burbuja, campo, opciones, chip, copiar, formulario, filaCampos, insignia, estado,
   };
 })();

@@ -1251,6 +1251,7 @@
 "sitio.viaje.abandonar_si": "Abandonar",
 "sitio.viaje.abandonar_t": "¿Abandonar la ruta?",
 "sitio.viaje.abandonar_x": "Lo que llevas avanzado se guarda: si vuelves a esta ruta, sigues donde ibas. Te quedas sin ruta hasta que escojas una, y lo que corras o camines mientras tanto no cuenta.",
+"sitio.viaje.actualizando": "Actualizando el mapa",
 "sitio.viaje.auto": "Ya llegaste, así que seguimos: ahora vas rumbo a {ruta}. ¿Prefieres otro viaje?",
 "sitio.viaje.auto_g": "Si prefieren otra ruta, cualquiera del grupo puede cambiarla esta semana.",
 "sitio.viaje.baja.baja_car": "Camioneta todoterreno",
