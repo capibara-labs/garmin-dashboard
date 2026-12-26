@@ -1,6 +1,6 @@
 """C1 (docs/PLAN_VIAJES_EN_ORDEN.md): the Camino de Santiago as an ordered trip next to Baja California: the offer with several trips, the old Camino
 finishing and entering the order, the backfill of the stamps people already have, and the prizes. The helpers are those of `test_viaje_etapas`."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 import sqlalchemy as sa
 
@@ -8,7 +8,6 @@ from dashboard.etapas import stage_km
 from viaje import orden
 from web import premios, viaje_estado, viaje_etapas, viaje_relleno, viajes_en_orden
 from web.modelos import PasoLugar, Premio, Sello, Usuario
-from ayudas import csrf_de, listo
 from test_viaje_etapas import D0, correr, elegir, persona, prender, revisar, sellos, viaje_de
 
 CAMINO = "camino_santiago"
@@ -332,7 +331,7 @@ def vuelta(ruta, terminado=True, sentido="ida"):
 
 def test_group_done_stages_from_old_laps_by_last_stop(web_ctx, monkeypatch):
     from dashboard import etapas
-    from web import viaje_etapas, viaje_etapas_grupo as geg
+    from web import viaje_etapas_grupo as geg
     assert geg.terminadas([vuelta("lugo")], CAMINO) == {"cp_lugo"}
     assert geg.terminadas([vuelta("pola_allande")], CAMINO) == {"cp_tineo", "cp_pola_allande"}
     assert geg.terminadas([vuelta("pola_allande", terminado=False)], CAMINO) == set()   # an old route under way counts for nothing yet

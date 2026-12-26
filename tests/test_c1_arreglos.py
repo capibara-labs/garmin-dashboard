@@ -2,7 +2,6 @@
 the head of the runner on the small map, and the runner of the Hoy celebration with its clothes."""
 from datetime import timedelta
 
-import sqlalchemy as sa
 
 from web.modelos import Premio, Sello
 from test_camino_orden_viaje import CAMINO, persona

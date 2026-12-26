@@ -70,7 +70,7 @@ def test_with_no_km_done_the_version_changes_at_once(web_ctx):
 
 
 def test_a_stage_left_aside_with_km_resumes_in_its_own_version(web_ctx):
-    from test_viaje_etapas import sola, sellos
+    from test_viaje_etapas import sola
     uid, cl = _seed_two_stamps_and_start_the_third(web_ctx)
     with web_ctx.sesiones() as db:
         correr(db, uid, D0, 40.0)

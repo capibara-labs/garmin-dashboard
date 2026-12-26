@@ -4,7 +4,6 @@ import json
 import re
 import subprocess
 
-import pytest
 
 from viaje import orden
 from web import viaje_etapas

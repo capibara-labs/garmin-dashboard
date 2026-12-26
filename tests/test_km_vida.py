@@ -1,12 +1,12 @@
 """V1 «Km de toda la vida» (docs/PLAN_VIAJES_EN_ORDEN.md): the pure rules and the web with the ordered-trips switch."""
 import json
-from datetime import date, datetime
+from datetime import date
 
 import sqlalchemy as sa
 
 from dashboard import km_vida as regla
 from web import km_vida, viaje_grupo, viajes_en_orden
-from web.modelos import ActividadManual, AvisoOculto, MiembroGrupo, Usuario
+from web.modelos import ActividadManual, AvisoOculto, Usuario
 from test_web_viaje_grupo import Mundo
 
 D = date(2026, 11, 1)
@@ -178,7 +178,7 @@ def test_group_total_with_a_member_who_joins_later_and_a_changed_route(web_ctx):
     m.corre("Ana", 20, 8.0)
     m.dia(21)
     with web_ctx.sesiones() as db:
-        idd = m.nuevo(db, "Dani", unir=False)
+        m.nuevo(db, "Dani", unir=False)
         db.commit()
     m.corre("Dani", 20, 50.0)   # before joining: not the group's
     m.post("Ana", f"/grupos/{m.gid}/pausar", pausado="0")   # a harmless call: nothing changes

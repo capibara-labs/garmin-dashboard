@@ -1,14 +1,9 @@
 """Simulation of the ordered trips (2026-12-26): somebody (or a group) who did every stage once and is half way through the second lap, leaves for
 another trip and comes back with no stage chosen: the trip is where it was («cada uno se queda donde iba»), not at the first stage."""
-from datetime import timedelta
 
 import pytest
-import sqlalchemy as sa
 
 from viaje import orden
-from web import viaje_etapas
-from web.modelos import Sello, Viaje
-from ayudas import csrf_de
 from test_viaje_etapas import D0, EQUIPO, ZONA, correr, elegir, empezar, persona, sembrar_sello, viaje_de
 from test_viaje_etapas_grupo import api as api_grupo, empezar as empezar_grupo, etapa as etapa_grupo, m  # noqa: F401  (m: the group fixture)
 
