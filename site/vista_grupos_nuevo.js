@@ -538,6 +538,7 @@ function disenoTuViaje(s) {
     partes.push(m.caja);
   }
   const resto = [tuBloqueNodo(true), h("nav", { class: "dg-entradas ancha", "aria-label": T("sitio.dg.tu_entradas") },
+    disenoEntrada("#viaje/mio", T("sitio.dg.tu_viajes"), T("sitio.dg.tu_viajes_x")),
     disenoEntrada("#viaje/mio/pasaporte", T("sitio.dg.tu_pasaporte"), T("sitio.dg.tu_pasaporte_x")),
     disenoEntrada("#monito", T("sitio.dg.tu_monito"), T("sitio.dg.tu_monito_x")),
     disenoEntrada("#viaje/mio", T("sitio.dg.tu_km"), T("sitio.dg.tu_km_x"))), ui().sin_grupo ? tarjetaSinGrupo() : null].filter(Boolean);

@@ -30,7 +30,7 @@ const ESPERA_RED_MS = 15000;
    sitio y se borra al salir, al borrar la cuenta, con una sesión que ya no vale (páginas sin sesión: actualizar.js) y con un
    401/403/404 de ese viaje. Solo guarda lo que el servidor ya le mandó a esa misma persona. FOTOS recuerda la última dirección de
    cada foto (`/perfil/foto/<id>?v=`) para dejarla visible mientras carga la nueva. */
-const VERSION_SITIO = "v422";   // igual a VERSION de sw.js (una prueba lo vigila): con otra versión las copias se descartan
+const VERSION_SITIO = "v423";   // igual a VERSION de sw.js (una prueba lo vigila): con otra versión las copias se descartan
 const COPIA = (() => {
   const PREFIJO = "copiaViaje:", MAX = 4, VIDA_MS = 14 * 24 * 3600 * 1000;
   const CLAVES_UNA_VEZ = ["escenas", "escenas_regreso", "reciente"];   // lo que dispara escenas o avisos de una sola vez

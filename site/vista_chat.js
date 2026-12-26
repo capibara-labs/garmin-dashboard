@@ -544,6 +544,40 @@ function chatLleno(S, r) {
 }
 
 /** El panel Chat pasó a la vista: se recuerda el scroll, se pide lo nuevo de inmediato (renueva la presencia), se marca leído y se sondea. */
+const PAGE_HOLD_PX = 6;   // below it a touch is still a tap
+
+/** Is a screen with its own scroll in front (the full chat, or the full screen map)? The page behind it must not move. */
+function pageIsHeld() {
+  if (document.querySelector(".dg-pleno")) return true;
+  const group = $("vista-grupo");
+  const panel = group && !group.hidden ? group.querySelector(".grupo-panel.chat") : null;
+  return !!panel && !panel.hidden;
+}
+
+/** On those screens a finger going down scrolls the messages and never refreshes the page (the apps' pull to refresh).
+ *  - iOS and browsers: a pull that nothing inside can follow (the list is at its top) is cancelled.
+ *  - The Android app decides natively, only by whether the page is at its very top: it is left 1 px down (styles.css gives it the room). */
+function holdPageUnderChat() {
+  const android = /AhiLaLlevasApp\/\S+ \(android\)/;
+  let start = null;
+  document.addEventListener("touchstart", (e) => {
+    start = null;
+    if (!pageIsHeld()) return;
+    if (window.scrollY <= 0 && android.test(navigator.userAgent)) window.scrollTo(0, 1);
+    if (e.touches.length !== 1 || (e.target.closest && e.target.closest("dialog"))) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { capture: true, passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!start || !e.cancelable) return;
+    const down = e.touches[0].clientY - start.y;
+    const across = Math.abs(e.touches[0].clientX - start.x);
+    if (down < PAGE_HOLD_PX || across > down) return;
+    const scroller = e.target.closest && e.target.closest(".chat-lista, textarea");
+    if (!scroller || scroller.scrollTop <= 0) e.preventDefault();
+  }, { capture: true, passive: false });
+}
+holdPageUnderChat();
+
 function chatMostrar(S) {
   if (!S.listo) return;
   if (S.alFondo) chatBajar(S); else S.lista.scrollTop = S.top;

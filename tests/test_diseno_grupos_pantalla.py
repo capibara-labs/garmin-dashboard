@@ -117,7 +117,7 @@ await go("#viaje"); const a = dump();
 await go("#chats");
 return { a, sin: q(".sn-sin-grupo").length, filas: q(".fila-chat").length, tuViaje: q(".dg-entrada").length };
 """)
-    assert out["a"]["tabs"][1] == "chats:#chats" and out["sin"] >= 1 and out["filas"] == 0 and out["tuViaje"] == 3, out
+    assert out["a"]["tabs"][1] == "chats:#chats" and out["sin"] >= 1 and out["filas"] == 0 and out["tuViaje"] == 4, out
 
 
 def test_ordered_trip_group_has_the_piece_map_and_a_bar_with_one_colour_per_person(web_ctx):
@@ -258,7 +258,7 @@ const mio = { entradas: q(".dg-entrada").map((a) => a.getAttribute("href")), map
 await go("#viaje"); await asentar(60);
 return { mio, pasaporteEnGrupo: q(".dg-grupo .v-pasaporte, .dg-grupo .pasaporte").length };
 """)
-    assert out["mio"]["entradas"] == ["#viaje/mio/pasaporte", "#monito", "#viaje/mio"] and out["mio"]["mapa"] == 1, out
+    assert out["mio"]["entradas"] == ["#viaje/mio", "#viaje/mio/pasaporte", "#monito", "#viaje/mio"] and out["mio"]["mapa"] == 1, out
     assert out["pasaporteEnGrupo"] == 0, out
 
 
@@ -281,3 +281,41 @@ return out;
     assert out["hoja"] == 1 and out["pleno"] == 1, out
     assert out["plenoTrasEscape"] == 1, out   # Escape belongs to the sheet
     assert out["plenoTrasAtras"] == 0 and out["hojaTrasAtras"] == 0 and out["sigueInerte"], out
+
+
+def test_pulling_down_in_the_chat_scrolls_the_messages_and_never_refreshes_the_page(web_ctx):
+    """Pedro, 2026-12-26: in the chat the scroll of the messages got mixed with the apps' pull to refresh."""
+    m, uid, cl = _montar(web_ctx)
+    out = _correr(m, cl, """
+const gid = datos.ui.diseno_grupos.chats[0];
+const page = { y: 0 };
+Object.defineProperty(window, "scrollY", { configurable: true, get: () => page.y, set: (v) => { page.y = v; } });
+window.scrollTo = (x, y) => { page.y = y; };
+const pull = (target, dy) => {
+  const touch = (type, y) => {
+    const ev = { type, target, touches: [{ clientX: 100, clientY: y }], cancelable: true, stop: false, preventDefault() { this.stop = true; } };
+    (document.escuchas[type] || []).forEach((f) => f(ev));
+    return ev.stop;
+  };
+  touch("touchstart", 100);
+  return touch("touchmove", 100 + dy);
+};
+await go(`#juntos/${gid}/chat`); await asentar(60);
+const list = q(".chat-lista")[0];
+const out = {};
+list.scrollTop = 50;
+out.middle = pull(list, 40);
+list.scrollTop = 0;
+out.top = pull(list, 40);
+out.up = pull(list, -40);
+out.tap = pull(list, 3);
+out.browserPage = page.y;
+navigator.userAgent = "Mozilla/5.0 (Linux; Android 15) AhiLaLlevasApp/1.0 (android)";
+pull(list, 40);
+out.androidPage = page.y;
+await go("#viaje"); await asentar(60);
+page.y = 0;
+out.other = [pull(q(".dg-grupo")[0], 40), page.y];
+return out;
+""")
+    assert out == {"middle": False, "top": True, "up": False, "tap": False, "browserPage": 0, "androidPage": 1, "other": [False, 0]}, out
