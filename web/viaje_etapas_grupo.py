@@ -196,7 +196,8 @@ def elegir(db: Session, grupo_id: int, zona: str, ruta: str | None, hoy: date, v
                 t.auto_inicio = False   # choosing the stage under way confirms it
         db.flush()
         return
-    seguir = _guardar(d, viaje, auto_mueve=True, hoy=hoy)
+    # the km of a stage the system just started move on only when choosing a stage not done; a repetition leaves them saved in that stage
+    seguir = _guardar(d, viaje, auto_mueve=oferta.action != "repeat", hoy=hoy)
     miembros = grupos.miembros_de(db, grupo_id)
     activos = [u.id for m, u in miembros if not m.pausado]
     suyos = vg._hoys(db, activos, hoy, ahora)
