@@ -790,8 +790,47 @@ const EMBLEMAS = {
       return b;
     });
   }
+  // ── Km de toda la vida (only with the ordered-trips switch; Python decides every number and which badge is new) ──
+  const kmVida = (km) => U.cuanto(km);
+  const filaVida = (etiqueta, texto) => h("div", { class: "vida-fila" }, h("span", {}, etiqueta), h("strong", {}, texto));
+  const textoComparacion = (c) => {
+    const nombre = (ref) => T(`sitio.vida.ref.${ref.id}`);
+    const lineas = [];
+    if (c.paso) lineas.push(T("sitio.vida.mas_que", { ref: nombre(c.paso) }));
+    if (c.sigue) {
+      const clave = c.paso ? "sitio.vida.sigue" : "sitio.vida.aun_no";
+      lineas.push(T(clave, { ref: nombre(c.sigue), km: kmVida(c.sigue.faltan), u: U.label() }));
+    }
+    return lineas.join(" ");
+  }
+  /** The block of the trip page: one collapsed row; inside, the two numbers, the comparison and the badges. */
+  function vidaNodo(vida) {
+    if (!vida) return null;
+    const total = kmVida(vida.total_km);
+    const cuerpo = [
+      filaVida(T("sitio.vida.correr"), T("sitio.vida.valor", { km: kmVida(vida.correr_km), u: U.label() })),
+      filaVida(T("sitio.vida.caminar"), T("sitio.vida.valor", { km: kmVida(vida.caminar_km), u: U.label() })),
+      filaVida(T("sitio.vida.total"), T("sitio.vida.valor", { km: total, u: U.label() })),
+      h("p", { class: "mu" }, textoComparacion(vida)),
+      h("p", { class: "vida-insignias" }, ...vida.insignias.map((i) => {
+        const clave = i.lograda ? "sitio.vida.insignia_si" : "sitio.vida.insignia_no";
+        return h("span", { class: `vida-ins${i.lograda ? " lograda" : ""}` }, T(clave, { km: kmVida(i.km), u: U.label() }));
+      })),
+    ];
+    const aviso = vida.nueva
+      ? h("p", { class: "vida-nueva", role: "status" }, T("sitio.vida.nueva", { km: kmVida(vida.nueva), u: U.label() })) : null;
+    const titulo = T("sitio.vida.titulo");
+    const sub = T("sitio.vida.sub", { km: total, u: U.label() });
+    return h("section", { class: "v-card vida-card" }, aviso, DS.desplegable({ titulo, sub }, ...cuerpo));
+  }
+  /** The group's line (Python only sends it when it keeps everybody's own number private). */
+  function vidaGrupoNodo(vida) {
+    if (!vida) return null;
+    return h("p", { class: "mu vida-grupo" }, T("sitio.vida.grupo", { km: kmVida(vida.total_km), u: U.label() }));
+  }
   // lo que usa viaje.js
   return {
     botonesRepetir, cuandoSeVea, giroDe, lado, llegadaPendiente, nuevos, pasaporteNodo, selloSVG, solaGrupo, solaPersonal, verEscena,
+    vidaNodo, vidaGrupoNodo,
   };
 })();

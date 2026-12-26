@@ -24,7 +24,7 @@ from dashboard.fechas import lunes
 from viaje import orden
 
 from .atleta import crudo_de
-from . import grupos, hora, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
+from . import grupos, hora, km_vida, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import Ajustes, Grupo, MiembroGrupo, Sello, Usuario, Viaje, ViajeTramo
@@ -1113,7 +1113,7 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
             **({"cambiar_semana": True} if _cambio_visible(d.tramos, estado, cambio, previa, hoy) else {}),
             **({"admin_nombre": _quien_administra(db, grupo.id, d.miembros, usuario.id)[1]} if not es_admin and d.miembros else {}),
             **({"mi_tarde": True} if _joined_late(tramos_ruta, usuario.id) else {}), "personas": personas, "otros": otros, "pasaporte": _pasaporte_de(db, request, usuario, hoy),
-            **en_orden}
+            **en_orden, **({"vida": vida} if (vida := km_vida.de_grupo(db, usuario, d.miembros)) else {})}
 
 
 def _cambiar_semana_hoy(db: Session, grupo_id: int, d: "_Datos", tramos: list, llego: bool, hoy: date, yo: int) -> dict:

@@ -19,7 +19,7 @@ from .atleta import crudo_de
 from . import hora
 from dashboard import premios as motor_premios
 from viaje import orden
-from . import perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden
+from . import km_vida, perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import AvisoOculto, Grupo, MiembroGrupo, PasoLugar, Premio, Sello, Usuario, Viaje, ViajeTramo
@@ -762,7 +762,8 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     puesto = viste.get(pais_id, []) if estado in ("en_camino", "llego") else []   # la zona del viaje (sin viaje, sin nada)
     pet = premios.mascotas_de(db, [usuario.id], pais_id).get(usuario.id) if estado in ("en_camino", "llego") else None
     en_orden = {"orden": viaje_etapas.estado(db, usuario, viaje_completo, hoy, idioma)} if viaje_etapas.tiene(usuario) else {}   # only with the switch on
-    return {**respuesta, **({"cambio": True} if cambio else {}), **({"viste": puesto} if puesto else {}), **({"mascota": pet} if pet else {}), **en_orden}   # sin nada, las claves no salen
+    return {**respuesta, **({"cambio": True} if cambio else {}), **({"viste": puesto} if puesto else {}), **({"mascota": pet} if pet else {}), **en_orden,
+            **({"vida": vida} if (vida := km_vida.de_persona(db, usuario)) else {})}   # sin nada, las claves no salen; `vida` only with the switch on
 
 
 @router.get("/api/viaje")

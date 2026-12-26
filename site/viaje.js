@@ -9,6 +9,7 @@ const VIAJE = (() => {
   // viaje_pasaporte.js
   const {
     selloSVG, giroDe, pasaporteNodo, nuevos, lado, llegadaPendiente, verEscena, solaPersonal, solaGrupo, cuandoSeVea, botonesRepetir,
+    vidaNodo, vidaGrupoNodo,
   } = VIAJE_PASAPORTE;
   // ── pantalla ──
   const svgDib = (nombre) => {
@@ -583,6 +584,7 @@ const VIAJE = (() => {
       corredor: grupo ? {} : { foto: d.foto, reloj: d.reloj, viste: d.viste, mascota: d.mascota },
       pedir: pedirViaje, confirmar: dialogoConfirma, repintar, selector, alElegir: avisa,
       nivel: d.pasaporte ? nivel : null, pasaporte: d.pasaporte ? pasaporte : null, viajes, irAViaje,
+      vida: () => (grupo ? vidaGrupoNodo(d.vida) : vidaNodo(d.vida)),
       estado: Object.assign(est.orden || (est.orden = {}), { nivel: est.nivel }),
     });
   }
@@ -745,7 +747,7 @@ const VIAJE = (() => {
       // changing an auto-started trip: the button goes above the card, where nobody has to scroll past the bars to find it
       const arriba = d.cambio && mirar && !(d.textos && d.textos.mirando);
       const cuerpo = () => [pais, arriba ? mirar : null, tarjeta.nodo, arriba ? null : mirar];   // not built for the passport (no card)
-      raiz.replaceChildren(h("div", { class: "v-raiz" }, nivel, libreta || cuerpo()));
+      raiz.replaceChildren(h("div", { class: "v-raiz" }, nivel, libreta || cuerpo(), vidaNodo(d.vida)));
       if (tarjeta) tarjeta.montar();
       if (foco) {
         const target = raiz.querySelector("#" + foco);
@@ -970,7 +972,8 @@ const VIAJE = (() => {
       const pais = paisNodo(d, urlVer, repintar, falla, alOrden);
       const mirar = mirarNodo(d, urlVer, repintar, falla, true);
       const arriba = d.cambio && mirar && !(d.textos && d.textos.mirando);   // see the personal page
-      raiz.replaceChildren(h("div", { class: "v-raiz" }, nivel, pais, arriba ? mirar : null, tarjeta.nodo, arriba ? null : mirar));
+      raiz.replaceChildren(h("div", { class: "v-raiz" }, nivel, pais, arriba ? mirar : null, tarjeta.nodo, arriba ? null : mirar,
+        vidaGrupoNodo(d.vida)));
       tarjeta.montar();
       focusId(foco);
       esperarSola(raiz, sola, tarjeta);

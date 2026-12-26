@@ -527,7 +527,7 @@ const VIAJE_ORDEN = (() => {
     }
     function contenido() {
       if (ops.nivel && ops.pasaporte && estado.nivel === "pasaporte") {
-        return h("div", { class: "v-raiz vo-raiz" }, ops.nivel(), ops.pasaporte());
+        return h("div", { class: "v-raiz vo-raiz" }, ops.nivel(), ops.pasaporte(), ops.vida ? ops.vida() : null);
       }
       const pieza = trip.pieza_actual;
       const grande = mapa(trip, null, opsPantalla);
@@ -547,7 +547,8 @@ const VIAJE_ORDEN = (() => {
           chico.svg, leyenda(),
           ...etapasNodos(),
           h("h3", { class: "vo-h" }, T("sitio.viaje.orden.mapa_grande_t", { n: trip.piezas.length })),
-          grande.svg, aviso));
+          grande.svg, aviso),
+        ops.vida ? ops.vida() : null);
     }
     dibujar(null);
     llegadaSola(trip);
