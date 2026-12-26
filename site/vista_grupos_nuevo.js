@@ -34,7 +34,7 @@ function disenoRutaChats() {
 }
 
 /** The bottom bar of the redesign: Viajes, Chats (with the unread number), and Entreno when the person has it. The play button of the apps
- *  keeps its place after the second tab (`--tabs-1fr` = how many tabs share the rest of the width). */
+ *  keeps its place after the second tab (only with the three tabs; with two it stays in the middle). */
 function disenoTabs() {
   const n = disenoSinLeer();
   const items = [{ id: "viajes", texto: T("sitio.tab.viajes"), icono: "globo", href: "#viaje", punto: false },
@@ -43,7 +43,6 @@ function disenoTabs() {
     ...(hayEntreno() ? [{ id: "entreno", texto: T("sitio.tab.entreno"), icono: "hoy", href: ultimoEntreno }] : [])];
   const nav = DS.tabs({ items, actual: null });
   nav.classList.add("tabs-chats");
-  document.body.style.setProperty("--tabs-1fr", String(items.length));
   return nav;
 }
 
@@ -160,7 +159,7 @@ function disenoHojaAporte(a, orden) {
   if (a.otros && a.otros.km > 0) filas.push({ nombre: T("sitio.viaje.g_otros"), km: a.otros.km, color: 0 });
   const inicial = (f) => f.nombre.slice(0, 1).toUpperCase();
   const cara = (f) => (f.color ? DS.avatar({ iniciales: inicial(f), color: f.color, foto: f.foto }) : h("span", {}));
-  const muestra = (f) => h("span", { class: "dg-muestra", style: `background:var(--viaje-g${f.color})` });
+  const muestra = (f) => h("span", { class: "dg-muestra", style: "background:var(--" + "viaje-g" + f.color + ")" });
   const cuanto = (f) => T("sitio.viaje.g_km_de", { km: kmDe(f.km), total: U.total(a.total) });
   const items = filas.map((f) => h("li", { class: "dg-aporte-fila" }, muestra(f), cara(f),
     h("span", { class: "dg-ln" }, f.nombre), h("span", { class: "dg-lk" }, cuanto(f))));

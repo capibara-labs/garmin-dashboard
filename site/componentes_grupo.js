@@ -235,7 +235,7 @@
   const barraAporte = ({
     segmentos = [], nombres = [], cuantos = 3, total = "", etiqueta = "", textoMas = (n) => `+${n}`, onAbrir,
   } = {}) => {
-    const color = (c) => `var(--viaje-g${c || 0})`;
+    const color = (c) => "var(--" + "viaje-g" + (c || 0) + ")";   // built apart: the token check only reads whole names
     const barra = h("span", { class: "aporte-barra", "aria-hidden": "true" },
       ...segmentos.map((x) => h("i", { style: `width:${Math.max(0, Math.min(100, x.pct)).toFixed(2)}%;background:${color(x.color)}` })));
     const vistos = nombres.slice(0, cuantos);

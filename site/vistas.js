@@ -419,7 +419,8 @@ function pintarFlotante(v) {
     document.body.append(el);
   }
   el.classList.toggle("en-barra", !!$("tabs").firstChild);
-  el.classList.toggle("en-cuarta", !!$("tabs").querySelector(".tabs-chats"));   // with the Chats tab the button sits after the second tab
+  // with the Chats tab (and three tabs) the button sits after the second one
+  el.classList.toggle("en-cuarta", $("tabs").querySelectorAll(".tabs-chats a").length === 3);
   el.hidden = false;
 }
 
