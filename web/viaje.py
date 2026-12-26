@@ -266,7 +266,8 @@ def fechas_de_paso(db: Session, usuario: Usuario) -> dict:
 FIGURAS = {"catedral": "catedral", "torre": "torre", "faro": "torre", "iglesia": "cruz", "presa": "cruz",   # dibujo del lugar -> figura de su sello (si no, concha)
            "playa": "ola", "blowhole": "ola", "laguna": "ola", "pueblo": "casa", "clam": "almeja", "cirio": "cirio", "whale": "ballena",
            "metal_church": "torre", "mission": "mision", "farm_fields": "espiga", "sailboat": "vela", "sea_arch": "arco",
-           "muralla": "torre", "horreo": "casa", "puente": "arco", "olla": "casa", "pulpo": "almeja"}   # the ordered Camino
+           "muralla": "torre", "horreo": "casa", "puente": "arco", "olla": "casa", "pulpo": "almeja",   # the ordered Camino
+           "holbox": "ola", "playa_carmen": "ola", "oveja": "casa", "domtoren": "torre"}   # the ordered Yucatán and Holanda
 
 
 GENERICAS = ("Ciudad", "Punta", "Santa", "Santo", "Puerto", "Cabo")   # first words that say nothing on a small stamp

@@ -1,0 +1,120 @@
+# Ordered trip: the Yucatán Peninsula, a circuit that starts and ends in Mérida (docs/PLAN_VIAJES_EN_ORDEN.md, phase Y1).
+# Same conventions as `baja_california.yaml` and `camino_santiago.yaml` (read their headers): a place `id` is fixed forever and is the SAME id the zone
+# `yucatan` uses for that place, so the stamps and stickers people already have are recognised (`web/viaje_relleno.py`). A stage `id` is stored forever as a
+# route id: prefix `yu_`, at most 20 characters (the walking id adds `__caminata` and must fit 30), never ending in `__caminata`, never equal to an id of the
+# other zones (the old Yucatán routes are `progreso`, `izamal`...: the prefix keeps the stamps of both modes apart).
+# Each town: [id, name, longitude, latitude, km from the START OF THE STAGE, drawing, English name]; the last town of a stage is its destination.
+# `km` = TEAM running km. Alone and walking come from `dashboard.etapas.stage_km`; the towns are scaled in proportion. The km live only here.
+# `goal: true` = the end of a piece of about 300 km (Chichén Itzá, Bacalar, Mérida); the last stage must be one. `scene` (optional) = the arrival scene id
+# (`llegada-<scene>` in site/escenas_*.js); by default the id of the place the stage reaches.
+# CIRCUIT: the last town of the last stage is the `start` place itself (same id, same coordinates): the trip comes back to where it began.
+#
+# Sources
+# - Pieces (decided with Pedro, 2026-12-26): Mérida to Chichén Itzá 300 km, Chichén Itzá to Bacalar 310, Bacalar to Mérida 290; 900 team km in all.
+# - ESTIMATED KM: the 900 km are an agreed trip length, not a measured road. Inside each piece the km are split among the legs between consecutive
+#   places in proportion to the real way between them: great-circle distance of the coordinates below x 1.3 (a usual factor for a winding road),
+#   whole numbers, the largest remainder rounding so each piece adds up exactly. The km of a town are the sum of the legs up to it, from the start of its stage.
+# - Places already in the zone `yucatan` (same id, coordinates and drawings as `viaje/yucatan.yaml`): Mérida, Dzibilchaltún, Progreso, Tixkokob, Hoctún, Izamal,
+#   Chichén Itzá, Valladolid, Cancún, Tulum, Bacalar, Hopelchén, Campeche, Uxmal.
+# - New places, coordinates from Wikipedia (the coordinates of each article, REST summary API, 2026-12-26):
+#   Chicxulub = Chicxulub Puerto https://en.wikipedia.org/wiki/Chicxulub_Puerto (21.2936, -89.6058); Ek Balam https://en.wikipedia.org/wiki/Ek%CA%BC_Balam
+#   (20.8911, -88.1364); Holbox https://en.wikipedia.org/wiki/Isla_Holbox (21.5378, -87.22); Playa del Carmen https://en.wikipedia.org/wiki/Playa_del_Carmen
+#   (20.6281, -87.0755); Calakmul https://en.wikipedia.org/wiki/Calakmul (18.1054, -89.8108); Celestún https://en.wikipedia.org/wiki/Celest%C3%BAn (20.8583, -90.4).
+# - Facts: the ones of the zone `yucatan` (route facts, wardrobe facts and the marquesita of Mérida, whose source is cited in `viaje/yucatan.yaml`), and for the
+#   new stamp places Wikipedia: Holbox (island about 42 km long and 1.5 km wide) and Playa del Carmen (about 68 km from Cancún), same articles as above.
+# - Coast: the simplified land polygon of the zone `yucatan`, with one more vertex (-90.42, 20.86) so Celestún, a town on the Gulf coast, is on land.
+zone: yucatan_orden
+replaces: yucatan   # with the switch on the old Yucatán routes are not offered to start (a route under way finishes)
+name: {es: Península de Yucatán, en: Yucatán Peninsula}
+start: [merida, Mérida, -89.62, 20.97, merida]
+coast: [[-93, 17], [-92.5, 18.6], [-91.8, 18.65], [-91.2, 18.9], [-90.75, 19.3], [-90.72, 19.6], [-90.56, 19.84], [-90.49, 20.3], [-90.4, 20.7], [-90.42, 20.86], [-90.3, 21], [-90, 21.16], [-89.66, 21.3], [-89.2, 21.36], [-88.7, 21.46], [-88.2, 21.59], [-87.6, 21.5], [-87.2, 21.58], [-86.92, 21.42], [-86.83, 21.2], [-86.78, 21.1], [-86.88, 20.88], [-87.05, 20.62], [-87.4, 20.25], [-87.48, 19.9], [-87.5, 19.3], [-87.7, 18.7], [-87.8, 18.2], [-88.3, 17]]
+stages:
+  - id: yu_progreso
+    name: {es: Mérida a Progreso, en: Mérida to Progreso}
+    km: 58
+    towns:
+      - [dzibilchaltun, Dzibilchaltún, -89.6, 21.09, 22, templo]
+      - [progreso, Progreso, -89.66, 21.28, 58, faro]
+    fact:
+      es: Su muelle es de los más largos del mundo.
+      en: Its pier is one of the longest in the world.
+  - id: yu_izamal
+    name: {es: Izamal, en: Izamal}
+    km: 152
+    towns:
+      - [chicxulub, Chicxulub, -89.606, 21.294, 10, playa]
+      - [tixkokob, Tixkokob, -89.39, 21.0, 76, pueblo]
+      - [hoctun, Hoctún, -89.2, 20.86, 118, pueblo]
+      - [izamal, Izamal, -89.02, 20.93, 152, convento]
+    fact:
+      es: La ciudad amarilla.
+      en: The yellow city.
+  - id: yu_chichen_itza
+    name: {es: Chichén Itzá, en: Chichén Itzá}
+    km: 90
+    goal: true
+    scene: yu_chichen_itza   # the arrival of a goal: the scene of Chichén Itzá with the special touch (pennants and fireworks)
+    towns:
+      - [chichen_itza, Chichén Itzá, -88.57, 20.68, 90, piramide, Chichén Itzá]
+    fact:
+      es: Su pirámide es un calendario de piedra.
+      en: Its pyramid is a calendar made of stone.
+  - id: yu_holbox
+    name: {es: Holbox, en: Holbox}
+    km: 100
+    towns:
+      - [valladolid, Valladolid, -88.2, 20.69, 21, cenote]
+      - [ek_balam, Ek Balam, -88.136, 20.891, 34, templo]
+      - [holbox, Holbox, -87.22, 21.538, 100, holbox]
+    fact:
+      es: Holbox es una isla de unos 42 km de largo y apenas 1.5 km de ancho.
+      en: Holbox is an island about 42 km long and only 1.5 km wide.
+  - id: yu_cancun
+    name: {es: Cancún, en: Cancun}
+    km: 32
+    towns:
+      - [cancun, Cancún, -86.85, 21.16, 32, playa, Cancun]
+    fact:
+      es: Cancún nació en los años 70 como destino planeado, en una franja casi sin gente.
+      en: Cancún was born in the 1970s as a planned resort on an almost empty strip.
+  - id: yu_playa_del_carmen
+    name: {es: Playa del Carmen, en: Playa del Carmen}
+    km: 35
+    towns:
+      - [playa_del_carmen, Playa del Carmen, -87.0755, 20.628, 35, playa_carmen]
+    fact:
+      es: Playa del Carmen está a unos 68 km de Cancún, frente al mar Caribe.
+      en: Playa del Carmen is about 68 km from Cancún, on the Caribbean Sea.
+  - id: yu_bacalar
+    name: {es: Bacalar, en: Bacalar}
+    km: 143
+    goal: true
+    scene: yu_bacalar
+    towns:
+      - [tulum, Tulum, -87.46, 20.21, 34, templo]
+      - [bacalar, Bacalar, -88.39, 18.68, 143, laguna]
+    fact:
+      es: La laguna de los siete colores.
+      en: The lagoon of seven colors.
+  - id: yu_campeche
+    name: {es: Campeche, en: Campeche}
+    km: 178
+    towns:
+      - [calakmul, Calakmul, -89.811, 18.105, 69, piramide]
+      - [hopelchen, Hopelchén, -89.84, 19.75, 147, pueblo]
+      - [campeche, Campeche, -90.53, 19.85, 178, baluarte]
+    fact:
+      es: Amurallada para defenderse de los piratas.
+      en: Walled to defend itself from pirates.
+  - id: yu_merida
+    name: {es: De regreso a Mérida, en: Back to Mérida}
+    km: 112
+    goal: true
+    scene: yu_merida
+    towns:
+      - [uxmal, Uxmal, -89.77, 20.36, 41, uxmal]
+      - [celestun, Celestún, -90.4, 20.858, 77, playa]
+      - [merida, Mérida, -89.62, 20.97, 112, merida]   # the start again: the circuit closes
+    fact:
+      es: "La marquesita nació en Mérida: crujiente y con queso de bola."
+      en: "The marquesita was born in Mérida: crunchy, with Edam cheese."

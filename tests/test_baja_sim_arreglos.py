@@ -105,10 +105,10 @@ def test_bj8_with_the_switch_on_every_trip_is_listed_on_every_screen(m, web_ctx)
     personal = cl.get("/api/viaje").json()
     de_grupo = m.ver("Ana").json()
     ids = [p["id"] for p in personal["paises"]]
-    assert ids == ["yucatan", "holanda"]   # the old Camino is not offered with the switch on (C1): the ordered one takes its place
+    assert ids == ["yucatan"]   # the old zones are not offered with the switch on (C1, Y1): the ordered trips take their place (Yucatán stays only as the country the person sits in)
     assert [p["id"] for p in de_grupo["paises"]] == ids
     assert [x["pais"] for x in personal["orden"]["viajes"]] == [x["pais"] for x in de_grupo["orden"]["viajes"]]
-    assert [x["pais"] for x in personal["orden"]["viajes"]] == ["baja_california", "camino_santiago"]
+    assert [x["pais"] for x in personal["orden"]["viajes"]] == ["baja_california", "camino_santiago", "yucatan_orden", "holanda_orden"]
 
 
 def test_bj6_repeating_keeps_the_goal_progress_and_says_what_is_repeated(web_ctx):
@@ -145,7 +145,7 @@ def test_bj7_coming_back_says_where_the_trip_was(web_ctx):
     empezar(web_ctx, uid)
     with web_ctx.sesiones() as db:
         correr(db, uid, "2026-11-26", 5)
-    assert elegir(cl, "progreso", pais="yucatan").status_code == 200   # another trip: Baja stays where it was
+    assert elegir(cl, "cp_salas", pais="camino_santiago").status_code == 200   # another trip: Baja stays where it was
     trip = cl.get("/api/viaje").json()["orden"]["viajes"][0]
     assert trip["activo"] is False
     assert trip["retoma"]["id"] == ORDEN[2] and trip["retoma"]["km_hechos"] == pytest.approx(5, abs=0.1)

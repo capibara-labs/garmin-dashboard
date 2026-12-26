@@ -41,8 +41,8 @@ def test_with_the_switch_on_both_ordered_trips_are_offered_and_the_old_camino_is
     assert "camino_primitivo" in [p["id"] for p in antes["paises"]] and "orden" not in antes   # switch off: the app of today
     prender(web_ctx, uid)
     d = viaje_json(cl)
-    assert [x["pais"] for x in d["orden"]["viajes"]] == [BAJA, CAMINO]
-    assert "camino_primitivo" not in [p["id"] for p in d["paises"]] and "yucatan" in [p["id"] for p in d["paises"]]
+    assert [x["pais"] for x in d["orden"]["viajes"]] == [BAJA, CAMINO, "yucatan_orden", "holanda_orden"]
+    assert "camino_primitivo" not in [p["id"] for p in d["paises"]] and "holanda" not in [p["id"] for p in d["paises"]]   # Y1: Holanda too
     assert len(trip(d)["etapas"]) == 8 and [p["km"] for p in trip(d)["piezas"]] == [round(212 / 3, 1), round(188 / 3, 1)]
 
 

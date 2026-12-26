@@ -17,6 +17,9 @@ CLAVES = {"generado", "datos_al", "zonas", "rhr_promedio_7d", "aviso_zonas", "ho
 # Los de site/iconos.js: los del sistema de diseño (diseno/iconos) más los de siempre por si falta la carpeta.
 ICONOS = {"correr", "medalla", "mancuerna", "rayo", "bici", "nadar", "caminar", "yoga", "punto"} | {
     f.stem for f in (ROOT / "diseno" / "iconos").glob("*.svg")}
+# Zonas con premios y las claves de ropa (`dashboard/premios.py`: `POR_SELLOS` y `COSA_DE_ROPA`); este archivo no importa nada, así que una prueba las compara.
+ZONAS_PREMIO = ("yucatan", "holanda", "camino_primitivo", "baja_california", "camino_santiago", "yucatan_orden", "holanda_orden")
+CLAVES_ROPA = "paliacate|botas|cinturon|chaleco|sombrero|mochila|lentes|guayabera|zuecos|bufanda|gorra|playera"
 OBLIGATORIAS = {"generado", "zonas", "hoy", "plan", "progreso", "detalles", "ui", "semanas_hoy"}
 # Nada de esto puede aparecer como clave en ningún nivel: IDs de Garmin, nombres, GPS, tramos crudos.
 PROHIBIDAS = {"activityId", "activityName", "ownerDisplayName", "ownerFullName", "userProfilePk", "userProfilePK",
@@ -73,8 +76,8 @@ def _premio_vale(paso) -> bool:
     """The «new prize» globito that takes the place of `paso` (dances B7): {cosa «premio_<zone>_<clave>», titulo, dato, zona}."""
     return (isinstance(paso, dict) and set(paso) - {"cuando"} == {"cosa", "titulo", "dato", "zona"}
             and ("cuando" not in paso or (isinstance(paso["cuando"], str) and len(paso["cuando"]) <= 30))
-            and re.fullmatch(r"premio_(yucatan|holanda|camino_primitivo|baja_california|camino_santiago)_(baile[123]|mascota|oro|paliacate|botas|cinturon|chaleco|sombrero|mochila)", str(paso["cosa"])) is not None
-            and paso["zona"] in ("yucatan", "holanda", "camino_primitivo", "baja_california", "camino_santiago") and isinstance(paso["titulo"], str) and isinstance(paso["dato"], str))
+            and re.fullmatch(rf"premio_({'|'.join(ZONAS_PREMIO)})_(baile[123]|mascota|oro|{CLAVES_ROPA})", str(paso["cosa"])) is not None
+            and paso["zona"] in ZONAS_PREMIO and isinstance(paso["titulo"], str) and isinstance(paso["dato"], str))
 
 
 def _resumen_vale(x) -> bool:
@@ -133,7 +136,7 @@ def _llegada_vale(x, estado: str) -> bool:
             and re.fullmatch(r"[a-z0-9_]+", str(x["ruta_id"])) is not None and x["sentido"] in ("ida", "regreso") and type(x["veces"]) is int and x["veces"] >= 1
             and isinstance(sello, dict) and sello.get("fecha") == "" and sello.get("detalle") == ""
             and re.fullmatch(r"#viaje/mio/pasaporte", str(x["href_pasaporte"])) is not None and isinstance(x["premios"], list) and len(x["premios"]) <= 6
-            and all(isinstance(q, dict) and set(q) == {"clave", "titulo", "href"} and re.fullmatch(r"(baile[123]|mascota|oro|paliacate|botas|cinturon|chaleco|sombrero|abre_[a-z0-9_]+)", str(q["clave"])) is not None
+            and all(isinstance(q, dict) and set(q) == {"clave", "titulo", "href"} and re.fullmatch(rf"(baile[123]|mascota|oro|{CLAVES_ROPA}|abre_[a-z0-9_]+)", str(q["clave"])) is not None
                     and isinstance(q["titulo"], str) and re.fullmatch(r"#(monito/[a-z_]{3,20}|viaje/mio|juntos/\d+/viaje)", str(q["href"])) is not None for q in x["premios"]))
 
 

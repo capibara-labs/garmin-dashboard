@@ -266,7 +266,7 @@ def test_report_counts_only(web_ctx):
             llega(db, a, r)
         txt = premios.reporte(db)
         assert "yucatan" in txt and "personas: 1" in txt
-        assert [ln.split() for ln in txt.splitlines() if ln.startswith("yucatan")] == [["yucatan", "1", "1", "0", "0", "0", "0", "0", "0", "0", "0", "0"]]   # dances, pet, gold, then the clothes of Baja and the ordered Camino (mochila)
+        assert [ln.split() for ln in txt.splitlines() if ln.split()[:1] == ["yucatan"]] == [["yucatan", "1", "1"] + ["0"] * (3 + len(premios.motor.ROPA))]   # dances, pet, gold, then the clothes of the ordered trips
         assert "personas: 1" in txt and "x.com" not in txt
         assert db.scalar(sa.select(sa.func.count()).select_from(Premio)) == 0
     assert callable(cli.main)

@@ -108,11 +108,16 @@ def test_stage_ids_fit_the_route_columns_with_the_walking_suffix(trip):
     assert all(len(s["id"] + viaje.SUFIJO_CAMINATA) <= 30 for s in trip["stages"])
 
 
+ISLAND_TOWNS = {"texel"}   # an island next to a coast the simplified polygon does not reach: the road to it is a ferry, not a land road
+
+
 def test_towns_and_the_road_are_on_land(trip):
     places = _places(trip)
     for place in places:
-        assert _land(trip, place["lon"], place["lat"]), place["id"]
+        assert place["id"] in ISLAND_TOWNS or _land(trip, place["lon"], place["lat"]), place["id"]
     for a, b in zip(places, places[1:]):   # the road between neighbours never goes out to sea
+        if {a["id"], b["id"]} & ISLAND_TOWNS:
+            continue
         for i in range(STEPS + 1):
             t = i / STEPS
             lon, lat = a["lon"] + (b["lon"] - a["lon"]) * t, a["lat"] + (b["lat"] - a["lat"]) * t

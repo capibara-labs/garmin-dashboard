@@ -285,8 +285,8 @@ def test_leaving_a_baja_trip_for_another_keeps_the_stage_and_back_resumes_it(m):
     empezar(m)
     m.corre("Ana", 21, 40)
     m.dia(21)
-    assert m.elegir("progreso", pais="yucatan").status_code == 200 and viaje(m)[0] == "yucatan"
-    assert m.ver().json()["estado"] == "en_camino"
+    assert m.elegir("cp_salas", pais="camino_santiago").status_code == 200 and viaje(m)[0] == "camino_santiago"
+    assert m.ver().json()["orden"]["viajes"][1]["activo"] is True
     assert m.elegir("", pais=ZONA).status_code == 200
     assert etapa(m, "bc_ensenada")["estado"] == "en_curso" and etapa(m, "bc_ensenada")["km_hechos"] == pytest.approx(40.0, abs=0.2)
 

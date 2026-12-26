@@ -441,6 +441,8 @@ const BAILES = (() => {
     holanda: { f: klompendans, dur: [3.8, 7.0, 7.2], props: [[], [], []] },
     camino_primitivo: { f: muineira, dur: [2.8, 5.5, 5.4], props: [[], [], []] },
     camino_santiago: { f: muineira, dur: [2.8, 5.5, 5.4], props: [[], [], []] },   // the ordered Camino: the same dance
+    yucatan_orden: { f: jarana, dur: [2.2, 5.0, 7.0], props: [[], [], ["baile_charola"]] },   // the ordered trips: the same dances
+    holanda_orden: { f: klompendans, dur: [3.8, 7.0, 7.2], props: [[], [], []] },
     baja_california: { f: calabaceado, dur: [3.0, 5.4, 6.0], props: [[], [], []] },
   };
   const ahora = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -527,7 +529,7 @@ const BAILES = (() => {
   const SITIO_X = 0.3, SITIO_MAX = 5;   // `enSitio`: how much of the sideways travel is kept, and its limit (monito units)
 
   /** Plays one dance once on `mono` (a runner from CORREDOR.monito/figura; `svgPadre` = the svg it was drawn in) and restores it standing
-   ("quieto") at the end. `zona` = yucatan | holanda | camino_primitivo | baja_california | camino_santiago,
+   ("quieto") at the end. `zona` = yucatan | holanda | camino_primitivo | baja_california | camino_santiago | yucatan_orden | holanda_orden,
    `nivel` = 1..3. Options: `alTerminar()`, `quieto` (reduced motion:
    one still mid-dance pose for ~900 ms, no motion), `base` {x, y, k} (where the caller placed the runner; default 0, 0, 1; its `lado` is
    not touched), `enSitio` (keep the dance on the spot: the sideways travel, up to +-16 units, is cut to +-SITIO_MAX so crowded neighbours

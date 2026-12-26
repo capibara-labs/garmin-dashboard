@@ -13,7 +13,7 @@ from dashboard.etapas import stage_km
 from viaje import ID_LUGAR, SUFIJO_CAMINATA
 
 FOLDER = Path(__file__).parent
-TRIPS = ("baja_california", "camino_santiago")   # the registry of ordered trips (not `viaje.PAISES`)
+TRIPS = ("baja_california", "camino_santiago", "yucatan_orden", "holanda_orden")   # the registry of ordered trips (not `viaje.PAISES`)
 LANGUAGES = ("es", "en")
 STAGE_ID = re.compile(r"[a-z][a-z0-9_]{0,19}")   # at most 20: `<id>__caminata` must fit the 30 characters of a route column
 
@@ -100,7 +100,11 @@ def validate(raw: dict, zone: str) -> dict:
     ids = [s["id"] for s in stages]
     if len(set(ids)) != len(ids):
         raise OrderedTripError(f"{zone}: repeated stage id")
-    places = [start["id"]] + [t["id"] for s in stages for t in s["towns"]]
+    end = stages[-1]["towns"][-1] if stages else None
+    circuit = end is not None and end["id"] == start["id"]   # a circuit: the last town of the trip IS the start (same place, same coordinates)
+    if circuit and (end["lon"], end["lat"]) != (start["lon"], start["lat"]):
+        raise OrderedTripError(f"{zone}: the circuit must close on the start place (same coordinates)")
+    places = [start["id"]] * (not circuit) + [t["id"] for s in stages for t in s["towns"]]
     if len(set(places)) != len(places):
         raise OrderedTripError(f"{zone}: repeated place id")
     if not stages[-1]["goal"]:

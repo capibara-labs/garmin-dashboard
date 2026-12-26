@@ -1,0 +1,128 @@
+# Ordered trip: the Netherlands, a circuit that starts and ends in The Hague (docs/PLAN_VIAJES_EN_ORDEN.md, phase Y1).
+# Same conventions as `baja_california.yaml` and `camino_santiago.yaml` (read their headers): a place `id` is fixed forever and is the SAME id the zone
+# `holanda` uses for that place, so the stamps and stickers people already have are recognised (`web/viaje_relleno.py`). A stage `id` is stored forever as a
+# route id: prefix `ho_`, at most 20 characters (the walking id adds `__caminata` and must fit 30), never ending in `__caminata`, never equal to an id of the
+# other zones (the old Holland routes are `keukenhof`, `kinderdijk`...: the prefix keeps the stamps of both modes apart).
+# Each town: [id, name, longitude, latitude, km from the START OF THE STAGE, drawing, English name]; the last town of a stage is its destination.
+# `km` = TEAM running km. Alone and walking come from `dashboard.etapas.stage_km`; the towns are scaled in proportion. The km live only here.
+# `goal: true` = the end of a piece of about 300 km (Maastricht, Giethoorn, Ámsterdam, La Haya); the last stage must be one. `scene` (optional) = the arrival
+# scene id (`llegada-<scene>` in site/escenas_*.js); by default the id of the place the stage reaches.
+# CIRCUIT: the last town of the last stage is the `start` place itself (same id, same coordinates): the trip comes back to where it began.
+#
+# Sources
+# - Pieces (decided with Pedro, 2026-12-26): La Haya to Maastricht 290 km, Maastricht to Giethoorn 310, Giethoorn to Ámsterdam 320, Ámsterdam to La Haya 280;
+#   1,200 team km in all.
+# - ESTIMATED KM: the 1,200 km are an agreed trip length, not a measured road. Inside each piece the km are split among the legs between consecutive
+#   places in proportion to the real way between them: great-circle distance of the coordinates below x 1.3 (a usual factor for a winding road),
+#   whole numbers, the largest remainder rounding so each piece adds up exactly. The km of a town are the sum of the legs up to it, from the start of its stage.
+# - Places already in the zone `holanda` (same id, coordinates and drawings as `viaje/holanda.yaml`): La Haya, Delft, Róterdam, Kinderdijk, Eindhoven, Maastricht,
+#   Arnhem, Utrecht, Amersfoort, Zwolle, Giethoorn, Groninga, Leeuwarden, Den Oever, Alkmaar, Ámsterdam, Haarlem, Keukenhof, Leiden.
+# - New places, coordinates from Wikipedia (the coordinates of each article, REST summary API, 2026-12-26):
+#   Breda https://en.wikipedia.org/wiki/Breda (51.5889, 4.7758); Nimega = Nijmegen https://en.wikipedia.org/wiki/Nijmegen (51.8475, 5.8625);
+#   Texel https://en.wikipedia.org/wiki/Texel (53.05, 4.8); Zaanse Schans https://en.wikipedia.org/wiki/Zaanse_Schans (52.4739, 4.8164);
+#   Zandvoort https://en.wikipedia.org/wiki/Zandvoort (52.3667, 4.5333); Scheveningen https://en.wikipedia.org/wiki/Scheveningen (52.1081, 4.2731).
+# - Facts: the ones of the zone `holanda` (route facts and the binnenhof of La Haya, whose source is cited in `viaje/holanda.yaml`; the wardrobe fact of Utrecht),
+#   and for the new stamp place Texel Wikipedia (largest and most populated of the West Frisian Islands), same article as above.
+# - Coast: the simplified land polygon of the zone `holanda`.
+zone: holanda_orden
+replaces: holanda   # with the switch on the old Holland routes are not offered to start (a route under way finishes)
+name: {es: Países Bajos, en: The Netherlands}
+start: [la_haya, La Haya, 4.30, 52.07, binnenhof, The Hague]
+coast: [[3.1, 51.28], [3.37, 51.38], [3.43, 51.53], [3.55, 51.6], [3.7, 51.68], [3.85, 51.74], [3.95, 51.82], [4.07, 51.88], [4.0, 51.95], [4.12, 51.99], [4.2, 52.06], [4.27, 52.12], [4.37, 52.22], [4.43, 52.28], [4.52, 52.37], [4.58, 52.46], [4.62, 52.58], [4.66, 52.72], [4.69, 52.84], [4.74, 52.97], [4.9, 52.93], [5.04, 52.95], [5.34, 53.085], [5.41, 53.19], [5.6, 53.27], [5.89, 53.39], [6.2, 53.42], [6.5, 53.4], [6.83, 53.46], [6.93, 53.34], [7.2, 53.27], [7.7, 53.2], [8.6, 52.4], [8.6, 49.4], [3.0, 49.4], [2.4, 50.7]]
+stages:
+  - id: ho_kinderdijk
+    name: {es: La Haya a Kinderdijk, en: The Hague to Kinderdijk}
+    km: 51
+    towns:
+      - [delft, Delft, 4.36, 52.01, 12, torre]
+      - [rotterdam, Róterdam, 4.48, 51.92, 32, puente, Rotterdam]
+      - [kinderdijk, Kinderdijk, 4.64, 51.88, 51, molino]
+    fact:
+      es: Sus 19 molinos son Patrimonio de la Humanidad desde 1997.
+      en: Its 19 windmills have been a World Heritage Site since 1997.
+  - id: ho_maastricht
+    name: {es: Maastricht, en: Maastricht}
+    km: 239
+    goal: true
+    scene: ho_maastricht   # the arrival of a goal: the scene of Maastricht with the special touch (pennants and fireworks)
+    towns:
+      - [breda, Breda, 4.776, 51.589, 53, torre]
+      - [eindhoven, Eindhoven, 5.47, 51.44, 133, pueblo]
+      - [maastricht, Maastricht, 5.69, 50.85, 239, puente]
+    fact:
+      es: Hace unos 2000 años los romanos ya cruzaban aquí el río Mosa.
+      en: About 2,000 years ago the Romans were already crossing the Meuse here.
+  - id: ho_utrecht
+    name: {es: Utrecht, en: Utrecht}
+    km: 196
+    towns:
+      - [nimega, Nimega, 5.8625, 51.8475, 120, puente, Nijmegen]
+      - [arnhem, Arnhem, 5.9, 51.99, 137, puente]
+      - [utrecht, Utrecht, 5.12, 52.09, 196, domtoren]
+    fact:
+      es: La Torre Dom de Utrecht mide 112 m, la torre de iglesia más alta del país.
+      en: Utrecht's Dom Tower is 112 m, the tallest church tower in the country.
+  - id: ho_giethoorn
+    name: {es: Giethoorn, en: Giethoorn}
+    km: 114
+    goal: true
+    scene: ho_giethoorn
+    towns:
+      - [amersfoort, Amersfoort, 5.39, 52.16, 22, pueblo]
+      - [zwolle, Zwolle, 6.08, 52.52, 88, pueblo]
+      - [giethoorn, Giethoorn, 6.08, 52.74, 114, barca]
+    fact:
+      es: "En el centro del pueblo casi no hay calles: se recorre en barca."
+      en: "The village center has almost no streets: you get around by boat."
+  - id: ho_groninga
+    name: {es: Groninga, en: Groningen}
+    km: 74
+    towns:
+      - [groninga, Groninga, 6.57, 53.22, 74, torre, Groningen]
+    fact:
+      es: La torre Martini mide unos 97 metros.
+      en: The Martini tower is about 97 meters tall.
+  - id: ho_texel
+    name: {es: Texel, en: Texel}
+    km: 155
+    towns:
+      - [leeuwarden, Leeuwarden, 5.8, 53.2, 60, torre]
+      - [den_oever, Den Oever, 5.04, 52.93, 130, dique]
+      - [texel, Texel, 4.8, 53.05, 155, oveja]
+    fact:
+      es: Texel es la isla más grande y más poblada de las islas Frisias Occidentales.
+      en: Texel is the largest and most populated island of the West Frisian Islands.
+  - id: ho_amsterdam
+    name: {es: Ámsterdam, en: Amsterdam}
+    km: 91
+    goal: true
+    scene: ho_amsterdam
+    towns:
+      - [alkmaar, Alkmaar, 4.75, 52.63, 55, pueblo]
+      - [zaanse_schans, Zaanse Schans, 4.816, 52.474, 76, molino]
+      - [amsterdam, Ámsterdam, 4.9, 52.37, 91, canal, Amsterdam]
+    fact:
+      es: Sus canales suman unos 100 km.
+      en: Its canals add up to about 100 km.
+  - id: ho_keukenhof
+    name: {es: Keukenhof, en: Keukenhof}
+    km: 147
+    towns:
+      - [haarlem, Haarlem, 4.65, 52.39, 69, torre]
+      - [zandvoort, Zandvoort, 4.533, 52.367, 103, playa]
+      - [keukenhof, Keukenhof, 4.55, 52.27, 147, tulipanes]
+    fact:
+      es: Cada año se plantan unos 7 millones de bulbos.
+      en: About 7 million bulbs are planted here every year.
+  - id: ho_la_haya
+    name: {es: De regreso a La Haya, en: Back to The Hague}
+    km: 133
+    goal: true
+    scene: ho_la_haya
+    towns:
+      - [leiden, Leiden, 4.48, 52.16, 53, pueblo]
+      - [scheveningen, Scheveningen, 4.273, 52.108, 115, playa]
+      - [la_haya, La Haya, 4.3, 52.07, 133, binnenhof, The Hague]   # the start again: the circuit closes
+    fact:
+      es: Aquí está el gobierno, aunque la capital del país es Ámsterdam.
+      en: The government sits here, though the country's capital is Amsterdam.

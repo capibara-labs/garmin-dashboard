@@ -1,0 +1,23 @@
+# Vestuario de Yucatán en orden (docs/PLAN_VIAJES_EN_ORDEN.md, Y1): se gana por NÚMERO de sellos, no por lugar (`dashboard/premios.py`, `POR_SELLOS`).
+# Reutiliza cuatro cosas que ya existen en `yucatan` (mismos ids, dibujos y frases); quien ya las tenía no las pierde. La «llave» de cada entrada es la
+# clave del premio (`COSA_DE_ROPA`). Mismo formato que el de Baja; `dato`/`dato_en` de 100 caracteres o menos.
+lentes:
+  cosa: lentes_sol
+  ranura: pecho
+  dato: "El muelle de Progreso se adentra más de 6 km en el mar. Cuelga tus lentes de sol de la playera."
+  dato_en: "Progreso's pier reaches over 6 km into the sea. Hang your sunglasses on your shirt."
+guayabera:
+  cosa: guayabera
+  ranura: torso
+  dato: "En pleno centro de Valladolid hay un cenote, el Zací. Para refrescarse, guayabera."
+  dato_en: "Right in downtown Valladolid there is a cenote, the Zací. To cool off, a guayabera."
+sombrero:
+  cosa: sombrero_playa
+  ranura: cabeza
+  dato: "Tulum es una ciudad maya amurallada frente al mar Caribe. Se acabó el camino: sombrero de playa."
+  dato_en: "Tulum is a walled Maya city facing the Caribbean. The road ends: beach hat."
+paliacate:
+  cosa: paliacate
+  ranura: cuello
+  dato: "Campeche se amuralló contra los piratas y sus baluartes siguen en pie. Tú, paliacate pirata."
+  dato_en: "Campeche built walls against pirates and its bulwarks still stand. You get a pirate bandana."

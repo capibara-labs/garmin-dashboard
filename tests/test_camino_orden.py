@@ -20,7 +20,7 @@ def test_eight_stages_one_per_stamp_place_with_the_prefix():
     trip = orden.load(ZONE)
     assert [s["towns"][-1]["id"] for s in trip["stages"]] == STAMP_PLACES
     assert all(s["id"] == "cp_" + s["towns"][-1]["id"] for s in trip["stages"])
-    assert trip["replaces"] == "camino_primitivo" and orden.replacement("camino_primitivo") == ZONE and orden.replacement("yucatan") is None
+    assert trip["replaces"] == "camino_primitivo" and orden.replacement("camino_primitivo") == ZONE and orden.replacement("yucatan") == "yucatan_orden" and orden.replacement("camino_santiago") is None
 
 
 def test_km_are_the_real_distance_of_the_old_zone_and_add_up_to_400():

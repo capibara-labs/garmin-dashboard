@@ -370,16 +370,16 @@ def test_a_stage_keeps_the_length_it_started_with_when_the_version_changes_half_
 # ---- Between trips and the switch ----
 def test_changing_to_another_trip_and_back_keeps_the_place_where_each_was(web_ctx):
     uid, cl = persona(web_ctx)
-    cl.post("/api/viaje/elegir", data={"csrf": csrf_de(cl.get("/ajustes").text), "pais": "yucatan", "ruta": "progreso"})
+    elegir(cl, "cp_salas", pais="camino_santiago")   # the other trip (the old zones are not offered with the switch on)
     with web_ctx.sesiones() as db:
         correr(db, uid, "2026-11-25", 12)
-    r = elegir(cl, "bc_ensenada")   # leaves Yucatán half way
+    r = elegir(cl, "bc_ensenada")   # leaves the Camino half way
     assert r.status_code == 200 and en_curso(web_ctx, uid) == "bc_ensenada"
     with web_ctx.sesiones() as db:
         correr(db, uid, "2026-11-25", 7)
-    cl.post("/api/viaje/elegir", data={"csrf": csrf_de(cl.get("/ajustes").text), "pais": "yucatan", "ruta": "progreso"})
-    body = cl.get("/api/viaje").json()
-    assert body["estado"] == "en_camino" and body["pais"]["id"] == "yucatan" and body["km"] == pytest.approx(12.0, abs=0.1)   # the 7 km went to Baja
+    elegir(cl, "cp_salas", pais="camino_santiago")
+    camino = next(x for x in cl.get("/api/viaje").json()["orden"]["viajes"] if x["pais"] == "camino_santiago")
+    assert camino["activo"] and camino["ruta_actual"] == "cp_salas" and camino["etapas"][0]["km_hechos"] == pytest.approx(12.0, abs=0.1)   # the 7 km went to Baja
     elegir(cl)   # back to Baja: resumes the stage left aside
     estado = cl.get("/api/viaje").json()["orden"]["viajes"][0]
     assert estado["ruta_actual"] == "bc_ensenada" and estado["etapas"][0]["km_hechos"] == pytest.approx(7, abs=0.1)

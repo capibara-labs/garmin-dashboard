@@ -76,7 +76,7 @@ def test_mejora_cuya_base_no_siempre_va_antes():
 
 def test_cosa_repetida_en_la_zona_y_entre_zonas():
     _truena("yucatan", lambda c: c["tulum"].update(cosa="jade"), "repetida")
-    todas = (*PAISES, "baja_california", "camino_santiago")   # the ordered trips are read after the zones
+    todas = (*PAISES, "baja_california", "camino_santiago", "yucatan_orden", "holanda_orden")   # the ordered trips are read after the zones
     crudo = {z: copy.deepcopy(_crudo(z)) for z in todas}
     crudo["holanda"]["leiden"]["cosa"] = "jade"
     for z in todas:
