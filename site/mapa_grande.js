@@ -12,8 +12,8 @@ const MAPA_GRANDE = (() => {
   const registrar = (country, scene) => { scenes[country] = scene; };
   const tiene = (country) => !!scenes[country];
 
-  const NEAR = { name: "near", pxPerDegree: 130, pad: 90, drawScale: 1, label: 12.5, townNames: true, ripples: 70 };
-  const FAR = { name: "far", pad: 40, drawScale: 0.55, label: 11, townNames: false, ripples: 24 };
+  const NEAR = { name: "near", pxPerDegree: 130, pad: 90, drawScale: 1, label: 12.5, townNames: true, ripples: 110 };
+  const FAR = { name: "far", pad: 40, drawScale: 0.55, label: 11, townNames: false, ripples: 28 };
   const BOX_SIZE = [360, 440];   // the same frame as the plain big map (a fixed height: nothing jumps)
   const DRAG_PX = 6;
   const WAKE_MARGIN = 140;   // px outside the window where a moving thing is already awake
@@ -420,13 +420,15 @@ const MAPA_GRANDE = (() => {
   }
 
   // ── the controller of one map ──
-  const signatureOf = (trip) => [trip.pais, trip.ruta_actual, ...trip.etapas.map((e) => `${e.id}:${e.estado}:${e.km_hechos}`)].join("|");
+  /** What the fixed layer shows: the walked line of every stage, where the runner is and what the runner wears. */
+  const signatureOf = (trip, ops) => [trip.pais, trip.ruta_actual, JSON.stringify(ops.corredor || {}),
+    ...trip.etapas.map((e) => `${e.id}:${e.estado}:${e.km_hechos}`)].join("|");
   const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nowMs = () => (typeof performance !== "undefined" ? performance.now() : 0);
 
   function create(trip, ops) {
     const scene = scenes[trip.pais];
-    const ctl = { trip, scene, ops, mode: "near", built: {}, dragged: false, signature: signatureOf(trip), frame: 0, glide: 0 };
+    const ctl = { trip, scene, ops, mode: "near", built: {}, dragged: false, signature: signatureOf(trip, ops), frame: 0, glide: 0 };
     const label = T("sitio.viaje.orden.mapa_todo", { viaje: trip.nombre });
     const world = h("div", { class: "mg-mundo" });
     const box = h("div", { class: "mg-caja v-pan", role: "group", "aria-label": label }, world);
@@ -571,7 +573,11 @@ const MAPA_GRANDE = (() => {
     wireDrag(ctl);
     wireTaps(ctl);
     wireWatch(ctl, flush, schedule, () => show(ctl.mode));
-    ctl.dispose = () => { cancelAnimationFrame(ctl.frame); cancelAnimationFrame(ctl.glide); };
+    ctl.dispose = () => {
+      cancelAnimationFrame(ctl.frame);
+      cancelAnimationFrame(ctl.glide);
+      (ctl.observers || []).forEach((observer) => observer.disconnect());
+    };
     show("near");
     refreshButtons();
     return ctl;
@@ -670,14 +676,17 @@ const MAPA_GRANDE = (() => {
   /** The map rests when it is out of the page's window, and follows the size of its frame. */
   function wireWatch(ctl, flush, schedule, rebuild) {
     const { box, camera } = ctl;
+    ctl.observers = [];
     if (typeof IntersectionObserver === "function") {
-      new IntersectionObserver((entries) => {
+      const seen = new IntersectionObserver((entries) => {
         entries.forEach((entry) => box.classList.toggle("mg-lejos", !entry.isIntersecting));
-      }).observe(box);
+      });
+      seen.observe(box);
+      ctl.observers.push(seen);
     }
     if (typeof ResizeObserver === "function") {
       let width = 0;
-      new ResizeObserver(() => {
+      const resized = new ResizeObserver(() => {
         const next = box.clientWidth || 0;
         if (!next || Math.abs(next - width) < 2) return;
         const first = width === 0;
@@ -689,14 +698,16 @@ const MAPA_GRANDE = (() => {
           rebuild();
         }
         schedule();
-      }).observe(box);
+      });
+      resized.observe(box);
+      ctl.observers.push(resized);
     }
   }
 
   /** The big map of `trip`: the one already built when the trip has not changed (the page is repainted on every tap), else a new one. */
   function obtener(trip, ops) {
     const saved = ops.estado.grande;
-    const signature = signatureOf(trip);
+    const signature = signatureOf(trip, ops);
     if (saved && saved.signature === signature) {
       saved.ops = ops;
       saved.setSel(ops.estado.sel);
