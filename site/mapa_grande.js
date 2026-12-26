@@ -127,16 +127,22 @@ const MAPA_GRANDE = (() => {
     const scale = mode.pxPerDegree || Math.min(fitted, mode.maxScale || Infinity);
     // a close view is as big as the trip plus its margin; the whole view is exactly the frame, with the drawing centered in it
     const whole = !mode.pxPerDegree;
-    const origin = whole ? [(frame[0] - spanX * scale) / 2, (frame[1] - reserve - spanY * scale) / 2] : [mode.pad, mode.pad];
+    const content = [spanX * scale + 2 * mode.pad, spanY * scale + 2 * mode.pad];
+    // a close view is never smaller than its frame: a short trip is centered in it (nothing but the map shows past its edge)
+    const room = whole ? frame : [Math.max(content[0], frame[0]), Math.max(content[1], frame[1])];
+    const origin = whole ? [(frame[0] - spanX * scale) / 2, (frame[1] - reserve - spanY * scale) / 2]
+      : [mode.pad + (room[0] - content[0]) / 2, mode.pad + (room[1] - content[1]) / 2];
     const toXY = (lon, lat) => [(lon - west) * cosine * scale + origin[0], (north - lat) * scale + origin[1]];
-    const world = whole ? { w: Math.round(frame[0]), h: Math.round(frame[1]) }
-      : { w: Math.round(spanX * scale + 2 * mode.pad), h: Math.round(spanY * scale + 2 * mode.pad) };
+    const world = { w: Math.round(room[0]), h: Math.round(room[1]) };
     const coast = trip.mapa.costa.map(([lon, lat]) => toXY(lon, lat));
     // islands are land of their own (the scene gives their outlines as lon/lat)
     const islands = (scene.islands || []).map((outline) => outline.map(([lon, lat]) => toXY(lon, lat)));
+    // lakes and inland seas are water inside the land
+    const lakes = (scene.lakes || []).map((outline) => outline.map(([lon, lat]) => toXY(lon, lat)));
     const tests = [coast, ...islands].map((outline) => landTest(outline, world.h));
-    const land = (x, y) => tests.some((inside) => inside(x, y));
-    return { toXY, world, coast, islands, land, scale };
+    const lakeTests = lakes.map((outline) => landTest(outline, world.h));
+    const land = (x, y) => tests.some((inside) => inside(x, y)) && !lakeTests.some((inside) => inside(x, y));
+    return { toXY, world, coast, islands, lakes, land, scale };
   }
 
   const lineOf = (e) => VIAJE_ORDEN.lineaDe(e);
@@ -170,25 +176,62 @@ const MAPA_GRANDE = (() => {
     const found = [];
     for (const point of points.filter((p) => p.texto)) {
       const width = point.texto.length * size * 0.66;
-      const spot = [0, -4, 4, -8, 8].flatMap((dy) => [-1, 1].map((side) => {
+      const beside = [0, -4, 4, -8, 8, -13, 13, -18, 18].flatMap((dy) => [-1, 1].map((side) => {
         const x = point.x + side * (point.r + 4 + width / 2);
         const y = point.y + dy;
         return { x, y, box: [x - width / 2, y - size * 0.55, x + width / 2, y + size * 0.55] };
-      })).find((s) => accept(s.box) && planner.free(s.box, 0) && !found.some((other) => overlaps(other.box, s.box, 1)));
+      }));
+      const spot = [...beside, ...[-1, 1].map((above) => {   // the last resorts: right over it or right under it
+        const y = point.y + above * (point.r + 2 + size * 0.55);
+        return { x: point.x, y, box: [point.x - width / 2, y - size * 0.55, point.x + width / 2, y + size * 0.55] };
+      })].find((s) => accept(s.box) && planner.free(s.box, 0) && !found.some((other) => overlaps(other.box, s.box, 1)));
       if (!spot) return null;
-      found.push({ ...spot, text: point.texto });
+      found.push({ ...spot, text: point.texto, strong: point.fuerte });
     }
     return found;
   }
 
+  /** When no row has room beside every point: each name as near to its point as there is room, all around it, with a thin line to
+   *  its point when it does not touch (the same result as `namesBeside`, with `leader` = the line), or null when one does not fit. */
+  function namesAround(planner, points, size, accept) {
+    const found = [];
+    const angles = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
+    for (const point of points.filter((p) => p.texto)) {
+      const half = [(point.texto.length * size * 0.66) / 2, size * 0.55];
+      const edge = (unit, room) => (unit > 0.25 ? room : unit < -0.25 ? -room : 0);
+      const spot = [0, 10, 22, 38, 58, 84].flatMap((extra) => angles.map((angle) => {
+        const [cosine, sine] = [Math.cos(angle), Math.sin(angle)];
+        const reach = point.r + 4 + extra;
+        const [x, y] = [point.x + cosine * reach + edge(cosine, half[0]), point.y + sine * reach + edge(sine, half[1])];
+        return { x, y, extra, box: [x - half[0], y - half[1], x + half[0], y + half[1]] };
+      })).find((s) => accept(s.box) && planner.free(s.box, 0) && !found.some((other) => overlaps(other.box, s.box, 1)));
+      if (!spot) return null;
+      const near = (value, low, high) => Math.max(low, Math.min(high, value));
+      const end = [near(point.x, spot.box[0], spot.box[2]), near(point.y, spot.box[1], spot.box[3])];
+      const leader = Math.hypot(end[0] - point.x, end[1] - point.y) > point.r + 5 ? [point.x, point.y, end[0], end[1]] : null;
+      found.push({ ...spot, text: point.texto, leader, strong: point.fuerte });
+    }
+    return found;
+  }
+
+  /** The thin line from a place to its name: [x1, y1, x2, y2]. */
+  const leaderPath = (line) => sv("path", { d: `M${line[0].toFixed(1)} ${line[1].toFixed(1)}L${line[2].toFixed(1)} ${line[3].toFixed(1)}`,
+    stroke: "var(--ink)", "stroke-width": 1, opacity: 0.6 });
+
   /** The text of a name, with the same look as the ones VIAJE_ORDEN places. */
   const nameText = (name, size) => sv("text", { x: name.x.toFixed(1), y: (name.y + size * 0.35).toFixed(1), "text-anchor": "middle",
-    "font-size": size, "font-weight": 700, fill: "var(--ink)", stroke: "var(--page)", "stroke-width": 3, "paint-order": "stroke",
-    "stroke-linejoin": "round", "aria-hidden": "true" }, name.text);
+    "font-size": size, "font-weight": name.strong === false ? 400 : 700, fill: "var(--ink)", stroke: "var(--page)",
+    "stroke-width": 3, "paint-order": "stroke", "stroke-linejoin": "round", "aria-hidden": "true" }, name.text);
 
   // ── the plan: where every thing goes (no DOM except the names, which VIAJE_ORDEN places) ──
   /** Everything the map of `mode` has and where it goes. `frame` = [width, height] of the box in px. */
   function plan(trip, scene, mode, frame) {
+    const first = planOnce(trip, scene, mode, frame, false);
+    // names that touch: the plan is made again with the names first, and the drawings take the rest
+    return first.clash ? planOnce(trip, scene, mode, frame, true) : first;
+  }
+
+  function planOnce(trip, scene, mode, frame, namesFirst) {
     const geo = geometry(trip, scene, mode, frame);
     const inWorld = (box) => box[0] >= 0 && box[1] >= 0 && box[2] <= geo.world.w && box[3] <= geo.world.h;
     const k = mode.drawScale;
@@ -223,9 +266,17 @@ const MAPA_GRANDE = (() => {
     // the whole view is small: its names go first, each beside its point, and the drawings take what is left
     const namePoints = out.nodes.map((n) => ({ x: n.x, y: n.y, r: n.r, texto: n.place.nombre, fuerte: true }));
     namePoints.push({ x: start[0], y: start[1], r: 8, texto: closes ? "" : stages[0].salida.nombre, fuerte: true });
-    const beside = mode.townNames ? null : namesBeside(planner, namePoints, mode.label, inWorld);
+    if (mode.townNames && namesFirst) {   // the close view names the towns too
+      stages.forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
+        const [tx, ty] = geo.toXY(town.lon, town.lat);
+        namePoints.push({ x: tx, y: ty, r: 7, texto: town.nombre, fuerte: false });
+      }));
+    }
+    const inRows = mode.townNames ? null : namesBeside(planner, namePoints, mode.label, inWorld);
+    const beside = mode.townNames && !namesFirst ? null : inRows || namesAround(planner, namePoints, mode.label, inWorld);
     if (beside) {
       out.scratch = sv("svg", {});
+      beside.filter((name) => name.leader).forEach(({ leader }) => out.scratch.append(leaderPath(leader)));
       out.scratch.append(...beside.map((name) => nameText(name, mode.label)));
       beside.forEach((name) => {
         out.labels.push({ text: name.text, box: name.box });
@@ -296,6 +347,8 @@ const MAPA_GRANDE = (() => {
         out.scratch = attempt;
         if (!names.some((name) => blockers.some((box) => overlaps(name.box, box)))) break;
       }
+      // when the names still touch each other or leave the map (a trip with many towns in a row), the plan is made again names first
+      out.clash = names.some((name, i) => !inWorld(name.box) || names.slice(i + 1).some((other) => overlaps(name.box, other.box)));
       names.forEach((name) => {
         out.labels.push(name);
         planner.add("label", name.text, name.box);
@@ -307,8 +360,7 @@ const MAPA_GRANDE = (() => {
         if (!name) return;
         const [bx, by] = [between(point.x, name.box[0], name.box[2]), between(point.y, name.box[1], name.box[3])];
         if (Math.hypot(bx - point.x, by - point.y) <= point.r + 5) return;
-        out.scratch.append(sv("path", { d: `M${point.x.toFixed(1)} ${point.y.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`,
-          stroke: "var(--ink)", "stroke-width": 1, opacity: 0.6 }));
+        out.scratch.append(leaderPath([point.x, point.y, bx, by]));
       });
     }
 
@@ -388,6 +440,10 @@ const MAPA_GRANDE = (() => {
   const dot = (list) => list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
   const TRAILS = ["var(--viaje-camino)", "var(--viaje-g2)", "var(--viaje-g5)", "var(--viaje-rosa)"];
 
+  /** The water of the lakes of a scene, over the land. */
+  const lakeShores = (geo, k) => geo.lakes.map((lake) => `<path d="M${dot(lake)}Z" fill="var(--viaje-mar)" stroke="var(--viaje-orilla)"`
+    + ` stroke-width="${3 * k}" stroke-linejoin="round"/>`).join("");
+
   /** The fixed layer: one svg. `ops` = what the stage buttons call. */
   function fixedLayer(trip, scene, built, ops) {
     const { geo, k } = built;
@@ -421,7 +477,7 @@ const MAPA_GRANDE = (() => {
     body.innerHTML = `<rect width="${geo.world.w}" height="${geo.world.h}" fill="var(--viaje-mar)"/>`
       + `${shore} stroke="var(--viaje-mar2)" stroke-opacity=".45" stroke-width="${22 * k}" stroke-linejoin="round"/>`
       + `${shore} stroke="var(--viaje-orilla)" stroke-width="${3 * k}" stroke-linejoin="round"/>`
-      + plants + towns + places + routes + dots + startDot;
+      + lakeShores(geo, k) + plants + towns + places + routes + dots + startDot;
     svg.append(body);
     svg.append(...[...built.scratch.children]);   // leaders and names
     const buttons = built.nodes.map((n) => {

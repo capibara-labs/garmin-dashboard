@@ -933,7 +933,7 @@ const una = async (...rotos) => { pedidos = []; falla = new Set(rotos); delete d
     r = subprocess.run(["node", "-"], input=js, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
     bien, sin_fondos, sin_reproductor = json.loads(r.stdout)
-    todos = ["dif-vestuario-js", "dif-corredor-js", "dif-viaje-dibujos-js", "dif-escenas-js", "dif-escenas-yucatan-js", "dif-escenas-holanda-js", "dif-escenas-camino-primitivo-js", "dif-escenas-baja-california-js", "dif-mapa-camara-js", "dif-mapa-vida-js", "dif-mapa-vida-yucatan-js", "dif-mapa-vida-holanda-js", "dif-mapa-vida-camino-primitivo-js", "dif-viaje-mapa-js", "dif-viaje-pasaporte-js", "dif-viaje-orden-js", "dif-mapa-grande-js", "dif-mapa-grande-baja-js", "dif-viaje-js"]
+    todos = ["dif-vestuario-js", "dif-corredor-js", "dif-viaje-dibujos-js", "dif-escenas-js", "dif-escenas-yucatan-js", "dif-escenas-holanda-js", "dif-escenas-camino-primitivo-js", "dif-escenas-baja-california-js", "dif-mapa-camara-js", "dif-mapa-vida-js", "dif-mapa-vida-yucatan-js", "dif-mapa-vida-holanda-js", "dif-mapa-vida-camino-primitivo-js", "dif-viaje-mapa-js", "dif-viaje-pasaporte-js", "dif-viaje-orden-js", "dif-mapa-grande-js", "dif-mapa-grande-comun-js", "dif-mapa-grande-baja-js", "dif-mapa-grande-camino-js", "dif-mapa-grande-yucatan-js", "dif-mapa-grande-holanda-js", "dif-viaje-js"]
     assert bien == [True, todos] and sin_fondos == [True, todos] and sin_reproductor == [False, todos[:4]]
     indice = (SITE / "index.html").read_text(encoding="utf-8")
     assert 'id="dif-escenas-yucatan-js" href="escenas_yucatan.js"' in indice and '<script src="escenas_yucatan.js"' not in indice

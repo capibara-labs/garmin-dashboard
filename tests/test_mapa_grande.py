@@ -14,6 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
+SCENE_FILES = ("mapa_grande.js", "mapa_grande_comun.js", "mapa_grande_baja.js", "mapa_grande_camino.js", "mapa_grande_yucatan.js",
+               "mapa_grande_holanda.js")
 PURE = """
 const fs = require("fs");
 const vm = require("vm");
@@ -89,15 +91,18 @@ console.log(JSON.stringify({ margin: G.WAKE_MARGIN, now: G.awakeIndexes(items, v
 
 
 def test_the_map_has_no_color_of_its_own_and_is_loaded_only_with_the_trip_page():
-    for name in ("mapa_grande.js", "mapa_grande_baja.js"):
+    for name in SCENE_FILES:
         text = (SITE / name).read_text(encoding="utf-8")
         assert not re.search(r"#[0-9a-fA-F]{6}\b|\brgba?\(", text), name
         assert max(len(line) for line in text.splitlines()) <= 140, name
         assert name in ESTATICOS_SITE
     index = (SITE / "index.html").read_text(encoding="utf-8")
-    for name in ("mapa_grande.js", "mapa_grande_baja.js"):
+    for name in SCENE_FILES:
         assert f'<link rel="x-diferido" id="dif-{name.replace("_", "-").replace(".", "-")}" href="{name}">' in index and f'<script src="{name}"' not in index
-    assert index.index("dif-viaje-orden-js") < index.index("dif-mapa-grande-js") < index.index("dif-mapa-grande-baja-js") < index.index("dif-viaje-js")
+    order = ["dif-viaje-orden-js", "dif-mapa-grande-js", "dif-mapa-grande-comun-js", "dif-mapa-grande-baja-js", "dif-viaje-js"]
+    assert [index.index(x) for x in order] == sorted(index.index(x) for x in order)   # the shared drawings come before the scenes
+    for scene in ("camino", "yucatan", "holanda"):
+        assert index.index("dif-mapa-grande-comun-js") < index.index(f"dif-mapa-grande-{scene}-js") < index.index("dif-viaje-js")
     assert 'VERSION = "v419"' in (SITE / "sw.js").read_text(encoding="utf-8")
 
 
@@ -120,15 +125,20 @@ def test_what_moves_animates_only_transform_and_opacity_and_only_without_reduced
     assert re.search(r"\.mg-caja \{[^}]*aspect-ratio: 360 / 440", css)   # the frame has a fixed height: nothing jumps
 
 
+SCENES = {"baja_california": ("baja", "baja"), "camino_santiago": ("camino", "camino"), "yucatan_orden": ("yucatan", "yucatan"),
+          "holanda_orden": ("holanda", "holanda")}   # the trip -> its scene file mapa_grande_<file>.js and its texts sitio.viaje.<texts>.<id>
+
+
 def test_every_creature_has_its_name_and_fact_in_both_languages():
     es = yaml.safe_load((ROOT / "i18n" / "es.yaml").read_text(encoding="utf-8"))
     en = yaml.safe_load((ROOT / "i18n" / "en.yaml").read_text(encoding="utf-8"))
-    scene = (SITE / "mapa_grande_baja.js").read_text(encoding="utf-8")
-    tappable = set(re.findall(r'(?:sea|dry)\("([a-z_]+)", "[a-z_]+", [-\d.]+, [-\d.]+, "[a-z]+", \[[^\]]*\], \{[^}]*react:', scene))
-    assert len(tappable) >= 9
-    for key in tappable:
-        for catalog in (es, en):
-            assert catalog[f"sitio.viaje.baja.{key}"] and catalog[f"sitio.viaje.baja.{key}_x"], key
+    for file, texts in SCENES.values():
+        scene = (SITE / f"mapa_grande_{file}.js").read_text(encoding="utf-8")
+        tappable = set(re.findall(r'(?:sea|dry)\("([a-z_]+)", "[a-z_]+", [-\d.]+, [-\d.]+, "[a-z]+", \[[^\]]*\], \{[^}]*react:', scene))
+        assert len(tappable) >= 9, file
+        for key in tappable:
+            for catalog in (es, en):
+                assert catalog[f"sitio.viaje.{texts}.{key}"] and catalog[f"sitio.viaje.{texts}.{key}_x"], (file, key)
 
 
 PLAN = """
@@ -373,13 +383,14 @@ return { total: items.length, first, south, reacts: whale.classList.contains("mv
     assert "a tener a sus crías" in out["text"] and out["label"] == "Ver Ballena gris"
 
 
-def test_another_trip_needs_only_its_scene_and_the_plain_map_stays_for_the_rest(web_ctx):
+def test_a_trip_needs_only_its_scene_and_the_plain_map_stays_for_the_old_zones(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=70.0)
     out = abrir(m, cl, "#viaje/mio", """
 return { baja: MAPA_GRANDE.tiene("baja_california"), other: ["camino_primitivo", "yucatan", "holanda"].map((p) => MAPA_GRANDE.tiene(p)),
+  ordered: ["camino_santiago", "yucatan_orden", "holanda_orden"].map((p) => MAPA_GRANDE.tiene(p)),
   plain: document.querySelectorAll(".vo-mapa").length, big: document.querySelectorAll(".mg-caja").length };
 """)
-    assert out["baja"] and out["other"] == [False, False, False]
+    assert out["baja"] and out["other"] == [False, False, False] and out["ordered"] == [True, True, True]   # the classic zones keep their old map
     assert out["plain"] == 0 and out["big"] == 2   # the map of the current piece is drawn with the same engine: two frames, no plain map
     engine = (SITE / "mapa_grande.js").read_text(encoding="utf-8")
     assert "baja" not in engine.lower() and "yucatan" not in engine.lower()   # the engine knows no trip: it is all data and drawings
