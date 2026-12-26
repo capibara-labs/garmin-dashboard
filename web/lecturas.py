@@ -131,6 +131,7 @@ def json_con_huella(request, datos, headers: dict):
     from fastapi.responses import JSONResponse, Response
     cuerpo = JSONResponse(datos).body
     etag = '"' + hashlib.sha256(cuerpo).hexdigest()[:16] + '"'
-    if request.headers.get("if-none-match") == etag:
+    # a proxy that compresses (Cloudflare) turns the tag into a weak one, `W/"..."`: the same version all the same
+    if request.headers.get("if-none-match", "").strip().removeprefix("W/") == etag:
         return Response(status_code=304, headers={**headers, "ETag": etag})
     return Response(cuerpo, media_type="application/json", headers={**headers, "ETag": etag})
