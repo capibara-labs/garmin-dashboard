@@ -454,11 +454,14 @@ async function cargarViajeGrupo(id) {
     return g ? g.grupo.nombre : l ? l.nombre : null;
   };
   const csrf = ($("app") && $("app").dataset.csrf) || "";
+  let cambiar = tomarPedidoCambio();   // the notice's change button: the first answer already is the change view
   const pintar = async (mensaje) => {
     raiz.replaceChildren(DS.esqueletoPagina("tarjeta", T("sitio.viaje.cargando"), { pagina: true }));
+    const consulta = cambiar ? "?cambiar=1" : "";
+    cambiar = false;
     try {
       await cargarViaje();
-      const pedidos = [grupoGet(`/api/grupos/${encodeURIComponent(id)}/viaje`)];
+      const pedidos = [grupoGet(`/api/grupos/${encodeURIComponent(id)}/viaje${consulta}`)];
       if (!nombreConocido()) pedidos.push(grupoBajar(id));
       const [d] = await Promise.all(pedidos);
       if (turno !== grupoTurno) return;
@@ -473,7 +476,10 @@ async function cargarViajeGrupo(id) {
           DS.boton(`← ${nombre}`, { variante: "texto", chico: true, onclick: () => { location.hash = grupoRuta(id); } })),
         caja));
       VIAJE.pintarGrupo(caja, d, { csrf, url: `/api/grupos/${encodeURIComponent(id)}/viaje/elegir`, mensaje,
-        alElegir: () => { delete grupoCache.grupos[id]; },   // la tarjeta de la página del grupo se vuelve a pedir
+        alElegir: () => {
+          delete grupoCache.grupos[id];   // la tarjeta de la página del grupo se vuelve a pedir
+          window.dispatchEvent(new CustomEvent("viaje:cambio", { detail: { llegada: false } }));   // Hoy: the auto-start notice is gone
+        },
         recargar: (m) => { setTimeout(() => { if (turno === grupoTurno) pintar(m); }, 1200); } });
     } catch (e) {
       if (turno !== grupoTurno) return;

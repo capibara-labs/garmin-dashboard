@@ -1194,3 +1194,30 @@ def test_group_auto_start_with_the_zone_finished(m, monkeypatch):
     m.dia(27)
     r = m.ver().json()
     assert r["estado"] == "en_camino" and r["pais"]["id"] == "holanda"
+
+
+# --- the notice's change button: ONE request that already is the change view, opened on the route under way ------------------------------
+
+def test_group_cambiar_is_the_change_view_in_one_request_and_names_the_route_under_way(m):
+    llegar(m, exacto=True)
+    m.dia(27)
+    auto = m.ver("Beto").json()["ruta"]["id"]
+    normal = m.ver("Beto").json()
+    assert "ruta_en_curso" not in normal
+    r = m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?cambiar=1").json()
+    assert r["textos"]["mirando"] and r["cambio"] is True and r["puede_elegir"] is True and r["ruta"] is None
+    assert r["ruta_en_curso"] == auto and auto in [x["id"] for x in r["rutas"]]
+    assert m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?pais=yucatan").json()["ruta_en_curso"] == auto
+    assert "ruta_en_curso" not in m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?pais=holanda").json()   # another country: the recommended one
+
+
+def test_group_cambiar_is_ignored_for_a_route_somebody_chose_and_after_confirming(m):
+    m.elegir("progreso")
+    r = m.cl["Ana"].get(f"/api/grupos/{m.gid}/viaje?cambiar=1").json()
+    assert r["ruta"]["id"] == "progreso" and "mirando" not in r["textos"] and "ruta_en_curso" not in r
+    llegar(m, exacto=True)
+    m.dia(27)
+    auto = m.ver().json()["ruta"]["id"]
+    assert m.elegir(auto, "Beto").status_code == 200   # «stay with this one»
+    r = m.cl["Beto"].get(f"/api/grupos/{m.gid}/viaje?cambiar=1").json()
+    assert r["ruta"]["id"] == auto and "mirando" not in r["textos"] and "cambio" not in r

@@ -985,10 +985,12 @@ def para_hoy(db: Session, usuario, hoy: date, idioma: str = "es", pendientes: li
     return salida
 
 
-def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pais_id: str | None = None) -> dict:
+def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pais_id: str | None = None, cambiar: bool = False) -> dict:
     """El estado del viaje del grupo, para quien lo mira (revisa la llegada primero). Es lo único que sale por la API. `pais_id` (`?pais=`, lista
     blanca) solo cambia lo que se ve antes de empezar, sin ruta (`sin_ruta`, tras abandonar) o tras llegar (`previa`); con el viaje en camino
-    manda el país del viaje, salvo que `?pais=` pida mirar (`previa` y `textos.mirando`: solo mirar, nada se guarda)."""
+    manda el país del viaje, salvo que `?pais=` pida mirar (`previa` y `textos.mirando`: solo mirar, nada se guarda). `cambiar` (`?cambiar=1`)
+    pide esa mirada al país del propio viaje en una sola respuesta, solo mientras la ruta puesta por el sistema se puede cambiar. Al mirar el
+    propio país, `ruta_en_curso` dice cuál va en camino."""
     hoy = hoy_de(request, db, usuario)
     idioma = request.state.idioma
     viaje = viaje_de(db, grupo.id)
@@ -1011,6 +1013,8 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
     d.relojes = tubo.con_reloj(db, [u.id for m, u in d.miembros if not m.pausado])
     viaje_real = viaje
     pedido = pais_id if pais_id in datos_viaje.PAISES else None
+    if cambiar and cambio and pedido is None:
+        pedido = viaje_real.pais   # the change view of the group's own country (the same look as «Ver otras rutas»)
     suelto = viaje_real is not None and viaje_real.ruta is None and bool(viaje_real.abandonado)
     mirando = viaje_real is not None and viaje_real.ruta is not None and pedido is not None   # en camino: solo mirar (cualquier país, también el propio)
     previa = mirando or (viaje_real is not None and viaje_real.ruta is None and not suelto and pedido is not None and pedido != viaje_real.pais)
@@ -1110,6 +1114,7 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
                               or db.scalar(select(Sello.id).where(Sello.usuario_id == usuario.id, Sello.pais.in_(datos_viaje.PAISES)).limit(1)) is not None
                               or bool(_idas_selladas(db, grupo.id)), ocultas=frozenset(ocultas)),
             **({"cambio": True} if cambio and (viaje_real is None or pais_id == viaje_real.pais) else {}),   # another country: no change button (only on arrival)
+            **({"ruta_en_curso": viaje_real.ruta} if mirando and pais_id == viaje_real.pais else {}),   # the picker opens on it
             "es_admin": es_admin, "puede_elegir": admin, "n_personas": sum(1 for m, _ in d.miembros if not m.pausado),
             **({"cambiar_semana": True} if _cambio_visible(d.tramos, estado, cambio, previa, hoy) else {}),
             **({"admin_nombre": _quien_administra(db, grupo.id, d.miembros, usuario.id)[1]} if not es_admin and d.miembros else {}),
@@ -1147,13 +1152,13 @@ def _pasaporte_de(db: Session, request: Request, usuario, hoy: date) -> dict:
 
 
 @router.get("/api/grupos/{gid}/viaje")
-def ver(gid: int, request: Request, pais: str | None = None, usuario=Depends(actual), db=Depends(get_db)):
+def ver(gid: int, request: Request, pais: str | None = None, cambiar: bool = False, usuario=Depends(actual), db=Depends(get_db)):
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401, headers=_SIN_CACHE)
     p = grupos.propio(None, usuario, db, gid)
     if p is None:
         return JSONResponse({"error": "No encontrado."}, status_code=404, headers=_SIN_CACHE)
-    return JSONResponse(armar(db, request, usuario, p[0], grupos.admin_de(p[0], p[1]), pais), headers=_SIN_CACHE)
+    return JSONResponse(armar(db, request, usuario, p[0], grupos.admin_de(p[0], p[1]), pais, cambiar), headers=_SIN_CACHE)
 
 
 @router.post("/api/grupos/{gid}/viaje/elegir")

@@ -98,7 +98,7 @@ def test_the_map_has_no_color_of_its_own_and_is_loaded_only_with_the_trip_page()
     for name in ("mapa_grande.js", "mapa_grande_baja.js"):
         assert f'<link rel="x-diferido" id="dif-{name.replace("_", "-").replace(".", "-")}" href="{name}">' in index and f'<script src="{name}"' not in index
     assert index.index("dif-viaje-orden-js") < index.index("dif-mapa-grande-js") < index.index("dif-mapa-grande-baja-js") < index.index("dif-viaje-js")
-    assert 'VERSION = "v417"' in (SITE / "sw.js").read_text(encoding="utf-8")
+    assert 'VERSION = "v418"' in (SITE / "sw.js").read_text(encoding="utf-8")
 
 
 def test_the_big_map_reuses_the_handoff_and_does_not_copy_it():

@@ -23,6 +23,13 @@ function T(clave, vars) {
    textoFallo(tipo, status, mensaje): el texto para la persona (offline, timeout, server error o el mensaje del servidor).
    accion(boton, hacer, {exito, clave, alFallar}): pone el botón en espera, bloquea toques repetidos, y avisa el éxito o el motivo del fallo. */
 const ESPERA_RED_MS = 15000;
+/** The notice's change button leaves its tap time in `window.VIAJE_CAMBIAR`; whoever opens the trip takes it ONCE (valid 15 s) and asks
+ *  Python for the change view directly (`?cambiar=1`): no normal page first. */
+function tomarPedidoCambio() {
+  const pedido = window.VIAJE_CAMBIAR;
+  window.VIAJE_CAMBIAR = 0;
+  return !!pedido && Date.now() - pedido < 15000;
+}
 /** Classifies a failure. `err` = exception from fetch (or null), `status` = HTTP status (or 0), `enLinea` = navigator.onLine, `mensaje` = text the server sent. -> { tipo, texto } */
 function clasificarFallo({ err = null, status = 0, enLinea = true, mensaje = "" } = {}) {
   if (err && err.tipo) return { tipo: err.tipo, texto: err.message };

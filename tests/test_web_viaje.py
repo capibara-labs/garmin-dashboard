@@ -1113,3 +1113,42 @@ def test_pasaporte_sello_de_grupo_muestra_el_nombre_actual_del_grupo(web_ctx):
     por = {x["ruta"]: x for x in hoja["sellos"] if x["grupo"]}
     assert por["bacalar"]["grupo_nombre"] == "Los Pech" and "con Los Pech" in por["bacalar"]["detalle"]
     assert por["izamal"]["grupo_nombre"] == "Borrado"   # a deleted group keeps the name the stamp copied
+
+
+# --- the notice's change button: ONE request that already is the change view, opened on the route under way -----------------------------
+def _auto_iniciado(web_ctx, uid):
+    with web_ctx.sesiones() as db:
+        for t in db.scalars(sa.select(ViajeTramo).where(ViajeTramo.usuario_id == uid, ViajeTramo.cerrado.is_(False))):
+            t.auto_inicio = True
+            t.abierto = date.today()
+        db.commit()
+
+
+def test_cambiar_asks_for_the_change_view_in_one_request_and_names_the_route_under_way(web_ctx):
+    uid, cl = listo(web_ctx)
+    elegir(cl, "izamal")
+    _auto_iniciado(web_ctx, uid)
+    normal = cl.get("/api/viaje").json()
+    assert normal["ruta"]["id"] == "izamal" and "ruta_en_curso" not in normal and "mirando" not in normal["textos"]
+    r = cl.get("/api/viaje?cambiar=1").json()
+    assert r["textos"]["mirando"] and r["cambio"] is True and r["ruta"] is None   # the change view: looking, with the change button
+    assert r["ruta_en_curso"] == "izamal" and "izamal" in [x["id"] for x in r["rutas"]]
+    assert cl.get("/api/viaje?pais=yucatan").json()["ruta_en_curso"] == "izamal"   # «Ver otras rutas» says it too
+    assert "ruta_en_curso" not in cl.get("/api/viaje?pais=holanda").json()   # another country keeps the recommended one
+
+
+def test_cambiar_is_ignored_when_the_route_was_chosen_by_the_person(web_ctx):
+    uid, cl = listo(web_ctx)
+    elegir(cl, "izamal")
+    r = cl.get("/api/viaje?cambiar=1").json()
+    assert r["ruta"]["id"] == "izamal" and "mirando" not in r["textos"] and "ruta_en_curso" not in r and "cambio" not in r
+
+
+def test_choosing_the_route_under_way_confirms_it_and_the_notice_is_gone(web_ctx):
+    uid, cl = listo(web_ctx)
+    elegir(cl, "izamal")
+    _auto_iniciado(web_ctx, uid)
+    assert cl.get("/api/viaje").json()["cambio"] is True
+    n = elegir(cl, "izamal").json()
+    assert n["ruta"]["id"] == "izamal" and "cambio" not in n
+    assert "mirando" not in cl.get("/api/viaje?cambiar=1").json()["textos"]

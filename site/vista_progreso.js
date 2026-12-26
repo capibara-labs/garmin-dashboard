@@ -155,8 +155,10 @@ async function abrirViaje() {
   caja.dataset.cargando = "1";
   caja.replaceChildren(DS.esqueletoPagina("tarjeta", T("sitio.viaje.cargando")));
   try {
+    const cambiar = tomarPedidoCambio();
     await cargarViaje();
-    const resp = await fetch("/api/viaje", { credentials: "same-origin", headers: { Accept: "application/json" } });
+    const direccion = cambiar ? "/api/viaje?cambiar=1" : "/api/viaje";
+    const resp = await fetch(direccion, { credentials: "same-origin", headers: { Accept: "application/json" } });
     if (!resp.ok) throw new Error(String(resp.status));
     const json = await resp.json();
     await cargarMascotas(hayMascota(json));

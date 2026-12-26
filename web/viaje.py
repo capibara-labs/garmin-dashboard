@@ -687,11 +687,14 @@ def texto_algo_mas_largo(request: Request, pais_id: str, rutas_en, hechas: set, 
     return _t(request, "viaje.g_algo_largo" if g else "viaje.algo_largo", ruta=mejor[1]["nombre"], km=_num(mejor[1]["km"]), zona=zona)
 
 
-def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None = None) -> dict:
+def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None = None, cambiar: bool = False) -> dict:
     """El estado de «Tu viaje» de esta persona (revisa la llegada primero). Es lo único que sale por la API. `pais_id` (de `?pais=`, lista
     blanca; uno raro se ignora) solo se mira para ver las rutas de un país antes de empezar, sin ruta tras abandonar (`sin_ruta`) o, tras
     llegar, antes de elegir la siguiente (`previa`: se ve como «sin empezar» de ese país, con lo que sobró). Con el viaje en camino, `?pais=`
-    solo deja mirar (`previa` y `textos.mirando` = por qué no se elige; nada se guarda ni se cambia); sin él manda el viaje."""
+    solo deja mirar (`previa` y `textos.mirando` = por qué no se elige; nada se guarda ni se cambia); sin él manda el viaje.
+    `cambiar` (from `?cambiar=1`, the notice's change button) asks for that look at the trip's own country in ONE request; it is honoured only
+    while the system-started route may still be changed, otherwise the normal page comes back. Looking at the own country says which route is
+    under way in `ruta_en_curso`."""
     hoy = hora.hoy_de(request.app.state.reloj, crudo_de(db, usuario))
     idioma = request.state.idioma
     viaje_estado.revisar(db, usuario, hoy)
@@ -702,6 +705,10 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     if viaje_etapas.es_orden(viaje_real):
         viaje_real = None
     pedido = pais_id if pais_id in datos_viaje.PAISES else None
+    abierto = viaje_estado.tramo_abierto(db, viaje_real) if viaje_real is not None and viaje_real.ruta is not None else None
+    cambio = viaje_estado.auto_cambiable(abierto, hoy)   # the route was started by the system and may still be swapped without losing km
+    if cambiar and cambio and pedido is None:
+        pedido = viaje_real.pais   # the change view of the trip's own country (the same look as «Ver otras rutas»)
     suelto = viaje_real is not None and viaje_real.ruta is None and bool(viaje_real.abandonado)   # abandonó: se mira como sin ruta
     mirando = viaje_real is not None and viaje_real.ruta is not None and pedido is not None   # en camino: solo mirar (cualquier país, también el propio)
     previa = mirando or (viaje_real is not None and viaje_real.ruta is None and not suelto and pedido is not None and pedido != viaje_real.pais)
@@ -736,8 +743,6 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     pendientes = [r for r in para_empezar if r["id"] not in hechas] or para_empezar
 
     en_curso = viaje.ruta if viaje is not None else None
-    abierto = viaje_estado.tramo_abierto(db, viaje_real) if viaje_real is not None and viaje_real.ruta is not None else None
-    cambio = viaje_estado.auto_cambiable(abierto, hoy)   # the route was started by the system and may still be swapped without losing km
     estado = "sin_ruta" if suelto else "sin_empezar" if viaje is None else "en_camino" if en_curso else "llego"
     # after an arrival with real pace data: the longest pending route that pace finishes in SEMANAS_META weeks (the same one the auto start takes)
     recomendada = (v.mas_larga_que_cabe(pendientes, ritmo, SEMANAS_META) if estado == "llego" else None) or v.recomendada(pendientes, ritmo, SEMANAS_META)
@@ -784,6 +789,7 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
                                    or db.scalar(select(Sello.id).where(Sello.usuario_id == usuario.id, Sello.pais.in_(datos_viaje.PAISES)).limit(1)) is not None,
                                    ocultas=frozenset(ocultas)),
                  "sobrante": sobrante, "parada": parada, "siguiente": siguiente, "recomendada": recomendada,
+                 **({"ruta_en_curso": viaje_real.ruta} if mirando and pais_id == viaje_real.pais else {}),   # the picker opens on it
                  "pasaporte": pasaporte(db, request, usuario, hoy=hoy, inscritas=inscritas, de_regreso=de_regreso, viste=viste, completas=completas), "foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id),
                  "reloj": usuario.id in tubo.con_reloj(db, [usuario.id])}
     puesto = viste.get(pais_id, []) if estado in ("en_camino", "llego") else []   # la zona del viaje (sin viaje, sin nada)
@@ -794,10 +800,10 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
 
 
 @router.get("/api/viaje")
-def ver(request: Request, pais: str | None = None, usuario=Depends(actual), db=Depends(get_db)):
+def ver(request: Request, pais: str | None = None, cambiar: bool = False, usuario=Depends(actual), db=Depends(get_db)):
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401, headers=_SIN_CACHE)
-    return JSONResponse(armar(db, request, usuario, pais), headers=_SIN_CACHE)
+    return JSONResponse(armar(db, request, usuario, pais, cambiar), headers=_SIN_CACHE)
 
 
 @router.post("/api/viaje/elegir")
