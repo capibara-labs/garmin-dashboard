@@ -110,15 +110,35 @@
     return h("div", { class: `despliega${clase ? ` ${clase}` : ""}`, onkeydown: onKeydown }, cab, panel);
   };
 
-  /** Barra de navegación inferior. Recibe { items:[{id, texto, icono, href, punto, nuevo}], actual (id) }.
+  /** Barra de navegación inferior. Recibe { items:[{id, texto, icono, href, punto, nuevo, cuenta, etiquetaCuenta}], actual (id) }.
    *  `punto`: la pestaña reserva su puntito de «nuevo» (fuera del flujo: no mueve nada); `nuevo` lo enciende (también con
    *  data-nuevo="true"). */
   const tabs = ({ items = [], actual } = {}) =>
-    h("nav", { class: "tabs", "aria-label": T("sitio.ds.secciones") }, items.map((it) =>
-      h("a", {
+    h("nav", { class: "tabs", "aria-label": T("sitio.ds.secciones") }, items.map((it) => {
+      const tab = h("a", {
         href: it.href, "data-tab": it.id, "data-nuevo": it.punto ? String(!!it.nuevo) : null,
         "aria-current": it.id === actual ? "page" : null,
-      }, ico(it.icono), it.texto, it.punto ? h("span", { class: "tab-punto", "aria-hidden": "true" }) : null)));
+      }, ico(it.icono), it.texto, it.punto ? h("span", { class: "tab-punto", "aria-hidden": "true" }) : null);
+      if (it.cuenta !== undefined) {
+        const nodo = h("span", { class: "tab-cuenta" });
+        tab.append(nodo);
+        tabs.cuenta(nodo, it.cuenta, it.etiquetaCuenta);
+      }
+      return tab;
+    }));
+  /** Puts the number on a tab (`cuenta`: 0 = nothing, more than 9 = «9+»); the tab's own name says how many (`etiqueta`). The
+   *  number's place
+   *  is always reserved, so nothing moves. */
+  tabs.cuenta = (nodo, n, etiqueta) => {
+    nodo.dataset.n = String(n > 0 ? n : 0);
+    nodo.textContent = n > 9 ? "9+" : n > 0 ? String(n) : "";
+    nodo.setAttribute("aria-hidden", "true");
+    const tab = nodo.parentNode;
+    if (!tab) return nodo;
+    if (n > 0 && etiqueta) tab.setAttribute("aria-label", etiqueta);
+    else tab.removeAttribute("aria-label");
+    return nodo;
+  };
 
   /** Bloque de espera suave (shimmer): una forma gris donde algo todavía está cargando. `forma`: "linea" | "circulo" | "bloque";
    *  `ancho` y `alto` (CSS, opcionales). Vive dentro del espacio ya reservado (nunca cambia alturas) y es decorativo (aria-hidden).

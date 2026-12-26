@@ -1,5 +1,5 @@
 // Dashboard: solo pinta lo que recibe de data.json (la lógica vive en dashboard/build.py).
-const VISTAS = ["hoy", "plan", "progreso", "ayuda", "grupo", "viaje", "monito", "actividades", "sueno"];   // + #progreso/cuerpo
+const VISTAS = ["hoy", "plan", "progreso", "ayuda", "grupo", "viaje", "monito", "actividades", "sueno", "chats"];   // + #progreso/cuerpo
 let datos = null;
 let datosDesde = Date.now();   // when `datos` was last fetched (vistas.js `refrescarSiViejo`)
 // Lo que cada vista vuelve a dibujar cuando ya tiene ancho (gráficas) o cambia el tamaño; lo llena su render.

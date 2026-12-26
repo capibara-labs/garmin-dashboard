@@ -227,7 +227,48 @@
     }
   };
 
+  /** The coloured progress bar of a group trip with its legend, as ONE button that opens the full list. Recibe { segmentos:[{pct, color}]
+   *  (what each person put, in % of the whole; `color` 1-12 = the trip's `--viaje-gN`, 0 = «Otros»), nombres:[{nombre, km (text), color}]
+   *  (the legend, the biggest contributors first), cuantos (how many names fit in the legend), total (text, «192 de 310 km ›»),
+   *  etiqueta (what a screen reader says), onAbrir }. Fixed height: the legend always reserves its two lines, a name is cut with «…»
+   *  (never wraps), and the rest of the people are one «+N». */
+  const barraAporte = ({
+    segmentos = [], nombres = [], cuantos = 3, total = "", etiqueta = "", textoMas = (n) => `+${n}`, onAbrir,
+  } = {}) => {
+    const color = (c) => `var(--viaje-g${c || 0})`;
+    const barra = h("span", { class: "aporte-barra", "aria-hidden": "true" },
+      ...segmentos.map((x) => h("i", { style: `width:${Math.max(0, Math.min(100, x.pct)).toFixed(2)}%;background:${color(x.color)}` })));
+    const vistos = nombres.slice(0, cuantos);
+    const ley = h("span", { class: "aporte-ley", "aria-hidden": "true" },
+      ...vistos.map((n) => h("span", { class: "aporte-it" }, h("u", { style: `background:${color(n.color)}` }),
+        h("span", { class: "aporte-n" }, n.nombre), h("span", { class: "aporte-km" }, n.km))),
+      nombres.length > vistos.length ? h("span", { class: "aporte-mas" }, textoMas(nombres.length - vistos.length)) : null);
+    return h("button", { type: "button", class: "aporte", "aria-label": etiqueta, onclick: onAbrir }, barra, ley,
+      h("span", { class: "aporte-total", "aria-hidden": "true" }, total));
+  };
+
+  /** One row of the list of chats: the faces of the group, its name, the last message in one line and the unread number (`DS.globito`,
+   *  which `chatPonerGlobitos` keeps up to date). Es una liga. Recibe { href, nombre, caras:[{foto, color, iniciales}], mas,
+    *  textoMas, resumen,
+   *  n, etiqueta, grupo }. `nodo.poner({nombre, caras, mas, resumen, n})` changes what it says without rebuilding it. Fixed height. */
+  const filaChat = ({ href, nombre = "", caras = [], mas = 0, textoMas, resumen = "", n = 0, etiqueta, grupo } = {}) => {
+    const faces = h("span", { class: "fc-caras", "aria-hidden": "true" });
+    const nombreNodo = h("b", { class: "fc-n" });
+    const resumenNodo = h("small", { class: "fc-r" });
+    const globo = DS.globito({ n, etiqueta, grupo });
+    const nodo = h("a", { class: "fila-chat", href }, faces, h("span", { class: "fc-txt" }, nombreNodo, resumenNodo), globo);
+    nodo.poner = (x) => {
+      nombreNodo.textContent = x.nombre;
+      resumenNodo.textContent = x.resumen || "";
+      faces.replaceChildren(...DS.carasGrupo({ caras: x.caras || [], mas: x.mas || 0, textoMas }));
+      nodo.setAttribute("aria-label", x.etiqueta || x.nombre);
+    };
+    nodo.poner({ nombre, caras, mas, resumen, etiqueta });
+    return nodo;
+  };
+
   Object.assign(DS, {
+    barraAporte, filaChat,
     anilloMini, barraFina, puntosSemana, miniSemana, semanaPlanTarjeta, chipReaccion, botonReaccion, selectorReaccion,
     tarjetaMiembro, filaActividad, botonComentarios, panelComentarios, cabeceraPersona, globito,
   });

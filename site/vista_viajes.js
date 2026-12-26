@@ -12,6 +12,7 @@ const planEntreno = () => !conViajes() || !(datos && datos.ui) || !!datos.ui.ent
 /** A dónde manda una ruta (con Viajes): Juntos (la lista) y Progreso › Tu viaje son de Viajes; sin Entreno, Hoy, Plan y Progreso también. */
 function rutaViajes(ruta) {
   const [a, b, c] = ruta.replace(/^grupo(?=\/|$)/, "juntos").split("/");
+  if (a === "chats") return disenoGrupos() ? disenoRutaChats() : "viaje";   // only the redesign has the Chats tab
   if (a === "juntos" && !b) return "viaje";
   if (a === "juntos" && /^\d+$/.test(b) && !c) return `viaje/g/${b}`;   // la página del grupo ya no existe: todo está en su tarjeta (ligas viejas y avisos caen ahí)
   if (a === "progreso" && b === "viaje") return "viaje/mio";
@@ -319,6 +320,10 @@ function sencilloPintarGrupo(r, g) {
   const nueva = JSON.stringify(g);
   if (nueva === r.huellaGrupo) return;   // kept on the slot: a silent refresh leaves the monitos alone if the group did not change
   r.huellaGrupo = nueva;
+  if (r.pintarDetalle) {   // the redesigned group screen paints only its runs
+    r.pintarDetalle(g);
+    return;
+  }
   const t = tarjetaMonitosGrupo(g, { todos: true });   // todos, con sus líneas, y cargan al abrir el panel
   r.monitos.hidden = !t;
   if (t) { DS.sustituye(r.monitos, t); if (r.abierto()) t.abrir(); }
@@ -481,14 +486,18 @@ function tuMonitoNodo(v) {
       requestAnimationFrame(tic);
     }
   }).catch(() => {});
+  return [ranura, tuBloqueNodo()];
+}
+
+/** The week's line, the stamps and «Ver pasaporte ›»: one block with one spacing (Tu viaje, both designs). */
+function tuBloqueNodo() {
   const s = ((datos && datos.semanas_hoy) || []).find((x) => x.estado === "actual"), st = (s && s.stats) || {};
   const km = st.km_todo != null ? st.km_todo : st.km;
   const cifras = st.cuenta || st.corridas
     ? [st.cuenta || Tn("sitio.corrida", st.corridas), km != null ? Tm("sitio.km_n", { n: fmt(U.dist(km)) }) : null].filter(Boolean).join(" · ")
     : textoSinActividad();
-  // the week, the stamps and «Ver pasaporte ›» are one block with one spacing
   const semana = h("p", { class: "tv-semana" }, h("b", {}, T("sitio.tuviaje.semana")), " · ", cifras);
-  return [ranura, h("div", { class: "tv-bloque" }, semana, tuPasaporteNodo())];
+  return h("div", { class: "tv-bloque" }, semana, tuPasaporteNodo());
 }
 
 let tuPasCache = null;   // la respuesta de /api/viaje mientras no cambie tu viaje
@@ -574,9 +583,11 @@ function renderSencillo() {
     return { arriba: h("section", { class: "sn-viaje ancha" }, mapa),
       resto: h("section", { class: "sn-viaje ancha" }, ...tuMonitoNodo(ui().viaje || {}), ui().sin_grupo ? tarjetaSinGrupo() : null) };
   };
-  const tu = !igual && hayTu ? tuViaje() : null;
+  const nuevoDiseno = disenoGrupos();   // the redesigned group screens (test switch); off, the lines below are the screens of today
+  const tu = !igual && hayTu ? (nuevoDiseno ? disenoTuViaje(s) : tuViaje()) : null;
   const elegidos = igual ? [] : elementos.filter((e) => e.id === elegida);
-  const partes = elegidos.map((e) => (e.id === "tu" ? tu : sencilloTarjetaGrupo(e.x, ranuras)));
+  const grupoTarjeta = nuevoDiseno ? disenoTarjetaGrupo : sencilloTarjetaGrupo;
+  const partes = elegidos.map((e) => (e.id === "tu" ? tu : grupoTarjeta(e.x, ranuras)));
   const previa = document.querySelector("#selector-grupos .selector-grupos"), despl = previa ? previa.scrollLeft : 0;
   const caja = $("selector-grupos");
   selectorElementos = elementos;

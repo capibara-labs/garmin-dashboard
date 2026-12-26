@@ -1318,3 +1318,106 @@ body:has(#barras-fijas) { --barra-inferior: calc(190px + env(safe-area-inset-bot
 .cb-reintentar:focus-visible, .cb-quitar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cb-motivo { margin: 0; color: var(--muted); font: 400 var(--text-xs)/1.3 var(--font-sans); text-align: right; }   /* why a send failed */
 @media (prefers-reduced-motion: reduce) { .cb-entra, .cb-firme { animation: none; } }
+
+/* The redesigned group screens (test switch): chats tab, map-first group screen, full screen map, sheets. Only tokens.css variables. */
+
+/* bottom bar: Viajes, Chats, Entreno; the apps' play button keeps the middle between the second and the third */
+.tabs.tabs-chats a { position: relative; }
+.tab-cuenta { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 1.5em; height: 1.5em; padding: 0 .3em; box-sizing: border-box;
+  border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 700 var(--text-xs)/1.5em var(--font-sans);
+  text-align: center; box-shadow: 0 0 0 2px var(--surface); pointer-events: none; font-variant-numeric: tabular-nums; }
+.tab-cuenta[data-n="0"] { visibility: hidden; }   /* its place is always there: a message arriving moves nothing */
+body:has(.flotante.en-barra) .tabs.tabs-chats { display: grid; grid-template-columns: repeat(var(--tabs-1fr, 3), minmax(0, 1fr)); }
+body:has(.flotante.en-barra) .tabs.tabs-chats a:nth-child(2) { margin-right: 32px; }
+body:has(.flotante.en-barra) .tabs.tabs-chats a:nth-child(3) { margin-left: 32px; }
+
+/* the list of chats */
+.dg-titulo { margin: var(--space-12) 0; }
+.fc-lista { display: grid; gap: var(--space-4); }
+.fila-chat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); min-height: 3.6rem;
+  padding: var(--space-8) var(--space-12); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); text-decoration: none; }
+.fila-chat .fc-caras { display: inline-flex; align-items: center; min-width: 2.4em; }
+.fila-chat .fc-txt { display: grid; min-width: 0; gap: 2px; }
+.fila-chat .fc-n { font: 700 var(--text-m)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-chat .fc-r { color: var(--ink-2); font: 400 var(--text-s)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.25em; }
+.fila-chat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* the chat's back row */
+.dg-atras { display: flex; justify-content: space-between; align-items: center; gap: var(--space-8); }
+
+/* the group screen */
+.dg-grupo { display: grid; gap: var(--space-12); }
+.dg-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8); align-items: start; }
+.dg-cab-txt { display: grid; gap: var(--space-8); min-width: 0; }
+.dg-meta { margin: 0; color: var(--ink-2); font: 400 var(--text-s)/1.3 var(--font-sans); }
+.dg-aviso { margin: 0; color: var(--ink-2); font: 400 var(--text-s)/1.3 var(--font-sans); }
+.dg-mas { min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink);
+  font: 700 var(--text-l)/1 var(--font-sans); cursor: pointer; }
+.dg-mas:focus-visible, .dg-mapa-toque:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* the map slot: its height is reserved from the start (ordered pieces 360/280, classic routes 400/390), nothing jumps when it arrives */
+.dg-mapa { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius-l); background: var(--surface); }
+.dg-mapa.dg-orden { aspect-ratio: 360 / 280; }
+.dg-mapa.dg-clasico { aspect-ratio: 400 / 390; }
+.dg-mapa-dentro, .dg-mapa-esq { position: absolute; inset: 0; }
+.dg-mapa-dentro > * { width: 100%; height: 100%; }
+.dg-mapa-dentro .mg-caja, .dg-mapa-dentro .v-mapa { margin: 0; }
+.dg-mapa.dg-lleno .dg-mapa-esq { display: none; }
+.dg-mapa-toque { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; cursor: pointer; }
+.dg-pildora { position: absolute; right: var(--space-8); bottom: var(--space-8); padding: var(--space-4) var(--space-12); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink); font: 700 var(--text-s)/1.4 var(--font-sans); box-shadow: 0 0 0 1px var(--grid); }
+.dg-mapa .actualizando { position: absolute; top: var(--space-8); right: var(--space-8); }
+
+/* the coloured bar and its legend: always two lines tall, names are cut, never wrapped */
+.dg-barra { min-height: 4.4em; }
+.aporte { display: grid; gap: var(--space-6); width: 100%; padding: var(--space-4) 0; border: 0; background: transparent; color: var(--ink);
+  text-align: left; cursor: pointer; font: inherit; min-height: 44px; }
+.aporte:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.aporte-barra { display: flex; height: .8em; border-radius: var(--radius-pill); overflow: hidden; background: var(--grid); }
+.aporte-barra i { display: block; height: 100%; }
+.aporte-ley { display: flex; flex-wrap: nowrap; gap: var(--space-12); overflow: hidden; min-height: 1.4em; font: 400 var(--text-xs)/1.4 var(--font-sans); }
+.aporte-it { display: inline-flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 0 1 auto; }
+.aporte-it u { flex: none; width: .7em; height: .7em; border-radius: var(--radius-pill); text-decoration: none; }
+.aporte-n { min-width: 0; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aporte-km { flex: none; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.aporte-mas { flex: none; color: var(--ink-2); white-space: nowrap; }
+.aporte-total { min-height: 1.4em; color: var(--ink-2); font: 600 var(--text-s)/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }
+.aporte-vacio { display: block; min-height: 4.4em; }
+.dg-aporte-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.dg-aporte-fila { display: grid; grid-template-columns: 14px 28px minmax(0, 1fr) auto; align-items: center; gap: var(--space-8); min-height: 28px;
+  font: 400 var(--text-s)/1.3 var(--font-sans); }
+.dg-aporte-fila .avatar { width: 28px; height: 28px; font-size: var(--text-xs); }
+.dg-muestra { display: block; width: 14px; height: 14px; border-radius: var(--radius-pill); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--grid); }
+.dg-ln { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-lk { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dg-nota { margin: var(--space-8) 0 0; color: var(--ink-2); font: 400 var(--text-s)/1.3 var(--font-sans); }
+.dg-aparte { display: none; }
+.dg-cerrar { flex: none; }
+.dg-sin-mapa { aspect-ratio: auto; min-height: 0; }
+
+/* the last message */
+.dg-ultimo { background: var(--surface); }
+
+/* sheets */
+.dg-hoja-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.dg-hoja-fila { display: block; padding: var(--space-12) var(--space-8); min-height: 44px; box-sizing: border-box; border-radius: var(--radius-m);
+  color: var(--ink); text-decoration: none; font: 600 var(--text-m)/1.3 var(--font-sans); }
+.dg-hoja-fila:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Tu viaje entries */
+.dg-entradas { display: grid; gap: var(--space-4); }
+.dg-entrada { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-8); min-height: 3.2rem;
+  padding: var(--space-8) var(--space-12); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); text-decoration: none; }
+.dg-entrada-t { display: grid; gap: 2px; min-width: 0; }
+.dg-entrada-t small { color: var(--ink-2); font: 400 var(--text-s)/1.25 var(--font-sans); }
+.dg-entrada:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* the full screen map */
+.dg-pleno { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.dg-pleno-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-8) var(--space-12); }
+.dg-pleno-mapa { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; padding: 0 var(--space-8); }
+.dg-pleno-mapa > * { max-width: 100%; max-height: 100%; }
+.dg-pleno-pie { display: grid; gap: var(--space-8); padding: var(--space-8) var(--space-12) var(--space-12); }
+.dg-pleno-abierto { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .dg-pleno, .dg-pildora { transition: none; animation: none; } }

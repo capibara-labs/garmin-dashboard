@@ -137,6 +137,7 @@ const REDIBUJAR = {
   },
   ayuda: () => {},
   viaje: () => {},   // se pinta al entrar (renderSencillo / renderSencilloMio)
+  chats: () => {},   // the list of chats (only with the redesign) is painted on entering (renderChats)
   grupo: () => {},   // se baja de la red al entrar (cargarGrupo), no al cambiar el tamaño
   actividades: () => {},   // asked for on entering (abrirActividades), not on resize
   monito: () => {},   // se pide al entrar (cargarMonito)
@@ -152,7 +153,8 @@ const nGrupos = () => datos && ui().grupos != null ? ui().grupos : parseInt(($("
 /** La barra de pestañas Viajes | Entreno: sin Entreno no hay barra;
  *  sin Viajes (coach, build local) tampoco: Entreno lleva su propio segmento. */
 const pintarTabs = () => {
-  const tabs = !conViajes() || !hayEntreno() ? [] : [DS.tabs({ items: tabsViajes(), actual: null })];
+  const tabs = disenoGrupos() && conViajes() ? [disenoTabs()]   // the redesign: Viajes, Chats and Entreno (also for who has no Entreno)
+    : !conViajes() || !hayEntreno() ? [] : [DS.tabs({ items: tabsViajes(), actual: null })];
   $("tabs").replaceChildren(...tabs);
   pintarFlotante(vistaActual);
 };
@@ -167,6 +169,10 @@ const tabsViajes = () => [{ id: "viajes", texto: T("sitio.tab.viajes"), icono: "
 /** Puntito en Viajes cuando estás en Entreno y algún grupo tiene mensajes sin leer (lo dice `sin_leer` de /api/grupos, ya en caché). */
 const puntoViajes = () => conViajes() && ENTRENO.includes(vistaActual) && (grupoCache.lista || []).some((x) => x.sin_leer > 0);
 const pintarPuntoViajes = () => {
+  if (disenoGrupos()) {   // the redesign has the number on the Chats tab instead of a dot on Viajes
+    disenoRefrescar();
+    return;
+  }
   const tab = document.querySelector('#tabs [data-tab="viajes"]');
   if (tab) tab.dataset.nuevo = String(puntoViajes());
 };
@@ -413,6 +419,7 @@ function pintarFlotante(v) {
     document.body.append(el);
   }
   el.classList.toggle("en-barra", !!$("tabs").firstChild);
+  el.classList.toggle("en-cuarta", !!$("tabs").querySelector(".tabs-chats"));   // with the Chats tab the button sits after the second tab
   el.hidden = false;
 }
 
@@ -457,7 +464,8 @@ function mostrarVista() {
   const nombre = nombre0 === "juntos" ? "grupo" : nombre0;
   if (/^grupo(\/|$)/.test(ruta)) history.replaceState(null, "", `#${ruta.replace(/^grupo/, "juntos")}`);
   const inicio = conViaje ? "viaje" : "hoy";
-  const v = nombre === "grupo" && !(conViaje && nGrupos() > 0) ? inicio
+  const v = nombre === "chats" && !(conViaje && disenoGrupos()) ? inicio
+    : nombre === "grupo" && !(conViaje && nGrupos() > 0) ? inicio
     : nombre === "viaje" && !conViaje ? "hoy"
       : nombre === "monito" && !hayViaje() ? inicio   // Mi monito no existe en el sitio del coach
         : VISTAS.includes(nombre) ? nombre : inicio;
@@ -474,7 +482,8 @@ function mostrarVista() {
   if (v === "monito" && !/^#monito(\/|$)/.test(rutaPrevia)) monitoVolver = rutaPrevia;
   // el «←» del chat completo
   if (v === "grupo" && sub2 === "chat" && !/^#juntos\/\d+\/chat$/.test(rutaPrevia)) {
-    chatVolver = rutaPrevia === `#juntos/${sub}` || rutaPrevia === `#viaje/g/${sub}` ? rutaPrevia : "#viaje";
+    chatVolver = disenoGrupos() ? disenoChatVolver(rutaPrevia, sub)
+      : rutaPrevia === `#juntos/${sub}` || rutaPrevia === `#viaje/g/${sub}` ? rutaPrevia : "#viaje";
   }
   if (v !== "ayuda") rutaPrevia = `#${ruta.replace(/^grupo(?=\/|$)/, "juntos") || inicio}`;
   const vistaAntes = vistaActual;
@@ -482,8 +491,9 @@ function mostrarVista() {
   const scrollNuevo = cambiarScroll(claveScroll(v, sub));
   for (const id of VISTAS) $(`vista-${id}`).hidden = id !== v;
   if (vistaAntes && vistaAntes !== v) fundirVista(v);
+  const pestana = disenoGrupos() ? disenoTabDe(v, sub2) : tabDe(v);
   for (const a of document.querySelectorAll(".tabs a")) {
-    if (a.dataset.tab === tabDe(v)) a.setAttribute("aria-current", "page");
+    if (a.dataset.tab === pestana) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   pintarPuntoViajes();
@@ -496,6 +506,7 @@ function mostrarVista() {
   mostrarSubvista();
   mostrarEntreno(v);
   if (v !== "viaje") quitarSelector();
+  if (v === "chats" && datos) renderChats();
   if (v === "viaje" && datos) {
     if (sub === "mio") renderSencilloMio(sub2 === "pasaporte");
     else renderSencillo();

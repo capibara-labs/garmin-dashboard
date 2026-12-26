@@ -94,11 +94,12 @@ function botonReaccionFila(it, emojis) {
 
 /** Las filas de «Últimas corridas y caminatas del grupo» (hasta 5, compactas: `g.corridas`,
  *  de quienes comparten sin pausa) y «Ver todas ›»,
- *  sin tarjeta alrededor (la tarjeta de Viajes las mete en un desplegable). Sin corridas, null. */
-function listaCorridasGrupo(g) {
+ *  sin tarjeta alrededor (la tarjeta de Viajes las mete en un desplegable). Sin corridas, null. `max`: solo las más nuevas (el
+  *  diseño nuevo, 3). */
+function listaCorridasGrupo(g, max) {
   const c = g.corridas;
   if (!c || !c.items || !c.items.length) return null;
-  const filas = c.items.map((it) => {
+  const filas = (max ? c.items.slice(0, max) : c.items).map((it) => {
     const nombre = it.mia ? T("sitio.gr.f.yo") : it.nombre.split(/\s+/)[0];
     const camina = it.cat === "caminar";
     const ritmo = camina ? null : (it.detalle || {}).ritmo_s;
@@ -600,6 +601,11 @@ function grupoNombreConocido(id) {
 let chatVolver = "#viaje";   // de dónde se abrió el chat completo (lo fija mostrarVista): Viajes o el grupo
 /** El renglón «←» de arriba: «← Viajes» en el grupo y «← <grupo>» (o «← Viajes») en el chat completo. */
 function grupoPonerAtras(M, panel) {
+  if (panel === "chat" && disenoGrupos()) {   // the redesign: «← Chats» (or where it came from) and the group's «Mapa» button
+    disenoAtrasChat(M, chatVolver);
+    return;
+  }
+  M.atras.classList.remove("dg-atras");
   const alGrupo = panel === "chat" && chatVolver === `#viaje/g/${M.id}`;
   const texto = `← ${alGrupo ? grupoNombreConocido(M.id) || T("sitio.tab.grupo") : T("sitio.viajes.volver")}`;
   const destino = panel === "chat" ? chatVolver : "#viaje";
