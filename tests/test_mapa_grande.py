@@ -5,9 +5,13 @@ import json
 import re
 import subprocess
 
+import pytest
 import yaml
 
+from ayudas import csrf_de
+from test_pantallas_node import Mundo
 from test_viaje_orden_pantalla import abrir, persona_en_baja
+from web import viajes_en_orden
 from web.sitio import ESTATICOS_SITE
 
 from pathlib import Path
@@ -237,6 +241,104 @@ return { ids, byId: Object.fromEntries(ids.map((id) => [id, place(id).map((p) =>
     assert {"gray_whale", "dolphins", "pelican", "whale_shark", "roadrunner", "coyote"} <= set(out["tappable"])
 
 
+# ── every trip, every mode (close, whole, each piece) at several points of the trip: what the plan must always keep ──
+AUDIT = """
+const base = MAPA_GRANDE.ultimo.trip;
+const scene = MAPA_GRANDE.scenes[base.pais];
+const WIDTH = 330;
+const FRAMES = { near: [WIDTH, Math.round(WIDTH * 440 / 360)], far: [WIDTH, Math.round(WIDTH * 440 / 360)], piece: [WIDTH, Math.round(WIDTH * 280 / 360)] };
+const at = (stageIndex, share) => {
+  const trip = JSON.parse(JSON.stringify(base));
+  trip.etapas.forEach((e, i) => {
+    e.estado = i < stageIndex ? "hecha" : i === stageIndex ? "en_curso" : "abierta";
+    e.km_hechos = i < stageIndex ? e.km : i === stageIndex ? e.km * share : 0;
+  });
+  trip.ruta_actual = trip.etapas[stageIndex].id;
+  trip.pieza_actual = trip.etapas[stageIndex].pieza;
+  return trip;
+};
+const POINTS = ["dot", "node", "runner"];   // on the route itself: they may touch each other
+const audit = (trip, modeName, piece) => {
+  const mode = MAPA_GRANDE[modeName === "piece" ? "PIECE" : modeName === "far" ? "FAR" : "NEAR"];
+  const shown = piece === undefined ? trip : { ...trip, pieza: piece, etapas: trip.etapas.filter((e) => e.pieza === piece) };
+  const built = MAPA_GRANDE.plan(shown, scene, mode, FRAMES[modeName]);
+  const taken = built.planner.taken;
+  const geo = built.geo;
+  const problems = [];
+  const say = (kind, what) => problems.push(`${kind}: ${what}`);
+  taken.forEach((a, i) => taken.slice(i + 1).forEach((b) => {
+    if (POINTS.includes(a.kind) && POINTS.includes(b.kind)) return;
+    if (a.kind === "ripple" && b.kind === "ripple") return;
+    if (MAPA_GRANDE.overlaps(a.box, b.box)) say("overlap", `${a.kind}:${a.id} ${b.kind}:${b.id}`);
+  }));
+  taken.filter((t) => !["dot", "node", "runner", "label"].includes(t.kind) && built.planner.onRoute(t.box, 0)).forEach((t) => say("route", `${t.kind}:${t.id}`));
+  taken.filter((t) => t.kind !== "ripple" && (t.box[0] < 0 || t.box[1] < 0 || t.box[2] > geo.world.w || t.box[3] > geo.world.h))
+    .forEach((t) => say("outside", `${t.kind}:${t.id}`));
+  // nothing lost: every thing of the scene that belongs to this map is on it
+  const inside = ([lon, lat]) => {
+    const [x, y] = geo.toXY(lon, lat);
+    return x >= 30 && x <= geo.world.w - 30 && y >= 30 && y <= geo.world.h - 30;
+  };
+  scene.living.filter((t) => (modeName !== "far" || t.far !== false) && (modeName !== "piece" || (inside(t.at) && t.piece !== false)))
+    .filter((t) => !built.living.some((l) => l.thing === t)).forEach((t) => say("lost", `${t.id}@${t.at}`));
+  // each animal in its habitat
+  built.living.forEach((l) => {
+    const onLand = geo.land(l.x, l.y);
+    if (l.thing.domain === "land" && !onLand) say("habitat", `${l.thing.id} on the sea`);
+    if (l.thing.domain === "sea" && onLand) say("habitat", `${l.thing.id} on land`);
+  });
+  built.decor.forEach((d) => { if (!geo.land(d.x, d.y)) say("habitat", `${d.name} planted in the sea`); });
+  // names: one for every place (the start too, but not twice when the trip is a circuit), each near its own place
+  const closes = shown.etapas.length === base.etapas.length && shown.etapas[shown.etapas.length - 1].pueblos.slice(-1)[0].id === shown.etapas[0].salida.id;
+  const places = built.nodes.map((n) => ({ name: n.place.nombre, x: n.x, y: n.y, r: n.r }));
+  if (!closes) { const [x, y] = built.lines[0][0]; places.push({ name: shown.etapas[0].salida.nombre, x, y, r: 8 }); }
+  places.forEach((p) => {
+    const labels = built.labels.filter((l) => l.text === p.name);
+    if (labels.length !== 1) { say("name", `${p.name} x${labels.length}`); return; }
+    const box = labels[0].box;
+    const gap = Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.y, 0, p.y - box[3])) - p.r;
+    if (gap > 100) say("name", `${p.name} is ${Math.round(gap)} px from its place`);
+  });
+  // the drawings of the places: one each, the start of a circuit has none of its own
+  const drawn = built.stagePlaces.map((s) => s.id);
+  if (new Set(drawn).size !== drawn.length) say("place", "a place drawn twice");
+  if (closes && drawn.includes("start")) say("place", "the start of a circuit is drawn twice");
+  if (drawn.length !== built.nodes.length + (closes ? 0 : 1)) say("place", `${drawn.length} drawings for ${built.nodes.length} stages`);
+  return { problems, labels: built.labels.length, living: built.living.length, decor: built.decor.length, ripples: built.ripples.length,
+    places: drawn.length, nodes: built.nodes.length, closes };
+};
+const states = () => {
+  const last = base.etapas.length - 1;
+  return [[0, 0.5], [Math.floor(last / 2), 0.5], [last, 1]];
+};
+const run = () => {
+  const out = [];
+  const pieces = [...new Set(base.etapas.map((e) => e.pieza))];
+  states().forEach(([stage, share]) => {
+    const trip = at(stage, share);
+    ["near", "far"].forEach((mode) => out.push({ mode, stage, share, ...audit(trip, mode) }));
+    pieces.forEach((piece) => out.push({ mode: "piece", piece, stage, share, ...audit(trip, "piece", piece) }));
+  });
+  return out;
+};
+"""
+
+
+def persona_en(web_ctx, zona, km):
+    m = Mundo(web_ctx)
+    uid, cl = m.persona(f"P{zona[:3]}", con_datos=True)
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, True)
+    csrf = csrf_de(cl.get("/grupos/nuevo").text)
+    assert cl.post("/api/viaje/elegir", data={"csrf": csrf, "pais": zona, "ruta": ""}).status_code == 200
+    m.corre(uid, 25, km, "b1")
+    cl.get("/api/viaje")
+    return m, cl
+
+
+ZONES = {"baja_california": 70.0, "camino_santiago": 120.0, "yucatan_orden": 150.0, "holanda_orden": 120.0}
+
+
 DRAG = """
 const box = document.querySelector(".mg-caja:not(.mg-pieza)");
 const ctl = MAPA_GRANDE.ultimo;
@@ -394,3 +496,65 @@ return { baja: MAPA_GRANDE.tiene("baja_california"), other: ["camino_primitivo",
     assert out["plain"] == 0 and out["big"] == 2   # the map of the current piece is drawn with the same engine: two frames, no plain map
     engine = (SITE / "mapa_grande.js").read_text(encoding="utf-8")
     assert "baja" not in engine.lower() and "yucatan" not in engine.lower()   # the engine knows no trip: it is all data and drawings
+
+
+@pytest.mark.parametrize("zona", list(ZONES))
+def test_every_trip_in_every_mode_keeps_everything_in_place_at_several_points_of_the_trip(web_ctx, zona):
+    m, cl = persona_en(web_ctx, zona, ZONES[zona])
+    out = abrir(m, cl, "#viaje/mio", AUDIT + "return run();")
+    assert {r["mode"] for r in out} == {"near", "far", "piece"}
+    assert len({(r["stage"], r["share"]) for r in out}) >= 3   # start, middle and end of the trip
+    for r in out:
+        assert r["problems"] == [], (zona, r["mode"], r.get("piece"), r["stage"], r["problems"])
+        assert r["labels"] >= 3 and r["living"] >= 3, (zona, r["mode"], r)
+        assert r["decor"] >= 8 or r["mode"] == "far", (zona, r["mode"], r)
+        assert r["places"] >= r["nodes"] - 1   # every stage keeps its drawing (the start of a circuit shares the last one)
+
+
+def test_the_map_of_a_piece_is_not_dragged_opens_its_sheet_and_reacts_to_a_tap(web_ctx):
+    m, cl = persona_en_baja(web_ctx, km=70.0)
+    out = abrir(m, cl, "#viaje/mio", """
+const box = [...document.querySelectorAll(".mg-caja")].find((b) => b.className.includes("mg-pieza"));
+if (!MAPA_GRANDE.ultimoPieza.built) MAPA_GRANDE.ultimoPieza.build();   // the shim's IntersectionObserver never fires
+const stage = box.querySelector(".vo-nodo");
+const animal = [...box.querySelectorAll(".mg-vivo [data-nombre]")][0];
+box.toca("click", { target: animal }); await asentar(3);
+const balloon = document.querySelectorAll(".vr-globo").length;
+stage.toca("click"); await asentar(6);
+return { cls: box.className, pan: box.classList.contains("v-pan"), balloon, open: document.querySelector("dialog.vo-hoja").open,
+  fixed: box.querySelectorAll(".mg-fijo").length, names: box.querySelectorAll(".vo-nodo").length };
+""")
+    assert "mg-pieza" in out["cls"] and out["pan"] is False and out["fixed"] == 1 and out["names"] >= 2
+    assert out["balloon"] == 1 and out["open"] is True
+    css = (SITE / "viaje.css").read_text(encoding="utf-8")
+    rule = re.search(r"\.mg-caja\.mg-pieza\s*\{[^}]*\}", css).group(0)
+    assert "touch-action" not in rule and "aspect-ratio: 360 / 280" in rule   # a vertical swipe scrolls the page; the frame does not jump
+
+
+def test_the_map_of_a_piece_is_built_only_when_near_the_screen_and_rests_when_it_leaves(web_ctx):
+    m, cl = persona_en_baja(web_ctx, km=70.0)
+    out = abrir(m, cl, "#viaje/mio", """
+const watchers = [];
+globalThis.IntersectionObserver = class { constructor(fn, opts) { this.fn = fn; this.opts = opts; watchers.push(this); }
+  observe(el) { this.el = el; } unobserve() {} disconnect() {} };
+const fresh = MAPA_GRANDE.pieza(MAPA_GRANDE.ultimo.trip, MAPA_GRANDE.ultimo.trip.pieza_actual, { estado: {}, abrir: () => {}, alTocar: () => {} });
+const box = fresh.box;
+const before = [box.querySelectorAll(".mg-fijo").length, box.classList.contains("mg-lejos")];
+const mine = watchers.find((w) => w.el === box);
+mine.fn([{ isIntersecting: true, target: box }]);
+const built = box.querySelectorAll(".mg-fijo").length;
+mine.fn([{ isIntersecting: false, target: box }]);
+const away = box.classList.contains("mg-lejos");
+mine.fn([{ isIntersecting: true, target: box }]);
+return { before, built, away, back: box.classList.contains("mg-lejos"), margin: mine.opts && mine.opts.rootMargin };
+""")
+    assert out["before"][0] == 0   # nothing is drawn until it is near the screen
+    assert out["built"] == 1 and out["away"] is True and out["back"] is False and "px" in out["margin"]
+
+
+def test_without_the_switch_there_is_no_big_map_and_no_piece_map(web_ctx):
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Psinswitch", con_datos=True)
+    cl.get("/api/viaje")
+    out = abrir(m, cl, "#viaje/mio", "return { big: document.querySelectorAll('.mg-caja').length };")
+    assert out["big"] == 0   # a person without the ordered trips sees the same page as before

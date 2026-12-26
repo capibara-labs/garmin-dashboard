@@ -75,14 +75,13 @@
     dry("heron", "heron", 6.0, 52.45, "bob", [2, 2, 2, 2], { duration: 5, far: false }),
     dry("bike", "bike", 5.5, 51.62, "run", [30, 1, 30, 1], { duration: 10, far: false }),
     dry("bike", "bike", 6.3, 53.15, "run", [30, 1, 30, 1], { duration: 11, far: false }),
-    sea("sailboat", "sailboat", 5.45, 52.9, "drift", [20, 3, 20, 3], { duration: 17 }),   // the IJsselmeer
+    sea("sailboat", "sailboat", 5.45, 52.9, "drift", [20, 3, 20, 3], { duration: 17, piece: false }),   // the IJsselmeer
     sea("sailboat", "sailboat", 3.95, 52.35, "drift", [24, 3, 24, 3], { duration: 18, far: false }),
-    sea("sailboat", "sailboat", 5.2, 52.5, "drift", [14, 3, 14, 3], { duration: 16, far: false }),   // the Markermeer
     sea("fishing_boat", "fishing_boat", 4.45, 53.0, "drift", [26, 3, 26, 3], { duration: 14 }),
     sea("gull", "gull", 4.0, 52.7, "fly", [60, 8, 60, 8], { duration: 12 }),
     sea("gull", "gull", 4.5, 52.1, "fly", [60, 8, 60, 8], { duration: 13, far: false }),
     sea("gull", "gull", 5.1, 53.12, "fly", [60, 8, 60, 8], { duration: 11, far: false }),
-    sea("gull", "gull", 3.6, 51.7, "fly", [60, 8, 60, 8], { duration: 14, far: false }),
+    sea("gull", "gull", 4.1, 52.6, "fly", [60, 8, 60, 8], { duration: 14, far: false }),
   ];
 
   MAPA_GRANDE.registrar("holanda_orden", { texts: "holanda", drawings, islands, lakes, land, living });

@@ -70,13 +70,11 @@
     dry("sheep", "sheep", -7.2, 42.95, "bob", [2, 2, 2, 2], { duration: 5, far: false }),
     dry("stork", "stork", -8.1, 43.05, "fly", [50, 8, 50, 8], { duration: 15 }),
     dry("stork", "stork", -6.0, 43.4, "fly", [50, 8, 50, 8], { duration: 17, far: false }),
-    sea("dolphins", "dolphin", -7.5, 44.0, "leap", [4, 18, 24, 4], { react: "jump", duration: 6 }),
-    sea("sailboat", "sailboat", -6.2, 44.0, "drift", [24, 3, 24, 3], { duration: 19 }),
-    sea("fishing_boat", "fishing_boat", -8.4, 44.0, "drift", [26, 3, 26, 3], { duration: 16 }),
+    sea("dolphins", "dolphin", -7.5, 43.85, "leap", [4, 18, 24, 4], { react: "jump", duration: 6 }),
+    sea("fishing_boat", "fishing_boat", -8.4, 43.8, "drift", [26, 3, 26, 3], { duration: 16 }),
     sea("gull", "gull", -6.2, 43.7, "fly", [70, 8, 70, 8], { duration: 12 }),
     sea("gull", "gull", -9.4, 42.9, "fly", [60, 8, 60, 8], { duration: 11, far: false }),
     sea("gull", "gull", -8.0, 43.85, "fly", [70, 8, 70, 8], { duration: 13, far: false }),
-    sea("gull", "gull", -7.0, 43.95, "fly", [70, 8, 70, 8], { duration: 14, far: false }),
   ];
 
   MAPA_GRANDE.registrar("camino_santiago", { texts: "camino", drawings, land, living });

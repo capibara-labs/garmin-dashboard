@@ -12,15 +12,21 @@ const MAPA_GRANDE = (() => {
   const registrar = (country, scene) => { scenes[country] = scene; };
   const tiene = (country) => !!scenes[country];
 
-  const NEAR = { name: "near", pxPerDegree: 130, pad: 90, drawScale: 1, label: 12.5, townNames: true, ripples: 110 };
-  const FAR = { name: "far", pad: 40, reserve: 56, drawScale: 0.55, label: 11, townNames: false, ripples: 28 };
+  const NEAR = { name: "near", pxPerDegree: 130, maxScale: 340, pad: 90, drawScale: 1, label: 12.5, townNames: true, ripples: 110 };
+  const FAR = { name: "far", pad: 40, reserve: 56, drawScale: 0.55, label: 11, townNames: false, ripples: 28, reach: 0.6 };
   // the map of one piece: fitted in its frame like the whole view, with room for the names around, not dragged
-  const PIECE = { name: "piece", pad: 36, reserve: 0, drawScale: 0.7, label: 11.5, townNames: false, ripples: 16, piece: true,
+  const PIECE = { name: "piece", pad: 36, reserve: 0, drawScale: 0.7, label: 11.5, townNames: false, ripples: 16, piece: true, reach: 0.6,
     maxScale: 340 };
+  // [how much of its path, how big] a thing tries in turn
+  const FIT_STEPS = [[1, 1], [0.5, 1], [0.25, 1], [0.25, 0.8], [0.25, 0.65], [0.25, 0.5]];
+  const DRAWING_SHRINKS = [1, 0.8, 0.65];   // how big the drawing of a place is tried in turn
+  const LIVING_RINGS = [10, 20, 34, 52, 80, 110, 150, 200, 260, 340, 440];   // px from the wanted place where a thing is looked for
+  const PIECE_MARGIN = 30;   // a thing belongs to a piece when its place is at least this far inside the frame (its drawing fits)
   const PIECE_DENSITY = 1.3;   // plants of a habitat per share of it inside the frame (the frame is small: they are packed)
   const PIECE_RATIO = 280 / 360;   // the frame of the plain map of a piece (ALTO_PIEZA / ANCHO of viaje_orden.js)
   const BOX_SIZE = [360, 440];   // the same frame as the plain big map (a fixed height: nothing jumps)
   const DRAG_PX = 6;
+  const STAGE_GAP_PX = 60;   // least usual distance between the ends of two stages on the close map
   const WAKE_MARGIN = 140;   // px outside the window where a moving thing is already awake
   const WAKE_STEP = 32;   // px the window moves before the rested and the awake are decided again
   const GLIDE_MS = 300;
@@ -113,6 +119,17 @@ const MAPA_GRANDE = (() => {
     return { taken, samples, free, add, onRoute };
   }
 
+  /** The scale (px per degree) at which the places that end a stage are at least `STAGE_GAP_PX` from their nearest neighbour (three out of
+   *  four of them): a trip whose stages end close together gets a bigger map, so the drawings of two places never crowd each other. */
+  function spacedScale(stages, cosine, limit = 340) {
+    const ends = stages.map((e) => e.pueblos[e.pueblos.length - 1]);
+    const nearest = ends.map((end, i) => Math.min(...ends.filter((_, j) => j !== i)
+      .map((other) => Math.hypot((end.lon - other.lon) * cosine, end.lat - other.lat))));
+    const sorted = nearest.filter((gap) => gap > 0).sort((a, b) => a - b);
+    const quarter = sorted.length ? Math.max(sorted[Math.floor(sorted.length / 4)], 1e-6) : 1;
+    return Math.min(limit, STAGE_GAP_PX / quarter);
+  }
+
   /** The world of a trip: the projection of lon/lat to px (the same scale on both axes), its size and a `land(x, y)` test. */
   function geometry(trip, scene, mode, frame) {
     const stages = trip.etapas;
@@ -124,7 +141,8 @@ const MAPA_GRANDE = (() => {
     const spanY = Math.max(north - south, 1e-6);
     const reserve = mode.reserve || 0;   // room kept free at the bottom for the buttons of the frame
     const fitted = Math.min((frame[0] - 2 * mode.pad) / spanX, (frame[1] - 2 * mode.pad - reserve) / spanY);
-    const scale = mode.pxPerDegree || Math.min(fitted, mode.maxScale || Infinity);
+    const scale = mode.pxPerDegree ? Math.max(mode.pxPerDegree, spacedScale(stages, cosine, mode.maxScale))
+      : Math.min(fitted, mode.maxScale || Infinity);
     // a close view is as big as the trip plus its margin; the whole view is exactly the frame, with the drawing centered in it
     const whole = !mode.pxPerDegree;
     const content = [spanX * scale + 2 * mode.pad, spanY * scale + 2 * mode.pad];
@@ -199,12 +217,13 @@ const MAPA_GRANDE = (() => {
     for (const point of points.filter((p) => p.texto)) {
       const half = [(point.texto.length * size * 0.66) / 2, size * 0.55];
       const edge = (unit, room) => (unit > 0.25 ? room : unit < -0.25 ? -room : 0);
-      const spot = [0, 10, 22, 38, 58, 84].flatMap((extra) => angles.map((angle) => {
+      const spot = [0, 10, 22, 38, 58, 84, 120].flatMap((extra) => angles.map((angle) => {
         const [cosine, sine] = [Math.cos(angle), Math.sin(angle)];
         const reach = point.r + 4 + extra;
         const [x, y] = [point.x + cosine * reach + edge(cosine, half[0]), point.y + sine * reach + edge(sine, half[1])];
         return { x, y, extra, box: [x - half[0], y - half[1], x + half[0], y + half[1]] };
       })).find((s) => accept(s.box) && planner.free(s.box, 0) && !found.some((other) => overlaps(other.box, s.box, 1)));
+      if (!spot && !point.fuerte) continue;   // a town without room goes unnamed; a place never does
       if (!spot) return null;
       const near = (value, low, high) => Math.max(low, Math.min(high, value));
       const end = [near(point.x, spot.box[0], spot.box[2]), near(point.y, spot.box[1], spot.box[3])];
@@ -292,23 +311,25 @@ const MAPA_GRANDE = (() => {
     // the drawing of each place (the end of every stage and the start), beside its button, never on the route
     const lastTown = (e) => e.pueblos[e.pueblos.length - 1];
     const placeSpots = stages.map((e) => ({ id: e.id, name: lastTown(e).dibujo, anchor: out.nodes.find((n) => n.id === e.id) }));
-    placeSpots.forEach(({ id, name, anchor }) => {
-      const box = scaleBox(STAGE_BOX, k);
-      const side = (anchor.r + 6 + box[2]);
-      const spots = ringOffsets([side, side + 14, side + 30]).map(([dx, dy]) => [dx, dy + 10 * k]);
-      const spot = findDrawingSpot(box, anchor.x, anchor.y, spots);
-      if (!spot) return;
-      planner.add("place", id, spot.box);
-      out.stagePlaces.push({ id, name, x: spot.x, y: spot.y, box: spot.box, k });
-    });
+    // where there is no room it is drawn smaller (`DRAWING_SHRINKS`), and farther from its button
+    const placeDrawing = (id, name, anchor, rings, radius, lift) => {
+      for (const shrink of DRAWING_SHRINKS) {
+        const size = k * shrink;
+        const box = scaleBox(STAGE_BOX, size);
+        const spots = ringOffsets(rings(size, radius + 6 + box[2])).map(([dx, dy]) => [dx, dy + lift * size]);
+        const spot = findDrawingSpot(box, anchor[0], anchor[1], spots);
+        if (spot) {
+          planner.add("place", id, spot.box);
+          out.stagePlaces.push({ id, name, x: spot.x, y: spot.y, box: spot.box, k: size });
+          return;
+        }
+      }
+    };
+    placeSpots.forEach(({ id, name, anchor }) => placeDrawing(id, name, [anchor.x, anchor.y],
+      (size, side) => [side, side + 14, side + 30, side + 55, side + 85], anchor.r, 10));
     const startName = stages[0].salida.dibujo;
     if (startName && !closes) {
-      const around = ringOffsets([34, 50, 70, 95, 125, 160].map((d) => d * k));
-      const spot = findDrawingSpot(scaleBox(STAGE_BOX, k), start[0], start[1], around);
-      if (spot) {
-        planner.add("place", "start", spot.box);
-        out.stagePlaces.push({ id: "start", name: startName, x: spot.x, y: spot.y, box: spot.box, k });
-      }
+      placeDrawing("start", startName, start, (size) => [34, 50, 70, 95, 125, 160].map((d) => d * size), 0, 0);
     }
 
     // the small drawing of a town, when there is room
@@ -348,7 +369,8 @@ const MAPA_GRANDE = (() => {
         if (!names.some((name) => blockers.some((box) => overlaps(name.box, box)))) break;
       }
       // when the names still touch each other or leave the map (a trip with many towns in a row), the plan is made again names first
-      out.clash = names.some((name, i) => !inWorld(name.box) || names.slice(i + 1).some((other) => overlaps(name.box, other.box)));
+      const onPoint = (name) => planner.taken.some((t) => t.kind !== "label" && overlaps(name.box, t.box));
+      out.clash = names.some((name, i) => !inWorld(name.box) || onPoint(name) || names.slice(i + 1).some((o) => overlaps(name.box, o.box)));
       names.forEach((name) => {
         out.labels.push(name);
         planner.add("label", name.text, name.box);
@@ -371,23 +393,30 @@ const MAPA_GRANDE = (() => {
       .every(([px, py]) => !geo.land(px, py));
     const isLand = (box) => [[box[0], box[3]], [box[2], box[3]], [(box[0] + box[2]) / 2, box[3]]].every(([px, py]) => geo.land(px, py));
     (scene.living || []).forEach((thing) => {
-      if (thing.far === false && mode.name === "far") return;
+      if ((thing.far === false && mode.name === "far") || (thing.piece === false && mode.piece)) return;
       const art = artOf(scene, thing.draw);
       const [px, py] = geo.toXY(thing.at[0], thing.at[1]);
       // a piece shows only what is in it (a thing of another piece is not pulled in from outside the frame)
-      if (mode.piece && !inWorld([px, py, px, py])) return;
-      const size = (thing.size || 1) * k;
-      const rest = scaleBox(art.box, size);
-      const reachK = k * (mode.name === "far" ? 0.6 : 1);   // the whole view is small: they travel less
-      const reach = scaleBox(thing.reach || [0, 0, 0, 0], reachK);
-      const sweep = [rest[0] - reach[0], rest[1] - reach[1], rest[2] + reach[2], rest[3] + reach[3]];
+      if (mode.piece && !inWorld(growBox([px, py, px, py], PIECE_MARGIN, PIECE_MARGIN))) return;
       // what flies only needs its resting place on the water: it crosses the coast; the rest stays inside its habitat
-      const accept = (box, x, y) => {
-        const where = thing.move === "fly" ? moveBox(rest, x, y) : box;
-        return inWorld(box) && (thing.domain === "land" ? isLand(where) : isSea(where));
-      };
-      const spot = findSpot(planner, sweep, px, py, [[0, 0], ...ringOffsets([10, 20, 34, 52, 80, 110, 150, 200, 260])], accept, 4);
-      if (!spot) return;
+      const homeOf = (where, x, y) => (thing.domain === "land" ? isLand(where) && geo.land(x, y) : isSea(where) && !geo.land(x, y));
+      // the whole view is small: they travel less; where there is no room they travel less, and then are drawn smaller
+      let found = null;
+      for (const [share, shrink] of FIT_STEPS) {
+        const size = (thing.size || 1) * k * shrink;
+        const rest = scaleBox(art.box, size);
+        const reachK = k * (mode.reach || 1) * share;
+        const reach = scaleBox(thing.reach || [0, 0, 0, 0], reachK);
+        const sweep = [rest[0] - reach[0], rest[1] - reach[1], rest[2] + reach[2], rest[3] + reach[3]];
+        const accept = (box, x, y) => inWorld(box) && homeOf(thing.move === "fly" ? moveBox(rest, x, y) : box, x, y);
+        const spot = findSpot(planner, sweep, px, py, [[0, 0], ...ringOffsets(LIVING_RINGS)], accept, 4);
+        if (spot) {
+          found = { spot, reachK, size, rest };
+          break;
+        }
+      }
+      if (!found) return;
+      const { spot, reachK, size, rest } = found;
       planner.add("living", thing.id, spot.box);
       out.living.push({ thing, x: spot.x, y: spot.y, k: size, reachK, box: moveBox(rest, spot.x, spot.y), sweep: spot.box });
     });
@@ -397,7 +426,7 @@ const MAPA_GRANDE = (() => {
       const art = artOf(scene, habitat.draw);
       let [x0, y0] = geo.toXY(habitat.area[0], habitat.area[3]);
       let [x1, y1] = geo.toXY(habitat.area[2], habitat.area[1]);
-      let density = mode.name === "near" ? 1 : 0.4;
+      let density = mode.name === "near" ? (geo.scale / NEAR.pxPerDegree) ** 2 : 0.4;   // a bigger map has more room for plants
       if (mode.piece) {   // only the part of the habitat inside the frame, with the density of the close view
         const [cx0, cy0, cx1, cy1] = [Math.max(x0, 0), Math.max(y0, 0), Math.min(x1, geo.world.w), Math.min(y1, geo.world.h)];
         if (cx1 <= cx0 || cy1 <= cy0) return;
@@ -422,7 +451,8 @@ const MAPA_GRANDE = (() => {
     // waves: patches of water that are not on anything, spread over the map in a grid (a trip may have its sea on any side, or none)
     const patch = scaleBox([-26, -8, 26, 6], k);
     const [columns, rows] = [3, 4];
-    for (let tries = 0; tries < mode.ripples * 40 && out.ripples.length < mode.ripples; tries++) {
+    const ripples = Math.round(mode.ripples * (mode.pxPerDegree ? (geo.scale / mode.pxPerDegree) ** 2 : 1));
+    for (let tries = 0; tries < ripples * 40 && out.ripples.length < ripples; tries++) {
       const cell = tries % (columns * rows);
       const x = ((cell % columns) + random()) * (geo.world.w / columns);
       const y = (Math.floor(cell / columns) + random()) * (geo.world.h / rows);
