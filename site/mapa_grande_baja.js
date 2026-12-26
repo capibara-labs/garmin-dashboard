@@ -87,14 +87,14 @@
   const sea = (id, draw, lon, lat, move, reach, extra = {}) => ({ id, draw, at: [lon, lat], domain: "sea", move, reach, ...extra });
   const dry = (id, draw, lon, lat, move, reach, extra = {}) => ({ id, draw, at: [lon, lat], domain: "land", move, reach, ...extra });
   const living = [
-    sea("gray_whale", "gray_whale", -115.0, 27.75, "bob", [5, 5, 5, 5], { react: "dive", duration: 7 }),   // the lagoons of Guerrero Negro
-    sea("gray_whale", "gray_whale", -113.8, 26.75, "bob", [5, 5, 5, 5], { react: "dive", duration: 8 }),   // and of San Ignacio
+    sea("gray_whale", "gray_whale", -115.0, 27.75, "bob", [5, 5, 5, 5], { tied: true, react: "dive", duration: 7 }),   // of Guerrero Negro
+    sea("gray_whale", "gray_whale", -113.8, 26.75, "bob", [5, 5, 5, 5], { tied: true, react: "dive", duration: 8 }),   // and of San Ignacio
     sea("dolphins", "dolphin", -117.3, 31.2, "leap", [4, 18, 24, 4], { react: "jump", duration: 5 }),
     sea("dolphins", "dolphin", -111.0, 25.9, "leap", [4, 18, 24, 4], { react: "jump", duration: 6 }),
     sea("dolphins", "dolphin", -116.3, 29.4, "leap", [4, 18, 24, 4], { react: "jump", duration: 5.5, far: false }),
-    sea("sea_lion", "sea_lion", -110.3, 24.8, "bob", [4, 4, 4, 4], { react: "swim", duration: 4 }),   // Los Islotes, off La Paz
-    sea("sea_lion", "sea_lion", -109.75, 22.8, "bob", [4, 4, 4, 4], { react: "swim", duration: 4.5 }),   // the rocks of Cabo
-    sea("whale_shark", "whale_shark", -110.0, 24.45, "drift", [26, 4, 26, 4], { react: "swim", duration: 16 }),   // the bay of La Paz
+    sea("sea_lion", "sea_lion", -110.3, 24.8, "bob", [4, 4, 4, 4], { tied: true, react: "swim", duration: 4 }),   // Los Islotes, off La Paz
+    sea("sea_lion", "sea_lion", -109.75, 22.8, "bob", [4, 4, 4, 4], { tied: true, react: "swim", duration: 4.5 }),   // the rocks of Cabo
+    sea("whale_shark", "whale_shark", -110.0, 24.45, "drift", [26, 4, 26, 4], { tied: true, react: "swim", duration: 16 }),   // La Paz
     sea("pelican", "pelican", -112.2, 27.0, "fly", [90, 10, 90, 10], { react: "fly", duration: 22 }),
     sea("pelican", "pelican", -116.9, 29.9, "fly", [70, 10, 70, 10], { react: "fly", duration: 20 }),
     sea("pelican", "pelican", -110.7, 24.4, "fly", [70, 10, 70, 10], { react: "fly", duration: 18, far: false }),

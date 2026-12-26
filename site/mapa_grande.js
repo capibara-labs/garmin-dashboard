@@ -14,14 +14,22 @@ const MAPA_GRANDE = (() => {
 
   const NEAR = { name: "near", pxPerDegree: 130, maxScale: 340, pad: 90, band: true, drawScale: 1, label: 12.5, townLabel: 11,
     townNames: true, ripples: 110 };
-  const FAR = { name: "far", pad: 40, reserve: 56, drawScale: 0.55, label: 11, townLabel: 10, townNames: false, ripples: 28, reach: 0.6 };
+  const FAR = { name: "far", pad: 40, reserve: 56, drawScale: 0.55, label: 11, townLabel: 10, townNames: false, ripples: 40, reach: 0.6 };
   // the map of one piece: fitted in its frame like the whole view, with room for the names around, not dragged
   const PIECE = { name: "piece", pad: 36, reserve: 0, drawScale: 0.7, label: 11.5, townLabel: 10, townNames: true, ripples: 16, piece: true,
     reach: 0.6, maxScale: 340 };
   // [how much of its path, how big] a thing tries in turn
   const FIT_STEPS = [[1, 1], [0.5, 1], [0.25, 1], [0.25, 0.8], [0.25, 0.65], [0.25, 0.5]];
-  const DRAWING_SHRINKS = [1, 0.85, 0.7, 0.55];   // how big the drawing of a place is tried in turn
+  const DRAWING_SHRINKS = [1, 0.85, 0.7, 0.55, 0.42, 0.32];   // how big the drawing of a place is tried in turn
   const PLACE_EDGES = [12, 26];   // px between the button of a place and the nearest edge of its drawing: first choice, and the most
+  const CONTROL_BOX = [140, 60];   // the room of the «Acercar» button in the corner of the whole view
+  const TIED_RINGS = [8, 16, 26, 36];   // a thing that belongs to a place stays this near it (smaller, or left out of the mode)
+  const FILL_CELL = 40;   // the whole view looks for bare land in cells of this size
+  const FILL_GAP = 16;   // and plants only where this much is free around the plant
+  const COAST_SEARCH = 60;
+  const COAST_KM = 4;   // a place this near the coast (real km, not px) may hang its drawing over the water
+  const KM_PER_DEGREE = 111;
+  const NEAR_SEA_PX = 40;
   const PLACE_FAR = 45;   // the most, with a thin line, when nothing nearer has room
   const LIVING_RINGS = [10, 20, 34, 52, 80, 110];   // px from the wanted place where a thing is looked for
   const PIECE_MARGIN = 30;   // a thing belongs to a piece when its place is at least this far inside the frame (its drawing fits)
@@ -286,7 +294,23 @@ const MAPA_GRANDE = (() => {
     const tests = [coast, ...islands].map((outline) => landTest(outline, world.h));
     const lakeTests = lakes.map((outline) => landTest(outline, world.h));
     const land = (x, y) => tests.some((inside) => inside(x, y)) && !lakeTests.some((inside) => inside(x, y));
-    return { toXY, world, coast, islands, lakes, land, scale, curveOf, reach };
+    // the real distance (km) from a lon/lat to the nearest coast of the data (not px: at this scale 10 px are 30 km)
+    const coastKm = (lon, lat) => {
+      const kx = Math.cos((lat * Math.PI) / 180) * KM_PER_DEGREE;
+      let best = Infinity;
+      [coastLL, ...islandsLL].forEach((outline) => {
+        for (let i = 0; i < outline.length; i++) {
+          const next = outline[(i + 1) % outline.length];
+          const [ax, ay] = [(outline[i][0] - lon) * kx, (outline[i][1] - lat) * KM_PER_DEGREE];
+          const [bx, by] = [(next[0] - lon) * kx, (next[1] - lat) * KM_PER_DEGREE];
+          const [dx, dy] = [bx - ax, by - ay];
+          const share = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+          best = Math.min(best, Math.hypot(ax + dx * share, ay + dy * share));
+        }
+      });
+      return best;
+    };
+    return { toXY, world, coast, islands, lakes, land, scale, curveOf, reach, coastKm };
   }
 
   /** The drawing `name` of a scene: its own, else the one of the classic map of mapa_vida.js (its resting box is the room it takes). */
@@ -379,13 +403,22 @@ const MAPA_GRANDE = (() => {
 
   /** Whether a thin line [x1, y1, x2, y2] from the thing `own` crosses another name, button or dot. */
   function leaderCrosses(planner, line, own) {
-    const along = Array.from({ length: 12 }, (_, n) => {
-      const share = (n + 1) / 13;
+    const along = Array.from({ length: 24 }, (_, n) => {
+      const share = (n + 1) / 25;
       return [line[0] + (line[2] - line[0]) * share, line[1] + (line[3] - line[1]) * share];
     });
     const inside = (t, [x, y]) => x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3];
-    const blocks = (t) => (t.kind === "label" || t.kind === "node" || t.kind === "dot") && t.id !== own;
+    // no name is crossed, the place's own included; only its own button or dot (where the line starts) does not count
+    const blocks = (t) => t.kind === "label" || ((t.kind === "node" || t.kind === "dot") && t.id !== own);
     return planner.taken.some((t) => blocks(t) && along.some((point) => inside(t, point)));
+  }
+
+  /** A thin line is room taken too (small boxes along it): nothing placed after it stands on it. */
+  function reserveLeader(planner, id, line) {
+    [0.15, 0.3, 0.45, 0.6, 0.75, 0.88].forEach((share) => {
+      const [px, py] = [line[0] + (line[2] - line[0]) * share, line[1] + (line[3] - line[1]) * share];
+      planner.add("leader", id, [px - 3, py - 3, px + 3, py + 3]);
+    });
   }
 
   /** The names of every place of a map: `points` = [{id, x, y, r, text, size, strong}] (the places first, the towns after).
@@ -435,6 +468,7 @@ const MAPA_GRANDE = (() => {
       const name = { ...chosen, id: point.id, kind: point.kind, text: point.text, size: point.size, strong: point.strong };
       names.push(name);
       planner.add("label", point.id, name.box);
+      if (name.leader) reserveLeader(planner, point.id, name.leader);
     });
     return { names, dropped };
   }
@@ -444,14 +478,24 @@ const MAPA_GRANDE = (() => {
   function plan(trip, scene, mode, frame) {
     // two orders: the places, their drawings, then the small towns; or the small towns before the drawings. The one that leaves the most
     // standing wins (every drawing beside its place, no town without its name)
-    const cost = (built) => built.missing * 100 + built.stagePlaces.filter((p) => p.leader).length * 10 + built.dropped.length;
-    const first = planOnce(trip, scene, mode, frame, false);
-    if (!first.dropped.length && !first.missing) return first;
+    const cost = (built) => built.missing * 100 + built.stagePlaces.filter((p) => p.leader).length * 10 + built.dropped.length
+      + built.labels.filter((l) => l.leader).length * 5;
+    let best = planOnce(trip, scene, mode, frame, false);
+    if (!best.dropped.length && !best.missing) return best;
+    // then the small towns before the drawings; and, when a place still has none, its drawing before the names
     const second = planOnce(trip, scene, mode, frame, true);
-    return cost(second) < cost(first) ? second : first;
+    if (cost(second) < cost(best)) best = second;
+    for (const base of [false, true]) {
+      if (!best.missing) break;
+      const drawn = new Set(best.stagePlaces.map((p) => p.id));
+      const lacking = new Set([...best.nodes.map((n) => n.id), "start"].filter((id) => !drawn.has(id)));
+      const next = planOnce(trip, scene, mode, frame, base, lacking);
+      if (cost(next) < cost(best)) best = next;
+    }
+    return best;
   }
 
-  function planOnce(trip, scene, mode, frame, townsFirst) {
+  function planOnce(trip, scene, mode, frame, townsFirst, early = new Set()) {
     const geo = geometry(trip, scene, mode, frame);
     const inWorld = (box) => box[0] >= 0 && box[1] >= 0 && box[2] <= geo.world.w && box[3] <= geo.world.h;
     const k = mode.drawScale;
@@ -462,7 +506,11 @@ const MAPA_GRANDE = (() => {
     const out = { mode: mode.name, geo, k, lines, planner };
     ["stagePlaces", "towns", "nodes", "decor", "living", "ripples", "labels"].forEach((name) => { out[name] = []; });
 
-    // the buttons and dots first: nothing is ever drawn on them
+    // the buttons and dots first: nothing is ever drawn on them (nor on «Acercar», bottom right of the whole view)
+    if (mode.name === "far") {
+      const [boxW, boxH] = CONTROL_BOX;
+      planner.add("control", "acercar", [frame[0] - boxW, frame[1] - boxH, frame[0], frame[1]]);
+    }
     const start = geo.toXY(stages[0].salida.lon, stages[0].salida.lat);
     const closes = ((last) => last.id === stages[0].salida.id)(stages[stages.length - 1].pueblos.slice(-1)[0]);
     planner.add("dot", "start", [start[0] - 8, start[1] - 8, start[0] + 8, start[1] + 8]);
@@ -507,7 +555,6 @@ const MAPA_GRANDE = (() => {
       out.scratch.append(...placed.names.map(nameText));
       placed.names.forEach(({ id, text, box, leader, far }) => out.labels.push({ id, text, box, leader: !!leader, far }));
     };
-    nameThem((point) => point.strong || townsFirst);   // the places first; then their drawings; the small towns take what is left
 
     // a drawing of a place or a town stands on land when there is room on land, else anywhere (never on the route or on a name)
     const standsOnLand = (placed, px, py) => inWorld(placed) && geo.land(px, py);
@@ -516,23 +563,50 @@ const MAPA_GRANDE = (() => {
 
     // the drawing of each place (the end of every stage and the start), beside its button, never on the route
     const lastTown = (e) => e.pueblos[e.pueblos.length - 1];
-    const placeSpots = stages.map((e) => ({ id: e.id, name: lastTown(e).dibujo, anchor: out.nodes.find((n) => n.id === e.id) }));
+    const placeSpots = stages.map((e) => ({ id: e.id, name: lastTown(e).dibujo, anchor: out.nodes.find((n) => n.id === e.id),
+      lonLat: [lastTown(e).lon, lastTown(e).lat] }));
     // the drawing of a place stands right beside it: its nearest edge at most `PLACE_EDGES` px from the button. Where there is no room
     // it is drawn smaller (`DRAWING_SHRINKS`) before it is moved away; farther than that (at most `PLACE_FAR`) a thin line joins it
-    const placeDrawing = (id, name, anchor, buttonRadius) => {
+    // how far the nearest sea is from a point (px, at this scale): an inland place has none within `COAST_SEARCH`
+    const seaDistance = (x, y) => {
+      for (let radius = 3; radius <= COAST_SEARCH; radius += 3) {
+        const angles = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
+        const wet = angles.some((a) => !geo.land(x + Math.cos(a) * radius, y + Math.sin(a) * radius));
+        if (wet) return radius;
+      }
+      return Infinity;
+    };
+    // the whole drawing (its middle 70 %) stands on land: nine points
+    const landPoints = (box) => {
+      const [w, h2] = [box[2] - box[0], box[3] - box[1]];
+      return [0.15, 0.5, 0.85].flatMap((u) => [0.15, 0.5, 0.85].map((v) => geo.land(box[0] + w * u, box[1] + h2 * v) ? 1 : 0));
+    };
+    const wholeOnLand = (box) => landPoints(box).every(Boolean);
+    // a place that is a little inland but close to the sea (a narrow peninsula) may overhang the water with a corner: six points of nine
+    const mostlyOnLand = (box) => landPoints(box).reduce((a, b) => a + b, 0) >= 6 && landPoints(box)[4] === 1;
+    // land only first; a place near the sea may then hang a corner over it; one that is not really on the coast never stands over water:
+    // with no room on land its drawing is left out of that mode
+    const passesOf = (sea, coastal) => {
+      if (coastal) return [true, false];
+      return [true, ...(sea <= NEAR_SEA_PX ? [null] : [])];
+    };
+    const placeDrawing = (id, name, anchor, buttonRadius, lonLat) => {
+      const sea = seaDistance(anchor[0], anchor[1]);   // px to the water at this scale
+      const coastal = geo.coastKm(lonLat[0], lonLat[1]) <= COAST_KM;   // only a place really on the coast may hang a drawing over the water
       const centers = [...out.nodes.map((n) => [n.x, n.y, n.r - 3]), ...(closes ? [] : [[start[0], start[1], 6]])];
       const nearest = (box) => Math.min(...centers.map(([cx, cy, radius]) => distanceToBox(box, cx, cy) - radius));
       const tiers = [[PLACE_EDGES[0], false], [PLACE_EDGES[1], false], [PLACE_FAR, true]];
-      for (const landOnly of [true, false]) {
+      for (const landOnly of passesOf(sea, coastal)) {
         for (const [edge, withLeader] of tiers) {
           for (const shrink of DRAWING_SHRINKS) {
             const size = k * shrink;
             const sbox = scaleBox(STAGE_BOX, size);
             const steps = [0, 0.3, 0.6, 1].map((share) => buttonRadius + 2 + (edge - 2) * share);
             const room = [sbox[2] - sbox[0], sbox[3] - sbox[1]];
+            const onLandEnough = (box) => landOnly === false || (landOnly === null ? mostlyOnLand(box) : wholeOnLand(box));
             const around = steps.flatMap((distance) => nameRing({ x: anchor[0], y: anchor[1] }, room, distance));
             const spot = around.map((box) => [box, box[0] - sbox[0], box[1] - sbox[1]])
-              .find(([box, x, y]) => inWorld(box) && (!landOnly || geo.land(x, y)) && planner.free(box, 3)
+              .find(([box, x, y]) => inWorld(box) && onLandEnough(box) && planner.free(box, 3)
                 && distanceToBox(box, anchor[0], anchor[1]) - buttonRadius <= nearest(box) + 0.5
                 && (!withLeader || !leaderCrosses(planner, [anchor[0], anchor[1], ...nearestPoint(box, anchor)], id)));
             if (!spot) continue;
@@ -542,6 +616,7 @@ const MAPA_GRANDE = (() => {
             if (withLeader) {
               const end = [Math.max(box[0], Math.min(box[2], anchor[0])), Math.max(box[1], Math.min(box[3], anchor[1]))];
               out.scratch.append(leaderPath([anchor[0], anchor[1], end[0], end[1]]));
+              reserveLeader(planner, id, [anchor[0], anchor[1], end[0], end[1]]);   // no name placed after it stands on it
             }
             return;
           }
@@ -550,10 +625,18 @@ const MAPA_GRANDE = (() => {
     };
     // the crowded places choose first (a place with a neighbour close by has the least room)
     const crowding = (anchor) => Math.min(...out.nodes.filter((n) => n !== anchor).map((n) => Math.hypot(n.x - anchor.x, n.y - anchor.y)));
-    [...placeSpots].sort((a, b) => crowding(a.anchor) - crowding(b.anchor))
-      .forEach(({ id, name, anchor }) => placeDrawing(id, name, [anchor.x, anchor.y], anchor.r - 3));
+    const crowdedFirst = [...placeSpots].sort((a, b) => crowding(a.anchor) - crowding(b.anchor));
+    const drawPlace = ({ id, name, anchor, lonLat }) => placeDrawing(id, name, [anchor.x, anchor.y], anchor.r - 3, lonLat);
     const startName = stages[0].salida.dibujo;
-    if (startName && !closes) placeDrawing("start", startName, start, 6);
+    const startLonLat = [stages[0].salida.lon, stages[0].salida.lat];
+    const drawStart = () => { if (startName && !closes) placeDrawing("start", startName, start, 6, startLonLat); };
+    // the places with no room the other times take their drawing before any name (`early`); then the names of the places, the rest of
+    // the drawings, and the small towns take what is left
+    crowdedFirst.filter((spot) => early.has(spot.id)).forEach(drawPlace);
+    if (early.has("start")) drawStart();
+    nameThem((point) => point.strong || townsFirst);
+    crowdedFirst.filter((spot) => !early.has(spot.id)).forEach(drawPlace);
+    if (!early.has("start")) drawStart();
 
     nameThem((point) => !point.strong && !townsFirst);
     out.missing = stages.length + (closes || !stages[0].salida.dibujo ? 0 : 1) - out.stagePlaces.length;
@@ -608,7 +691,8 @@ const MAPA_GRANDE = (() => {
         const reach = scaleBox(thing.reach || [0, 0, 0, 0], reachK);
         const sweep = [rest[0] - reach[0], rest[1] - reach[1], rest[2] + reach[2], rest[3] + reach[3]];
         const accept = (box, x, y) => inWorld(box) && seen(box) && homeOf(thing.move === "fly" ? moveBox(rest, x, y) : box, x, y);
-        const spot = findSpot(planner, sweep, px, py, [[0, 0], ...ringOffsets(LIVING_RINGS)], accept, 4);
+        const rings = thing.tied && mode.name !== "near" ? TIED_RINGS : LIVING_RINGS;
+        const spot = findSpot(planner, sweep, px, py, [[0, 0], ...ringOffsets(rings)], accept, 4);
         if (spot) {
           found = { spot, reachK, size, rest };
           break;
@@ -646,6 +730,39 @@ const MAPA_GRANDE = (() => {
         placed++;
       }
     });
+
+    // the whole view leaves no bare patch of land: where a cell of the frame holds nothing, a plant of the region (of a habitat that
+    // covers that spot, else the commonest one) stands there
+    if (mode.name === "far") {
+      const habitats = scene.land || [];
+      const areaOf = (habitat) => {
+        const [ax0, ay0] = geo.toXY(habitat.area[0], habitat.area[3]);
+        const [ax1, ay1] = geo.toXY(habitat.area[2], habitat.area[1]);
+        return [ax0, ay0, ax1, ay1];
+      };
+      const commonest = [...habitats].sort((a, b) => b.n - a.n)[0];
+      for (let cy = FILL_CELL / 2; cy < geo.world.h; cy += FILL_CELL) {
+        for (let cx = FILL_CELL / 2; cx < geo.world.w; cx += FILL_CELL) {
+          const x = cx + (random() - 0.5) * FILL_CELL * 0.4;
+          const y = cy + (random() - 0.5) * FILL_CELL * 0.4;
+          if (!geo.land(x, y)) continue;
+          const covers = (habitat) => {
+            const [ax0, ay0, ax1, ay1] = areaOf(habitat);
+            return x >= ax0 && x <= ax1 && y >= ay0 && y <= ay1;
+          };
+          const here = habitats.filter(covers);
+          const habitat = here.length ? here[Math.floor(random() * here.length)] : commonest;
+          if (!habitat) continue;
+          const art = artOf(scene, habitat.draw);
+          const size = (habitat.size[0] + random() * (habitat.size[1] - habitat.size[0])) * k;
+          const box = moveBox(scaleBox(art.box, size), x, y);
+          const onLand = [[x, y], [box[0], y], [box[2], y], [x, box[1]]].every(([px, py]) => geo.land(px, py));
+          if (!onLand || !inWorld(box) || !seen(box) || !planner.free(box, FILL_GAP)) continue;
+          planner.add("decor", habitat.draw, box);
+          out.decor.push({ name: habitat.draw, x, y, k: size, box });
+        }
+      }
+    }
 
     // waves: patches of water that are not on anything, spread over the map in a grid (a trip may have its sea on any side, or none)
     const patch = scaleBox([-26, -8, 26, 6], k);
@@ -802,17 +919,42 @@ const MAPA_GRANDE = (() => {
   }
 
   /** The two layers of a mode, built once. */
-  function buildMode(trip, scene, mode, frame, ops) {
-    const built = plan(trip, scene, mode, frame);
-    const fixed = fixedLayer(trip, scene, built, ops);
-    const living = livingLayer(scene, built, ops);
-    return { mode, built, fixed, ...living };
+  /** The steps that build a mode (the plan, the fixed layer, the living layer); the last returns the result. A page that scrolls runs one
+   *  step per frame (`buildSpread`) so no frame carries all the work; `buildMode` runs them at once. */
+  function buildSteps(trip, scene, mode, frame, ops) {
+    const state = {};
+    return [
+      () => { state.built = plan(trip, scene, mode, frame); },
+      () => { state.fixed = fixedLayer(trip, scene, state.built, ops); },
+      () => { state.living = livingLayer(scene, state.built, ops); },
+      () => ({ mode, built: state.built, fixed: state.fixed, ...state.living }),
+    ];
   }
+  function buildMode(trip, scene, mode, frame, ops) {
+    return buildSteps(trip, scene, mode, frame, ops).map((step) => step()).pop();
+  }
+  /** Runs the steps one per animation frame, then calls `done(result)`; with no animation frames, all at once. */
+  function buildSpread(steps, done) {
+    let index = 0;
+    const next = () => {
+      const value = steps[index]();
+      index += 1;
+      if (index < steps.length) later();
+      else done(value);
+    };
+    // a frame that never comes (no animation frames) runs the step now
+    const later = () => {
+      if (typeof requestAnimationFrame !== "function" || !requestAnimationFrame(next)) next();
+    };
+    later();
+  }
+
 
   // ── the controller of one map ──
   /** What the fixed layer shows: the walked line of every stage, where the runner is and what the runner wears. */
   const signatureOf = (trip, ops) => [trip.pais, trip.ruta_actual, JSON.stringify(ops.corredor || {}),
     ...trip.etapas.map((e) => `${e.id}:${e.estado}:${e.km_hechos}`)].join("|");
+  const shapeOf = (trip) => [trip.pais, trip.ruta_actual, ...trip.etapas.map((e) => `${e.id}/${e.pieza}`)].join("|");
   const pieceSignatureOf = (trip, ops, piece) => `${signatureOf(trip, ops)}|piece${piece}`;
   const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nowMs = () => (typeof performance !== "undefined" ? performance.now() : 0);
@@ -820,7 +962,7 @@ const MAPA_GRANDE = (() => {
   function create(trip, ops) {
     const scene = scenes[trip.pais];
     const ctl = { trip, scene, ops, mode: "near", built: {}, dragged: false, signature: signatureOf(trip, ops), frame: 0, glide: 0 };
-    const label = T("sitio.viaje.orden.mapa_todo", { viaje: trip.nombre });
+    const label = T("sitio.viaje.orden.mapa_todo", { viaje: ctl.trip.nombre });
     const world = h("div", { class: "mg-mundo" });
     const box = h("div", { class: "mg-caja v-pan", role: "group", "aria-label": label }, world);
     ctl.box = box;
@@ -833,7 +975,7 @@ const MAPA_GRANDE = (() => {
     const camera = MAPA_CAMARA.create({ width: BOX_SIZE[0], height: BOX_SIZE[1] });
     ctl.camera = camera;
     const modeOf = (name) => {
-      if (!ctl.built[name]) ctl.built[name] = buildMode(trip, scene, name === "near" ? NEAR : FAR, frameSize(), proxy);
+      if (!ctl.built[name]) ctl.built[name] = buildMode(ctl.trip, scene, name === "near" ? NEAR : FAR, frameSize(), proxy);
       return ctl.built[name];
     };
 
@@ -866,7 +1008,7 @@ const MAPA_GRANDE = (() => {
 
     const home = () => {
       const current = ctl.built.near.built;
-      return current.runner || ctl.built.near.built.geo.toXY(trip.etapas[0].salida.lon, trip.etapas[0].salida.lat);
+      return current.runner || ctl.built.near.built.geo.toXY(ctl.trip.etapas[0].salida.lon, ctl.trip.etapas[0].salida.lat);
     };
     function show(name) {
       const current = modeOf(name);
@@ -914,7 +1056,7 @@ const MAPA_GRANDE = (() => {
     function refreshButtons() {
       const near = ctl.mode === "near";
       toggle.textContent = T(near ? "sitio.viaje.cerca_todo" : "sitio.viaje.cerca_acercar");
-      const mine = trip.activo && trip.ruta_actual;
+      const mine = ctl.trip.activo && ctl.trip.ruta_actual;
       const key = !mine ? "sitio.viaje.center_start" : ctl.ops.grupo ? "sitio.viaje.center_group" : "sitio.viaje.center_me";
       center.setAttribute("aria-label", T(key));
       center.setAttribute("title", T(key));
@@ -952,6 +1094,23 @@ const MAPA_GRANDE = (() => {
     wireDrag(ctl);
     wireTaps(ctl);
     wireWatch(ctl, flush, schedule, () => show(ctl.mode));
+    /** A new version of the same trip: the box, the mode and the camera stay; only what the trip says is built again. */
+    ctl.refresh = (nextTrip, nextOps) => {
+      const view = { x: camera.state.cx, y: camera.state.cy };
+      const mode = ctl.mode;
+      ctl.trip = nextTrip;
+      ctl.ops = nextOps;
+      ctl.signature = signatureOf(nextTrip, nextOps);
+      ctl.built = {};
+      if (mode === "near") ctl.nearView = view;
+      show(mode);
+      if (mode === "near") {
+        camera.centerOn(view);
+        flush();
+        wake(camera.viewBox(), true);
+      }
+      refreshButtons();
+    };
     ctl.dispose = () => {
       cancelAnimationFrame(ctl.frame);
       cancelAnimationFrame(ctl.glide);
@@ -966,31 +1125,60 @@ const MAPA_GRANDE = (() => {
    *  page). It is built when it comes near the screen and rests (`mg-lejos`) when it leaves. */
   function createPiece(trip, piece, ops) {
     const scene = scenes[trip.pais];
-    const pieceTrip = { ...trip, pieza: piece, etapas: trip.etapas.filter((e) => e.pieza === piece) };
+    const pieceOf = (whole) => ({ ...whole, pieza: piece, etapas: whole.etapas.filter((e) => e.pieza === piece) });
+    let pieceTrip = pieceOf(trip);
     const ctl = { trip, scene, ops, piece, mode: "piece", built: null, signature: pieceSignatureOf(trip, ops, piece), dragged: false };
     const world = h("div", { class: "mg-mundo" });
     const label = T("sitio.viaje.orden.mapa_pieza", { n: piece + 1 });
     const box = h("div", { class: "mg-caja mg-pieza", role: "group", "aria-label": label }, world);
     Object.assign(ctl, { box, world });
     const proxy = { estado: { sel: null }, tocar: (...args) => ctl.ops.tocar(...args), corredor: ops.corredor };
-    ctl.build = () => {
-      const width = box.clientWidth || BOX_SIZE[0];
-      const built = buildMode(pieceTrip, scene, PIECE, [width, Math.round(width * PIECE_RATIO)], proxy);
+    const finish = (built, width) => {
       built.items.forEach((item) => item.element.classList.remove("mg-rest"));   // all of it is inside the frame: nothing rests
       world.replaceChildren(built.fixed, built.layer);
       world.style.width = `${built.built.geo.world.w}px`;
       world.style.height = `${built.built.geo.world.h}px`;
       ctl.built = built;
       ctl.width = width;
+      ctl.building = false;
       ctl.setSel(ctl.ops.estado.sel);
     };
+    const stepsNow = () => {
+      const width = box.clientWidth || BOX_SIZE[0];
+      return [buildSteps(pieceTrip, scene, PIECE, [width, Math.round(width * PIECE_RATIO)], proxy), width];
+    };
+    ctl.build = () => {
+      const [steps, width] = stepsNow();
+      finish(steps.map((step) => step()).pop(), width);
+    };
+    // coming near the screen while the page scrolls: a step per frame, so the scroll never has all of it in one frame
+    ctl.buildSoon = () => {
+      if (ctl.built || ctl.building) return;
+      ctl.building = true;
+      ctl.token = (ctl.token || 0) + 1;
+      const token = ctl.token;
+      const [steps, width] = stepsNow();
+      buildSpread(steps, (built) => { if (ctl.token === token) finish(built, width); });
+    };
     ctl.setSel = (id) => markSelected(ctl.built, id);
+    /** A new version of the same trip: rebuilt in place when it was already built, else it keeps waiting to come near the screen. */
+    ctl.refresh = (nextTrip, nextOps) => {
+      ctl.trip = nextTrip;
+      ctl.ops = nextOps;
+      pieceTrip = pieceOf(nextTrip);
+      ctl.signature = pieceSignatureOf(nextTrip, nextOps, piece);
+      if (ctl.built) ctl.build();
+      else if (ctl.building) {   // the one being built is of the old version: start again
+        ctl.building = false;
+        ctl.buildSoon();
+      }
+    };
     wireTaps(ctl);
     ctl.observers = [];
     if (typeof IntersectionObserver === "function") {
       const seen = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && !ctl.built) ctl.build();
+          if (entry.isIntersecting && !ctl.built) ctl.buildSoon();
           box.classList.toggle("mg-lejos", !entry.isIntersecting);
         });
       }, { rootMargin: "200px 0px" });
@@ -1007,7 +1195,10 @@ const MAPA_GRANDE = (() => {
       resized.observe(box);
       ctl.observers.push(resized);
     }
-    ctl.dispose = () => ctl.observers.forEach((observer) => observer.disconnect());
+    ctl.dispose = () => {
+      ctl.token = (ctl.token || 0) + 1;
+      ctl.observers.forEach((observer) => observer.disconnect());
+    };
     return ctl;
   }
 
@@ -1016,6 +1207,11 @@ const MAPA_GRANDE = (() => {
     const saved = ops.estado.pieza;
     if (saved && saved.signature === pieceSignatureOf(trip, ops, piece)) {
       saved.ops = ops;
+      saved.setSel(ops.estado.sel);
+      return saved;
+    }
+    if (saved && shapeOf(saved.trip) === shapeOf(trip)) {
+      saved.refresh(trip, ops);
       saved.setSel(ops.estado.sel);
       return saved;
     }
@@ -1154,6 +1350,11 @@ const MAPA_GRANDE = (() => {
     const signature = signatureOf(trip, ops);
     if (saved && saved.signature === signature) {
       saved.ops = ops;
+      saved.setSel(ops.estado.sel);
+      return saved;
+    }
+    if (saved && shapeOf(saved.trip) === shapeOf(trip)) {
+      saved.refresh(trip, ops);
       saved.setSel(ops.estado.sel);
       return saved;
     }

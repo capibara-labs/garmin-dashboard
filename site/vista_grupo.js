@@ -487,8 +487,9 @@ async function cargarViajeGrupo(id) {
     };
     const aro = (on) => {
       if (!caja) return;
-      const hay = caja.querySelector(":scope > .actualizando");
-      if (on && !hay) caja.append(DS.actualizando(T("sitio.viaje.actualizando")));
+      const hay = caja.querySelector(".actualizando");
+      const card = caja.querySelector(".v-card") || caja;   // the ring sits in the card's corner, beside the title, over no control
+      if (on && !hay) card.append(DS.actualizando(T("sitio.viaje.actualizando")));
       if (!on && hay) hay.remove();
     };
     try {

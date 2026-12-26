@@ -426,7 +426,7 @@
 /* Tu viaje en orden (viaje_orden.js): el título y la meta, la tarjeta de la meta, el mapa del pedazo, sus etapas y el mapa de todo el viaje.
    Tocar una etapa abre una hoja de abajo (`.vo-hoja`) encima de la página: la página no se mueve ni cambia de alto. */
 .vo-card { display: grid; gap: var(--space-8); padding: var(--space-16); grid-template-columns: minmax(0, 1fr); }
-.vo-t { margin: 0; font-size: var(--text-l); line-height: 1.4; }
+.vo-t { margin: 0; font-size: var(--text-l); line-height: 1.4; padding-right: var(--space-24); }   /* room for the updating ring */
 .vo-meta { margin: 0; font-weight: 600; line-height: 1.4; }
 .vo-sub { margin: 0; color: var(--ink-2); font-size: var(--text-s); line-height: 1.4; }
 .vo-h { margin: var(--space-8) 0 0; font-size: var(--text-s); line-height: 1.4; color: var(--ink-2); font-weight: 600; }

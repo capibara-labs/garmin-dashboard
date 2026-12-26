@@ -53,16 +53,16 @@
   const dry = (id, draw, lon, lat, move, reach, extra = {}) => ({ id, draw, at: [lon, lat], domain: "land", move, reach, ...extra });
   const living = [
     // the things of the classic map, each one where it belongs
-    sea("chicxulub", "chicxulub", -89.38, 21.47, "still", [0, 0, 0, 0], { react: "fire" }),
-    sea("whaleshark", "whaleshark", -87.3, 21.85, "drift", [26, 4, 26, 4], { react: "swim", duration: 16 }),
-    sea("pirates", "pirates", -91.1, 20.54, "drift", [30, 3, 30, 3], { react: "cannon_smoke", duration: 15 }),
+    sea("chicxulub", "chicxulub", -89.38, 21.47, "still", [0, 0, 0, 0], { tied: true, react: "fire" }),
+    sea("whaleshark", "whaleshark", -87.3, 21.85, "drift", [26, 4, 26, 4], { tied: true, react: "swim", duration: 16 }),
+    sea("pirates", "pirates", -91.1, 20.54, "drift", [30, 3, 30, 3], { tied: true, react: "cannon_smoke", duration: 15 }),
     sea("turtle", "turtle", -87.05, 20.2, "bob", [4, 4, 4, 4], { react: "swim", duration: 5 }),
-    dry("flamingos", "flamingos", -90.3, 20.88, "bob", [3, 3, 3, 3], { react: "fly", duration: 4 }),
+    dry("flamingos", "flamingos", -90.3, 20.88, "bob", [3, 3, 3, 3], { tied: true, react: "fly", duration: 4 }),
     dry("jaguar", "jaguar", -89.08, 18.45, "bob", [3, 3, 3, 3], { react: "jump", duration: 4 }),
     dry("train", "train", -89.05, 21.05, "drive", [44, 2, 44, 2], { react: "horn", duration: 13 }),
-    dry("hacienda", "hacienda", -89.69, 20.73, "still", [0, 0, 0, 0], { react: "walk" }),
+    dry("hacienda", "hacienda", -89.69, 20.73, "still", [0, 0, 0, 0], { tied: true, react: "walk" }),
     dry("ceiba", "ceiba", -89.38, 20.17, "still", [0, 0, 0, 0], { react: "leaves_fall" }),
-    dry("cochinita", "cochinita", -89.36, 21.13, "still", [0, 0, 0, 0], { react: "steam" }),
+    dry("cochinita", "cochinita", -89.36, 21.13, "still", [0, 0, 0, 0], { tied: true, react: "steam" }),
     dry("toh", "toh", -87.79, 20.62, "bob", [3, 3, 3, 3], { react: "fly", duration: 3.5 }),
     dry("hammock", "hammock", -87.75, 20.14, "still", [0, 0, 0, 0], { react: "hammock_swing", piece: false }),
     dry("melipona", "melipona", -88.75, 20.4, "fly", [20, 6, 20, 6], { react: "fly", duration: 6 }),
