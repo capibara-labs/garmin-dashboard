@@ -6,11 +6,22 @@
   const { el, pon, entre, tramo, suave } = ESCENAS.util;
   const col = (f) => "var(--" + "viaje-esc-" + f + ")";
 
+  let sufijoDeCielo = "";   // a goal draws the scene of its place again: its sky gets its own id (two gradients with one id would clash)
+
   /** El cielo en degradado, de arriba abajo. */
   function cielo(svg, id, colores) {
+    id += sufijoDeCielo;
     const g = el("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }, el("defs", {}, svg));
     colores.forEach((c, i) => el("stop", { offset: i / (colores.length - 1), "stop-color": col(c) }, g));
     el("rect", { width: 400, height: 390, fill: `url(#${id})` }, svg);
+  }
+
+  /** The scene of a place as the arrival at a goal (the special touch on top), with a sky of its own. */
+  function comoMetaPropia(nombre, escena) {
+    return ESCENAS.util.comoMeta((svg, opciones) => {
+      sufijoDeCielo = "-" + nombre;
+      try { return escena(svg, opciones); } finally { sufijoDeCielo = ""; }
+    });
   }
 
   const caja = (x, y, w, h, color, p, extra = {}) => el("rect", { x, y, width: w, height: h, fill: col(color), ...extra }, p);
@@ -723,6 +734,91 @@
     };
   }
 
+  // ── Holanda in order (docs/PLAN_VIAJES_EN_ORDEN.md, Y1) ──
+  // The two stamp places that had no scene, and the goals with their special touch.
+
+  /** Una oveja con base en [x, base] y tamaño `k`: lana, cabeza oscura y patas; baja la cabeza a comer. Devuelve su pinta(ms). */
+  function oveja(p, x, base, k, i) {
+    const g = el("g", { transform: `translate(${x} ${base}) scale(${k})` }, p);
+    el("path", { d: "M-8 -8V0M-2 -8V0M6 -8V0M12 -8V0", stroke: col("oscuro2"), "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+    const lana = [[-10, -16, 8], [0, -20, 9], [10, -16, 8], [0, -12, 9], [-14, -11, 6], [14, -11, 6]];
+    lana.forEach(([cx, cy, r]) => el("circle", { cx, cy, r, fill: col("crema") }, g));
+    const cabeza = el("g", {}, g);
+    el("ellipse", { cx: 0, cy: 0, rx: 6, ry: 5, fill: col("oscuro2") }, cabeza);
+    el("path", { d: "M-4 -4Q-9 -8 -8 -2Z", fill: col("oscuro2") }, cabeza);
+    el("circle", { cx: 2, cy: -1, r: 1, fill: col("blanco") }, cabeza);
+    return (ms) => {
+      const come = 0.5 + 0.5 * Math.sin(ms / 900 + i * 2.2);
+      pon(cabeza, { transform: `translate(${19 + come * 2} ${-16 + come * 11}) rotate(${come * 22})` });
+    };
+  }
+
+  /** Llegada a Texel: una tarde de sol en el dique; el faro rojo da vueltas con su haz, las ovejas pastan y pasan las nubes. */
+  function texelLlegada(svg) {
+    cielo(svg, "v-esc-cielo-texel-tarde", ["manana1", "manana2", "manana3"]);
+    const nubes = [[60, 124, 1], [250, 148, 0.8], [350, 118, 0.9]].map(([x, y, k]) => {
+      const g = el("g", {}, svg);
+      const bolas = [[0, 0, 16], [16, -6, 20], [34, 0, 15], [17, 4, 18]];
+      bolas.forEach(([cx, cy, r]) => el("circle", { cx, cy, r, fill: col("blanco"), opacity: 0.9 }, g));
+      return { g, x, y, k };
+    });
+    caja(0, 218, 400, 40, "mar2", svg); caja(0, 218, 400, 4, "mar1", svg);
+    el("path", { d: "M0 262Q80 232 170 258T400 244V346H0Z", fill: col("hoja") }, svg);
+    el("path", { d: "M0 292Q120 268 240 290T400 280V346H0Z", fill: col("selva") }, svg);
+    const faro = el("g", { transform: "translate(320 266)" }, svg);
+    el("path", { d: "M-13 0L-8 -78H8L13 0Z", fill: col("rojo2") }, faro);
+    el("path", { d: "M-11 -22L-10 -34H10L11 -22ZM-9 -50L-8.4 -60H8.4L9 -50Z", fill: col("blanco") }, faro);
+    caja(-10, -92, 20, 14, "oscuro2", faro, { rx: 2 });
+    el("path", { d: "M-12 -92Q0 -106 12 -92Z", fill: col("oscuro") }, faro);
+    const haz = el("path", { d: "M0 -85L-120 -108V-70Z", fill: col("sol"), opacity: 0.35 }, faro);
+    const ovejas = [[70, 322, 1.1, 0], [138, 330, 0.95, 1], [214, 318, 0.85, 2]].map(([x, base, k, i]) => oveja(svg, x, base, k, i));
+    caja(0, 346, 400, 44, "calle", svg); caja(0, 346, 400, 5, "piedra4", svg);
+    for (let x = 8; x < 400; x += 40) caja(x, 376, 22, 4, "crema", svg, { rx: 2 });
+    return (ms) => {
+      nubes.forEach((n, i) => pon(n.g, { transform: `translate(${(n.x + ms * (0.004 + i * 0.002)) % 460 - 30} ${n.y}) scale(${n.k})` }));
+      pon(haz, { transform: `scale(${Math.cos(ms / 700)} 1)`, opacity: 0.18 + 0.2 * Math.abs(Math.cos(ms / 700)) });
+      ovejas.forEach((o) => o(ms));
+    };
+  }
+
+  /** Llegada a Utrecht: anochece; la Torre Dom sube sobre el canal, con su reloj y sus ventanas, y se refleja en el agua. */
+  function utrechtLlegada(svg) {
+    cielo(svg, "v-esc-cielo-utrecht-tarde", ["tarde1", "tarde2", "tarde3", "tarde4"]);
+    const sol = el("circle", { cx: 70, cy: 178, r: 24, fill: col("sol") }, svg);
+    const ventanas = casas(svg, 300, 0.62, ["rojo2", "ocre", "vino", "piedra5"], "oro");
+    const torre = el("g", { transform: "translate(200 0)" }, svg);
+    caja(-24, 196, 48, 116, "piedra3", torre); caja(-20, 150, 40, 46, "piedra2", torre);
+    caja(-26, 193, 52, 5, "crema", torre, { rx: 1 }); caja(-22, 147, 44, 5, "crema", torre, { rx: 1 });
+    [-9, 9].forEach((x) => {
+      const hueco = `M${x - 5} 196V168Q${x - 5} 158 ${x} 158Q${x + 5} 158 ${x + 5} 168V196Z`;
+      el("path", { d: hueco, fill: col("oscuro2") }, torre);
+    });
+    caja(-15, 120, 30, 27, "piedra3", torre); caja(-17, 117, 34, 4, "crema", torre, { rx: 1 });
+    [-6, 6].forEach((x) => {
+      const hueco = `M${x - 4} 144V130Q${x - 4} 124 ${x} 124Q${x + 4} 124 ${x + 4} 130V144Z`;
+      el("path", { d: hueco, fill: col("oscuro2") }, torre);
+    });
+    el("path", { d: "M-13 117L0 104L13 117Z", fill: col("piedra6") }, torre);
+    el("path", { d: "M0 104V98M-3 100H3", stroke: col("oro"), "stroke-width": 1.8, "stroke-linecap": "round" }, torre);
+    el("circle", { cy: 232, r: 13, fill: col("crema"), stroke: col("oscuro2"), "stroke-width": 2 }, torre);
+    const aguja = el("path", { d: "M0 232V222", stroke: col("oscuro2"), "stroke-width": 2, "stroke-linecap": "round" }, torre);
+    const minutero = el("path", { d: "M0 232H9", stroke: col("oscuro2"), "stroke-width": 1.4, "stroke-linecap": "round" }, torre);
+    caja(0, 300, 400, 46, "mar3", svg); caja(0, 300, 400, 4, "piedra6", svg);
+    const reflejo = el("g", { transform: "translate(200 600) scale(1 -1)", opacity: 0.22 }, svg);
+    caja(-24, 196, 48, 104, "piedra3", reflejo); caja(-20, 150, 40, 46, "piedra2", reflejo);
+    const rayas = [312, 322, 332].map((y, i) => caja(60 + i * 90, y, 56 - i * 10, 2.6, "oro", svg, { rx: 1.3, opacity: 0.6 }));
+    caja(0, 346, 400, 44, "calle", svg); caja(0, 346, 400, 5, "piedra4", svg);
+    for (let x = 8; x < 400; x += 40) caja(x, 376, 22, 4, "crema", svg, { rx: 2 });
+    return (ms) => {
+      pon(sol, { cy: 178 + 40 * tramo(ms, 0, 6000) });
+      ventanas.forEach((v, i) => pon(v, { opacity: 0.2 + 0.8 * tramo(ms, 400 + ((i * 7) % ventanas.length) * 70, 400) }));
+      pon(aguja, { transform: `rotate(${ms / 40})` });
+      pon(minutero, { transform: `rotate(${ms / 6})` });
+      rayas.forEach((r, i) => pon(r, {
+        opacity: 0.35 + 0.3 * Math.sin(ms / 250 + i * 2), transform: `translate(${Math.sin(ms / 480 + i) * 9} 0)` }));
+    };
+  }
+
   ESCENAS.registrar("salida-la_haya", binnenhof);
   ESCENAS.registrar("llegada-la_haya", rueda);
   ESCENAS.registrar("salida-keukenhof", franjas);
@@ -737,4 +833,11 @@
   ESCENAS.registrar("llegada-maastricht", iluminado);
   ESCENAS.registrar("salida-groninga", palomas);
   ESCENAS.registrar("llegada-groninga", campanas);
+  ESCENAS.registrar("llegada-texel", texelLlegada);
+  ESCENAS.registrar("llegada-utrecht", utrechtLlegada);
+  // the goals of the ordered Holanda (its yaml says `scene:`)
+  ESCENAS.registrar("llegada-ho_maastricht", comoMetaPropia("ho_maastricht", iluminado));
+  ESCENAS.registrar("llegada-ho_giethoorn", comoMetaPropia("ho_giethoorn", faroles));
+  ESCENAS.registrar("llegada-ho_amsterdam", comoMetaPropia("ho_amsterdam", barca));
+  ESCENAS.registrar("llegada-ho_la_haya", comoMetaPropia("ho_la_haya", rueda));
 })();

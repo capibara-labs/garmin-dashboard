@@ -748,9 +748,11 @@ console.log(JSON.stringify({ segmento, nivel: estado.nivel, slots: slots(), vuel
 PROPIAS = ["salida-merida", "llegada-merida", "salida-progreso", "llegada-progreso", "salida-izamal", "llegada-izamal",
            "salida-chichen_itza", "llegada-chichen_itza", "salida-campeche", "llegada-campeche",
            "salida-cancun", "llegada-cancun", "salida-bacalar", "llegada-bacalar",
+           "llegada-holbox", "llegada-playa_del_carmen", "llegada-yu_chichen_itza", "llegada-yu_bacalar", "llegada-yu_merida",
            "salida-la_haya", "llegada-la_haya", "salida-keukenhof", "llegada-keukenhof",
            "salida-kinderdijk", "llegada-kinderdijk", "salida-amsterdam", "llegada-amsterdam",
            "salida-giethoorn", "llegada-giethoorn", "salida-maastricht", "llegada-maastricht", "salida-groninga", "llegada-groninga",
+           "llegada-texel", "llegada-utrecht", "llegada-ho_maastricht", "llegada-ho_giethoorn", "llegada-ho_amsterdam", "llegada-ho_la_haya",
            "salida-oviedo", "llegada-oviedo", "salida-salas", "llegada-salas", "salida-pola_allande", "llegada-pola_allande",
            "salida-grandas", "llegada-grandas", "salida-lugo", "llegada-lugo", "salida-santiago", "llegada-santiago",
            "salida-fisterra", "llegada-fisterra", "llegada-tineo", "llegada-melide", "llegada-cp_lugo", "llegada-cp_fisterra"]
@@ -871,7 +873,9 @@ def test_las_42_escenas_de_las_ciudades_tienen_fondo_propio():
     r = _propios("console.log(JSON.stringify(ESCENAS.propias()));")
     todas = {f"{tipo}-{c['id']}" for c in v.ciudades() for tipo in ("salida", "llegada")}
     extras = {"llegada-tineo", "llegada-melide", "llegada-cp_lugo", "llegada-cp_fisterra"}   # the ordered Camino (C1): two new towns and its two goals
-    assert len(todas) == 42 and set(r) == todas | extras and len(r) == 46
+    extras |= {"llegada-holbox", "llegada-playa_del_carmen", "llegada-texel", "llegada-utrecht", "llegada-yu_chichen_itza", "llegada-yu_bacalar",
+               "llegada-yu_merida", "llegada-ho_maastricht", "llegada-ho_giethoorn", "llegada-ho_amsterdam", "llegada-ho_la_haya"}   # Y1: four new towns, seven goals
+    assert len(todas) == 42 and set(r) == todas | extras and len(r) == 57
 
 
 @con_node

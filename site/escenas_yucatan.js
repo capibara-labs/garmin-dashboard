@@ -7,11 +7,22 @@
   const col = (f) => "var(--" + "viaje-esc-" + f + ")";
   const brinco = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t) * 0.45);
 
+  let sufijoDeCielo = "";   // a goal draws the scene of its place again: its sky gets its own id (two gradients with one id would clash)
+
   /** El cielo en degradado, de arriba abajo. */
   function cielo(svg, id, colores) {
+    id += sufijoDeCielo;
     const g = el("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }, el("defs", {}, svg));
     colores.forEach((c, i) => el("stop", { offset: i / (colores.length - 1), "stop-color": col(c) }, g));
     el("rect", { width: 400, height: 390, fill: `url(#${id})` }, svg);
+  }
+
+  /** The scene of a place as the arrival at a goal (the special touch on top), with a sky of its own. */
+  function comoMetaPropia(nombre, escena) {
+    return ESCENAS.util.comoMeta((svg, opciones) => {
+      sufijoDeCielo = "-" + nombre;
+      try { return escena(svg, opciones); } finally { sufijoDeCielo = ""; }
+    });
   }
 
   const caja = (x, y, w, h, color, p, extra = {}) => el("rect", { x, y, width: w, height: h, fill: col(color), ...extra }, p);
@@ -638,6 +649,99 @@
     };
   }
 
+  // ── Yucatán in order (docs/PLAN_VIAJES_EN_ORDEN.md, Y1) ──
+  // The two stamp places that had no scene, and the goals with their special touch.
+
+  /** Un flamenco en el agua con base en [x, base] y tamaño `k`: cuerpo, patas, cuello que se mece y pico; devuelve su pinta(ms). */
+  function flamenco(p, x, base, k, i) {
+    const g = el("g", { transform: `translate(${x} ${base}) scale(${k})` }, p);
+    el("path", { d: "M-3 0V-26M4 0V-26", stroke: col("rosa2"), "stroke-width": 1.6, "stroke-linecap": "round" }, g);
+    el("ellipse", { cx: 0, cy: -32, rx: 15, ry: 9, fill: col("rosa") }, g);
+    el("path", { d: "M-14 -34Q-22 -30 -19 -24Q-12 -28 -8 -28Z", fill: col("rosa2") }, g);
+    const cuello = el("path", { fill: "none", stroke: col("rosa"), "stroke-width": 4.5, "stroke-linecap": "round" }, g);
+    const cabeza = el("g", {}, g);
+    el("circle", { r: 4.6, fill: col("rosa") }, cabeza);
+    el("path", { d: "M3 -1Q11 -1 10 5Q6 4 3 3Z", fill: col("oscuro") }, cabeza);
+    el("circle", { cx: 1, cy: -1.5, r: 1, fill: col("oscuro2") }, cabeza);
+    return (ms) => {
+      const vaiven = Math.sin(ms / 700 + i * 1.7) * 5;
+      const x = 10 + vaiven, y = -56 + Math.cos(ms / 900 + i) * 2;
+      pon(cuello, { d: `M8 -36Q${14 + vaiven} -44 ${x - 1} ${y + 4}` });
+      pon(cabeza, { transform: `translate(${x} ${y})` });
+    };
+  }
+
+  /** Llegada a Holbox: atardece sobre el agua baja; los flamencos vadean, una casita de colores sobre pilotes y dos palmeras. */
+  function holboxLlegada(svg) {
+    cielo(svg, "v-esc-cielo-holbox-tarde", ["tarde1", "tarde2", "tarde3", "tarde4"]);
+    const sol = el("circle", { cx: 120, cy: 170, r: 28, fill: col("sol") }, svg);
+    caja(0, 218, 400, 128, "caribe3", svg); caja(0, 246, 400, 100, "caribe2", svg); caja(0, 282, 400, 64, "caribe1", svg);
+    const brillos = [[226, 56], [238, 38], [252, 24]].map(([y, ancho]) => caja(120 - ancho / 2, y, ancho, 2.8, "oro", svg, { rx: 1.4 }));
+    caja(262, 236, 56, 36, "coral", svg, { rx: 2 });
+    el("path", { d: "M256 236L290 212L324 236Z", fill: col("amarillo") }, svg);
+    caja(282, 250, 12, 22, "oscuro2", svg, { rx: 2 });
+    [266, 310].forEach((x) => caja(x, 272, 4, 44, "madera", svg));
+    el("path", { d: "M0 324Q90 308 190 322T400 312V390H0Z", fill: col("arena") }, svg);
+    const mecen = [palma(svg, 36, 340, 54, 196, 1.15, ["hoja", "selva2"], 0), palma(svg, 372, 336, 352, 204, 0.95, ["selva2", "selva"], 1)];
+    const aves = [[150, 304, 0.9, 0], [198, 312, 1.1, 1], [240, 302, 0.8, 2]].map(([x, base, k, i]) => flamenco(svg, x, base, k, i));
+    const ondas = [0, 1, 2].map(() => el("path", {
+      d: "M-30 0Q-8 -4 14 0T58 0T102 0", fill: "none", stroke: col("blanco"), "stroke-width": 2.4, "stroke-linecap": "round" }, svg));
+    caja(0, 346, 400, 44, "calle", svg); caja(0, 346, 400, 5, "piedra4", svg);
+    for (let x = 8; x < 400; x += 40) caja(x, 376, 22, 4, "crema", svg, { rx: 2 });
+    return (ms) => {
+      pon(sol, { cy: 170 + 52 * tramo(ms, 0, 6000) });
+      brillos.forEach((b, i) => pon(b, {
+        opacity: 0.45 + 0.4 * Math.sin(ms / 270 + i * 1.8), transform: `translate(${Math.sin(ms / 520 + i * 1.3) * 7} 0)` }));
+      mecen.forEach((m) => m(ms));
+      aves.forEach((a) => a(ms));
+      ondas.forEach((o, i) => {
+        const t = (ms / 3000 + i / 3) % 1;
+        const lado = 60 + i * 110 + Math.sin(ms / 800 + i) * 12;
+        pon(o, { transform: `translate(${lado} ${262 + 40 * t})`, opacity: 0.8 * Math.sin(Math.PI * t) });
+      });
+    };
+  }
+
+  /** Llegada a Playa del Carmen: anochece en el Caribe; el ferry a Cozumel cruza con sus ventanas prendidas y el muelle tiene focos. */
+  function playaCarmenLlegada(svg) {
+    cielo(svg, "v-esc-cielo-playa-carmen-noche", ["noche3", "tarde2", "tarde3", "tarde4"]);
+    const sol = el("circle", { cx: 290, cy: 176, r: 25, fill: col("sol") }, svg);
+    caja(0, 214, 400, 132, "mar3", svg); caja(0, 252, 400, 94, "caribe3", svg); caja(0, 296, 400, 50, "caribe2", svg);
+    const ferry = el("g", {}, svg);
+    el("path", { d: "M-48 0H48L38 13H-38Z", fill: col("blanco") }, ferry);
+    caja(-48, -4, 96, 5, "coral", ferry, { rx: 1.5 });
+    caja(-30, -18, 52, 14, "crema", ferry, { rx: 2 }); caja(-12, -30, 26, 12, "crema", ferry, { rx: 2 });
+    const ventanas = [-26, -14, -2, 10, 18].map((x) => caja(x, -14, 7, 6, "oro", ferry, { rx: 1 }));
+    el("path", { d: "M-2 -30V-38", stroke: col("oscuro2"), "stroke-width": 2, "stroke-linecap": "round" }, ferry);
+    const estela = el("path", {
+      d: "M-52 6Q-80 10 -110 6", fill: "none", stroke: col("blanco"), "stroke-width": 3, "stroke-linecap": "round", opacity: 0.6 }, ferry);
+    const brillos = [[262, 52], [274, 34], [286, 22]].map(([y, ancho]) => caja(290 - ancho / 2, y, ancho, 2.8, "oro", svg, { rx: 1.4 }));
+    el("path", { d: "M0 330Q100 316 200 330T400 322V390H0Z", fill: col("arena") }, svg);
+    caja(0, 296, 150, 8, "madera", svg, { rx: 2 });
+    [18, 66, 114].forEach((x) => caja(x, 304, 5, 30, "madera", svg));
+    const mecen = [palma(svg, 372, 342, 354, 198, 1.1, ["selva2", "selva"], 0)];
+    el("path", { d: "M10 270Q80 296 150 272", fill: "none", stroke: col("oscuro2"), "stroke-width": 1.6 }, svg);
+    const focos = Array.from({ length: 6 }, (_, i) => {
+      const t = (i + 0.5) / 6, x = 10 + 140 * t, y = 270 + 56 * t * (1 - t);   // on the cable: it sags in the middle
+      const g = el("g", {}, svg), color = ["sol", "coral", "caribe5", "rosa2"][i % 4];
+      el("circle", { cx: x, cy: y + 6, r: 9, fill: col(color), opacity: 0.3 }, g);
+      el("circle", { cx: x, cy: y + 6, r: 4, fill: col(color) }, g);
+      return g;
+    });
+    caja(0, 346, 400, 44, "calle", svg); caja(0, 346, 400, 5, "piedra4", svg);
+    for (let x = 8; x < 400; x += 40) caja(x, 376, 22, 4, "crema", svg, { rx: 2 });
+    return (ms) => {
+      pon(sol, { cy: 176 + 50 * tramo(ms, 0, 6000) });
+      pon(ferry, { transform: `translate(${400 - 520 * tramo(ms, 0, 7400) + 60} ${244 + Math.sin(ms / 500) * 1.5})` });
+      pon(estela, { opacity: 0.5 + 0.3 * Math.sin(ms / 240) });
+      ventanas.forEach((v, i) => pon(v, { opacity: 0.55 + 0.45 * Math.sin(ms / 300 + i * 2) ** 2 }));
+      brillos.forEach((b, i) => pon(b, {
+        opacity: 0.4 + 0.4 * Math.sin(ms / 260 + i * 1.8), transform: `translate(${Math.sin(ms / 520 + i * 1.3) * 6} 0)` }));
+      mecen.forEach((m) => m(ms));
+      focos.forEach((f, i) => pon(f, { opacity: tramo(ms, 1000 + i * 420, 350) * (0.85 + 0.15 * Math.sin(ms / 230 + i * 2)) }));
+    };
+  }
+
   ESCENAS.registrar("salida-merida", merida);
   ESCENAS.registrar("llegada-merida", montejo);
   ESCENAS.registrar("salida-progreso", muelle);
@@ -652,4 +756,10 @@
   ESCENAS.registrar("llegada-cancun", palmeras);
   ESCENAS.registrar("salida-bacalar", garza);
   ESCENAS.registrar("llegada-bacalar", hamaca);
+  ESCENAS.registrar("llegada-holbox", holboxLlegada);
+  ESCENAS.registrar("llegada-playa_del_carmen", playaCarmenLlegada);
+  // the goals of the ordered Yucatán (its yaml says `scene:`)
+  ESCENAS.registrar("llegada-yu_chichen_itza", comoMetaPropia("yu_chichen_itza", chichen));
+  ESCENAS.registrar("llegada-yu_bacalar", comoMetaPropia("yu_bacalar", hamaca));
+  ESCENAS.registrar("llegada-yu_merida", comoMetaPropia("yu_merida", montejo));
 })();
