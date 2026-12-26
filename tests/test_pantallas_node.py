@@ -346,7 +346,7 @@ def caso_s(web_ctx):
     m.corre(uid, 24, 12.0, "b1")
     return m, cl, ["#hoy", "#viaje", "#viaje/mio", "#progreso/viaje"], {
         "#viaje": {"tarjeta": ".viaje-ruta .vr-dib"},
-        "#viaje/mio": {"mapa_grande": ".vo-mapa", "etapas": ".vo-etapas .vo-fila", "selector": "#v-pais", "titulo": ".vo-meta"}}
+        "#viaje/mio": {"mapa_grande": ".mg-caja", "etapas": ".vo-etapas .vo-fila", "selector": "#v-pais", "titulo": ".vo-meta"}}
 
 
 def caso_t(web_ctx):
@@ -364,7 +364,7 @@ def caso_t(web_ctx):
     assert r.status_code == 200 and r.json()["orden"]["viajes"][0]["activo"] is True
     g = m.gid
     return m, cl, ["#viaje", f"#juntos/{g}/viaje"], {
-        "#viaje": {"tarjeta": ".viaje-ruta .vr-dib"}, f"#juntos/{g}/viaje": {"mapa_grande": ".vo-mapa", "etapas": ".vo-etapas .vo-fila"}}
+        "#viaje": {"tarjeta": ".viaje-ruta .vr-dib"}, f"#juntos/{g}/viaje": {"mapa_grande": ".mg-caja", "etapas": ".vo-etapas .vo-fila"}}
 
 
 CASOS = {"a_sin_nada": caso_a, "b_con_plan": caso_b, "c_viaje_personal": caso_c, "d_grupo_con_viaje": caso_d,

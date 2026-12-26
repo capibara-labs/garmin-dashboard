@@ -38,12 +38,12 @@ def test_the_small_map_leaves_room_for_the_head_of_the_runner(web_ctx):
     from test_viaje_orden_pantalla import persona_en_baja, abrir
     m, cl = persona_en_baja(web_ctx)
     out = abrir(m, cl, "#viaje/mio", """
-const chico = q("svg.vo-mapa")[0];
-const salida = [...chico.querySelectorAll("circle")].find((c) => String(c.getAttribute("r")) === "5");
-const mono = [...chico.querySelectorAll("g")].find((g) => /scale\\(0\\.5/.test(g.getAttribute("transform") || ""));
-return { y: Number(salida.getAttribute("cy")), mono: mono ? mono.getAttribute("transform") : null };
+const piece = MAPA_GRANDE.ultimoPieza;
+if (!piece.built) piece.build();   // the shim's IntersectionObserver never fires
+const runner = piece.built.built.planner.taken.find((t) => t.kind === "runner");
+return { top: runner.box[1], height: runner.box[3] - runner.box[1] };
 """)
-    assert out["y"] >= 48, out   # the runner (scale 0.5, about 33 units tall above its feet) never reaches the top edge
+    assert out["top"] >= 0 and out["height"] > 20, out   # the runner (its head too) never reaches the top edge of the piece map
 
 
 def test_the_celebration_runner_on_hoy_has_its_clothes_in_an_ordered_trip(web_ctx):

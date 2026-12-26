@@ -28,6 +28,7 @@ return { abierta, trasBoton, trasEsc };
 def test_bj4_the_stage_buttons_are_the_last_thing_in_the_map_and_big_enough(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=40.0)
     out = abrir(m, cl, "#viaje/mio", """
+if (!MAPA_GRANDE.ultimoPieza.built) MAPA_GRANDE.ultimoPieza.build();   // the shim's IntersectionObserver never fires
 const mapas = [...q(".vo-mapa"), ...q(".mg-fijo")];   // the piece map and the fixed layer of the big one
 const finales = mapas.map((svg) => { const h = svg.hijos; const ult = h.slice(-1)[0]; return [ult.getAttribute("class"), h.filter((x) => x.getAttribute("class") === "vo-nodo").length]; });
 const aros = q(".vo-foco").length;

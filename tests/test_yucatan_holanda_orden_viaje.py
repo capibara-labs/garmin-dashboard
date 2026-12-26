@@ -57,9 +57,12 @@ def test_the_big_map_of_a_circuit_names_the_place_where_it_closes_once_and_the_s
         csrf = csrf_de(cl.get("/grupos/nuevo").text)
         assert cl.post("/api/viaje/elegir", data={"csrf": csrf, "pais": zona, "ruta": ""}).status_code == 200
         res = pintar(m.capturar(cl), ["#viaje/mio"], guion=GRABA_POST + """
-const nombres = (svg) => [...svg.querySelectorAll("text")].map((t) => t.textContent);
-const mapas = q(".vo-mapa");
-return { cuantos: mapas.length, chico: nombres(mapas[0]), grande: nombres(mapas[mapas.length - 1]) };
+const nombres = (box) => [...box.querySelectorAll("text")].map((t) => t.textContent);
+if (!MAPA_GRANDE.ultimoPieza.built) MAPA_GRANDE.ultimoPieza.build();   // the shim's IntersectionObserver never fires
+const mapas = q(".mg-caja");
+const pieza = mapas.find((b) => b.className.includes("mg-pieza"));
+const grande = mapas.find((b) => !b.className.includes("mg-pieza"));
+return { cuantos: mapas.length, chico: nombres(pieza), grande: nombres(grande) };
 """)
         assert res["errores"] == [], res["errores"]
         resultados[zona] = (res["guion"], inicio)
