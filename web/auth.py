@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n
 
+from . import edge
 from .modelos import Ajustes, CodigoLogin, CorreoCuenta, Dispositivo, Invitacion, LigaLogin, Sesion, SuscripcionPush, Usuario, ahora
 
 COOKIE_SESION = "sesion"
@@ -144,8 +145,12 @@ class LimitePorIp:
 
 
 def ip_de(request) -> str:
-    """IP de quien pide. Cloud Run agrega la real al FINAL de X-Forwarded-For; lo de antes lo pudo escribir quien pide."""
-    return request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (request.client.host if request.client else "")
+    """IP de quien pide. Cloud Run agrega la real al FINAL de X-Forwarded-For; lo de antes lo pudo escribir quien pide.
+    Behind our own Cloudflare Worker (infra/edge_worker.js) that last one is Cloudflare's, the same for everybody: only then, the visitor's comes
+    in CF-Connecting-IP (`edge.visitor_ip`)."""
+    directa = request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (request.client.host if request.client else "")
+    ajustes = getattr(getattr(getattr(request, "app", None), "state", None), "settings", None)
+    return edge.visitor_ip(directa, request.headers, ajustes.base_url if ajustes else "") or directa
 
 
 def es_correo_prueba(correo: str) -> bool:
