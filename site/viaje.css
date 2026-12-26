@@ -500,7 +500,7 @@
 .mg-fijo * { pointer-events: none; }   /* only the stages take the tap (and the drag goes to the frame) */
 .mg-fijo .vo-nodo, .mg-fijo .vo-nodo * { pointer-events: all; }
 .mg-vivo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-.mg-c { position: absolute; width: 0; height: 0; }
+.mg-c { position: absolute; width: 0; height: 0; --mg-dur: 6s; --mg-delay: 0s; --mg-dx: 20px; }   /* the JS sets them on the inner element */
 .mg-c svg { display: block; overflow: visible; }
 .mg-c.mv-react { pointer-events: all; }
 .mg-c.mv-react .mv-ring, .mg-c.mv-react .mv-art { pointer-events: all; }
