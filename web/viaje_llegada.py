@@ -59,7 +59,7 @@ def de(db: Session, usuario_id: int, clave: str, hoy: date, idioma: str = "es") 
     href_pasaporte, premios: [{clave, titulo, href}]} or None when the latest real arrival is older than `DIAS_NUEVA` days (or there is none)."""
     from . import viaje as web_viaje   # lazy: web.viaje imports the estado modules that import this one
     dia = sa.func.coalesce(Sello.ultima, Sello.fecha)
-    donde = [Sello.usuario_id == usuario_id, Sello.clave == clave, Sello.de_paso.is_not(True), dia >= hoy - timedelta(days=DIAS_NUEVA)]
+    donde = [Sello.usuario_id == usuario_id, Sello.clave == clave, Sello.de_paso.is_not(True), Sello.relleno.is_(None), dia >= hoy - timedelta(days=DIAS_NUEVA)]   # a backfilled stamp is no arrival
     fila = db.scalar(sa.select(Sello).where(*donde).order_by(dia.desc(), Sello.id.desc()))
     if fila is not None and fila.pais in orden.TRIPS and not (viajes_en_orden.persona_lo_tiene(db.get(Usuario, usuario_id)) if clave == "p"
                                                                 else viajes_en_orden.grupo_lo_tiene(db.get(Grupo, int(clave[1:])))):

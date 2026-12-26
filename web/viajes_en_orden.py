@@ -24,9 +24,29 @@ def poner(db: Session, tipo: str, ident: int, encendido: bool) -> Usuario | Grup
         return None
     fila.viajes_en_orden = encendido
     db.commit()
+    if encendido and tipo == "persona":
+        from . import viaje_relleno   # lazy: it reads the models of the trip
+        viaje_relleno.asegurar(db, ident)   # what they already had in the old Camino counts from the first moment
     return fila
 
 
 def zonas_ocultas(db: Session, uid: int) -> tuple:
     """The ordered trips this person does not see: all of them when the switch is off (what they won there stays stored; it just does not show)."""
     return () if persona_lo_tiene(db.get(Usuario, uid)) else orden.TRIPS
+
+
+def zonas_reemplazadas(encendido: bool) -> set:
+    """The zones of `viaje.PAISES` an ordered trip takes the place of (the old Camino) when the switch is on: their routes are no longer offered to
+    start, anywhere (the picker, the automatic next route, the recommendations). Off: none, the app of today."""
+    return {orden.replaced(z) for z in orden.TRIPS if orden.replaced(z)} if encendido else set()
+
+
+def sin_reemplazadas(rutas_en, ocultas: set):
+    """`rutas_en` (a country -> the routes that can be started there) without the countries an ordered trip replaces."""
+    return lambda pais: [] if pais in ocultas else rutas_en(pais)
+
+
+def puede_empezar_viejo(ocultas: set, pais: str, viaje) -> bool:
+    """May a route of the old zone `pais` be chosen? Always, except for a replaced zone, where only the route already under way (it finishes with the
+    map and length it started with) can be confirmed."""
+    return pais not in ocultas or (viaje is not None and viaje.pais == pais and viaje.ruta is not None)

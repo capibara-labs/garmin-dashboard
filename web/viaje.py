@@ -19,7 +19,7 @@ from .atleta import crudo_de
 from . import hora
 from dashboard import premios as motor_premios
 from viaje import orden
-from . import perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles
+from . import perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import AvisoOculto, Grupo, MiembroGrupo, PasoLugar, Premio, Sello, Usuario, Viaje, ViajeTramo
@@ -351,7 +351,7 @@ def zonas_del_pasaporte(usuario: Usuario, sellos: list | None = None) -> tuple:
     from . import viajes_en_orden
     if viajes_en_orden.persona_lo_tiene(usuario):
         return (*datos_viaje.PAISES, *orden.TRIPS)
-    con_grupo = {f.pais for f in sellos or () if f.clave != "p" and f.idas >= 1}
+    con_grupo = {f.pais for f in sellos or () if f.clave != "p" and f.idas >= 1 and f.relleno is None}   # (not the ones the backfill delivered)
     return (*datos_viaje.PAISES, *(z for z in orden.TRIPS if z in con_grupo))
 
 
@@ -597,7 +597,7 @@ def filas_viaje(request: Request, *, pais: dict, rutas: list, ruta: dict | None,
 
 def respuesta_viaje(*, pais_id: str, pais: dict, idioma: str, estado: str, previa: bool, ruta: dict | None, rv: dict | None, av: dict | None,
                     sentido: str, textos: dict, filas: list[dict], hoy: date, version: str = "correr",
-                    ya_llego: bool = True) -> dict:
+                    ya_llego: bool = True, ocultas: frozenset = frozenset()) -> dict:
     """Lo que comparten `/api/viaje` y `/api/grupos/{gid}/viaje`; cada `armar` le agrega lo suyo. `version` (`correr` | `caminar`): la de la ruta
     en curso o la última (la que traen las filas) y con qué se abre el selector; `ya_llego`: sin una primera llegada solo se ofrece el país actual (Holanda y el Camino esperan a la primera llegada); `puede_version`: se puede elegir al empezar (nunca en camino ni al mirar)."""
     fila = next((x for x in filas if ruta and x["id"] == ruta["id"]), None)
@@ -608,7 +608,8 @@ def respuesta_viaje(*, pais_id: str, pais: dict, idioma: str, estado: str, previ
         _add_life(pais, filas, mapa["vida"])
     return {**({"paso": paso} if paso else {}), "estado": estado,
             "pais": {"id": pais_id, "nombre": pais["nombre"], "corto": pais["corto"], "variante": datos_viaje.variante_de(pais, idioma)},
-            "paises": [{"id": p, "corto": datos_viaje.cargar(p, idioma)["corto"]} for p in datos_viaje.PAISES if ya_llego or p == pais_id],
+            "paises": [{"id": p, "corto": datos_viaje.cargar(p, idioma)["corto"]} for p in datos_viaje.PAISES
+                       if (ya_llego or p == pais_id) and (p not in ocultas or p == pais_id)],   # a zone an ordered trip replaces is only listed while on it
             "previa": previa,
             "version": version, "puede_version": estado != "en_camino" and not textos.get("mirando"),
             "mapa": mapa, "ruta": en_ruta, "km": av["km"] if av else 0.0, "pct": av["pct"] if av else 0.0,
@@ -659,6 +660,7 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     viaje_estado.revisar(db, usuario, hoy)
     viaje_estado.auto_iniciar(db, usuario, hoy)
     viaje_real = viaje_estado.viaje_de(db, usuario)
+    ocultas = viajes_en_orden.zonas_reemplazadas(viajes_en_orden.persona_lo_tiene(usuario))   # with the switch on the old Camino routes are not offered
     viaje_completo = viaje_real   # an ordered trip (switch on) is told apart in `orden`; the rest of the answer is the one of a person with no trip
     if viaje_etapas.es_orden(viaje_real):
         viaje_real = None
@@ -718,11 +720,13 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     con_sobrante = _t(request, "viaje.sobrante", km=_num(sobrante)) if sobrante >= 0.1 else _t(request, "viaje.sin_sobrante")
     if estado == "llego":   # every route of the zone done: say where to go next instead of leaving the picker without a recommendation
         zona = texto_zona_terminada(
-            request, pais_id, pais, lambda p: viaje_niveles.solo_abiertas(datos_viaje.cargar(p, idioma)["rutas_caminata" if version == "caminar" else "rutas"], abiertos),
+            request, pais_id, pais, viajes_en_orden.sin_reemplazadas(
+                lambda p: viaje_niveles.solo_abiertas(datos_viaje.cargar(p, idioma)["rutas_caminata" if version == "caminar" else "rutas"], abiertos), ocultas),
             {s for (s,) in db.execute(select(Sello.ruta).where(Sello.usuario_id == usuario.id, Sello.clave == "p"))}, False)
         con_sobrante = f"{con_sobrante} {zona}" if zona else con_sobrante
         largo = texto_algo_mas_largo(
-            request, pais_id, lambda p: viaje_niveles.solo_abiertas(datos_viaje.cargar(p, idioma)["rutas_caminata" if version == "caminar" else "rutas"], abiertos),
+            request, pais_id, viajes_en_orden.sin_reemplazadas(
+                lambda p: viaje_niveles.solo_abiertas(datos_viaje.cargar(p, idioma)["rutas_caminata" if version == "caminar" else "rutas"], abiertos), ocultas),
             hechas, pendientes, recomendada, ruta, ritmo, False)
         con_sobrante = f"{con_sobrante} {largo}" if largo else con_sobrante
     textos = textos_viaje(request, pais=pais, ruta=ruta, pv=pv, rv=rv, av=av, estado=estado, sentido=sentido, ritmo=ritmo_texto, siguiente=siguiente,
@@ -740,7 +744,8 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     respuesta = {**respuesta_viaje(pais_id=pais_id, pais=pais, idioma=idioma, estado=estado, previa=previa, ruta=ruta, rv=rv, av=av, sentido=sentido,
                                    textos=textos, filas=filas, hoy=hoy, version=version,
                                    ya_llego=viaje_etapas.tiene(usuario)   # with the switch on every trip is offered, the same list on every screen
-                                   or db.scalar(select(Sello.id).where(Sello.usuario_id == usuario.id, Sello.pais.in_(datos_viaje.PAISES)).limit(1)) is not None),
+                                   or db.scalar(select(Sello.id).where(Sello.usuario_id == usuario.id, Sello.pais.in_(datos_viaje.PAISES)).limit(1)) is not None,
+                                   ocultas=frozenset(ocultas)),
                  "sobrante": sobrante, "parada": parada, "siguiente": siguiente, "recomendada": recomendada,
                  "pasaporte": pasaporte(db, request, usuario, hoy=hoy, inscritas=inscritas, de_regreso=de_regreso, viste=viste, completas=completas), "foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id),
                  "reloj": usuario.id in tubo.con_reloj(db, [usuario.id])}
@@ -773,6 +778,8 @@ def elegir(request: Request, form=Depends(formulario), usuario=Depends(actual), 
     ruta = id_de_version(ruta, version)
     viaje = viaje_estado.viaje_de(db, usuario)
     if pais not in datos_viaje.PAISES or datos_viaje.ruta_de(pais, ruta) is None:
+        return JSONResponse({"error": "ruta"}, status_code=400, headers=_SIN_CACHE)
+    if not viajes_en_orden.puede_empezar_viejo(viajes_en_orden.zonas_reemplazadas(viaje_etapas.tiene(usuario)), pais, viaje):   # the Camino is offered in order
         return JSONResponse({"error": "ruta"}, status_code=400, headers=_SIN_CACHE)
     if viaje is not None and viaje.ruta is not None and version_de(viaje.ruta) != version and not viaje_etapas.es_orden(viaje):   # the version is chosen at the start
         return JSONResponse({"error": "version"}, status_code=400, headers=_SIN_CACHE)

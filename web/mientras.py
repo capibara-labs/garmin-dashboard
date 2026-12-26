@@ -48,7 +48,7 @@ def _filas(db: Session, uid: int, desde: date, hasta: date, idioma: str) -> list
     out: list[tuple[date, int, str]] = []
     dia = sa.func.coalesce(Sello.ultima, Sello.fecha)
     ocultas = viajes_en_orden.zonas_ocultas(db, uid)
-    sellos = db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, dia >= desde, dia <= hasta, Sello.pais.notin_(ocultas))).all()   # an ordered trip only for who has the switch on
+    sellos = db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, dia >= desde, dia <= hasta, Sello.pais.notin_(ocultas), Sello.relleno.is_(None))).all()   # a backfilled stamp has its own notice   # an ordered trip only for who has the switch on
     mudos = premios.viajes_sin_km(db, uid) if any(s.clave != "p" for s in sellos) else set()
     for s in sellos:
         grupo = s.clave != "p"

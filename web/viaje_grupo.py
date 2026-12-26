@@ -24,7 +24,7 @@ from dashboard.fechas import lunes
 from viaje import orden
 
 from .atleta import crudo_de
-from . import grupos, hora, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles
+from . import grupos, hora, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import Ajustes, Grupo, MiembroGrupo, Sello, Usuario, Viaje, ViajeTramo
@@ -582,6 +582,14 @@ def auto_iniciar(db: Session, grupo_id: int, hoy: date) -> bool:
     viaje = viaje_de(db, grupo_id, bloquear=True)   # only now the row is locked; a second request sees the route already open
     if viaje.ruta is not None:
         return False
+    ordenada = orden.replacement(viaje.pais) if viaje_etapas_grupo.tiene(db.get(Grupo, grupo_id)) else None
+    if ordenada is not None:   # the group finished a route of the old Camino with its switch on: it goes on in order, in the same version
+        ultima = max((t for t in _Datos.leer_tramos(db, viaje)), key=lambda t: t.id, default=None)
+        viaje_etapas_grupo.elegir(db, grupo_id, ordenada, None, hoy, "caminar" if ultima is not None and version_de(ultima.ruta) == "caminar" else "correr")
+        for t in db.scalars(select(ViajeTramo).where(ViajeTramo.viaje_id == viaje.id, ViajeTramo.cerrado.is_(False))):
+            t.auto_inicio = True
+        db.commit()
+        return True
     d = _Datos(db, viaje, grupo_id, hoy, miembros=True)
     if not d.tramos or not d.tramos[-1].terminado:
         return False
@@ -1025,6 +1033,7 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
     de_regreso = {t.ruta for t in d.tramos if sentido_de(t) == "regreso"}
     empezadas = {t.ruta for t in d.tramos} | ({viaje_real.ruta} if viaje_real is not None and viaje_real.ruta else set())
     abiertos = viaje_niveles.abiertos(db, grupo_id=grupo.id)
+    ocultas = viajes_en_orden.zonas_reemplazadas(viaje_etapas_grupo.tiene(grupo))   # with the group's switch on the old Camino routes are not offered
     cerradas = viaje_niveles.motivos(lambda clave, **vars: _t(request, clave, **vars), rutas, abiertos, True)
     cortas = viaje_niveles.motivos(lambda clave, **vars: _t(request, clave, **vars), rutas, abiertos, True, corto=True)
     para_empezar = viaje_niveles.solo_abiertas(rutas, abiertos)   # the recommendation is always a route that can be started
@@ -1054,11 +1063,13 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
     llego = _t(request, "viaje.g_llego_admin" if admin else "viaje.g_llego_miembro")
     if estado == "llego":   # every route of the zone done: name the next zone and its first route (the picker marks none here)
         zona = texto_zona_terminada(
-            request, pais_id, pais, lambda p: viaje_niveles.solo_abiertas(_rutas_del_pais(p, idioma, version == "caminar", max(1, len(d.miembros))), abiertos),
+            request, pais_id, pais, viajes_en_orden.sin_reemplazadas(
+                lambda p: viaje_niveles.solo_abiertas(_rutas_del_pais(p, idioma, version == "caminar", max(1, len(d.miembros))), abiertos), ocultas),
             hechas, True)
         llego = zona or llego   # the zone text already says to pick the next route (anyone in the group may: no active route), so no second «Escoge…»
         largo = texto_algo_mas_largo(
-            request, pais_id, lambda p: viaje_niveles.solo_abiertas(_rutas_del_pais(p, idioma, version == "caminar", max(1, len(d.miembros))), abiertos),
+            request, pais_id, viajes_en_orden.sin_reemplazadas(
+                lambda p: viaje_niveles.solo_abiertas(_rutas_del_pais(p, idioma, version == "caminar", max(1, len(d.miembros))), abiertos), ocultas),
             hechas, pendientes, recomendada, ruta, sum(ritmos), True)
         llego = f"{llego} {largo}" if largo else llego
     textos = textos_viaje(request, pais=pais, ruta=ruta, pv=pv, rv=rv, av=av, estado=estado, sentido=sentido, ritmo=ritmo_texto, siguiente=siguiente,
@@ -1096,7 +1107,7 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
                               textos=textos, filas=filas, hoy=hoy, version=version,
                               ya_llego=viaje_etapas_grupo.tiene(grupo) or viaje_etapas.tiene(usuario)   # switch on: every trip, the same list everywhere
                               or db.scalar(select(Sello.id).where(Sello.usuario_id == usuario.id, Sello.pais.in_(datos_viaje.PAISES)).limit(1)) is not None
-                              or bool(_idas_selladas(db, grupo.id))),
+                              or bool(_idas_selladas(db, grupo.id)), ocultas=frozenset(ocultas)),
             **({"cambio": True} if cambio and (viaje_real is None or pais_id == viaje_real.pais) else {}),   # another country: no change button (only on arrival)
             "es_admin": es_admin, "puede_elegir": admin, "n_personas": sum(1 for m, _ in d.miembros if not m.pausado),
             **({"cambiar_semana": True} if _cambio_visible(d.tramos, estado, cambio, previa, hoy) else {}),
@@ -1169,6 +1180,8 @@ def elegir_ruta(gid: int, request: Request, form=Depends(formulario), usuario=De
     if ruta_de(pais, ruta) is None:
         return JSONResponse({"error": "ruta"}, status_code=400, headers=_SIN_CACHE)
     en_curso = viaje_de(db, gid)
+    if not viajes_en_orden.puede_empezar_viejo(viajes_en_orden.zonas_reemplazadas(viaje_etapas_grupo.tiene(db.get(Grupo, gid))), pais, en_curso):
+        return JSONResponse({"error": "ruta"}, status_code=400, headers=_SIN_CACHE)   # the Camino is offered in order
     if en_curso is not None and en_curso.ruta is not None and version_de(en_curso.ruta) != version:   # the version is chosen at the start
         return JSONResponse({"error": "version"}, status_code=400, headers=_SIN_CACHE)
     sentido = str(form.get("sentido") or "ida")

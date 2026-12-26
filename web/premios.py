@@ -270,12 +270,26 @@ def _insertar(db: Session, uid: int, zona: str, clave: str, hoy: date, avisado: 
         return None
 
 
+def _heredar_del_viejo(db: Session, uid: int, ya: set) -> None:
+    """What the person won in a zone an ordered trip replaces (the old Camino: dances, pet with its choice, gold) is also theirs in the ordered one,
+    with the same day and silently: the new rules (by stamps) never take away what the old ones gave. Idempotent; `ya` grows with the copies."""
+    for zona in viajes_orden.TRIPS:
+        vieja = viajes_orden.replaced(zona)
+        if vieja is None:
+            continue
+        for p in db.scalars(sa.select(Premio).where(Premio.usuario_id == uid, Premio.zona == vieja, Premio.clave.in_(motor.COPIA_DEL_VIEJO))):
+            if (zona, p.clave) not in ya and (copia := _insertar(db, uid, zona, p.clave, p.fecha, avisado=True)) is not None:
+                copia.eleccion = p.eleccion
+                ya.add((zona, p.clave))
+
+
 def revisar(db: Session, uid: int, hoy: date) -> list[Premio]:
     """Stores the prizes the person now qualifies for and has not got (never deletes) and returns the new ones. Does not commit.
     Silent backfill on the person's first revision (see the module docstring)."""
     ya = set(db.execute(sa.select(Premio.zona, Premio.clave).where(Premio.usuario_id == uid)).all())
     primera = (MARCA_ZONA, MARCA_CLAVE) not in ya
     nuevos = []
+    _heredar_del_viejo(db, uid, ya)
     ganadas = fechas_de_premios(db, uid)   # a prize is dated the day it was earned, not the day somebody noticed (the silent backfill keeps `hoy`)
     for zona, claves in calificados(db, uid).items():
         for clave in claves:

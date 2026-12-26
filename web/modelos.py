@@ -652,6 +652,7 @@ class Sello(Base):
     de_paso: Mapped[bool | None] = mapped_column()   # True = se ganó al pasar por el destino de esta ruta, sin llegar a ella; la llegada real lo quita
     ultima: Mapped[date | None] = mapped_column(sa.Date)   # the day of the latest real arrival (never «de paso»); null in old rows: `fecha` stands in
     ultimo_sentido: Mapped[str | None] = mapped_column(sa.String(8))   # «ida» | «regreso» of that arrival; null: «ida»
+    relleno: Mapped[bool | None] = mapped_column()   # delivered by the backfill of an ordered trip (the person had the stamp of that place in the old zone): True = notice pending, False = shown, null = ordinary
 
 
 class VestuarioPuesto(Base):

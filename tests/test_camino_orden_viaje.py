@@ -1,0 +1,202 @@
+"""C1 (docs/PLAN_VIAJES_EN_ORDEN.md): the Camino de Santiago as an ordered trip next to Baja California: the offer with several trips, the old Camino
+finishing and entering the order, the backfill of the stamps people already have, and the prizes. The helpers are those of `test_viaje_etapas`."""
+from datetime import date, timedelta
+
+import sqlalchemy as sa
+
+from dashboard.etapas import stage_km
+from viaje import orden
+from web import premios, viaje_estado, viaje_etapas, viaje_relleno, viajes_en_orden
+from web.modelos import PasoLugar, Premio, Sello, Usuario
+from ayudas import csrf_de, listo
+from test_viaje_etapas import D0, correr, elegir, persona, prender, revisar, sellos, viaje_de
+
+CAMINO = "camino_santiago"
+BAJA = "baja_california"
+EQUIPO = {s["id"]: s["km"] for s in orden.load(CAMINO)["stages"]}
+
+
+def viaje_json(cl):
+    return cl.get("/api/viaje").json()
+
+
+def trip(d, zona=CAMINO):
+    return next(x for x in d["orden"]["viajes"] if x["pais"] == zona)
+
+
+def sembrar_viejo(web_ctx, uid, ruta, clave="p", dias=30):
+    with web_ctx.sesiones() as db:
+        fecha = D0 - timedelta(days=dias)
+        db.add(Sello(usuario_id=uid, pais="camino_primitivo", ruta=ruta, clave=clave, fecha=fecha, idas=1, ultima=fecha))
+        db.commit()
+
+
+# ---- The offer with several ordered trips ----
+def test_with_the_switch_on_both_ordered_trips_are_offered_and_the_old_camino_is_not(web_ctx):
+    uid, cl = persona(web_ctx, "c1a@x.com", encendido=False)
+    with web_ctx.sesiones() as db:   # a first arrival anywhere: from then on the countries are offered
+        db.add(Sello(usuario_id=uid, pais="yucatan", ruta="progreso", clave="p", fecha=D0 - timedelta(days=3), idas=1, ultima=D0 - timedelta(days=3)))
+        db.commit()
+    antes = viaje_json(cl)
+    assert "camino_primitivo" in [p["id"] for p in antes["paises"]] and "orden" not in antes   # switch off: the app of today
+    prender(web_ctx, uid)
+    d = viaje_json(cl)
+    assert [x["pais"] for x in d["orden"]["viajes"]] == [BAJA, CAMINO]
+    assert "camino_primitivo" not in [p["id"] for p in d["paises"]] and "yucatan" in [p["id"] for p in d["paises"]]
+    assert len(trip(d)["etapas"]) == 8 and [p["km"] for p in trip(d)["piezas"]] == [round(212 / 3, 1), round(188 / 3, 1)]
+
+
+def test_the_old_camino_routes_cannot_be_started_with_the_switch_on_but_can_with_it_off(web_ctx):
+    uid, cl = persona(web_ctx, "c1b@x.com", encendido=False)
+    assert elegir(cl, "salas", pais="camino_primitivo").status_code == 200
+    with web_ctx.sesiones() as db:   # the route under way is left, as when abandoning
+        viaje_estado.abandonar(db, db.get(Usuario, uid), "salas", D0)
+    prender(web_ctx, uid)
+    assert elegir(cl, "lugo", pais="camino_primitivo").status_code == 400
+    assert viaje_de_pais(web_ctx, uid) == "camino_primitivo"   # nothing moved
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, False)
+    assert elegir(cl, "lugo", pais="camino_primitivo").status_code == 200
+
+
+def viaje_de_pais(web_ctx, uid):
+    with web_ctx.sesiones() as db:
+        v = viaje_de(db, uid)
+        return v.pais if v else None
+
+
+def test_two_ordered_trips_each_keeps_where_it_was(web_ctx):
+    uid, cl = persona(web_ctx, "c1c@x.com")
+    assert elegir(cl, "", pais=CAMINO).status_code == 200
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 5.0)
+    assert elegir(cl, "", pais=BAJA).status_code == 200
+    assert viaje_de_pais(web_ctx, uid) == BAJA
+    d = viaje_json(cl)
+    assert trip(d, CAMINO)["etapas"][0]["estado"] == "a_medias" and trip(d, CAMINO)["etapas"][0]["km_hechos"] > 0
+    assert trip(d, BAJA)["activo"] and not trip(d)["activo"]
+    assert elegir(cl, "", pais=CAMINO).status_code == 200 and trip(viaje_json(cl))["ruta_actual"] == "cp_salas"
+
+
+def test_the_first_stage_arrival_stamps_and_the_next_one_starts_by_itself(web_ctx):
+    uid, cl = persona(web_ctx, "c1d@x.com")
+    assert elegir(cl, "", pais=CAMINO).status_code == 200
+    alone = stage_km(EQUIPO["cp_salas"], alone=True)
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, alone + 1.0)
+    assert revisar(web_ctx, uid)["ruta"] == "cp_salas"
+    d = trip(viaje_json(cl))
+    assert d["ruta_actual"] == "cp_tineo" and d["etapas"][0]["hecha"] and d["etapas"][0]["escena"] == "llegada-salas"
+    with web_ctx.sesiones() as db:
+        assert set(sellos(db, uid)) == {"cp_salas"}
+
+
+# ---- The old Camino under way finishes and enters the order ----
+def test_a_route_of_the_old_camino_under_way_finishes_with_its_own_length_then_enters_the_order(web_ctx):
+    uid, cl = persona(web_ctx, "c1e@x.com", encendido=False)
+    assert elegir(cl, "salas", pais="camino_primitivo").status_code == 200
+    prender(web_ctx, uid)
+    d = viaje_json(cl)
+    assert d["pais"]["id"] == "camino_primitivo" and d["ruta"]["id"] == "salas" and "camino_primitivo" in [p["id"] for p in d["paises"]]
+    assert d["ruta"]["km"] == 47   # the old length, not a third
+    assert elegir(cl, "salas", pais="camino_primitivo").status_code == 200   # confirming the one under way is allowed
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 47.5)
+    assert revisar(web_ctx, uid)["ruta"] == "salas"
+    with web_ctx.sesiones() as db:
+        v = viaje_de(db, uid)
+        assert v.pais == CAMINO and v.ruta == "cp_tineo"   # cp_salas came with the old stamp of Salas, so the order rule gives the next stage
+        assert {"salas", "cp_salas"} <= set(sellos(db, uid))
+    assert trip(viaje_json(cl))["ruta_actual"] == "cp_tineo"
+
+
+# ---- Backfill ----
+def test_whoever_has_the_stamp_of_a_place_receives_its_stage_with_the_town_stickers_once_and_one_notice(web_ctx):
+    uid, cl = persona(web_ctx, "c1f@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "lugo")
+    sembrar_viejo(web_ctx, uid, "fisterra", clave="g7")
+    d0 = viaje_json(cl)
+    assert "orden" not in d0
+    with web_ctx.sesiones() as db:
+        assert set(sellos(db, uid)) == {"lugo", "fisterra"}   # nothing delivered with the switch off
+    prender(web_ctx, uid)
+    d = viaje_json(cl)
+    t = trip(d)
+    assert {e["id"] for e in t["etapas"] if e["hecha"]} == {"cp_lugo", "cp_fisterra"}
+    assert t["aviso"]["titulo"] and "Lugo" in t["aviso"]["texto"] and "Fisterra" in t["aviso"]["texto"] and "5" in t["aviso"]["texto"]   # 2 + 3 stickers besides the stamps
+    assert "aviso" not in trip(viaje_json(cl))   # one notice, once
+    with web_ctx.sesiones() as db:
+        assert {s.ruta for s in db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, Sello.pais == CAMINO))} == {"cp_lugo", "cp_fisterra"}
+        sticker = {(p.ruta, p.lugar) for p in db.scalars(sa.select(PasoLugar).where(PasoLugar.usuario_id == uid, PasoLugar.pais == CAMINO))}
+        assert sticker == {("cp_lugo", "fonsagrada"), ("cp_lugo", "cadavo"), ("cp_lugo", "lugo"), ("cp_fisterra", "negreira"), ("cp_fisterra", "olveiroa"),
+                           ("cp_fisterra", "cee"), ("cp_fisterra", "fisterra")}
+        nuevo = db.scalar(sa.select(Sello).where(Sello.usuario_id == uid, Sello.ruta == "cp_fisterra"))
+        assert nuevo.clave == "g7" and nuevo.fecha == D0 - timedelta(days=30) and nuevo.idas == 1   # the same origin and day
+        assert db.scalar(sa.select(sa.func.count()).select_from(Sello).where(Sello.usuario_id == uid, Sello.pais == "camino_primitivo")) == 2   # the old ones stay
+
+
+def test_switching_off_and_on_loses_and_repeats_nothing(web_ctx):
+    uid, cl = persona(web_ctx, "c1g@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "grandas")
+    prender(web_ctx, uid)
+    assert trip(viaje_json(cl))["aviso"]
+
+    def estado():
+        with web_ctx.sesiones() as db:
+            return (sorted((s.ruta, s.clave) for s in db.scalars(sa.select(Sello).where(Sello.usuario_id == uid))),
+                    sorted((p.ruta, p.lugar) for p in db.scalars(sa.select(PasoLugar).where(PasoLugar.usuario_id == uid))))
+
+    antes = estado()
+    for encendido in (False, True, False, True):
+        with web_ctx.sesiones() as db:
+            viajes_en_orden.poner(db, "persona", uid, encendido)
+        viaje_json(cl)
+        assert estado() == antes
+    assert "aviso" not in trip(viaje_json(cl))
+    with web_ctx.sesiones() as db:   # a stamp won later in the old zone while off is delivered then, with its own notice
+        viajes_en_orden.poner(db, "persona", uid, False)
+    sembrar_viejo(web_ctx, uid, "santiago", dias=2)
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, True)
+    d = trip(viaje_json(cl))
+    assert d["aviso"] and "Santiago" in d["aviso"]["texto"] and {e["id"] for e in d["etapas"] if e["hecha"]} == {"cp_grandas", "cp_santiago"}
+
+
+def test_a_backfilled_stamp_is_no_arrival_and_no_row_of_while_you_were_away(web_ctx):
+    uid, cl = persona(web_ctx, "c1h@x.com", encendido=False)
+    sembrar_viejo(web_ctx, uid, "lugo", dias=1)
+    prender(web_ctx, uid)
+    viaje_json(cl)
+    from web import mientras, viaje_llegada
+    with web_ctx.sesiones() as db:
+        assert db.scalar(sa.select(Sello.relleno).where(Sello.usuario_id == uid, Sello.ruta == "cp_lugo")) is not None
+        assert not [t for _, _, t in mientras._filas(db, uid, D0 - timedelta(days=10), D0, "es") if "Lugo" in t and "cp_" in t]
+        ll = viaje_llegada.de(db, uid, "p", D0)
+        assert ll is None or ll["ruta_id"] != "cp_lugo"
+
+
+# ---- Prizes ----
+def test_prizes_by_number_of_stamps_in_the_ordered_camino(web_ctx):
+    uid, cl = persona(web_ctx, "c1i@x.com")
+    with web_ctx.sesiones() as db:
+        for r in ("cp_salas", "cp_tineo", "cp_pola_allande"):
+            db.add(Sello(usuario_id=uid, pais=CAMINO, ruta=r, clave="p", fecha=D0, idas=1, ultima=D0))
+        db.commit()
+        premios.revisar(db, uid, D0)
+        db.commit()
+        assert {p.clave for p in db.scalars(sa.select(Premio).where(Premio.usuario_id == uid, Premio.zona == CAMINO))} == {"baile1", "botas", "baile2"}
+
+
+def test_what_the_old_camino_gave_is_never_taken_away_in_the_ordered_one(web_ctx):
+    uid, cl = persona(web_ctx, "c1j@x.com")
+    with web_ctx.sesiones() as db:
+        for clave, eleccion in (("baile1", None), ("baile2", None), ("baile3", None), ("mascota", "burro"), ("oro", None)):
+            db.add(Premio(usuario_id=uid, zona="camino_primitivo", clave=clave, fecha=D0 - timedelta(days=40), eleccion=eleccion, avisado=True))
+        db.commit()
+        premios.revisar(db, uid, D0)
+        db.commit()
+        nuevos = {p.clave: p for p in db.scalars(sa.select(Premio).where(Premio.usuario_id == uid, Premio.zona == CAMINO))}
+        assert set(nuevos) == {"baile1", "baile2", "baile3", "mascota", "oro"} and nuevos["mascota"].eleccion == "burro"
+        assert all(p.avisado and p.fecha == D0 - timedelta(days=40) for p in nuevos.values())   # silent, with the day it was won
+        premios.revisar(db, uid, D0)   # again: nothing new
+        assert db.scalar(sa.select(sa.func.count()).select_from(Premio).where(Premio.usuario_id == uid, Premio.zona == CAMINO)) == 5

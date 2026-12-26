@@ -17,7 +17,7 @@ from dashboard import etapas
 from dashboard import viaje as v
 from viaje import orden
 
-from . import viaje_estado, viaje_km, viaje_largo, viaje_lugares, viajes_en_orden
+from . import viaje_estado, viaje_km, viaje_largo, viaje_lugares, viaje_relleno, viajes_en_orden
 from .modelos import Sello, Usuario, Viaje, ViajeTramo
 
 log = logging.getLogger(__name__)
@@ -113,6 +113,8 @@ def revisar(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, fecha_minima
     viaje_estado._reparar_cerrados(db, usuario.id, viaje, tramos)
     zona = viaje.pais
     llegadas: list[dict] = []
+    if viaje_relleno.entregar(db, usuario.id, zona):   # the stamps they already had in the old zone count (once)
+        db.commit()
     done = set(hechas(db, usuario.id, zona))
     for _ in range(SALIDA_MAX):
         t = tramos[-1] if tramos and not tramos[-1].cerrado else None
@@ -224,6 +226,7 @@ def elegir(db: Session, usuario: Usuario, zona: str, ruta: str | None, hoy: date
     elif viaje.pais != zona:
         viaje_estado.revisar(db, usuario, hoy)
         _dejar_lo_de_antes(db, usuario, viaje, zona, hoy)
+    viaje_relleno.entregar(db, usuario.id, zona)
     llegada = revisar(db, usuario, viaje, hoy)
     secuencia = orden.stage_ids(zona)
     base = base_de(ruta) if ruta else entrada(db, usuario, viaje, zona)
@@ -397,6 +400,7 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
     ultima_llegada: {id, nombre, meta}, llego_meta}]}. `estado`: en_curso (under way) | a_medias (left aside with km) | hecha | abierta | cerrada."""
     salida = []
     tramos_todos = viaje_estado._tramos(db, viaje) if viaje is not None else []
+    viaje_relleno.asegurar(db, usuario.id)   # what they already had in the zone an ordered trip replaces
     for zona in zonas:
         propios = [t for t in tramos_todos if orden.zone_of(t.ruta) == zona]
         activo = viaje is not None and viaje.pais == zona
@@ -408,12 +412,13 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
         else:
             caminar = viaje_km.version_sugerida(db, usuario.id, hoy) == "caminar"
         previa = propios[-2] if len(propios) >= 2 and abierto is not None and propios[-1] is abierto and propios[-2].cerrado else None
-        salida.append(construir(
+        aviso = viaje_relleno.aviso(db, usuario.id, zona, idioma)   # the ONE notice of the backfill (told once)
+        salida.append({**construir(
             zona, idioma, activo=activo, propios=propios, veces=hechas(db, usuario.id, zona), abierto=abierto,
             km_abierto=viaje_estado._km_del_tramo(db, usuario, abierto) if abierto is not None else 0.0, caminar=caminar, grupo=False,
             largo_nuevo_de=lambda rid, z=zona: largo_nuevo(z, rid), anterior=previa.ruta if previa is not None else None,
             proxima=base_de(abierto.ruta) if abierto is not None else entrada(db, usuario, viaje, zona),
-            cerrados_de=lambda rid, ps=propios: _cerrados_de(ps, rid)))
+            cerrados_de=lambda rid, ps=propios: _cerrados_de(ps, rid)), **({"aviso": aviso} if aviso else {})})
     return {"viajes": salida}
 
 

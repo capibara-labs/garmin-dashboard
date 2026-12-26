@@ -361,6 +361,24 @@ def primera_pendiente(rutas: list) -> dict:
     return min(rutas, key=lambda r: (datos_viaje.nivel_de(r["id"]) or 0, r["km"]))
 
 
+def entrar_en_orden(db: Session, usuario: Usuario, viaje: Viaje, hoy: date) -> bool:
+    """A person with the switch on who finished a route of a zone an ordered trip replaces (the old Camino) goes on in the ordered trip at once,
+    by the order rule and in the same version (running or walking), with the leftover km. Never for a route under way (it finishes with its old
+    map and length) nor after abandoning on purpose. True if it started a stage."""
+    ordenada = orden.replacement(viaje.pais)
+    if ordenada is None or viaje.ruta is not None or viaje.abandonado or not viajes_en_orden.persona_lo_tiene(usuario):
+        return False
+    ult = _ultimo(db, viaje)
+    if ult is None or not ult.cerrado:
+        return False
+    viaje_etapas.elegir(db, usuario, ordenada, None, hoy, "caminar" if ult.ruta.endswith(datos_viaje.SUFIJO_CAMINATA) else "correr")
+    nuevo = tramo_abierto(db, viaje_de(db, usuario))
+    if nuevo is not None:
+        nuevo.auto_inicio = True
+        db.commit()
+    return True
+
+
 def auto_iniciar(db: Session, usuario: Usuario, hoy: date, viaje: Viaje | None = None, ult: ViajeTramo | None = None) -> bool:
     """Behaviour: after an arrival, if `AUTO_DIAS_PERSONAL` full days pass without choosing, starts the recommended next route (same version as
     the one just finished) with the capped leftovers of `elegir`, marked `auto_inicio`. Never for a trip that was never started or was abandoned
@@ -368,6 +386,8 @@ def auto_iniciar(db: Session, usuario: Usuario, hoy: date, viaje: Viaje | None =
     viaje = viaje or viaje_de(db, usuario)
     if viaje is None or viaje.ruta is not None or viaje.abandonado or viaje_etapas.es_orden(viaje):   # an ordered trip starts the next stage at once
         return False
+    if entrar_en_orden(db, usuario, viaje, hoy):
+        return True
     ult = ult or _ultimo(db, viaje)
     if ult is None or not ult.cerrado:
         return False
@@ -379,8 +399,10 @@ def auto_iniciar(db: Session, usuario: Usuario, hoy: date, viaje: Viaje | None =
     hechas = set(db.scalars(sa.select(Sello.ruta).where(Sello.usuario_id == usuario.id, Sello.pais == viaje.pais, Sello.clave == "p")))
     ritmo = v.ritmo_semanal(viaje_km.de_persona(db, usuario.id, hoy - timedelta(days=27)), hoy)
     abiertos = viaje_niveles.abiertos(db, uid=usuario.id)   # only a level the person has open can start by itself
-    pais, ruta = proxima_ruta(viaje.pais, lambda p: viaje_niveles.solo_abiertas(datos_viaje.cargar(p)["rutas_caminata" if caminar else "rutas"], abiertos),
-                              hechas, ritmo, sobrante(db, usuario), ritmo_real=ritmo)
+    ocultas = viajes_en_orden.zonas_reemplazadas(viajes_en_orden.persona_lo_tiene(usuario))   # the old Camino is not offered with the switch on
+    pais, ruta = proxima_ruta(viaje.pais, viajes_en_orden.sin_reemplazadas(
+        lambda p: viaje_niveles.solo_abiertas(datos_viaje.cargar(p)["rutas_caminata" if caminar else "rutas"], abiertos), ocultas),
+        hechas, ritmo, sobrante(db, usuario), ritmo_real=ritmo)
     try:
         if pais != viaje.pais:
             cambiar_pais(db, usuario, pais, hoy)
@@ -495,6 +517,8 @@ def revisar(db: Session, usuario: Usuario, hoy: date, fecha_minima: date | None 
                 db.refresh(t)
                 db.refresh(viaje)
     viaje_lugares.revisar(db, tramos, "p", ruta, km, commit=True)
+    if llegada is not None:
+        entrar_en_orden(db, usuario, viaje, hoy)   # the old Camino finished with the switch on: the next stage is in order
     return llegada
 
 

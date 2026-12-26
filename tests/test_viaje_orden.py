@@ -165,7 +165,7 @@ def test_nobody_sees_ordered_trips_without_the_switch():
         assert "tijuana" not in str(city).lower()
     reading = {ROOT / "web" / name for name in ("viaje_estado.py", "viaje_etapas.py", "viaje_largo.py", "viaje.py", "viaje_llegada.py",
                                                  "mientras.py", "calculo.py", "viaje_grupo.py", "viaje_etapas_grupo.py", "viaje_lugares.py",
-                                                 "premios.py", "vestuario.py", "monito.py", "app_monito.py", "viajes_en_orden.py")} | {ROOT / "viaje" / "__init__.py"}
+                                                 "premios.py", "vestuario.py", "monito.py", "app_monito.py", "viajes_en_orden.py", "viaje_relleno.py")} | {ROOT / "viaje" / "__init__.py"}
     reading |= {ROOT / "dashboard" / "premios.py", ROOT / "dashboard" / "vestuario.py"}   # B4: what Baja gives (thresholds, clothes by number of stamps)
     reading |= {ROOT / "site" / name for name in ("bailes.js", "mascotas.js", "vestuario.js", "escenas_baja_california.js", "viaje_pasaporte.js", "viaje_orden.js")}
     reading |= {ROOT / "web" / "sitio.py", ROOT / "site" / "index.html", ROOT / "dashboard" / "validar.py"}   # the file name of its scenes; the white list
