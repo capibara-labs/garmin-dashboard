@@ -195,3 +195,20 @@ def test_prizes_due_for_old_stamps_are_delivered_the_first_time_the_trip_is_open
     assert not _prizes_of(web_ctx, uid)
     cl.get("/api/viaje")
     assert _prizes_of(web_ctx, uid)
+
+
+# ---- F-a: with the switch off the old Camino credential looks as in v412 ----
+OLD_FIGURES = {"catedral": "catedral", "torre": "torre", "faro": "torre", "iglesia": "cruz", "presa": "cruz", "playa": "ola", "blowhole": "ola",
+               "laguna": "ola", "pueblo": "casa", "clam": "almeja", "cirio": "cirio", "whale": "ballena", "metal_church": "torre",
+               "mission": "mision", "farm_fields": "espiga", "sailboat": "vela", "sea_arch": "arco"}   # the table of v412
+
+
+def test_the_old_camino_credential_keeps_its_figures_with_the_switch_off(web_ctx):
+    import viaje as datos_viaje
+    from ayudas import listo
+    uid, cl = listo(web_ctx)
+    zona = datos_viaje.cargar("camino_primitivo", "es")
+    larga = max(zona["rutas"], key=lambda r: len(r["paradas"]))
+    esperado = [OLD_FIGURES.get(d, "concha") for d in [zona["inicio"]["dibujo"], *[p["dibujo"] for p in larga["paradas"]]]]
+    hoja = next(h for h in cl.get("/api/viaje").json()["pasaporte"]["hojas"] if h["pais"] == "camino_primitivo")
+    assert [c["figura"] for c in hoja["credencial"]["casillas"]] == esperado

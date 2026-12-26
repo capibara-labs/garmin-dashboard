@@ -265,9 +265,9 @@ def fechas_de_paso(db: Session, usuario: Usuario) -> dict:
 
 FIGURAS = {"catedral": "catedral", "torre": "torre", "faro": "torre", "iglesia": "cruz", "presa": "cruz",   # dibujo del lugar -> figura de su sello (si no, concha)
            "playa": "ola", "blowhole": "ola", "laguna": "ola", "pueblo": "casa", "clam": "almeja", "cirio": "cirio", "whale": "ballena",
-           "metal_church": "torre", "mission": "mision", "farm_fields": "espiga", "sailboat": "vela", "sea_arch": "arco",
-           "muralla": "torre", "horreo": "casa", "puente": "arco", "olla": "casa", "pulpo": "almeja",   # the ordered Camino
-           "holbox": "ola", "playa_carmen": "ola", "oveja": "casa", "domtoren": "torre"}   # the ordered Yucatán and Holanda
+           "metal_church": "torre", "mission": "mision", "farm_fields": "espiga", "sailboat": "vela", "sea_arch": "arco"}
+FIGURAS_ORDEN = {**FIGURAS, "muralla": "torre", "horreo": "casa", "puente": "arco", "olla": "casa", "pulpo": "almeja",   # the ordered Camino
+                 "holbox": "ola", "playa_carmen": "ola", "oveja": "casa", "domtoren": "torre"}   # the ordered Yucatán and Holanda; only their albums use it
 
 
 GENERICAS = ("Ciudad", "Punta", "Santa", "Santo", "Puerto", "Cabo")   # first words that say nothing on a small stamp
@@ -283,7 +283,7 @@ def _corto(nombre: str) -> str:
     return " ".join(pal[:2] if len(pal[0]) <= 4 and len(pal) > 1 else pal[:1]) if pal else nombre
 
 
-def _casillas(request: Request, lugares: list, fechas_: list) -> list[dict]:
+def _casillas(request: Request, lugares: list, fechas_: list, figuras: dict = FIGURAS) -> list[dict]:
     """The boxes of a stamp collection (the Camino's credential, the sticker album): one per place [(nombre, dibujo)], with its date if the person got
     there. {nombre, corto, fecha, dice, figura, tinta}; no place ids."""
     casillas = []
@@ -291,7 +291,7 @@ def _casillas(request: Request, lugares: list, fechas_: list) -> list[dict]:
         txt = _t(request, "viaje.fecha_corta", d=f.day, m=i18n.t("motor.meses_cortos", request.state.idioma).split(",")[f.month - 1]) if f else ""
         casillas.append({"nombre": nombre, "corto": _corto(nombre), "fecha": txt or None,
                          "dice": _t(request, "viaje.cred_si" if f else "viaje.cred_no", lugar=nombre, fecha=txt),
-                         "figura": FIGURAS.get(dibujo, "concha"), "tinta": i % 4})
+                         "figura": figuras.get(dibujo, "concha"), "tinta": i % 4})
     return casillas
 
 
@@ -310,7 +310,7 @@ def _album(db: Session, request: Request, usuario: Usuario, pid: str, pais: dict
     sitios = [(pais["inicio"]["nombre"], pais["inicio"]["dibujo"], desde)]
     for r in pais["rutas"]:
         sitios += [(p["nombre"], p["dibujo"], fechas.get(p["id"])) for p in r["paradas"]]
-    casillas = _casillas(request, [(n, d) for n, d, _ in sitios], [f for _, _, f in sitios])
+    casillas = _casillas(request, [(n, d) for n, d, _ in sitios], [f for _, _, f in sitios], FIGURAS_ORDEN)
     return {"titulo": _t(request, "viaje.album_t"), "cuenta": _t(request, "viaje.pas_cuenta", n=sum(1 for c in casillas if c["fecha"]), m=len(casillas)),
             "casillas": casillas}
 
