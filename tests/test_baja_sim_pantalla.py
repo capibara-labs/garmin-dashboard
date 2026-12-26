@@ -28,14 +28,17 @@ return { abierta, trasBoton, trasEsc };
 def test_bj4_the_stage_buttons_are_the_last_thing_in_the_map_and_big_enough(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=40.0)
     out = abrir(m, cl, "#viaje/mio", """
-if (!MAPA_GRANDE.ultimoPieza.built) MAPA_GRANDE.ultimoPieza.build();   // the shim's IntersectionObserver never fires
-const mapas = [...q(".vo-mapa"), ...q(".mg-fijo")];   // the piece map and the fixed layer of the big one
+const big = MAPA_GRANDE.ultimo;   // the piece map lives in Tu viaje and in the group screen: one is put on this page to look at it
+const made = MAPA_GRANDE.pieza(big.trip, big.trip.pieza_actual, { ...big.ops, estado: {} });
+document.querySelector(".vo-card").append(made.box);
+if (!made.built) made.build();   // the shim's IntersectionObserver never fires
+const mapas = [...q(".vo-mapa"), ...q(".mg-fijo")];   // the fixed layers of the big map and of the piece map
 const finales = mapas.map((svg) => { const h = svg.hijos; const ult = h.slice(-1)[0]; return [ult.getAttribute("class"), h.filter((x) => x.getAttribute("class") === "vo-nodo").length]; });
 const aros = q(".vo-foco").length;
 const area = q(".vo-nodo")[0].querySelector("circle").getAttribute("r");
 return { finales, aros, area };
 """)
-    assert all(f[0] == "vo-nodo" for f in out["finales"]) and [f[1] for f in out["finales"]] == [3, 9]
+    assert all(f[0] == "vo-nodo" for f in out["finales"]) and [f[1] for f in out["finales"]] == [9, 3]
     assert float(out["area"]) * 2 >= 44 and out["aros"] > 0
 
 
@@ -48,7 +51,7 @@ const pas = [q(".vo-mapa").length + q(".mg-caja").length, q(".p-slot").length, t
 q("#v-nivel-mapa")[0].click(); await asentar(10);
 return { tabs, pas, vuelve: q(".vo-mapa").length + q(".mg-caja").length };
 """)
-    assert out["tabs"] == ["Mapa", "Pasaporte"] and out["pas"][0] == 0 and out["pas"][1] >= 1 and out["vuelve"] == 2
+    assert out["tabs"] == ["Mapa", "Pasaporte"] and out["pas"][0] == 0 and out["pas"][1] >= 1 and out["vuelve"] == 1
 
 
 def test_bj7_a_trip_left_aside_says_where_it_was_and_keeps_the_resume_button(web_ctx):
@@ -127,3 +130,19 @@ return { texto, botones, abierta: hoja.open, viajes: [...hoja.querySelectorAll("
     assert res["guion"]["texto"].startswith("¡Terminaste Baja California!") and "otra vuelta" in res["guion"]["texto"]
     assert res["guion"]["botones"][0] == "Otro viaje" and res["guion"]["abierta"] is True
     assert "Baja California" in res["guion"]["viajes"] and len(res["guion"]["viajes"]) == 5
+
+
+def test_the_trip_page_has_one_map_that_opens_where_the_runner_is_with_the_whole_trip_in_it(web_ctx):
+    """Pedro, 2026-12-26: the map of the piece and the map of the whole trip said the same twice."""
+    m, cl = persona_en_baja(web_ctx, km=40.0)
+    out = abrir(m, cl, "#viaje/mio", """
+const map = MAPA_GRANDE.ultimo;
+const shown = [q(".mg-caja").length, q(".vo-mapa").length, map.mode, q("#mg-cerca")[0].textContent];
+q("#mg-cerca")[0].click();
+const whole = [q(".mg-caja").length, map.mode, q("#mg-cerca")[0].textContent];
+const order = q(".vo-card")[0].hijos.map((n) => n.getAttribute("class"));
+return { shown, whole, order };
+""")
+    assert out["shown"] == [1, 0, "near", "Ver todo"] and out["whole"] == [1, "far", "Acercar"]
+    order = out["order"]
+    assert order.index("vo-leyenda") == next(i for i, c in enumerate(order) if "mg-caja" in c) + 1   # the map, what its marks mean, then the stages

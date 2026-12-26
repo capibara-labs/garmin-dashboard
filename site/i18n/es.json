@@ -1552,7 +1552,6 @@
 "sitio.viaje.orden.lista_t": "Las etapas, en orden",
 "sitio.viaje.orden.llegaron": "¡Llegaron a {meta}!",
 "sitio.viaje.orden.llegaste": "¡Llegaste a {meta}!",
-"sitio.viaje.orden.mapa_grande_t": "Todo el viaje, en {n} pedazos",
 "sitio.viaje.orden.mapa_pieza": "Mapa del pedazo {n}",
 "sitio.viaje.orden.mapa_todo": "Mapa de {viaje}, todo el viaje",
 "sitio.viaje.orden.meta_faltan": "Tu meta: {lugar}, faltan {n} {u}",

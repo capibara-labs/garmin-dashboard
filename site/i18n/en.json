@@ -1552,7 +1552,6 @@
 "sitio.viaje.orden.lista_t": "The stages, in order",
 "sitio.viaje.orden.llegaron": "You reached {meta}!",
 "sitio.viaje.orden.llegaste": "You reached {meta}!",
-"sitio.viaje.orden.mapa_grande_t": "The whole trip, in {n} pieces",
 "sitio.viaje.orden.mapa_pieza": "Map of piece {n}",
 "sitio.viaje.orden.mapa_todo": "Map of {viaje}, the whole trip",
 "sitio.viaje.orden.meta_faltan": "Your goal: {lugar}, {n} {u} to go",

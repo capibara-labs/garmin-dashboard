@@ -1057,7 +1057,7 @@ const MAPA_GRANDE = (() => {
 
     const home = () => {
       const current = ctl.built.near.built;
-      return current.runner || ctl.built.near.built.geo.toXY(ctl.trip.etapas[0].salida.lon, ctl.trip.etapas[0].salida.lat);
+      return current.runner || current.geo.toXY(ctl.trip.etapas[0].salida.lon, ctl.trip.etapas[0].salida.lat);
     };
     function show(name) {
       const current = modeOf(name);
@@ -1165,7 +1165,7 @@ const MAPA_GRANDE = (() => {
       cancelAnimationFrame(ctl.glide);
       (ctl.observers || []).forEach((observer) => observer.disconnect());
     };
-    show("near");
+    show(ops.whole ? "far" : "near");
     refreshButtons();
     return ctl;
   }

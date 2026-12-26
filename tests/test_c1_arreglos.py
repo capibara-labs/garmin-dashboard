@@ -38,8 +38,11 @@ def test_the_small_map_leaves_room_for_the_head_of_the_runner(web_ctx):
     from test_viaje_orden_pantalla import persona_en_baja, abrir
     m, cl = persona_en_baja(web_ctx)
     out = abrir(m, cl, "#viaje/mio", """
-const piece = MAPA_GRANDE.ultimoPieza;
-if (!piece.built) piece.build();   // the shim's IntersectionObserver never fires
+const big = MAPA_GRANDE.ultimo;   // the piece map lives in Tu viaje and in the group screen: one is put on this page to look at it
+const made = MAPA_GRANDE.pieza(big.trip, big.trip.pieza_actual, { ...big.ops, estado: {} });
+document.querySelector(".vo-card").append(made.box);
+if (!made.built) made.build();   // the shim's IntersectionObserver never fires
+const piece = made;
 const runner = piece.built.built.planner.taken.find((t) => t.kind === "runner");
 return { top: runner.box[1], height: runner.box[3] - runner.box[1] };
 """)

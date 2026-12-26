@@ -58,7 +58,10 @@ def test_the_big_map_of_a_circuit_names_the_place_where_it_closes_once_and_the_s
         assert cl.post("/api/viaje/elegir", data={"csrf": csrf, "pais": zona, "ruta": ""}).status_code == 200
         res = pintar(m.capturar(cl), ["#viaje/mio"], guion=GRABA_POST + """
 const nombres = (box) => [...box.querySelectorAll("text")].map((t) => t.textContent);
-if (!MAPA_GRANDE.ultimoPieza.built) MAPA_GRANDE.ultimoPieza.build();   // the shim's IntersectionObserver never fires
+const big = MAPA_GRANDE.ultimo;   // the piece map lives in Tu viaje and in the group screen: one is put on this page to look at it
+const made = MAPA_GRANDE.pieza(big.trip, big.trip.pieza_actual, { ...big.ops, estado: {} });
+document.querySelector(".vo-card").append(made.box);
+if (!made.built) made.build();   // the shim's IntersectionObserver never fires
 const mapas = q(".mg-caja");
 const pieza = mapas.find((b) => b.className.includes("mg-pieza"));
 const grande = mapas.find((b) => !b.className.includes("mg-pieza"));

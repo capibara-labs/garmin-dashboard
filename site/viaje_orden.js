@@ -597,7 +597,7 @@ const VIAJE_ORDEN = (() => {
         () => { confirmado = true; mandar(e.id, version); }, () => { if (!confirmado) enfocar("#vo-accion"); });
     }
 
-    // ---- the page: the title and the goal, the goal card, the piece map, its stages, the whole trip ----
+    // ---- the page: the title and the goal, the goal card, the map, the stages of the piece under way ----
     function metaNodos() {
       const aqui = trip.etapas.find((e) => e.id === trip.ruta_actual);
       const meta = trip.siguiente_meta;
@@ -641,8 +641,8 @@ const VIAJE_ORDEN = (() => {
       }
       const pieza = trip.pieza_actual;
       const rica = typeof MAPA_GRANDE !== "undefined" && MAPA_GRANDE.tiene(trip.pais);   // a trip with a scene gets the layered big map
-      const grande = rica ? { svg: MAPA_GRANDE.obtener(trip, opsPantalla).box } : mapa(trip, null, opsPantalla);
-      const chico = rica ? { svg: MAPA_GRANDE.pieza(trip, pieza, opsPantalla).box } : mapa(trip, pieza, opsPantalla);
+      // one map: it opens where the runner is, with «Ver todo» in it; a trip not under way opens on the whole of it
+      const unico = rica ? MAPA_GRANDE.obtener(trip, { ...opsPantalla, whole: !trip.activo }).box : mapa(trip, null, opsPantalla).svg;
       const piezaMeta = trip.piezas[pieza].meta.nombre;
       const llego = trip.activo && trip.llego_meta ? llegadaNodo(trip, opsPantalla) : null;
       return h("div", { class: "v-raiz vo-raiz" },
@@ -654,11 +654,9 @@ const VIAJE_ORDEN = (() => {
           trip.aviso ? avisoNodo(trip.aviso) : null,   // the backfill's single notice
           llego,
           trip.activo ? null : arrancarNodo(trip, opsPantalla),
+          unico, leyenda(),
           h("h3", { class: "vo-h" }, T("sitio.viaje.orden.pieza_t", { n: pieza + 1, de: trip.piezas.length, meta: piezaMeta })),
-          chico.svg, leyenda(),
-          ...etapasNodos(),
-          h("h3", { class: "vo-h" }, T("sitio.viaje.orden.mapa_grande_t", { n: trip.piezas.length })),
-          grande.svg, aviso),
+          ...etapasNodos(), aviso),
         ops.vida ? ops.vida() : null);
     }
     dibujar(null);

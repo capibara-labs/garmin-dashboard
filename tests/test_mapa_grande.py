@@ -107,7 +107,7 @@ def test_the_map_has_no_color_of_its_own_and_is_loaded_only_with_the_trip_page()
     assert [index.index(x) for x in order] == sorted(index.index(x) for x in order)   # the shared drawings come before the scenes
     for scene in ("camino", "yucatan", "holanda"):
         assert index.index("dif-mapa-grande-comun-js") < index.index(f"dif-mapa-grande-{scene}-js") < index.index("dif-viaje-js")
-    assert 'VERSION = "v423"' in (SITE / "sw.js").read_text(encoding="utf-8")
+    assert 'VERSION = "v424"' in (SITE / "sw.js").read_text(encoding="utf-8")
 
 
 def test_the_big_map_reuses_the_handoff_and_does_not_copy_it():
@@ -582,7 +582,7 @@ return { baja: MAPA_GRANDE.tiene("baja_california"), other: ["camino_primitivo",
   plain: document.querySelectorAll(".vo-mapa").length, big: document.querySelectorAll(".mg-caja").length };
 """)
     assert out["baja"] and out["other"] == [False, False, False] and out["ordered"] == [True, True, True]   # the classic zones keep their old map
-    assert out["plain"] == 0 and out["big"] == 2   # the map of the current piece is drawn with the same engine: two frames, no plain map
+    assert out["plain"] == 0 and out["big"] == 1   # one map on the page, no plain map
     engine = (SITE / "mapa_grande.js").read_text(encoding="utf-8")
     assert "baja" not in engine.lower() and "yucatan" not in engine.lower()   # the engine knows no trip: it is all data and drawings
 
@@ -625,8 +625,11 @@ send("pointerdown", 200, 300);
 for (let i = 1; i <= 6; i++) send("pointermove", 200 + i * 9, 300 + i * 7);
 send("pointerup", 254, 342);
 box.querySelector(".vo-nodo[data-etapa='bc_catavina']").toca("click"); await asentar(6);
-const piece = MAPA_GRANDE.ultimoPieza;
-if (!piece.built) piece.build();
+const big = MAPA_GRANDE.ultimo;   // the piece map lives in Tu viaje and in the group screen: one is put on this page to look at it
+const made = MAPA_GRANDE.pieza(big.trip, big.trip.pieza_actual, { ...big.ops, estado: {} });
+document.querySelector(".vo-card").append(made.box);
+if (!made.built) made.build();   // the shim's IntersectionObserver never fires
+const piece = made;
 const pieceBox = piece.box;
 const newer = (trip) => { const copy = JSON.parse(JSON.stringify(trip));
   copy.etapas.forEach((e) => { if (e.estado === "actual") e.km_hechos += 1.5; }); return copy; };
@@ -635,7 +638,7 @@ const stateOf = () => ({ box: document.querySelector(".mg-caja:not(.mg-pieza)") 
   attached: !!box.querySelector(".mg-fijo") && box.querySelectorAll(".mg-fijo").length === 1 });
 const before = stateOf();
 const asked = MAPA_GRANDE.obtener(newer(ctl.trip), ctl.ops);
-const askedPiece = MAPA_GRANDE.pieza(newer(piece.trip), piece.piece, ctl.ops);
+const askedPiece = MAPA_GRANDE.pieza(newer(piece.trip), piece.piece, piece.ops);
 const near = stateOf();
 const refreshed = ctl.signature !== before.signature;
 ctl.show("far");
@@ -653,8 +656,11 @@ return { before, near, far, farBefore, sameCtl: asked === ctl, samePiece: askedP
 def test_the_map_of_a_piece_is_not_dragged_opens_its_sheet_and_reacts_to_a_tap(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=70.0)
     out = abrir(m, cl, "#viaje/mio", """
-const box = [...document.querySelectorAll(".mg-caja")].find((b) => b.className.includes("mg-pieza"));
-if (!MAPA_GRANDE.ultimoPieza.built) MAPA_GRANDE.ultimoPieza.build();   // the shim's IntersectionObserver never fires
+const big = MAPA_GRANDE.ultimo;   // the piece map lives in Tu viaje and in the group screen: one is put on this page to look at it
+const made = MAPA_GRANDE.pieza(big.trip, big.trip.pieza_actual, { ...big.ops, estado: {} });
+document.querySelector(".vo-card").append(made.box);
+if (!made.built) made.build();   // the shim's IntersectionObserver never fires
+const box = made.box;
 const stage = box.querySelector(".vo-nodo");
 const animal = [...box.querySelectorAll(".mg-vivo [data-nombre]")][0];
 box.toca("click", { target: animal }); await asentar(3);
