@@ -33,3 +33,12 @@ def test_otherwise_the_ip_is_the_one_cloud_run_wrote(xff, cabeceras):
 
 def test_without_a_base_url_nothing_is_believed():
     assert edge.visitor_ip(CLOUDFLARE, {"cf-worker": "", "cf-connecting-ip": "1.2.3.4"}, "") is None
+
+
+def test_a_weak_etag_from_the_proxy_still_says_nothing_changed():
+    from web import lecturas
+    sin = SimpleNamespace(headers={})
+    etag = lecturas.json_con_huella(sin, {"a": 1}, {}).headers["etag"]
+    for enviado in (etag, f"W/{etag}"):
+        assert lecturas.json_con_huella(SimpleNamespace(headers={"if-none-match": enviado}), {"a": 1}, {}).status_code == 304
+    assert lecturas.json_con_huella(SimpleNamespace(headers={"if-none-match": 'W/"otra"'}), {"a": 1}, {}).status_code == 200

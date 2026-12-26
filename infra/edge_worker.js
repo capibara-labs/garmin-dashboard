@@ -13,7 +13,8 @@ export default {
     url.hostname = ORIGIN;
     const forwarded = new Request(url, request);
     forwarded.headers.set("CF-Connecting-IP", request.headers.get("CF-Connecting-IP") || "");
-    // redirects (sign-in, logout) belong to the browser, never followed here; Cloudflare must not store private answers
-    return fetch(forwarded, { redirect: "manual", cf: { cacheTtl: 0, cacheEverything: false } });
+    // redirects (sign-in, logout) belong to the browser, never followed here. `no-store`: Cloudflare must not store or re-date any answer
+    // (with `cf.cacheTtl` it marked private pages as cacheable for 4 h: seen in the rehearsal of 2026-12-26)
+    return fetch(forwarded, { redirect: "manual", cache: "no-store" });
   },
 };
