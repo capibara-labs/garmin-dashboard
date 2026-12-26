@@ -200,3 +200,14 @@ def test_what_the_old_camino_gave_is_never_taken_away_in_the_ordered_one(web_ctx
         assert all(p.avisado and p.fecha == D0 - timedelta(days=40) for p in nuevos.values())   # silent, with the day it was won
         premios.revisar(db, uid, D0)   # again: nothing new
         assert db.scalar(sa.select(sa.func.count()).select_from(Premio).where(Premio.usuario_id == uid, Premio.zona == CAMINO)) == 5
+
+
+def test_the_goal_stamp_of_lugo_has_gold_edge_and_medal(web_ctx):
+    uid, cl = persona(web_ctx, "c1meta@x.com")
+    with web_ctx.sesiones() as db:
+        db.add(Sello(usuario_id=uid, pais=CAMINO, ruta="cp_lugo", clave="p", fecha=D0, idas=1, ultima=D0))
+        db.add(Sello(usuario_id=uid, pais=CAMINO, ruta="cp_salas", clave="p", fecha=D0, idas=1, ultima=D0))
+        db.commit()
+    hoja = next(h for h in cl.get("/api/viaje").json()["pasaporte"]["hojas"] if h["pais"] == CAMINO)
+    por = {s["ruta"]: s for s in hoja["sellos"]}
+    assert por["cp_lugo"]["meta"] is True and por["cp_lugo"]["medalla"]["nombre"] and not por["cp_salas"]["meta"] and "medalla" not in por["cp_salas"]

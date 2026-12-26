@@ -7,7 +7,9 @@
   const col = (f) => "var(--" + "viaje-esc-" + f + ")";
 
   /** El cielo en degradado, de arriba abajo. */
+  let sufijoCielo = "";   // a goal's scene reuses the arrival of its town: its sky gets its own id
   function cielo(svg, id, colores) {
+    id += sufijoCielo;
     const g = el("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }, el("defs", {}, svg));
     colores.forEach((c, i) => el("stop", { offset: i / (colores.length - 1), "stop-color": col(c) }, g));
     el("rect", { width: 400, height: 390, fill: `url(#${id})` }, svg);
@@ -576,10 +578,6 @@
     };
   }
 
-  ESCENAS.registrar("llegada-tineo", tineoLlegada);
-  ESCENAS.registrar("llegada-melide", melideLlegada);
-  ESCENAS.registrar("llegada-cp_lugo", ESCENAS.util.comoMeta(lugoLlegada));   // the goals of the ordered Camino (its yaml says `scene:`)
-  ESCENAS.registrar("llegada-cp_fisterra", ESCENAS.util.comoMeta(fisterraLlegada));
   ESCENAS.registrar("salida-oviedo", oviedoSalida);
   ESCENAS.registrar("llegada-oviedo", oviedoLlegada);
   ESCENAS.registrar("salida-salas", salasSalida);
@@ -594,4 +592,13 @@
   ESCENAS.registrar("llegada-santiago", santiagoLlegada);
   ESCENAS.registrar("salida-fisterra", fisterraSalida);
   ESCENAS.registrar("llegada-fisterra", fisterraLlegada);
+  ESCENAS.registrar("llegada-tineo", tineoLlegada);
+  ESCENAS.registrar("llegada-melide", melideLlegada);
+  /** The arrival of a town as a goal: the same scene with the touch of a goal and a sky id of its own. */
+  const comoMeta = (escena) => (svg, opciones) => {
+    sufijoCielo = "-meta";
+    try { return ESCENAS.util.comoMeta(escena)(svg, opciones); } finally { sufijoCielo = ""; }
+  };
+  ESCENAS.registrar("llegada-cp_lugo", comoMeta(lugoLlegada));   // the goals of the ordered Camino (its yaml says `scene:`)
+  ESCENAS.registrar("llegada-cp_fisterra", comoMeta(fisterraLlegada));
 })();

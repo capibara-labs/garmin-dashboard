@@ -287,7 +287,8 @@ const VIAJE_ORDEN = (() => {
   const textoIbas = (trip, ops) => {
     const r = trip.retoma;
     if (!(r.km_hechos > 0)) return T("sitio.viaje.orden.sigue_etapa", { etapa: r.nombre, total: km(r.km) });
-    return T(ops.grupo ? "sitio.viaje.orden.g_ibas" : "sitio.viaje.orden.ibas", { etapa: r.nombre, n: U.avance(r.km_hechos, r.km), total: km(r.km) });
+    const clave = ops.grupo ? "sitio.viaje.orden.g_ibas" : "sitio.viaje.orden.ibas";
+    return T(clave, { etapa: r.nombre, n: U.avance(r.km_hechos, r.km), total: km(r.km) });
   };
 
   /** Correr | Caminar de la etapa que se va a hacer (siempre el mismo segmento: no cambia el alto). */
@@ -519,6 +520,9 @@ const VIAJE_ORDEN = (() => {
         h("h4", { class: "vo-h" }, T("sitio.viaje.orden.otras_etapas")), lista(trip, resto, opsPantalla, T("sitio.viaje.orden.lista")));
       return [lista(trip, deLaPieza, opsPantalla, T("sitio.viaje.orden.lista")), resto.length ? boton : null, resto.length ? otras : null];
     }
+    function avisoNodo(aviso) {
+      return h("p", { class: "vo-meta vo-aviso", role: "status" }, h("b", {}, aviso.titulo + " "), aviso.texto);
+    }
     function contenido() {
       if (ops.nivel && ops.pasaporte && estado.nivel === "pasaporte") {
         return h("div", { class: "v-raiz vo-raiz" }, ops.nivel(), ops.pasaporte());
@@ -534,7 +538,7 @@ const VIAJE_ORDEN = (() => {
         h("section", { class: "v-card vo-card" },
           h("h2", { class: "vo-t" }, trip.nombre),
           ...metaNodos(),
-          trip.aviso ? h("p", { class: "vo-meta vo-aviso", role: "status" }, h("b", {}, trip.aviso.titulo + " "), trip.aviso.texto) : null,   // the backfill's single notice
+          trip.aviso ? avisoNodo(trip.aviso) : null,   // the backfill's single notice
           llego,
           trip.activo ? null : arrancarNodo(trip, opsPantalla),
           h("h3", { class: "vo-h" }, T("sitio.viaje.orden.pieza_t", { n: pieza + 1, de: trip.piezas.length, meta: piezaMeta })),

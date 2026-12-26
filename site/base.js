@@ -231,7 +231,8 @@ const U = (() => {
       const r = Math.abs(valor) >= 10 ? Math.round(valor) : Math.round(valor * 10) / 10;
       return fmt(r, r % 1 ? 1 : 0);
     },
-    /** Km done as text for «N de TOTAL»: the rule of `cuanto`, but never the full total before arriving (159.7 of 160 says 159, not 160). */
+    /** Km done as text for «N de TOTAL»: the rule of `cuanto`, but never the full total before arriving
+     *  (159.7 of 160 says 159, not 160). */
     avance: (km, total) => {
       const texto = U.cuanto(km);
       if (!(km < total - 1e-6) || texto !== U.cuanto(total)) return texto;

@@ -753,7 +753,7 @@ PROPIAS = ["salida-merida", "llegada-merida", "salida-progreso", "llegada-progre
            "salida-giethoorn", "llegada-giethoorn", "salida-maastricht", "llegada-maastricht", "salida-groninga", "llegada-groninga",
            "salida-oviedo", "llegada-oviedo", "salida-salas", "llegada-salas", "salida-pola_allande", "llegada-pola_allande",
            "salida-grandas", "llegada-grandas", "salida-lugo", "llegada-lugo", "salida-santiago", "llegada-santiago",
-           "salida-fisterra", "llegada-fisterra"]
+           "salida-fisterra", "llegada-fisterra", "llegada-tineo", "llegada-melide", "llegada-cp_lugo", "llegada-cp_fisterra"]
 
 def _propios(js):
     fondos = "".join((SITE / n).read_text(encoding="utf-8") for n in ("escenas_yucatan.js", "escenas_holanda.js", "escenas_camino_primitivo.js"))
@@ -870,7 +870,8 @@ console.log(JSON.stringify({ sale, fuegos: de(noche, "v-esc-fuego").map((x) => N
 def test_las_42_escenas_de_las_ciudades_tienen_fondo_propio():
     r = _propios("console.log(JSON.stringify(ESCENAS.propias()));")
     todas = {f"{tipo}-{c['id']}" for c in v.ciudades() for tipo in ("salida", "llegada")}
-    assert len(todas) == 42 and set(r) == todas and len(r) == 42
+    extras = {"llegada-tineo", "llegada-melide", "llegada-cp_lugo", "llegada-cp_fisterra"}   # the ordered Camino (C1): two new towns and its two goals
+    assert len(todas) == 42 and set(r) == todas | extras and len(r) == 46
 
 
 @con_node
@@ -1147,7 +1148,8 @@ globalThis.requestAnimationFrame = (f) => cuadros.push(f);
 globalThis.cancelAnimationFrame = () => { cuadros.length = 0; };
 globalThis.IntersectionObserver = class { constructor(f) { this.f = f; this.vivo = true; ojos.push(this); } observe() {} disconnect() { this.vivo = false; } };
 const U = { dist: (km) => km, total: (km) => Number(km).toFixed(0),
-  cuanto: (km) => { const r = Math.abs(km) >= 10 ? Math.round(km) : Math.round(km * 10) / 10; return fmt(r, r % 1 ? 1 : 0); } };
+  cuanto: (km) => { const r = Math.abs(km) >= 10 ? Math.round(km) : Math.round(km * 10) / 10; return fmt(r, r % 1 ? 1 : 0); },
+  avance: (km, total) => { const r = km < total ? Math.floor(Math.abs(km) >= 10 ? km : km * 10) / (Math.abs(km) >= 10 ? 1 : 10) : km; return fmt(r, r % 1 ? 1 : 0); } };
 const T = (k, v) => k.replace("sitio.viaje.hoy_", "") + (v ? " " + Object.values(v).join("|") : ""), fmt = (n, d) => Number(n).toFixed(d);
 const clases = () => { const s = new Set(); return { s, add: (c) => s.add(c), toggle: (c, si) => (si ? s.add(c) : s.delete(c)) }; };
 const elem = (tag) => ({ tag, attrs: {}, childNodes: [], classList: clases(), textContent: "", setAttribute(k, v) { this.attrs[k] = v; },

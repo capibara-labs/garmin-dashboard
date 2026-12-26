@@ -329,9 +329,13 @@ const ESCENAS = (() => {
     return { poner(nuevo) { if (cerrada) return; parar(); sinCierre(); mostrarFin(false); datos = nuevo; empezar(nuevo.desde || "salida"); } };
   }
 
-  // ── The special touch of the arrival at a goal of an ordered trip: golden pennants over the top and big fireworks (`registrar("llegada-x", comoMeta(escena))`) ──
+  // ── The special touch of the arrival at a goal of an ordered trip ──
+  // Golden pennants over the top and big fireworks: `registrar("llegada-x", comoMeta(escena))`.
   const COLORES_CHISPA = ["oro", "coral", "turquesa", "blanco", "naranja"];
   const colEsc = (nombre) => "var(--" + "viaje-esc-" + nombre + ")";
+  const BANDERIN = "M-9 0H9V16L0 11L-9 16Z";
+  const FUEGOS = [[88, 186, 700], [318, 170, 1700], [200, 190, 2700], [100, 230, 3900], [300, 226, 4700]];
+
   /** The same scene plus the touch of a goal; returns a background with the same contract as any other. */
   function comoMeta(escena) {
     return (svg, opciones) => {
@@ -339,13 +343,16 @@ const ESCENAS = (() => {
       const banderines = [];
       for (let k = 0; k < 11; k++) {
         const grupo = el("g", {}, svg);
-        el("path", { d: "M-9 0H9V16L0 11L-9 16Z", fill: colEsc(COLORES_CHISPA[k % 3 === 2 ? 4 : k % 2 ? 0 : 1]), stroke: colEsc("oscuro"), "stroke-width": 0.8 }, grupo);
+        const color = colEsc(COLORES_CHISPA[k % 3 === 2 ? 4 : k % 2 ? 0 : 1]);
+        el("path", { d: BANDERIN, fill: color, stroke: colEsc("oscuro"), "stroke-width": 0.8 }, grupo);
         banderines.push({ grupo, x: 6 + k * 39, y: 112 + 14 * Math.sin((k / 10) * Math.PI) });
       }
-      el("path", { d: "M0 110Q200 150 400 110", fill: "none", stroke: colEsc("oscuro"), "stroke-width": 1.3, "stroke-linecap": "round" }, svg);
-      const fuegos = [[88, 186, 700], [318, 170, 1700], [200, 190, 2700], [100, 230, 3900], [300, 226, 4700]].map(([x, y, inicio]) => ({
-        x, y, inicio, rayos: Array.from({ length: 12 }, (_, k) => el("path", { d: "", stroke: colEsc(COLORES_CHISPA[(k + inicio) % 5]), "stroke-width": 3.4,
-          "stroke-linecap": "round", fill: "none" }, svg)) }));
+      const cuerda = { d: "M0 110Q200 150 400 110", fill: "none", stroke: colEsc("oscuro") };
+      el("path", { ...cuerda, "stroke-width": 1.3, "stroke-linecap": "round" }, svg);
+      const fuegos = FUEGOS.map(([x, y, inicio]) => ({ x, y, inicio, rayos: Array.from({ length: 12 }, (_, k) => {
+        const rayo = { stroke: colEsc(COLORES_CHISPA[(k + inicio) % 5]), "stroke-width": 3.4, "stroke-linecap": "round", fill: "none" };
+        return el("path", { d: "", ...rayo }, svg);
+      }) }));
       const pinta = (ms) => {
         mueve(ms);
         banderines.forEach((p, i) => pon(p.grupo, { transform: `translate(${p.x} ${p.y}) rotate(${Math.sin(ms / 300 + i) * 8})` }));
@@ -355,8 +362,9 @@ const ESCENAS = (() => {
             const angulo = (k / f.rayos.length) * Math.PI * 2;
             const cerca = 8 + 50 * suave(t);   // a goal's fireworks are big: they open over half the sky
             const lejos = cerca + 16 * (1 - t);
-            pon(r, { d: t > 0 && t < 1 ? `M${f.x + Math.cos(angulo) * cerca} ${f.y + Math.sin(angulo) * cerca}L${f.x + Math.cos(angulo) * lejos} ${f.y + Math.sin(angulo) * lejos}` : "",
-              opacity: entre(1.4 - t) });
+            const [dx, dy] = [Math.cos(angulo), Math.sin(angulo)];
+            const trazo = `M${f.x + dx * cerca} ${f.y + dy * cerca}L${f.x + dx * lejos} ${f.y + dy * lejos}`;
+            pon(r, { d: t > 0 && t < 1 ? trazo : "", opacity: entre(1.4 - t) });
           });
         });
       };
