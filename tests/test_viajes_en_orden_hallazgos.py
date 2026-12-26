@@ -93,3 +93,58 @@ def test_a_group_asking_for_walking_with_km_done_waits_for_the_next_stage(m):  #
     m.dia(21)
     trip = api_grupo(m)["orden"]["viajes"][0]
     assert trip["ruta_actual"] == ORDEN[2] and trip["version"] == "caminar" and trip["version_siguiente"] is None
+
+
+# ---- #5: the «¡Terminaste!» banner ----
+def _banner(web_ctx, uid, hoy):
+    from test_viaje_etapas import viaje_de
+    from web import viaje_etapas
+    from web.modelos import Usuario
+    with web_ctx.sesiones() as db:
+        trip = viaje_etapas.estado(db, db.get(Usuario, uid), viaje_de(db, uid), hoy)["viajes"][0]
+        return trip["llego_meta"], trip["ultima_llegada"]
+
+
+def test_the_arrival_banner_goes_after_seven_days(web_ctx):
+    from datetime import timedelta
+    uid, cl = _seed_two_stamps_and_start_the_third(web_ctx)
+    from test_viaje_etapas import terminar
+    terminar(web_ctx, uid, D0)   # arrival at the goal Cataviña
+    assert _banner(web_ctx, uid, D0)[0] is True
+    assert _banner(web_ctx, uid, D0 + timedelta(days=6))[0] is True
+    llego_meta, ultima = _banner(web_ctx, uid, D0 + timedelta(days=7))
+    assert llego_meta is False and ultima is not None   # the celebration data stays: a phone that never opened the app still celebrates it
+
+
+def test_the_arrival_banner_goes_when_km_are_recorded_in_the_next_lap(web_ctx):
+    from datetime import timedelta
+    uid, cl = _seed_two_stamps_and_start_the_third(web_ctx)
+    from test_viaje_etapas import terminar
+    terminar(web_ctx, uid, D0)
+    assert _banner(web_ctx, uid, D0 + timedelta(days=1))[0] is True   # a day later with no km: still there
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0 + timedelta(days=1), 2.0)
+    llego_meta, ultima = _banner(web_ctx, uid, D0 + timedelta(days=1))
+    assert llego_meta is False and ultima is not None
+
+
+def test_the_group_arrival_banner_goes_after_seven_days_or_with_km(m):  # noqa: F811
+    empezar_grupo(m)
+    m.corre("Ana", 21, 109 + 192 + 180)   # up to the goal Cataviña
+    m.dia(21)
+    assert api_grupo(m)["orden"]["viajes"][0]["llego_meta"] is True
+    m.dia(27)
+    assert api_grupo(m)["orden"]["viajes"][0]["llego_meta"] is True
+    m.dia(28)
+    trip = api_grupo(m)["orden"]["viajes"][0]
+    assert trip["llego_meta"] is False and trip["ultima_llegada"] is not None
+
+
+def test_the_group_arrival_banner_goes_when_km_are_recorded_in_the_next_lap(m):  # noqa: F811
+    empezar_grupo(m)
+    m.corre("Ana", 21, 109 + 192 + 180)
+    m.dia(21)
+    assert api_grupo(m)["orden"]["viajes"][0]["llego_meta"] is True
+    m.corre("Beto", 22, 3)
+    m.dia(22)
+    assert api_grupo(m)["orden"]["viajes"][0]["llego_meta"] is False

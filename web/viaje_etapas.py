@@ -124,6 +124,18 @@ def con_version_pendiente(viaje: Viaje, proxima: str, tramos: list[ViajeTramo], 
     return base_de(proxima) + (datos_viaje.SUFIJO_CAMINATA if pendiente == "caminar" else "")
 
 
+DIAS_BANNER = 7   # the «you finished» banner stays this many days after the arrival at most
+
+
+def banner_vigente(llegada: date | None, hoy: date, actividades) -> bool:
+    """True while the arrival banner is shown: fewer than `DIAS_BANNER` days since the arrival (`llegada`, the day the stage under way was opened)
+    and no km recorded after that day (`actividades`: [(day, km)] of those who do the stage under way). Only the banner goes: the celebration
+    itself (`ultima_llegada`) stays for the phone that has not seen it yet."""
+    if llegada is None:
+        return True
+    return (hoy - llegada).days < DIAS_BANNER and not any(dia > llegada and km > 0 for dia, km in actividades)
+
+
 def revisar(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, fecha_minima: date | None = None) -> dict | None:
     """The ordered `viaje_estado.revisar`: when the activities cross the finish line of the stage under way, closes it, stamps it with the date of
     the activity that crossed, and opens the next one by the order rule at once, with the km that were left over; if those km cross that one too, again.
@@ -313,7 +325,7 @@ def _faltan_a(secuencia: list, done, desde: str, hasta: str, restante: float, la
 
 
 def construir(zona: str, idioma: str, *, activo: bool, propios: list[ViajeTramo], veces: dict, abierto: ViajeTramo | None, km_abierto: float,
-               caminar: bool, grupo: bool, largo_nuevo_de, proxima: str, anterior: str | None, cerrados_de, version_siguiente: str | None = None) -> dict:
+               caminar: bool, grupo: bool, largo_nuevo_de, proxima: str, anterior: str | None, cerrados_de, version_siguiente: str | None = None, banner: bool = True) -> dict:
     """One ordered trip as the screen needs it (the same for a person and for a group). `propios` = the tramos of this zone; `veces` = {stage: times
     done}; `abierto` = a tramo of the stage under way (its `km_ruta` is the length) and `km_abierto` = what it has done (a group: all the members);
     `largo_nuevo_de(route id)` = what a stage starting now measures; `proxima` = the stage the next stamp is for; `anterior` = the route id of
@@ -388,7 +400,7 @@ def construir(zona: str, idioma: str, *, activo: bool, propios: list[ViajeTramo]
         "siguiente_sello": {"id": proxima, "nombre": nombre_de[proxima], "faltan": round(restos[proxima], 1)},
         "siguiente_meta": None if meta is None else {"id": meta, "nombre": nombre_de[meta],
                                                       "faltan": _faltan_a(secuencia, done, proxima, meta, restos[proxima], largos)},
-        "ultima_llegada": ultima, "llego_meta": bool(ultima and ultima["meta"])}
+        "ultima_llegada": ultima, "llego_meta": bool(ultima and ultima["meta"]) and banner}
 
 
 def _hoy(zona: str, etapas_json: list, piezas_ids: list, indice: int, actual: str, repite: dict | None = None) -> dict:
@@ -447,6 +459,7 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
             zona, idioma, activo=activo, propios=propios, veces=hechas(db, usuario.id, zona), abierto=abierto,
             km_abierto=viaje_estado._km_del_tramo(db, usuario, abierto) if abierto is not None else 0.0, caminar=caminar, grupo=False,
             version_siguiente=viaje.version_siguiente if viaje is not None else None,
+            banner=abierto is None or not abierto.auto_inicio or banner_vigente(abierto.abierto, hoy, viaje_estado._acts(db, usuario.id, abierto)),
             largo_nuevo_de=lambda rid, z=zona: largo_nuevo(z, rid), anterior=previa.ruta if previa is not None else None,
             proxima=base_de(abierto.ruta) if abierto is not None else entrada(db, usuario, viaje, zona),
             cerrados_de=lambda rid, ps=propios: _cerrados_de(ps, rid)), **({"aviso": aviso} if aviso else {})})

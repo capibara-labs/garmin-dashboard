@@ -284,6 +284,8 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
             zona, idioma, activo=activo, propios=tramos, veces=veces(db, viaje.grupo_id, zona, d.tramos) if viaje is not None else {},   # all the laps: the old routes of the replaced zone count too
             abierto=abierto if en_zona else None, km_abierto=total_km if en_zona else 0.0, caminar=caminar, grupo=True,
             version_siguiente=viaje.version_siguiente if viaje is not None else None,
+            banner=not en_zona or not abiertos or not any(t.auto_inicio for t in abiertos) or viaje_etapas.banner_vigente(
+                min((t.abierto for t in abiertos if t.abierto is not None), default=None), hoy, [a for t in abiertos for a in d.acts.get(t.usuario_id, [])]),
             largo_nuevo_de=lambda rid, z=zona: viaje_etapas.largo_nuevo(z, rid, solo=False),
             anterior=previos[-1].ruta if auto and previos else None,
             proxima=base_de(viaje.ruta) if en_zona else entrada(db, viaje, zona) if viaje is not None else orden.stage_ids(zona)[0],
