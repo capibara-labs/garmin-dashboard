@@ -1518,7 +1518,7 @@
 "sitio.vida.aun_no": "Todavía no llegas a {ref}.",
 "sitio.vida.caminar": "Caminando",
 "sitio.vida.correr": "Corriendo",
-"sitio.vida.grupo": "Entre todos, en este grupo, han corrido y caminado {km} {u}.",
+"sitio.vida.grupo": "Entre todos, este grupo lleva {km} {u}.",
 "sitio.vida.insignia_no": "{km} {u}: todavía no",
 "sitio.vida.insignia_si": "{km} {u}: lograda",
 "sitio.vida.insignias": "Insignias",

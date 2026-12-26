@@ -1001,6 +1001,7 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
         _lugares(db, viaje, d)
         db.commit()
     en_orden = {"orden": viaje_etapas_grupo.estado(db, viaje, d, usuario, admin, hoy, idioma)} if viaje_etapas_grupo.tiene(grupo) else {}
+    vida = km_vida.de_grupo(usuario, d)   # before the ordered trip empties `d.tramos`: it adds every tramo of the group
     if viaje_etapas_grupo.es_orden(viaje):   # the rest of the answer is the one of a group with no trip; the stages are in `orden`
         viaje, d.tramos = None, []
     cambio = cambio_auto(db, viaje, hoy)
@@ -1113,7 +1114,7 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
             **({"cambiar_semana": True} if _cambio_visible(d.tramos, estado, cambio, previa, hoy) else {}),
             **({"admin_nombre": _quien_administra(db, grupo.id, d.miembros, usuario.id)[1]} if not es_admin and d.miembros else {}),
             **({"mi_tarde": True} if _joined_late(tramos_ruta, usuario.id) else {}), "personas": personas, "otros": otros, "pasaporte": _pasaporte_de(db, request, usuario, hoy),
-            **en_orden, **({"vida": vida} if (vida := km_vida.de_grupo(db, usuario, d.miembros)) else {})}
+            **en_orden, **({"vida": vida} if vida else {})}
 
 
 def _cambiar_semana_hoy(db: Session, grupo_id: int, d: "_Datos", tramos: list, llego: bool, hoy: date, yo: int) -> dict:

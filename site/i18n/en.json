@@ -1518,7 +1518,7 @@
 "sitio.vida.aun_no": "You have not reached {ref} yet.",
 "sitio.vida.caminar": "Walking",
 "sitio.vida.correr": "Running",
-"sitio.vida.grupo": "Together, in this group, you have run and walked {km} {u}.",
+"sitio.vida.grupo": "Together, this group is at {km} {u}.",
 "sitio.vida.insignia_no": "{km} {u}: not yet",
 "sitio.vida.insignia_si": "{km} {u}: earned",
 "sitio.vida.insignias": "Badges",

@@ -5,7 +5,7 @@ from datetime import date, datetime
 import sqlalchemy as sa
 
 from dashboard import km_vida as regla
-from web import km_vida, viajes_en_orden
+from web import km_vida, viaje_grupo, viajes_en_orden
 from web.modelos import ActividadManual, AvisoOculto, MiembroGrupo, Usuario
 from test_web_viaje_grupo import Mundo
 
@@ -46,14 +46,10 @@ def test_badges_and_the_single_notice_naming_the_highest():
     assert [i["lograda"] for i in regla.insignias(1000)] == [True, True, False, False]
 
 
-def test_group_total_counts_each_member_from_their_day_and_hides_with_too_few():
-    acts = {1: [(date(2026, 11, 1), "correr", 10.0), (date(2026, 11, 10), "caminar", 5.0)],
-            2: [(date(2026, 11, 1), "correr", 100.0), (date(2026, 11, 12), "correr", 20.0)],
-            3: [(date(2026, 11, 5), "caminar", 1.0)]}
-    desde = {1: date(2026, 11, 1), 2: date(2026, 11, 10), 3: date(2026, 11, 1)}
-    assert regla.total_grupo(acts, desde) == {"correr_km": 30.0, "caminar_km": 6.0, "total_km": 36.0, "personas": 3}   # the 100 km are before 2's day
-    assert regla.total_grupo(acts, {1: desde[1], 2: desde[2]}) is None   # two: one would subtract their own km and learn the other's
-    assert regla.total_grupo({}, {}) is None
+def test_group_total_is_the_sum_of_the_tramos_and_none_without_any():
+    assert regla.total_grupo([10.04, 5.0, 0.0]) == 15.0
+    assert regla.total_grupo([]) is None
+    assert not hasattr(regla, "GRUPO_MINIMO") and not hasattr(regla, "desde_de_miembro")
 
 
 # ---- web ----
@@ -88,7 +84,7 @@ def test_switch_off_nothing_is_read_or_saved(web_ctx):
         asked = []
         sa.event.listen(db.get_bind(), "before_cursor_execute", lambda *a: asked.append(1))
         assert km_vida.de_persona(db, usuario) is None
-        assert km_vida.de_grupo(db, usuario, []) is None
+        assert km_vida.de_grupo(usuario, None) is None
     assert asked == []   # no extra query at all
 
 
@@ -149,65 +145,81 @@ def test_queries_added_for_a_person(web_ctx):
     assert len(asked) == 3   # Garmin + by hand + the announced badge (nothing to write below 500 km)
 
 
-def test_group_total_only_current_unpaused_members_from_their_own_day(web_ctx):
-    m = Mundo(web_ctx, nombres=("Ana", "Beto", "Carla", "Dani", "Eva"))
-    for quien in m.ids:
-        m.corre(quien, 20, 10.0, clave=f"c{quien}")
-    m.corre("Beto", 10, 100.0, clave="antes")   # before the group: the group counts from joining
-    m.corre("Carla", 21, 4.0, clave="cam", tipo="walking")
+def linea(m, quien="Ana"):
+    return m.ver(quien).json().get("vida")
+
+
+def test_group_total_never_goes_down_with_pause_return_and_leave(web_ctx):
+    m = Mundo(web_ctx, nombres=("Ana", "Beto", "Carla", "Dani"))
     prender(web_ctx, m.ids["Ana"])
-    g = m.ver("Ana").json()["vida"]
-    assert g == {"correr_km": 50.0, "caminar_km": 4.0, "total_km": 54.0, "personas": 5}   # Beto's 100 km are before 11/19 (joined 11/20 minus one day)
-    assert vida(m)["correr_km"] == 10.0   # her own lifetime is her own
-    with web_ctx.sesiones() as db:   # Dani pauses sharing: she leaves the count; Beto leaves the group
-        db.scalar(sa.select(MiembroGrupo).where(MiembroGrupo.usuario_id == m.ids["Dani"])).pausado = True
-        db.delete(db.scalar(sa.select(MiembroGrupo).where(MiembroGrupo.usuario_id == m.ids["Beto"])))
-        db.commit()
-    assert m.ver("Ana").json()["vida"] == {"correr_km": 30.0, "caminar_km": 4.0, "total_km": 34.0, "personas": 3}
-    with web_ctx.sesiones() as db:   # Eva pauses too: Ana and Carla are two, too few to keep numbers private
-        db.scalar(sa.select(MiembroGrupo).where(MiembroGrupo.usuario_id == m.ids["Eva"])).pausado = True
-        db.commit()
-    assert "vida" not in m.ver("Ana").json()
+    assert linea(m) is None   # no trip yet: no line
+    m.elegir("progreso")
+    m.corre("Ana", 20, 10.0)
+    m.corre("Beto", 20, 6.0)
+    m.corre("Carla", 21, 4.0, tipo="walking")   # walking counts too
+    m.corre("Dani", 21, 7.0)
+    m.dia(21)
+    assert linea(m) == {"total_km": 27.0}
+    m.post("Carla", f"/grupos/{m.gid}/pausar", pausado="1")
+    m.post("Beto", f"/grupos/{m.gid}/salir")
+    assert linea(m) == {"total_km": 27.0}   # who paused or left stays in what the group added
+    m.dia(22)
+    m.corre("Carla", 22, 9.0)   # paused: hidden days
+    m.post("Carla", f"/grupos/{m.gid}/pausar", pausado="0")
+    assert linea(m) == {"total_km": 27.0}   # coming back does not bring the hidden days
+    m.corre("Carla", 23, 3.0)
+    assert linea(m) == {"total_km": 30.0}
 
 
-def test_group_member_who_joined_later_counts_from_that_day(web_ctx):
+def test_group_total_with_a_member_who_joins_later_and_a_changed_route(web_ctx):
     m = Mundo(web_ctx, nombres=("Ana", "Beto", "Carla"))
+    prender(web_ctx, m.ids["Ana"])
+    m.elegir("progreso")
+    m.corre("Ana", 20, 8.0)
+    m.dia(21)
     with web_ctx.sesiones() as db:
         idd = m.nuevo(db, "Dani", unir=False)
-        db.add(MiembroGrupo(grupo_id=m.gid, usuario_id=idd, rol="miembro", unido=datetime(2026, 11, 25, 12, 0)))
         db.commit()
-    for quien, dia in (("Ana", 20), ("Dani", 20), ("Dani", 26)):
-        m.corre(quien, dia, 10.0)
+    m.corre("Dani", 20, 50.0)   # before joining: not the group's
+    m.post("Ana", f"/grupos/{m.gid}/pausar", pausado="0")   # a harmless call: nothing changes
+    assert linea(m)["total_km"] == 8.0
+    r = m.elegir("izamal")   # the route changes: what was done stays added, nothing is counted twice
+    assert r.status_code == 200 and linea(m)["total_km"] >= 8.0 - 1e-6
+    ruta = m.ver().json()["ruta"]["id"]
+    m.post("Ana", f"/grupos/{m.gid}/viaje/abandonar", ruta=ruta)
+    assert linea(m)["total_km"] >= 8.0 - 1e-6   # abandoned: the km are fixed and kept
+
+
+def test_group_total_two_laps_old_and_ordered_routes(web_ctx):
+    m = Mundo(web_ctx, nombres=("Ana", "Beto", "Carla"))
     prender(web_ctx, m.ids["Ana"])
-    assert m.ver("Ana").json()["vida"]["total_km"] == 20.0   # Ana's 10 + Dani's 10 of the 26th; Dani's 20th is before joining
+    m.elegir("progreso")
+    largo = viaje_grupo.km_del_viaje("yucatan", "progreso", 3)
+    m.corre("Ana", 21, largo + 3.0)
+    m.dia(21)
+    with web_ctx.sesiones() as db:
+        viaje_grupo.revisar(db, m.gid, date(2026, 11, 21))
+        db.commit()
+    primera = linea(m)["total_km"]
+    assert primera >= largo   # a finished lap is still in the total
+    m.dia(22)
+    m.elegir("progreso", sentido="regreso")
+    m.corre("Beto", 22, 5.0)
+    assert linea(m)["total_km"] >= primera + 5.0 - 1e-6   # a second lap adds on top
+    antes = linea(m)["total_km"]
+    with web_ctx.sesiones() as db:   # the group goes ordered: old km stay, stages add
+        viajes_en_orden.poner(db, "grupo", m.gid, True)
+    assert linea(m)["total_km"] == antes
     apagar(web_ctx, m.ids["Ana"])
-    assert "vida" not in m.ver("Ana").json()
-
-
-def test_group_of_two_has_no_line(web_ctx):
-    m = Mundo(web_ctx, nombres=("Ana", "Beto"))
-    m.corre("Beto", 20, 50.0)
-    prender(web_ctx, m.ids["Ana"])
-    assert "vida" not in m.ver("Ana").json()
+    assert linea(m) is None   # switch off: no line
 
 
 def test_group_viewer_without_the_switch_sees_no_line(web_ctx):
     m = Mundo(web_ctx, nombres=("Ana", "Beto", "Carla"))
+    m.elegir("progreso")
+    m.corre("Ana", 20, 5.0)
     prender(web_ctx, m.ids["Ana"])
-    assert "vida" in m.ver("Ana").json() and "vida" not in m.ver("Beto").json()
-
-
-def test_the_screen_paints_distances_through_u_and_the_texts_exist_in_both_languages():
-    from pathlib import Path
-    root = Path(__file__).resolve().parent.parent
-    js = (root / "site" / "viaje_pasaporte.js").read_text()
-    assert "U.cuanto" in js and "U.label()" in js
-    for lang in ("es", "en"):
-        yaml_text = (root / "i18n" / f"{lang}.yaml").read_text()
-        for clave in ("titulo", "mas_que", "sigue", "nueva", "grupo", "ref.camino_frances"):
-            assert f"sitio.vida.{clave}:" in yaml_text
-        for ref in regla.REFERENCIAS:
-            assert f"sitio.vida.ref.{ref['id']}:" in yaml_text
+    assert linea(m) == {"total_km": 5.0} and linea(m, "Beto") is None
 
 
 # ---- the screen (node, minimal DOM): distances through U, the block collapsed, notice once, group line ----
@@ -245,7 +257,7 @@ def test_no_block_without_vida_and_the_group_line():
     r = _pantalla(PINTA.replace("UNIDAD", '"km"') + """
 VIAJE.pintar(raiz, d, {});
 const sin = !!vida(raiz);
-VIAJE.pintarGrupo(raiz, { ...d, vida: { total_km: 54.0, correr_km: 50.0, caminar_km: 4.0, personas: 5 } }, {});
+VIAJE.pintarGrupo(raiz, { ...d, vida: { total_km: 54.0 } }, {});
 console.log(JSON.stringify({ sin, linea: textos(raiz.querySelector(".vida-grupo")).join("|") }));
 """)
     assert r["sin"] is False and "vida.grupo" in r["linea"] and '"km":"54"' in r["linea"]

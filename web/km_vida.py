@@ -1,7 +1,7 @@
 """V1 «Km de toda la vida»: data access for the block of the trip page (docs/PLAN_VIAJES_EN_ORDEN.md). Only with the ordered-trips switch on.
 
 Reuses `viaje_km.con_clase` (Garmin + by hand + phone sources, the same de-duplication and run/walk classes the trips use), so a lifetime
-number never counts an activity twice. Queries added: person = 2 (activities) + 1 (the announced badge); group = 2 (all members at once).
+number never counts an activity twice. Queries added: person = 2 (activities) + 1 (the announced badge); group = 0 (reuses the tramos the trip already loaded).
 The badge announced is kept in `avisos_ocultos` (`km_vida`, the level in `huella`): it dies with the account like any other notice.
 """
 from sqlalchemy.orm import Session
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from dashboard import km_vida as regla
 
 from . import viaje_km, viajes_en_orden
-from .modelos import AvisoOculto, MiembroGrupo, Usuario
+from .modelos import AvisoOculto, Usuario
 
 AVISO = "km_vida"
 
@@ -39,12 +39,10 @@ def de_persona(db: Session, usuario: Usuario) -> dict | None:
             "insignias": regla.insignias(total), **({"nueva": nueva} if nueva else {})}
 
 
-def de_grupo(db: Session, usuario: Usuario, miembros: list[tuple[MiembroGrupo, Usuario]]) -> dict | None:
-    """The group's line for who looks, or None: switch off, the viewer paused or not in the group, or too few members to keep numbers private
-    (`regla.GRUPO_MINIMO`). Paused members do not count (the group trip leaves them out too)."""
+def de_grupo(usuario: Usuario, d) -> dict | None:
+    """The group's line for who looks, from the tramos `viaje_grupo._Datos` already loaded (0 extra queries): every tramo of the group's trip, closed
+    (`km_fijo`) or open (as the trip screen counts it), all laps, old routes and ordered stages. None: switch off, or the group has no tramo yet."""
     if not viajes_en_orden.persona_lo_tiene(usuario):
         return None
-    activos = {u.id: regla.desde_de_miembro(m.unido) for m, u in miembros if not m.pausado}
-    if usuario.id not in activos or len(activos) < regla.GRUPO_MINIMO:
-        return None
-    return regla.total_grupo(viaje_km.con_clase(db, list(activos), regla.EMPIEZA), activos)
+    total = regla.total_grupo(d.km_vivo(t) for t in d.tramos)
+    return None if total is None else {"total_km": total}

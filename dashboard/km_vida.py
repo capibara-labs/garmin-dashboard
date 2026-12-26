@@ -3,7 +3,7 @@
 A person's lifetime km are running and walking kept as two separate numbers; the comparison and the badges use their sum. The activities come
 already de-duplicated from `web/viaje_km.py` (`con_clase`); this module only adds up, compares and decides what is new.
 """
-from datetime import date, timedelta
+from datetime import date
 
 # Real distances, ascending. `km` is rounded to the km; `fuente` is the public page the number comes from. The ids are the keys of the texts
 # `sitio.vida.ref.<id>` (i18n/es.yaml and en.yaml). Nothing about going around the Earth, on purpose.
@@ -16,8 +16,8 @@ REFERENCIAS = (
      "fuente": "Camino Francés, Saint-Jean-Pied-de-Port to Santiago, about 780 km (https://en.wikipedia.org/wiki/Camino_Franc%C3%A9s)"},
     {"id": "peninsula_baja", "km": 1247.0,
      "fuente": "Baja California peninsula, about 1,247 km long (https://en.wikipedia.org/wiki/Baja_California_peninsula)"},
-    {"id": "sendero_apalaches", "km": 3524.0,
-     "fuente": "Appalachian Trail, about 2,190 miles = 3,524 km (https://appalachiantrail.org/explore/hike-the-a-t/)"},
+    {"id": "sendero_apalaches", "km": 3536.0,
+     "fuente": "Appalachian Trail, 2,197.4 miles = 3,536 km in 2024 (https://en.wikipedia.org/wiki/Appalachian_Trail)"},
     {"id": "ruta_66", "km": 3940.0,
      "fuente": "U.S. Route 66, 2,448 miles = 3,940 km (https://en.wikipedia.org/wiki/U.S._Route_66)"},
     {"id": "sendero_pacifico", "km": 4265.0,
@@ -28,7 +28,6 @@ REFERENCIAS = (
      "fuente": "Great Wall of China, 21,196 km in total, State Administration of Cultural Heritage 2012 (https://en.wikipedia.org/wiki/Great_Wall_of_China)"},
 )
 INSIGNIAS = (500, 1000, 2500, 5000)   # km of running + walking
-GRUPO_MINIMO = 3   # the group total is shown only with at least this many counted members (the viewer included), so nobody can subtract themselves out
 EMPIEZA = date(1970, 1, 1)   # «all the app holds»
 
 
@@ -66,18 +65,8 @@ def nueva_insignia(total_km: float, anunciada: int) -> int:
     return lograda if lograda > anunciada else 0
 
 
-def desde_de_miembro(unido) -> date:
-    """The first day a member's activities count in the group: the day they joined minus one (dates are local, `unido` is UTC). The same rule
-    as `web/viaje_grupo._miembros_desde`."""
-    return unido.date() - timedelta(days=1)
-
-
-def total_grupo(actividades: dict, desde: dict) -> dict | None:
-    """The group's total: for each counted member the activities from their own `desde` on. `actividades` = {uid: [(date, class, km)]},
-    `desde` = {uid: first day} for the CURRENT, non-paused members. Only totals: nobody's own number leaves here. With fewer than `GRUPO_MINIMO`
-    members it gives None (with two people one subtracts their own km and learns the other's)."""
-    if len(desde) < GRUPO_MINIMO:
-        return None
-    todas = [a for uid, dia in desde.items() for a in actividades.get(uid, []) if a[0] >= dia]
-    correr, caminar = totales(todas)
-    return {"correr_km": correr, "caminar_km": caminar, "total_km": round(correr + caminar, 1), "personas": len(desde)}
+def total_grupo(km_de_tramos) -> float | None:
+    """What a group has added together in all its trips: the sum of the km of every tramo (closed or open, any lap). It only grows (people who
+    paused or left stay in it), so nobody can work out one person's number from it. None when the group has no tramo at all."""
+    kms = list(km_de_tramos)
+    return round(sum(kms), 1) if kms else None
