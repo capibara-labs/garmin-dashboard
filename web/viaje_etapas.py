@@ -205,7 +205,7 @@ def entrada(db: Session, usuario: Usuario, viaje: Viaje | None, zona: str) -> st
     secuencia = orden.stage_ids(zona)
     done = set(hechas(db, usuario.id, zona))
     tramos = viaje_estado._tramos(db, viaje) if viaje is not None else []
-    aside = _a_medias(zona, tramos, done)
+    aside = _a_medias(zona, tramos, done) or _a_medias(zona, tramos, set())   # no stage half done: a lap of a done stage may be (back where it was)
     if aside is not None:
         return base_de(aside)
     return next((s for s in secuencia if s not in done), secuencia[0])
