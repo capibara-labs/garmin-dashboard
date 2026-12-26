@@ -171,3 +171,11 @@ Páginas varias
 - `web/lecturas.py`: lecturas de una petición (se piden una vez y se olvidan al escribir). `GET /api/viaje` y `/api/grupos/N/viaje` llevan `ETag` (hash de los bytes exactos) y contestan 304 con `If-None-Match`; el servidor calcula todo igual (no hay revisión barata: no se pudo probar que cubriera todo lo que cambia la respuesta).
 - `site/base.js` `COPIA`/`cargarConCopia`/`precargarViaje`: copia por cuenta en localStorage (máx. 4, 14 días, `VERSION_SITIO` = `VERSION` de sw.js). La copia se pinta sin `escenas`/`reciente` (nunca celebra ni marca visto), los botones que cambian algo esperan (`ops.copia`, `VIAJE.copiaVieja`) y el aro `DS.actualizando` sale tras ~400 ms. Nunca para `?cambiar=1`. Se borra en páginas sin sesión (`actualizar.js`) y con 401/403/404.
 - Fotos: `/perfil/foto/<id>?v=<huella>` (`fotos_perfil.huella`); con la huella vigente `private, max-age=1 año, immutable`. `FOTOS` (base.js) deja la foto vieja a la vista mientras carga la nueva (`conBrillo`).
+
+## Diseño nuevo de grupos (interruptor por persona, apagado para todos)
+
+- Interruptor: `usuarios.diseno_grupos` (migración 0090), tarjeta en /admin «Diseño nuevo de grupos (prueba)»; Python lo decide (`web/diseno_grupos.py`) y manda `ui.diseno_grupos` (`{chats: [ids, el más reciente primero]}`) y `meta` en cada grupo de `ui.sencillo`. Apagado no agrega ninguna clave ni consulta.
+- JS: `site/vista_grupos_nuevo.js` (todo lleva `diseno`); estilos al final de `site/componentes.css`; componentes `DS.barraAporte`, `DS.filaChat`, `DS.tabs.cuenta`.
+- Barra: Viajes, Chats (total sin leer de `grupoCache.lista`, sin ciclo nuevo; con un grupo abre ese chat), Entreno. `#chats` = lista; el chat trae «← Chats» (o el grupo de donde viniste) y «Mapa».
+- Pantalla del grupo: titular + meta, ⋯ (integrantes, invitar, cambiar de ruta, pausar o salir, ajustes), mapa grande sin arrastre (toque o «Ver completo» → capa a pantalla completa con historial: atrás de Android, Escape y «Cerrar»), barra de colores con lista (`aporte` de `/api/grupos/<id>/viaje`), último mensaje, 3 corridas. Rutas clásicas usan el mapa clásico; en orden, `MAPA_GRANDE`.
+- El pasaporte solo vive en «Tu viaje» (con entradas a pasaporte, Mi monito y km de toda la vida).

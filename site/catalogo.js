@@ -434,6 +434,28 @@ def("Navegación", "Selector min / km", "DS.selectorUnidad()", "Cambia qué valo
   DS.selectorUnidad({ etiqueta: "Unidad", activo: "min" }),
   DS.selectorUnidad({ etiqueta: "Unidad", activo: "km" }));
 
+def("Navegación", "Pestañas con número", "DS.tabs() · DS.tabs.cuenta()",
+  "El diseño nuevo de grupos: Viajes, Chats (con el total de mensajes sin leer de todos los grupos) y Entreno. El " +
+  "lugar del número está siempre reservado; con 0 queda invisible.",
+  h("div", { style: "position:relative" }, DS.tabs({ actual: "chats", items: [{ id: "viajes", texto: "Viajes", icono: "globo", href: "#" },
+    { id: "chats", texto: "Chats", icono: "chat", href: "#", cuenta: 3, etiquetaCuenta: "Chats, 3 sin leer" },
+      { id: "entreno", texto: "Entreno", icono: "hoy", href: "#" }] })));
+def("Grupo", "Fila de chat", "DS.filaChat()",
+  "Una fila de la lista de Chats (y el último mensaje en la pantalla del grupo): caritas, nombre, el último " +
+  "mensaje en un renglón y el globito de sin leer. Altura fija.",
+  h("div", { class: "fc-lista" }, DS.filaChat({ href: "#", nombre: "Corredores del Pedregal Norte",
+    caras: [{ iniciales: "BP", color: 1 }, { iniciales: "ED", color: 2 }],
+    resumen: "Dani: Ya casi llego, ¡esperen!", n: 3, etiqueta: "3 sin leer" }),
+    DS.filaChat({ href: "#", nombre: "Familia", caras: [{ iniciales: "CF", color: 3 }], resumen: "Aún no hay mensajes", n: 0 })));
+def("Grupo", "Barra de quién puso cuánto", "DS.barraAporte()",
+  "La barra de colores del viaje del grupo (un color por persona, gris para «Otros») con su leyenda en dos " +
+  "renglones fijos y el total; un toque abre la lista completa.",
+  h("div", { style: "max-width:22rem" }, DS.barraAporte({ segmentos: [{ pct: 30, color: 1 }, { pct: 20, color: 2 },
+    { pct: 12, color: 3 }, { pct: 6, color: 0 }],
+    nombres: [{ nombre: "Tú", km: "9 km", color: 1 }, { nombre: "Esperanza del Carmen", km: "6 km", color: 2 },
+      { nombre: "Dani", km: "4 km", color: 3 }, { nombre: "Otros", km: "2 km", color: 0 }],
+    cuantos: 3, total: "21 km de 60 ›", etiqueta: "Ver quién puso cuánto. 21 km de 60", textoMas: (n) => `+${n}`,
+    onAbrir: () => {} })));
 def("Grupo", "Globito de sin leer", "DS.globito()", "El número de mensajes sin leer (más de 9: «9+»), en la pestaña Chat, en cada fila de «Tus grupos» y en la tarjeta del modo sencillo. Su lugar está siempre reservado: con 0 queda invisible y nada se mueve.",
   h("div", { class: "reacciones" }, DS.globito({ n: 0 }), DS.globito({ n: 3, etiqueta: "3 sin leer" }), DS.globito({ n: 12, etiqueta: "12 sin leer" })),
   DS.segmento({ etiqueta: "Secciones del grupo", activo: "grupo", opciones: [{ id: "grupo", texto: "Grupo" }, { id: "chat", texto: "Chat" }] }));

@@ -1,0 +1,262 @@
+"""The redesigned group screens (switch `diseno_grupos`) painted in node with the real answers of the test app: the Chats tab and list,
+the group screen map-first, the full screen map, Tu viaje; and the switch off keeps today's screens. See tests/test_pantallas_node.py."""
+
+import pytest
+
+from ayudas import csrf_de, post_grupos
+from test_pantallas_node import GO, Mundo, pintar
+from web import diseno_grupos, viajes_en_orden
+
+pytestmark = pytest.mark.usefixtures("web_ctx")
+
+DUMP = """
+const q = (s) => [...document.querySelectorAll(s)];
+const txt = (s) => q(s).map((e) => e.textContent.replace(/\\s+/g, " ").trim());
+const dump = () => ({
+  tabs: q("#tabs .tabs a").map((a) => `${a.dataset.tab}:${a.getAttribute("href")}`),
+  insignia: txt("#tabs .tab-cuenta"),
+  actual: q("#tabs .tabs a").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.dataset.tab),
+  chats: txt(".fila-chat:not(.dg-ultimo) .fc-n"),
+  hash: location.hash,
+});
+"""
+
+
+def _montar(ctx, encendido=True, grupos=1, orden=False, ruta="progreso", pais="yucatan"):
+    m = Mundo(ctx)
+    uid, cl = m.persona("Ana", con_datos=True)
+    bid, cb = m.persona("Beto")
+    m.grupo(uid, bid)
+    m.personas = [bid]
+    m.cb = cb
+    if encendido:
+        with ctx.sesiones() as db:
+            diseno_grupos.poner(db, uid, True)
+    if orden:
+        with ctx.sesiones() as db:
+            viajes_en_orden.poner(db, "grupo", m.gid, True)
+    m.corre(uid, 23, 6.0, "g1")
+    m.corre(bid, 24, 5.0, "g2")
+    data = {"csrf": csrf_de(cl.get("/grupos/nuevo").text), "pais": pais, "ruta": "" if orden else ruta}
+    assert cl.post(f"/api/grupos/{m.gid}/viaje/elegir", data=data).status_code == 200
+    return m, uid, cl
+
+
+def _correr(m, cl, guion, rutas=("#viaje",)):
+    res = pintar(m.capturar(cl), list(rutas), guion=GO + DUMP + guion)
+    assert res["errores"] == [], "\n".join(res["errores"])[:3000]
+    assert res["faltan"] == [], res["faltan"]
+    return res["guion"]
+
+
+def test_switch_off_keeps_todays_screens(web_ctx):
+    m, _, cl = _montar(web_ctx, encendido=False)
+    out = _correr(m, cl, """
+await go("#viaje"); const a = dump();
+await go("#chats"); const b = dump();
+return { a, b, rastros: q(".dg-grupo, .aporte, .dg-mas, .tabs-chats, .fila-chat").length, chico: q(".chat-chico").length };
+""")
+    assert out["rastros"] == 0 and out["chico"] >= 1, out
+    assert not any(t.startswith("chats:") for t in out["a"]["tabs"]), out["a"]
+    assert out["b"]["hash"] != "#chats" or out["b"]["chats"] == [], out["b"]
+
+
+def test_one_group_chats_tab_opens_that_chat_and_the_group_screen_is_map_first(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    assert post_grupos(m.cb, f"/api/grupos/{m.gid}/chat", texto="¿Salimos mañana?").status_code == 200
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(40);
+const a = dump();
+const pantalla = { mapa: q(".dg-mapa").length, barra: q(".aporte").length, ultimo: txt(".dg-ultimo .fc-r"), mas: q(".dg-mas").length,
+  chico: q(".chat-chico").length, resumen: q(".sn-panel, .sn-pastilla").length, corridas: q(".sn-corridas li").length,
+  titular: txt(".dg-titular, .vr-titular, .sn-titular"), meta: txt(".dg-meta") };
+await go("#chats");
+return { a, pantalla, tras: dump() };
+""")
+    assert out["a"]["tabs"][:2] == ["viajes:#viaje", f"chats:#juntos/{m.gid}/chat"], out["a"]
+    p = out["pantalla"]
+    assert p["mapa"] == 1 and p["barra"] == 1 and p["mas"] == 1 and p["chico"] == 0 and p["resumen"] == 0, p
+    assert p["meta"] and p["meta"][0].startswith("Meta:"), p
+    assert any("¿Salimos mañana?" in t for t in p["ultimo"]), p
+    assert out["tras"]["hash"] == f"#juntos/{m.gid}/chat", out["tras"]
+
+
+def test_unread_number_is_on_the_chats_tab_and_the_list_has_every_group(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    with web_ctx.sesiones() as db:
+        from web.modelos import Grupo, MiembroGrupo
+        m.otros = []
+        for nombre in ("Segundo", "Tercero"):
+            g = Grupo(nombre=nombre)
+            db.add(g)
+            db.flush()
+            db.add(MiembroGrupo(grupo_id=g.id, usuario_id=uid, rol="admin"))
+            m.otros.append(g.id)
+        db.commit()
+    for _ in range(3):
+        assert post_grupos(m.cb, f"/api/grupos/{m.gid}/chat", texto="hola").status_code == 200
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(40);
+const a = dump();
+await go("#chats"); await asentar(40);
+return { a, lista: dump(), filas: q(".fc-lista .fila-chat").length, aria: q("#tabs .tabs a").map((x) => x.getAttribute("aria-label")) };
+""")
+    assert out["a"]["tabs"][1] == "chats:#chats", out["a"]
+    assert out["a"]["insignia"] == ["3"], out["a"]
+    assert out["filas"] == 3 and out["lista"]["actual"] == ["chats"], out
+    assert any(a and "3" in a for a in out["aria"]), out["aria"]
+
+
+def test_no_group_chats_tab_offers_to_create_or_join(web_ctx):
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Sola", con_datos=True)
+    with web_ctx.sesiones() as db:
+        diseno_grupos.poner(db, uid, True)
+    out = _correr(m, cl, """
+await go("#viaje"); const a = dump();
+await go("#chats");
+return { a, sin: q(".sn-sin-grupo").length, filas: q(".fila-chat").length, tuViaje: q(".dg-entrada").length };
+""")
+    assert out["a"]["tabs"][1] == "chats:#chats" and out["sin"] >= 1 and out["filas"] == 0 and out["tuViaje"] == 3, out
+
+
+def test_ordered_trip_group_has_the_piece_map_and_a_bar_with_one_colour_per_person(web_ctx):
+    m, uid, cl = _montar(web_ctx, orden=True, pais="baja_california")
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+const caja = q(".dg-mapa")[0];
+return { orden: !!caja && caja.className.includes("dg-orden"), mapa: q(".dg-mapa .mg-caja").length, barra: q(".aporte-barra i").length,
+  leyenda: txt(".aporte-it"), total: txt(".aporte-total"), pildora: txt(".dg-pildora") };
+""")
+    assert out["orden"] and out["mapa"] == 1 and out["barra"] >= 2, out
+    assert out["pildora"] == ["Ver completo"] and out["leyenda"], out
+
+
+def test_classic_group_full_screen_map_opens_and_closes_with_back_and_escape(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+const dentro = () => q(".dg-mapa-dentro .v-mapa").length;
+const out = { dentroAntes: dentro() };
+window.scrollY = 240;
+q(".dg-mapa-toque")[0].click();
+out.pleno = q(".dg-pleno").length; out.enPleno = q(".dg-pleno .v-mapa").length; out.dentroAbierto = dentro();
+q(".dg-pleno .dg-cerrar")[0].click(); await asentar(10);
+out.cerradoPleno = q(".dg-pleno").length; out.devuelto = dentro(); out.scroll = window.scrollY;
+q(".dg-mapa-toque")[0].click();
+const tecla = new window.Event("keydown", { bubbles: true }); tecla.key = "Escape";
+document.dispatchEvent(tecla); await asentar(10);
+out.trasEscape = q(".dg-pleno").length; out.devuelto2 = dentro();
+q(".dg-mapa-toque")[0].click();
+window.dispatchEvent(new window.Event("popstate")); await asentar(10);
+out.trasAtras = q(".dg-pleno").length; out.devuelto3 = dentro(); out.inerte = q("body > *").filter((e) => e.inert).length;
+return out;
+""")
+    assert out["dentroAntes"] == 1 and out["pleno"] == 1 and out["enPleno"] == 1 and out["dentroAbierto"] == 0, out
+    assert out["cerradoPleno"] == 0 and out["devuelto"] == 1 and out["scroll"] == 240, out
+    assert out["trasEscape"] == 0 and out["devuelto2"] == 1, out
+    assert out["trasAtras"] == 0 and out["devuelto3"] == 1 and out["inerte"] == 0, out
+
+
+def test_group_without_a_route_and_paused_keep_todays_rules(web_ctx):
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Ana", con_datos=True)
+    bid, cb = m.persona("Beto")
+    m.grupo(uid, bid)
+    m.personas = [bid]
+    with web_ctx.sesiones() as db:
+        diseno_grupos.poner(db, uid, True)
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(30);
+return { texto: txt(".dg-grupo")[0], elegir: txt(".dg-grupo .boton"), mapa: q(".dg-mapa").length, barra: q(".aporte").length };
+""")
+    assert out["mapa"] == 0 and out["barra"] == 0 and "Elegir" in " ".join(out["elegir"]), out
+    assert post_grupos(cl, f"/grupos/{m.gid}/pausar", pausado="1").status_code in (200, 303)
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(30);
+return { texto: txt(".dg-grupo")[0], mapa: q(".dg-mapa").length, ultimo: q(".dg-ultimo").length };
+""")
+    assert out["mapa"] == 0 and out["ultimo"] == 1, out
+
+
+def test_walking_miles_and_english_paint(web_ctx):
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Ana", con_datos=True, unidades="mi")
+    bid, cb = m.persona("Beto")
+    m.grupo(uid, bid)
+    m.personas = [bid]
+    with web_ctx.sesiones() as db:
+        diseno_grupos.poner(db, uid, True)
+    m.corre(uid, 24, 4.0, "w1")
+    m.viaje_de_grupo(cl, "izamal__caminata")
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+return { meta: txt(".dg-meta"), total: txt(".aporte-total"), titular: txt(".dg-titular") };
+""")
+    assert out["meta"] and " mi" in out["meta"][0] and " mi" in out["total"][0], out
+    res = pintar(m.capturar(cl), ["#viaje"], guion=GO + DUMP + """
+await go("#viaje"); await asentar(60);
+return { meta: txt(".dg-meta"), tabs: txt("#tabs .tabs a") };
+""")
+    assert res["errores"] == []
+    assert res["guion"]["meta"] and res["guion"]["tabs"], res
+
+
+def test_chat_header_has_back_and_map_button_and_back_goes_where_it_came_from(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    out = _correr(m, cl, f"""
+await go("#viaje/g/{m.gid}"); await asentar(30);
+await go("#juntos/{m.gid}/chat"); await asentar(30);
+const desdeGrupo = {{ atras: txt(".dg-atras .boton"), hrefs: q(".dg-atras a").map((a) => a.getAttribute("href")), actual: dump().actual }};
+return {{ desdeGrupo }};
+""")
+    g = out["desdeGrupo"]
+    assert g["hrefs"] == [f"#viaje/g/{m.gid}"] and g["atras"][-1] == "Mapa" and g["actual"] == ["chats"], g
+
+
+def test_more_sheet_lists_everything_and_settings_only_for_the_admin(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    guion = """
+await go("#viaje"); await asentar(30);
+q(".dg-mas")[0].click();
+const hoja = [...document.querySelectorAll("dialog")].pop();
+return { filas: hoja ? [...hoja.querySelectorAll(".dg-hoja-fila")].map((a) => a.textContent) : null };
+"""
+    out = _correr(m, cl, guion)
+    assert out["filas"] == ["Integrantes", "Invitar", "Cambiar de ruta", "Pausar o salir del grupo", "Ajustes del grupo"], out
+
+
+def test_contribution_sheet_lists_the_same_people_as_the_bar(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+q(".aporte")[0].click();
+const hoja = [...document.querySelectorAll("dialog")].pop();
+return { filas: hoja ? [...hoja.querySelectorAll(".dg-aporte-fila")].map((f) => f.textContent.replace(/\\s+/g, " ").trim()) : null,
+  barra: q(".aporte-barra i").length };
+""")
+    assert out["filas"] and len(out["filas"]) == out["barra"], out
+    assert any("Tú" in f for f in out["filas"]), out
+
+
+def test_arrived_group_keeps_the_celebration_and_next_trip_action(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    m.corre(uid, 25, 300.0, "g9")
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+return { botones: txt(".dg-grupo .boton"), mapa: q(".dg-mapa").length, ultimo: q(".dg-ultimo").length };
+""")
+    assert any("siguiente" in b.lower() for b in out["botones"]) and out["ultimo"] == 1, out
+
+
+def test_tu_viaje_has_the_passport_entry_and_the_group_map_has_no_passport(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    m.viaje(cl)
+    out = _correr(m, cl, """
+await go("#viaje/tu"); await asentar(60);
+const mio = { entradas: q(".dg-entrada").map((a) => a.getAttribute("href")), mapa: q(".dg-mapa").length };
+await go("#viaje"); await asentar(60);
+return { mio, pasaporteEnGrupo: q(".dg-grupo .v-pasaporte, .dg-grupo .pasaporte").length };
+""")
+    assert out["mio"]["entradas"] == ["#viaje/mio/pasaporte", "#monito", "#viaje/mio"] and out["mio"]["mapa"] == 1, out
+    assert out["pasaporteEnGrupo"] == 0, out

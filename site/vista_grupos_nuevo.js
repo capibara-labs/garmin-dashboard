@@ -80,7 +80,7 @@ function disenoDatosFila(id) {
   const nombre = sencilloNombre(gid) || T("sitio.selector.grupo");
   const resumen = x.chat ? sencilloResumenChico(mensajes) || T("sitio.dg.sin_mensajes") : T("sitio.gr.cargando");
   const n = x.sin_leer > 0 ? x.sin_leer : 0;
-  return { nombre, caras: (x.caras || {}).caras || [], mas: (x.caras || {}).mas || 0, resumen, n,
+  return { nombre, caras: ((x.caras || {}).caras || []).slice(0, 2), mas: 0, resumen, n,
     etiqueta: [T("sitio.dg.chat_de", { grupo: nombre }), resumen, n > 0 ? T("sitio.chat.sin_leer", { n }) : ""]
       .filter(Boolean).join(". ") };
 }
@@ -178,7 +178,7 @@ function disenoBarra(a, orden, id) {
   const total = T("sitio.viaje.g_km_de", { km: kmDe(a.km), total: U.total(a.total) });
   return DS.barraAporte({
     segmentos: todos.map((p) => ({ pct: p.pct || (a.total ? (p.km / a.total) * 100 : 0), color: p.color })),
-    nombres: todos.map((p) => ({ nombre: p.nombre, km: kmDe(p.km), color: p.color })), cuantos: 3,
+    nombres: todos.map((p) => ({ nombre: p.nombre, km: `${kmDe(p.km)} ${U.label()}`, color: p.color })), cuantos: 3,
     total: `${total} ›`, etiqueta: `${T("sitio.dg.aporte_ver")}. ${total}`, textoMas: (n) => T("sitio.dg.aporte_mas", { n }),
     onAbrir: () => disenoHojaAporte(a, orden) });
 }
