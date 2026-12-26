@@ -143,7 +143,9 @@ const VIAJE_ORDEN = (() => {
     }));
     const [sx, sy] = xy(etapas[0].salida.lon, etapas[0].salida.lat);
     svg.append(sv("circle", { cx: sx, cy: sy, r: 5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }));
-    puntos.push({ x: sx, y: sy, r: 6, texto: etapas[0].salida.nombre, fuerte: true });
+    const llegadaFinal = ultimo(etapas[etapas.length - 1].pueblos);
+    const cierra = pieza === null && llegadaFinal.id === etapas[0].salida.id;   // a circuit: the last stage names the place
+    puntos.push({ x: sx, y: sy, r: 6, texto: cierra ? "" : etapas[0].salida.nombre, fuerte: true });
     const botones = [];
     etapas.forEach((e) => {
       const fin = ultimo(e.pueblos);

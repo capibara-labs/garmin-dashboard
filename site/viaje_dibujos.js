@@ -8,6 +8,7 @@ const DIBUJOS = (() => {
   const c = (x, y, q, f) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${col(f)}"/>`;
   const linea = (d, f, w = 2) => `<path d="${d}" fill="none" stroke="${col(f)}" stroke-width="${w}" stroke-linecap="round"/>`;
   const palma = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${linea("M0 0Q3 -10 0 -20", "i8", 3)}${linea("M0 -20Q-9 -27 -13 -17M0 -20Q9 -27 13 -17M0 -20Q-5 -32 -12 -28M0 -20Q5 -32 12 -28", "i7", 3)}</g>`;
+  const mueve = (dx, svg) => `<g transform="translate(${dx} 0)">${svg}</g>`;   // a drawing nudged sideways: an offset, the real place never moves
   const puerta = (x) => p(`M${x - 4} 0V-8A4 4 0 0 1 ${x + 4} -8V0Z`, "i8");
   const DIB = {
     merida: r(-16, -18, 32, 18, "i1") + r(-16, -32, 9, 32, "i1") + r(7, -32, 9, 32, "i1") + p("M-17 -32L-11.5 -39L-6 -32ZM6 -32L11.5 -39L17 -32Z", "i4") + puerta(0) + c(0, -16, 3, "i2"),
@@ -20,7 +21,7 @@ const DIBUJOS = (() => {
     playa: p("M-24 0Q0 -9 24 0Z", "i3") + palma(-11, -3, 1.2) + linea("M9 -3L13 -22", "i6", 2) + p("M0 -19Q11 -35 26 -15Q13 -22 0 -19Z", "i4") + p("M9 -21Q12 -28 15 -27Q19 -24 18 -18Q13 -21 9 -21Z", "i6"),
     cenote: `<ellipse cx="0" cy="-7" rx="22" ry="10" fill="${col("i2")}"/><ellipse cx="0" cy="-5" rx="17" ry="7" fill="${col("i5")}"/>` + linea("M-15 -12V-5M-9 -15V-7M10 -15V-6M15 -12V-7", "i7", 2.5),
     pueblo: r(-14, -12, 14, 12, "i6") + p("M-16 -12L-7 -20L2 -12Z", "i4") + r(2, -9, 11, 9, "i1") + p("M0 -9L7.5 -16L15 -9Z", "i8") + r(-9, -7, 4, 7, "i8"),
-    laguna: `<ellipse cx="0" cy="-6" rx="26" ry="8" fill="${col("i5")}"/>` + r(-16, -9, 24, 2, "i8") + r(-15, -9, 2, 7, "i8") + r(5, -9, 2, 7, "i8") + palma(17, -5, 1.1),
+    laguna: mueve(-3, `<ellipse cx="0" cy="-6" rx="26" ry="8" fill="${col("i5")}"/>` + r(-16, -9, 24, 2, "i8") + r(-15, -9, 2, 7, "i8") + r(5, -9, 2, 7, "i8") + palma(17, -5, 1.1)),   // nudged 3 to the left: the palm leaf reached 31 and left the end of the card on the small map
     // Holanda
     binnenhof: r(-12, -12, 24, 12, "i1") + p("M-14 -12L0 -29L14 -12Z", "i8") + r(-21, -22, 6, 22, "i2") + r(15, -22, 6, 22, "i2") + p("M-22 -22L-18 -34L-14 -22ZM14 -22L18 -34L22 -22Z", "i4") + puerta(0) + c(0, -17, 2.5, "i3"),
     molino: p("M-8 0L-5 -22H5L8 0Z", "i1") + p("M-6 -22L0 -29L6 -22Z", "i4") + linea("M-18 -40L18 -8M18 -40L-18 -8", "i8", 2.4) + c(0, -24, 3, "i2") + puerta(0),
@@ -55,7 +56,7 @@ const DIBUJOS = (() => {
     clam: p("M-17 0Q-21 -23 0 -27Q21 -23 17 0Z", "i1") + linea("M0 0V-25M-6 0L-11 -21M6 0L11 -21M-12 -2L-17 -14M12 -2L17 -14", "i2", 1.3) + p("M-17 0Q0 5 17 0Z", "i2") + c(0, -3, 3, "i6"),
     cirio: p("M-5.5 0L-1.8 -44H1.8L5.5 0Z", "i8") + linea("M-1.5 -35L-10 -39M1.5 -29L11 -34M-2 -22L-11 -26M2 -16L10 -20M-2.5 -9L-9 -12M1 -41L7 -46", "i7", 2)
       + c(-10, -39, 1.6, "i3") + c(11, -34, 1.6, "i3") + c(-11, -26, 1.6, "i3") + c(10, -20, 1.6, "i3") + c(0, -46, 3, "i3") + p("M-18 0Q-13 -9 -6 0ZM6 0Q12 -8 19 0Z", "i2"),
-    whale: p("M-24 -4Q-21 -19 -2 -17Q16 -16 21 -6Q17 0 0 0H-22Z", "g0") + p("M19 -6Q27 -12 25 -20Q30 -15 34 -17Q33 -9 22 -2Z", "g0") + p("M-18 -3Q-2 2 16 -3Q0 0 -18 -3Z", "i6") + c(-15, -9, 1.5, "i8") + linea("M-9 -17V-27M-9 -27L-14 -31M-9 -27L-4 -31", "i5", 1.6) + linea("M-24 1Q-18 -2 -12 1T0 1T12 1T24 1", "i5", 1.6),
+    whale: mueve(-5, p("M-24 -4Q-21 -19 -2 -17Q16 -16 21 -6Q17 0 0 0H-22Z", "g0") + p("M19 -6Q27 -12 25 -20Q30 -15 34 -17Q33 -9 22 -2Z", "g0") + p("M-18 -3Q-2 2 16 -3Q0 0 -18 -3Z", "i6") + c(-15, -9, 1.5, "i8") + linea("M-9 -17V-27M-9 -27L-14 -31M-9 -27L-4 -31", "i5", 1.6) + linea("M-24 1Q-18 -2 -12 1T0 1T12 1T24 1", "i5", 1.6)),   // nudged 5 to the left so its tail does not touch the next drawing on the small map (it spanned -24 to 34)
     metal_church: r(-16, -12, 32, 12, "g0") + p("M-18 -12L-9 -21H9L18 -12Z", "i4") + r(-6, -30, 12, 30, "g0") + p("M-8 -30L0 -45L8 -30Z", "i4") + p("M-3 0V-8A3 3 0 0 1 3 -8V0Z", "i8") + c(0, -21, 2.6, "i3") + linea("M-14 -6H-8M8 -6H14M-3 -26H3", "i2", 1.2),
     mission: r(-21, -9, 13, 9, "i2") + r(8, -9, 13, 9, "i2") + r(-8, -22, 16, 22, "i1") + p("M-8 -22Q0 -31 8 -22Z", "i1") + p("M-3 -22V-26A3 3 0 0 1 3 -26V-22Z", "i8") + puerta(0) + r(-0.8, -41, 1.6, 9, "i8") + r(-3.2, -38, 6.4, 1.6, "i8"),
     farm_fields: p("M-24 0L-18 -7H18L24 0Z", "i7") + p("M-18 -7L-12 -13H12L18 -7Z", "i3") + p("M-12 -13L-7 -18H7L12 -13Z", "i7") + linea("M0 0V-18M-12 0L-7 -18M12 0L7 -18", "i8", 1) + linea("M16 -18V-34", "i8", 2) + linea("M10 -38L22 -30M22 -38L10 -30", "i6", 1.8),
