@@ -95,7 +95,7 @@
     sea("sea_lion", "sea_lion", -110.3, 24.8, "bob", [4, 4, 4, 4], { react: "swim", duration: 4 }),   // Los Islotes, off La Paz
     sea("sea_lion", "sea_lion", -109.75, 22.8, "bob", [4, 4, 4, 4], { react: "swim", duration: 4.5 }),   // the rocks of Cabo
     sea("whale_shark", "whale_shark", -110.0, 24.45, "drift", [26, 4, 26, 4], { react: "swim", duration: 16 }),   // the bay of La Paz
-    sea("pelican", "pelican", -111.9, 27.0, "fly", [90, 10, 90, 10], { react: "fly", duration: 22 }),
+    sea("pelican", "pelican", -112.2, 27.0, "fly", [90, 10, 90, 10], { react: "fly", duration: 22 }),
     sea("pelican", "pelican", -116.9, 29.9, "fly", [70, 10, 70, 10], { react: "fly", duration: 20 }),
     sea("pelican", "pelican", -110.7, 24.4, "fly", [70, 10, 70, 10], { react: "fly", duration: 18, far: false }),
     sea("fishing_boat", "fishing_boat", -116.5, 30.55, "drift", [30, 3, 30, 3], { react: "walk", duration: 14 }),   // San Quintín

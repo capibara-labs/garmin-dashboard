@@ -49,7 +49,7 @@ const VIAJE_ORDEN = (() => {
     const [dx, dy] = [hasta[0] - desde[0], hasta[1] - desde[1]];
     const largo = Math.hypot(dx, dy);
     const parte = Math.max(0, Math.min(1, (largo - 0.05) / CURVA_LARGO));
-    const tamano = CURVA_MAX * 1.35 * parte * fuerza * lado;
+    const tamano = CURVA_MAX * 1.0 * parte * fuerza * lado;
     return [[0.3, tamano], [0.68, tamano * forma]].map(([a, o]) => [desde[0] + dx * a - dy * o, desde[1] + dy * a + dx * o]);
   }
 
@@ -64,22 +64,54 @@ const VIAJE_ORDEN = (() => {
     const plano = (p) => [p[0] * coseno, p[1]];
     const lugares = recta.map(plano);
     const tramoDe = (i, lado, fuerza, forma) => {
+      if (!fuerza) {   // straight: the same number of points, on the chord
+        const partes = TRAMOS_CURVA * 3;
+        return Array.from({ length: partes + 1 }, (_, k) => [lugares[i][0] + ((lugares[i + 1][0] - lugares[i][0]) * k) / partes,
+          lugares[i][1] + ((lugares[i + 1][1] - lugares[i][1]) * k) / partes]);
+      }
       const controles = controlesDe(lugares[i], lugares[i + 1], lado, fuerza, forma);
-      const antes = lugares[Math.max(0, i - 1)];
-      const despues = lugares[Math.min(lugares.length - 1, i + 2)];
+      // the neighbours only give the direction the line arrives and leaves with: they are brought as near as this leg is long
+      const cerca = (centro, vecino, largo) => {
+        const d = Math.hypot(vecino[0] - centro[0], vecino[1] - centro[1]);
+        const k = d > largo ? largo / d : 1;
+        return [centro[0] + (vecino[0] - centro[0]) * k, centro[1] + (vecino[1] - centro[1]) * k];
+      };
+      const largoTramo = Math.hypot(lugares[i + 1][0] - lugares[i][0], lugares[i + 1][1] - lugares[i][1]);
+      const antes = cerca(lugares[i], lugares[Math.max(0, i - 1)], largoTramo * 0.5);
+      const despues = cerca(lugares[i + 1], lugares[Math.min(lugares.length - 1, i + 2)], largoTramo * 0.5);
       const curva = VIAJE_MAPA.cat([antes, lugares[i], ...controles, lugares[i + 1], despues], TRAMOS_CURVA);
       return curva.slice(TRAMOS_CURVA, TRAMOS_CURVA * 4 + 1);
     };
     const agua = (puntos) => (tierra ? puntos.filter((q) => !tierra(q[0] / coseno, q[1])).length : 0);
+    // the whole line with its bends worth `peso` (1 = full): the bend of each leg is the one that crosses the least water
+    const armar = (peso) => {
+      const tramos = [];
+      for (let i = 0; i < recta.length - 1; i++) {
+        const clave = `${e.id}-${i}`;
+        const lado = azarDe(clave) < 0.5 ? 1 : -1;
+        const fuerza = (0.65 + 0.35 * azarDe(clave + "f")) * peso;
+        const forma = azarDe(clave + "s") < 0.5 ? -0.9 : 0.7;
+        const opciones = [[lado, fuerza], [-lado, fuerza], [lado, fuerza / 2], [-lado, fuerza / 2], [lado, 0]];
+        const candidatos = opciones.map(([l, f]) => tramoDe(i, l, f, forma));
+        tramos.push(candidatos.reduce((a, c) => (agua(c) < agua(a) ? c : a)));
+      }
+      return tramos;
+    };
+    const cruza = (tramos) => {
+      const puntos = tramos.flatMap((t, i) => (i ? t.slice(1) : t));
+      const lado = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      for (let a = 0; a < puntos.length - 1; a++) {
+        for (let b = a + 2; b < puntos.length - 1; b++) {
+          const [p, q, r, s] = [puntos[a], puntos[a + 1], puntos[b], puntos[b + 1]];
+          if (lado(p, q, r) * lado(p, q, s) < 0 && lado(r, s, p) * lado(r, s, q) < 0) return true;
+        }
+      }
+      return false;
+    };
+    // a line that crosses itself is bent less until it does not (the last resort is the straight line)
+    const tramos = [1, 0.6, 0.3, 0].map(armar).find((t, k, todos) => !cruza(t) || k === todos.length - 1);
     const salida = [recta[0]];
-    for (let i = 0; i < recta.length - 1; i++) {
-      const clave = `${e.id}-${i}`;
-      const lado = azarDe(clave) < 0.5 ? 1 : -1;
-      const fuerza = 0.65 + 0.35 * azarDe(clave + "f");
-      const forma = azarDe(clave + "s") < 0.5 ? -0.9 : 0.7;
-      const candidatos = [[lado, fuerza], [-lado, fuerza], [lado, fuerza / 2], [-lado, fuerza / 2], [lado, 0]]
-        .map(([l, f]) => tramoDe(i, l, f, forma));
-      const mejor = candidatos.reduce((a, c) => (agua(c) < agua(a) ? c : a));
+    tramos.forEach((mejor, i) => {
       const largos = mejor.slice(1).map((q, k) => Math.hypot(q[0] - mejor[k][0], q[1] - mejor[k][1]));
       const total = Math.max(largos.reduce((a, c) => a + c, 0), 1e-9);
       const [km0, km1] = [recta[i][2], recta[i + 1][2]];
@@ -89,7 +121,7 @@ const VIAJE_ORDEN = (() => {
         const ultimo = k === mejor.length - 2;
         salida.push(ultimo ? recta[i + 1] : [q[0] / coseno, q[1], km0 + ((km1 - km0) * corrido) / total]);
       });
-    }
+    });
     return salida;
   }
 

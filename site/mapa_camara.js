@@ -1,5 +1,6 @@
 // Map camera (`MAPA_CAMARA`): pure math, no DOM. A camera looks at a world (map units) through a screen of `width` x `height`;
-// `zoom` = screen units per world unit. `limits` (optional) = {box: {x, y, w, h}, minZoom, maxZoom}: the view never leaves the box.
+// `zoom` = screen units per world unit. `limits` (optional) = {box: {x, y, w, h}, minZoom, maxZoom, keep}: the view never leaves the box;
+// `keep(x, y)` (optional) gives the nearest allowed middle of the view (a shape inside the box): the view slides along its edge.
 const MAPA_CAMARA = (() => {
   const clampNumber = (value, low, high) => Math.min(Math.max(value, low), high);
 
@@ -21,6 +22,7 @@ const MAPA_CAMARA = (() => {
       const box = state.limits.box;
       state.cx = clampAxis(state.cx, state.width / state.zoom, box.x, box.w);
       state.cy = clampAxis(state.cy, state.height / state.zoom, box.y, box.h);
+      if (state.limits.keep) [state.cx, state.cy] = state.limits.keep(state.cx, state.cy);
       return api;
     }
 
@@ -59,9 +61,21 @@ const MAPA_CAMARA = (() => {
 
     /** The world follows the finger: `dx` and `dy` are screen units. */
     function panBy(dx, dy) {
+      const [fromX, fromY] = [state.cx, state.cy];
       state.cx -= dx / state.zoom;
       state.cy -= dy / state.zoom;
-      return clamp();
+      clamp();
+      if (state.limits && state.limits.keep) {
+        // sliding along the edge of the shape never takes a step longer than the finger's
+        const [stepX, stepY] = [state.cx - fromX, state.cy - fromY];
+        const longest = Math.hypot(dx, dy) / state.zoom;
+        const step = Math.hypot(stepX, stepY);
+        if (step > longest && step > 0) {
+          state.cx = fromX + (stepX * longest) / step;
+          state.cy = fromY + (stepY * longest) / step;
+        }
+      }
+      return api;
     }
 
     /** Zooms so that the world point under `point` (screen units) stays there. */

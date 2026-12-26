@@ -48,12 +48,12 @@
     dry("bell_cow", "bell_cow", -7.43, 43.31, "bob", [2, 2, 2, 2], { react: "bells", duration: 5 }),
     dry("arrow", "arrow", -6.56, 43.42, "still", [0, 0, 0, 0], { react: "glow" }),
     dry("pilgrim", "pilgrim", -8.33, 42.93, "still", [0, 0, 0, 0], { react: "walk" }),
-    dry("chestnut", "chestnut", -7.15, 43.31, "still", [0, 0, 0, 0], { react: "leaves_fall" }),
+    dry("chestnut", "chestnut", -7.15, 43.31, "still", [0, 0, 0, 0], { react: "leaves_fall", far: false }),
     dry("queimada", "queimada", -8.6, 43.0, "still", [0, 0, 0, 0], { react: "fire" }),
     dry("cruceiro", "cruceiro", -7.71, 43.08, "still", [0, 0, 0, 0], { react: "glow" }),
     dry("cider", "cider", -6.02, 43.24, "still", [0, 0, 0, 0], { react: "bottle_pour" }),
-    dry("hospital", "hospital", -6.71, 43.42, "still", [0, 0, 0, 0], { react: "fog" }),
-    dry("asturcon", "asturcon", -6.88, 43.4, "bob", [3, 3, 3, 3], { react: "gallop", duration: 4 }),
+    dry("hospital", "hospital", -6.71, 43.42, "still", [0, 0, 0, 0], { react: "fog", far: false }),
+    dry("asturcon", "asturcon", -6.88, 43.4, "bob", [3, 3, 3, 3], { react: "gallop", duration: 4, far: false }),
     dry("wolf", "wolf", -6.45, 43.05, "bob", [3, 3, 3, 3], { react: "howl", duration: 4 }),
     // what belongs to the Camino and the classic map does not draw
     sea("dolphins", "dolphin", -9.45, 43.0, "leap", [4, 18, 24, 4], { react: "jump", duration: 5.5 }),   // off Fisterra
@@ -65,7 +65,7 @@
     sea("sailboat", "sailboat", -9.3, 43.2, "drift", [20, 3, 20, 3], { duration: 17, far: false }),
     dry("pilgrim", "pilgrim", -6.3, 43.36, "run", [18, 1, 18, 1], { duration: 12 }),
     dry("pilgrim", "pilgrim", -7.9, 42.9, "run", [18, 1, 18, 1], { duration: 13, far: false }),
-    dry("bell_cow", "bell_cow", -7.0, 43.22, "bob", [2, 2, 2, 2], { duration: 5.5 }),
+    dry("bell_cow", "bell_cow", -7.0, 43.22, "bob", [2, 2, 2, 2], { duration: 5.5, far: false }),
     dry("sheep", "sheep", -6.6, 43.15, "bob", [2, 2, 2, 2], { duration: 4.5 }),
     dry("sheep", "sheep", -7.2, 42.95, "bob", [2, 2, 2, 2], { duration: 5, far: false }),
     dry("stork", "stork", -8.1, 43.05, "fly", [50, 8, 50, 8], { duration: 15 }),
@@ -77,5 +77,7 @@
     sea("gull", "gull", -8.0, 43.85, "fly", [70, 8, 70, 8], { duration: 13, far: false }),
   ];
 
-  MAPA_GRANDE.registrar("camino_santiago", { texts: "camino", drawings, land, living });
+  // the name of Santiago de Compostela is long: the map writes this one (a short name next to the place)
+  const short = { santiago: "sitio.viaje.camino.santiago_corto" };
+  MAPA_GRANDE.registrar("camino_santiago", { texts: "camino", drawings, land, living, short });
 })();

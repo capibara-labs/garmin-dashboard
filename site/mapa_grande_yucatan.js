@@ -64,7 +64,7 @@
     dry("ceiba", "ceiba", -89.38, 20.17, "still", [0, 0, 0, 0], { react: "leaves_fall" }),
     dry("cochinita", "cochinita", -89.36, 21.13, "still", [0, 0, 0, 0], { react: "steam" }),
     dry("toh", "toh", -87.79, 20.62, "bob", [3, 3, 3, 3], { react: "fly", duration: 3.5 }),
-    dry("hammock", "hammock", -87.75, 20.14, "still", [0, 0, 0, 0], { react: "hammock_swing" }),
+    dry("hammock", "hammock", -87.75, 20.14, "still", [0, 0, 0, 0], { react: "hammock_swing", piece: false }),
     dry("melipona", "melipona", -88.75, 20.4, "fly", [20, 6, 20, 6], { react: "fly", duration: 6 }),
     dry("alux", "alux", -89.6, 20.02, "bob", [2, 2, 2, 2], { react: "poof", duration: 3 }),   // hidden in the classic map: three spots
     // what belongs to the peninsula and the classic map does not draw
@@ -72,7 +72,7 @@
     dry("spider_monkey", "spider_monkey", -88.9, 18.2, "bob", [3, 3, 3, 3], { react: "jump", duration: 4, far: false }),
     dry("toucan", "toucan", -88.2, 18.45, "fly", [40, 8, 40, 8], { react: "fly", duration: 14 }),
     dry("iguana", "iguana", -88.2, 19.5, "run", [14, 1, 14, 1], { react: "gallop", duration: 9 }),
-    dry("iguana", "iguana", -88.55, 20.62, "run", [14, 1, 14, 1], { react: "gallop", duration: 10, far: false }),
+    dry("iguana", "iguana", -88.55, 20.62, "run", [14, 1, 14, 1], { react: "gallop", duration: 10, far: false, piece: false }),
     sea("pelican", "pelican", -89.95, 21.5, "fly", [70, 10, 70, 10], { react: "fly", duration: 20 }),
     sea("pelican", "pelican", -90.55, 20.75, "fly", [50, 10, 50, 10], { react: "fly", duration: 19, far: false }),
     sea("fishing_boat", "fishing_boat", -89.6, 21.62, "drift", [30, 3, 30, 3], { react: "walk", duration: 14 }),   // off Progreso

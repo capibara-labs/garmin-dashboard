@@ -58,10 +58,10 @@
     dry("tulips", "tulips", 5.88, 52.68, "still", [0, 0, 0, 0], { react: "bloom" }),
     dry("bike", "bike", 4.69, 52.1, "run", [30, 1, 30, 1], { react: "bike_ride", duration: 9 }),
     dry("houseboat", "houseboat", 5.0, 52.2, "still", [0, 0, 0, 0], { react: "boat_pass" }),
-    dry("cheese_market", "cheese_market", 4.99, 52.62, "still", [0, 0, 0, 0], { react: "cheese_roll" }),
+    dry("cheese_market", "cheese_market", 4.99, 52.62, "still", [0, 0, 0, 0], { react: "cheese_roll", piece: false }),
     dry("clogs", "clogs", 4.93, 52.45, "bob", [2, 2, 2, 2], { react: "dance", duration: 4 }),
-    dry("heron", "heron", 4.87, 52.27, "bob", [2, 2, 2, 2], { react: "fly", duration: 5 }),
-    dry("stroopwafel", "stroopwafel", 4.56, 52.05, "still", [0, 0, 0, 0], { react: "steam" }),
+    dry("heron", "heron", 4.67, 52.52, "bob", [2, 2, 2, 2], { react: "fly", duration: 5, piece: false, far: false }),
+    dry("stroopwafel", "stroopwafel", 4.86, 51.8, "still", [0, 0, 0, 0], { react: "steam" }),
     dry("dike_sheep", "dike_sheep", 5.6, 53.17, "bob", [2, 2, 2, 2], { react: "jump", duration: 5 }),
     sea("skutsje", "skutsje", 5.3, 52.75, "drift", [24, 3, 24, 3], { react: "swim", duration: 16 }),
     dry("greenhouse", "greenhouse", 4.24, 51.93, "still", [0, 0, 0, 0], { react: "glow" }),
@@ -69,7 +69,7 @@
     // what belongs to the Netherlands and the classic map does not draw
     sea("seal", "seal", 5.16, 53.18, "bob", [3, 3, 3, 3], { react: "swim", duration: 5 }),   // the sandbanks of the Wadden Sea
     sea("seal", "seal", 5.34, 53.17, "bob", [3, 3, 3, 3], { react: "swim", duration: 6, far: false }),
-    dry("texel_sheep", "sheep", 4.82, 53.1, "bob", [2, 2, 2, 2], { react: "jump", duration: 4.5 }),
+    dry("texel_sheep", "sheep", 4.82, 53.1, "bob", [2, 2, 2, 2], { react: "jump", duration: 4.5, far: false }),
     dry("stork", "stork", 5.4, 52.0, "fly", [50, 8, 50, 8], { duration: 15 }),
     dry("stork", "stork", 6.0, 52.9, "fly", [50, 8, 50, 8], { duration: 17, far: false }),
     dry("heron", "heron", 6.0, 52.45, "bob", [2, 2, 2, 2], { duration: 5, far: false }),
