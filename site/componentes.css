@@ -1278,15 +1278,19 @@ body:has(.flotante.en-cuarta) .tabs.tabs-chats a:nth-child(3) { grid-column: 4; 
 .fc-lista { display: grid; gap: var(--space-4); }
 .fila-chat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); min-height: 3.6rem;
   padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); text-decoration: none; }
-.fila-chat .fc-caras { display: inline-flex; align-items: center; width: 4.4em; overflow: hidden; }   /* the same column in every row */
+.fila-chat .fc-caras { display: inline-flex; align-items: center; width: 1.5rem; overflow: hidden; }   /* the same column in every row */
 .fila-chat .fc-txt { display: grid; min-width: 0; gap: 2px; }
 .fila-chat .fc-n { font: 700 var(--text-m)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-chat .fc-r { color: var(--ink-2); font: 400 var(--text-s)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.25em; }
 .fila-chat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* the chat's back row */
-.dg-atras { display: flex; justify-content: space-between; align-items: center; gap: var(--space-8); }
-.dg-atras .boton.sec { padding-inline: var(--space-14); }   /* over `.grupo-todos .boton`, which aligns a text link with the title */
+.dg-atras { display: flex; align-items: center; gap: var(--space-8); margin: 0; }
+.dg-atras .boton { flex: none; white-space: nowrap; }
+.dg-atras .boton.sec { padding-inline: var(--space-14); }
+.dg-atras .dg-flecha { min-width: 44px; padding-inline: 0; justify-content: center; font-size: var(--text-l); }
+.dg-atras .dg-campana { min-width: 44px; padding-inline: 0; }
+.dg-atras-n { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-l)/1.2 var(--font-sans); }   /* over `.grupo-todos .boton`, which aligns a text link with the title */
 
 /* the group screen */
 .dg-grupo { display: grid; gap: var(--space-12); }
@@ -1360,9 +1364,10 @@ body:has(.flotante.en-cuarta) .tabs.tabs-chats a:nth-child(3) { grid-column: 4; 
 .dg-pleno { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--page);
   padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .dg-pleno-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-8) var(--space-12); }
-.dg-pleno-mapa { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; padding: 0 var(--space-8); }
-.dg-pleno-mapa > * { max-width: 100%; max-height: 100%; }
-.dg-pleno-mapa > .v-mapa { width: min(100%, 60dvh); }   /* the classic map fills the width as far as the height allows */
+.dg-pleno-mapa { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; container-type: size; background: var(--viaje-mar); }
+.dg-pleno-mapa.dg-p-clasico { background: linear-gradient(var(--viaje-mar) 50%, var(--viaje-tierra) 50%); }   /* the bands continue the sea above and the land below */
+.dg-pleno-mapa > .mg-caja { width: min(100cqw, calc(100cqh * 360 / 440)); border-radius: 0; }   /* edge to edge; the engine's frame keeps its shape */
+.dg-pleno-mapa > .v-mapa { width: min(100cqw, calc(100cqh * 400 / 390)); border-radius: 0; }
 .dg-pleno-pie { display: grid; gap: var(--space-8); padding: var(--space-8) var(--space-12) var(--space-12); }
 .dg-pleno-abierto { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .dg-pleno, .dg-pildora { transition: none; animation: none; } }

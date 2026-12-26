@@ -606,6 +606,7 @@ function grupoPonerAtras(M, panel) {
     return;
   }
   M.atras.classList.remove("dg-atras");
+  M.cab.hidden = false;
   const alGrupo = panel === "chat" && chatVolver === `#viaje/g/${M.id}`;
   const texto = `← ${alGrupo ? grupoNombreConocido(M.id) || T("sitio.tab.grupo") : T("sitio.viajes.volver")}`;
   const destino = panel === "chat" ? chatVolver : "#viaje";
@@ -648,8 +649,9 @@ function grupoVerPanel(M, panel) {
   if (M.panelChat) M.panelChat.hidden = panel !== "chat";
   M.adm.hidden = true;
   grupoPonerAtras(M, panel);
-  if (S && S.silenciar) S.silenciar.hidden = panel !== "chat";
+  if (S && S.silenciar) S.silenciar.hidden = panel !== "chat" || disenoGrupos();   // the redesign has the bell in its row instead
   if (S && panel === "chat") chatMostrar(S);
+  if (panel === "chat" && disenoGrupos()) grupoPonerAtras(M, panel);   // the chat's mute button exists by now: the bell follows it
   if (panel === "chat" && window.usoPantalla) window.usoPantalla("chat");
 }
 

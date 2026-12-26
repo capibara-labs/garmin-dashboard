@@ -490,24 +490,24 @@ function tuMonitoNodo(v) {
 }
 
 /** The week's line, the stamps and «Ver pasaporte ›»: one block with one spacing (Tu viaje, both designs). */
-function tuBloqueNodo() {
+function tuBloqueNodo(sinLiga) {
   const s = ((datos && datos.semanas_hoy) || []).find((x) => x.estado === "actual"), st = (s && s.stats) || {};
   const km = st.km_todo != null ? st.km_todo : st.km;
   const cifras = st.cuenta || st.corridas
     ? [st.cuenta || Tn("sitio.corrida", st.corridas), km != null ? Tm("sitio.km_n", { n: fmt(U.dist(km)) }) : null].filter(Boolean).join(" · ")
     : textoSinActividad();
   const semana = h("p", { class: "tv-semana" }, h("b", {}, T("sitio.tuviaje.semana")), " · ", cifras);
-  return h("div", { class: "tv-bloque" }, semana, tuPasaporteNodo());
+  return h("div", { class: "tv-bloque" }, semana, tuPasaporteNodo(sinLiga));
 }
 
 let tuPasCache = null;   // la respuesta de /api/viaje mientras no cambie tu viaje
 let viajeCambios = 0;   // counts «viaje:cambio» events: part of what Viajes paints
 window.addEventListener("viaje:cambio", () => { tuPasCache = null; ++viajeCambios; });
 /** La tira del pasaporte: tus últimos sellos (el más reciente primero; los dorados salen como en el pasaporte) y «Ver pasaporte ›». Altura fija; llena al llegar. */
-function tuPasaporteNodo() {
+function tuPasaporteNodo(sinLiga) {
   const sellos = h("div", { class: "tv-sellos", "aria-live": "polite" }, ...[0, 1, 2, 3].map(() => DS.esqueleto({ forma: "bloque" })));
   const ver = h("a", { class: "tv-ver", href: "#viaje/mio/pasaporte" }, T("sitio.tuviaje.ver_pas"));
-  const pas = h("div", { class: "tv-pas" }, sellos, ver);
+  const pas = h("div", { class: "tv-pas" }, sellos, sinLiga ? null : ver);   // the redesign has its own «Pasaporte» row
   const vacio = () => {   // no stamps yet: the block shrinks to its two real lines (no empty slot for stamps)
     pas.classList.add("tv-pas-vacio");
     DS.sustituye(sellos, h("p", { class: "tv-vacio" }, T("sitio.tuviaje.pas_vacio")));

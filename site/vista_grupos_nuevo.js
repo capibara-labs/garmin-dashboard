@@ -79,7 +79,7 @@ function disenoDatosFila(id) {
   const nombre = sencilloNombre(gid) || T("sitio.selector.grupo");
   const resumen = x.chat ? sencilloResumenChico(mensajes) || T("sitio.dg.sin_mensajes") : T("sitio.gr.cargando");
   const n = x.sin_leer > 0 ? x.sin_leer : 0;
-  return { nombre, caras: ((x.caras || {}).caras || []).slice(0, 2), mas: 0, resumen, n,
+  return { nombre, caras: ((x.caras || {}).caras || []).slice(0, 1), mas: 0, resumen, n,
     etiqueta: [T("sitio.dg.chat_de", { grupo: nombre }), resumen, n > 0 ? T("sitio.chat.sin_leer", { n }) : ""]
       .filter(Boolean).join(". ") };
 }
@@ -126,17 +126,44 @@ function renderChats() {
 
 // ---------- the back row of a chat: «← Chats» and the «Mapa» button of that group ----------
 
-/** The row above a full chat (design on): where «←» goes and the button to the group's map. `destino` = chatVolver. */
+/** The one compact row above a full chat (design on): «←», the group's name (cut with «…»), the mute bell and the «Mapa» pill.
+ *  `destino` = chatVolver. The group's own header and the mute link are hidden there (the bell takes the link's place). */
 function disenoAtrasChat(M, destino) {
+  const nombre = grupoNombreConocido(M.id) || T("sitio.tab.grupo");
   const aLaLista = destino === "#chats";
   const aGrupo = destino === `#viaje/g/${M.id}`;
-  const nombreGrupo = grupoNombreConocido(M.id) || T("sitio.tab.grupo");
-  const texto = aLaLista ? T("sitio.dg.volver_chats") : aGrupo ? nombreGrupo : T("sitio.viajes.volver");
-  const nombre = grupoNombreConocido(M.id) || T("sitio.tab.grupo");
-  M.atras.replaceChildren(DS.boton(`← ${texto}`, { variante: "texto", chico: true, onclick: () => { location.hash = destino; } }),
-    DS.boton(T("sitio.dg.mapa"), { variante: "sec", chico: true, href: `#viaje/g/${M.id}`,
-      "aria-label": T("sitio.dg.mapa_aria", { grupo: nombre }) }));
+  const aria = aLaLista ? T("sitio.dg.volver_chats") : aGrupo ? nombre : T("sitio.viajes.volver");
+  const atras = DS.boton("←", { variante: "texto", chico: true, class: "boton texto chico dg-flecha", "aria-label": aria,
+    onclick: () => { location.hash = destino; } });
+  const mapa = DS.boton(T("sitio.dg.mapa"), { variante: "sec", chico: true, class: "boton sec chico", href: `#viaje/g/${M.id}`,
+    "aria-label": T("sitio.dg.mapa_aria", { grupo: nombre }) });
+  const hijos = [atras, h("b", { class: "dg-atras-n" }, nombre)];
+  if (M.S) hijos.push(disenoCampana(M));
+  M.atras.replaceChildren(...hijos, mapa);
   M.atras.classList.add("dg-atras");
+  M.cab.hidden = true;
+}
+
+/** The mute bell: a small button that presses the chat's own (hidden) mute button and follows its state. That button may not exist yet
+ *  when the row is built (the chat makes it a moment later): `M.alSilencio` hands it over then. */
+function disenoCampana(M) {
+  const campana = DS.boton("", { variante: "sec", chico: true, class: "boton sec chico dg-campana", ico: "campana",
+    "aria-label": T("sitio.chat.silenciar"), "aria-pressed": "false" });
+  let original = null;
+  const seguir = () => {
+    campana.setAttribute("aria-label", original.textContent);
+    campana.setAttribute("aria-pressed", original.getAttribute("aria-pressed") || "false");
+  };
+  M.alSilencio = (boton) => {
+    original = boton;
+    campana.onclick = () => original.click();
+    seguir();
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(seguir).observe(original, { attributes: true, childList: true, characterData: true });
+    }
+  };
+  if (M.S && M.S.silenciar) M.alSilencio(M.S.silenciar);
+  return campana;
 }
 
 // ---------- the sheets ----------
@@ -248,6 +275,7 @@ function disenoMapaOrden(m, trip) {
     return rica ? m.grande.box : VIAJE_ORDEN.mapa(trip, null, opsGrande).svg;
   };
   m.devolver = null;
+  m.tipo = "orden";
   return rica ? MAPA_GRANDE.pieza(trip, trip.pieza_actual, opsPieza).box : VIAJE_ORDEN.mapa(trip, trip.pieza_actual, opsPieza).svg;
 }
 
@@ -263,6 +291,7 @@ function disenoMapaClasico(m, d) {
   else VIAJE.pintar(apart, sinPasaporte, ops);
   const mapa = apart.querySelector(".v-mapa");
   if (!mapa) return null;
+  m.tipo = "clasico";
   m.completo = () => mapa;
   m.devolver = (nodo) => m.dentro.replaceChildren(nodo);
   return mapa;
@@ -296,6 +325,9 @@ async function disenoPintarMapa(m, d, esCopia) {
   m.caja.removeAttribute("aria-busy");
 }
 
+/** The sheets (dialogs) open right now. */
+const hojasAbiertas = () => [...document.querySelectorAll("dialog")].filter((d) => d.open);
+
 /** The full screen map: a layer over everything (the rest is `inert`), with «Cerrar»; Android back, Escape and «Cerrar» close it and the
  *  page is where it was. The map node is MOVED here (it keeps its own drag, zoom and buttons) and put back when it closes. */
 function disenoAbrirCompleto(m) {
@@ -304,11 +336,11 @@ function disenoAbrirCompleto(m) {
   const opener = document.activeElement;
   const cerrar = h("button", { type: "button", class: "boton sec chico dg-cerrar" }, T("sitio.ds.cerrar"));
   const pie = h("div", { class: "dg-pleno-pie" }, ...(m.pieNodo ? m.pieNodo() : []));
-  const cuerpo = h("div", { class: "dg-pleno-mapa" });
+  const cuerpo = h("div", { class: `dg-pleno-mapa ${m.tipo === "clasico" ? "dg-p-clasico" : ""}` });
   const etiqueta = T("sitio.dg.mapa_de", { grupo: m.nombre() });
   const capa = h("div", { class: "dg-pleno", role: "dialog", "aria-modal": "true", "aria-label": etiqueta },
     h("div", { class: "dg-pleno-cab" }, cerrar, h("b", {}, m.nombre())), cuerpo, pie);
-  const hermanos = [...document.body.children];
+  const hermanos = [...document.body.children].filter((el) => !el.inert);   // only what this layer makes inert is restored
   hermanos.forEach((el) => { el.inert = true; });
   document.body.classList.add("dg-pleno-abierto");
   document.body.append(capa);
@@ -318,6 +350,7 @@ function disenoAbrirCompleto(m) {
   const cerrarYa = () => {
     if (!m.abierto) return;
     m.abierto = false;
+    hojasAbiertas().forEach((hoja) => hoja.close());   // never leave a sheet orphaned over the page
     window.removeEventListener("popstate", cerrarYa);
     document.removeEventListener("keydown", alTeclado, true);
     if (m.devolver) m.devolver(nodo);
@@ -335,6 +368,7 @@ function disenoAbrirCompleto(m) {
     else cerrarYa();
   };
   const alTeclado = (ev) => {
+    if (hojasAbiertas().length) return;   // while a sheet is open, Escape and Tab belong to it
     if (ev.key === "Escape") {
       ev.preventDefault();
       cerrarAl();
@@ -427,7 +461,7 @@ function disenoTitular(x, hoy, puede, id) {
   }
   if (hoy) {
     const meta = x.meta ? h("p", { class: "dg-meta" }, x.meta) : null;
-    return [titularNodo(titular || hoy.titular, "dg-titular"), meta, ...disenoAvisos(hoy)];
+    return [titularNodo(titular || hoy.titular, "dg-titular"), meta];
   }
   if (puede) {   // no route: the way to choose one, for who may
     return [titular ? titularNodo(titular, "dg-titular") : null, h("p", {}, T("sitio.viaje.g_sin_ruta_admin")),
@@ -459,7 +493,7 @@ function disenoTarjetaGrupo(x, ranuras) {
         m.enOrden = enOrden;
         barra.replaceChildren(a ? disenoBarra(a, enOrden, id) : h("span", { class: "aporte-vacio", "aria-hidden": "true" }));
       } });
-    partes.push(m.caja, barra);
+    partes.push(m.caja, barra, ...disenoAvisos(hoy));   // the first days' notices and «Cambiar de ruta» go under the bar: map first
   }
   const ultimo = disenoFilaUltimo(id);
   partes.push(ultimo);
@@ -499,11 +533,11 @@ function disenoTuViaje(s) {
   else if (enCurso) partes.push(h("div", { class: "dg-cab-txt" }, titularNodo(titular || v.titular, "dg-titular")));
   else partes.push(h("div", { class: "dg-cab-txt" }, titular ? titularNodo(titular, "dg-titular") : null, empezar));
   if (enCurso) {
-    const pieNodo = () => [titular ? titularNodo(titular, "dg-titular") : null];
+    const pieNodo = () => (titular ? [titularNodo(titular, "dg-titular")] : []);
     const m = disenoMapa("mio", { grupo: false, id: "mio", orden: !!v.orden, nombre, pieNodo });
     partes.push(m.caja);
   }
-  const resto = [tuBloqueNodo(), h("nav", { class: "dg-entradas ancha", "aria-label": T("sitio.dg.tu_entradas") },
+  const resto = [tuBloqueNodo(true), h("nav", { class: "dg-entradas ancha", "aria-label": T("sitio.dg.tu_entradas") },
     disenoEntrada("#viaje/mio/pasaporte", T("sitio.dg.tu_pasaporte"), T("sitio.dg.tu_pasaporte_x")),
     disenoEntrada("#monito", T("sitio.dg.tu_monito"), T("sitio.dg.tu_monito_x")),
     disenoEntrada("#viaje/mio", T("sitio.dg.tu_km"), T("sitio.dg.tu_km_x"))), ui().sin_grupo ? tarjetaSinGrupo() : null].filter(Boolean);

@@ -260,3 +260,24 @@ return { mio, pasaporteEnGrupo: q(".dg-grupo .v-pasaporte, .dg-grupo .pasaporte"
 """)
     assert out["mio"]["entradas"] == ["#viaje/mio/pasaporte", "#monito", "#viaje/mio"] and out["mio"]["mapa"] == 1, out
     assert out["pasaporteEnGrupo"] == 0, out
+
+
+def test_a_sheet_over_the_full_screen_map_owns_escape_and_back_and_inert_is_restored(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+const abiertas = () => [...document.querySelectorAll("dialog")].filter((d) => d.open).length;
+const aparte = document.getElementById("tabs"); aparte.inert = true;   // inert before the map: it must stay that way
+q(".dg-mapa-toque")[0].click();
+q(".dg-pleno .aporte")[0].click();
+const out = { hoja: abiertas(), pleno: q(".dg-pleno").length };
+const tecla = new window.Event("keydown", { bubbles: true }); tecla.key = "Escape";
+document.dispatchEvent(tecla); await asentar(5);
+out.plenoTrasEscape = q(".dg-pleno").length;
+window.dispatchEvent(new window.Event("popstate")); await asentar(10);
+out.plenoTrasAtras = q(".dg-pleno").length; out.hojaTrasAtras = abiertas(); out.sigueInerte = aparte.inert === true;
+return out;
+""")
+    assert out["hoja"] == 1 and out["pleno"] == 1, out
+    assert out["plenoTrasEscape"] == 1, out   # Escape belongs to the sheet
+    assert out["plenoTrasAtras"] == 0 and out["hojaTrasAtras"] == 0 and out["sigueInerte"], out

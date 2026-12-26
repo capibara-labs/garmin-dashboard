@@ -508,8 +508,9 @@ function chatLleno(S, r) {
   } });
   const textoSilencio = () => { silenciar.textContent = T(S.silenciado ? "sitio.chat.activar" : "sitio.chat.silenciar"); silenciar.setAttribute("aria-pressed", String(S.silenciado)); };
   textoSilencio();
-  silenciar.hidden = S.M.panel !== "chat";
+  silenciar.hidden = S.M.panel !== "chat" || disenoGrupos();   // the redesign shows a bell in its row instead
   S.M.cab.append(silenciar);
+  if (S.M.alSilencio) S.M.alSilencio(silenciar);
   S.anteriores.append(DS.boton(T("sitio.chat.anteriores"), { variante: "sec", chico: true, onclick: async (ev) => {
     const b = ev.currentTarget;
     b.disabled = true;
