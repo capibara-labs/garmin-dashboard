@@ -2851,6 +2851,7 @@ viaje.sobrante: "You had {km} {u} left over: they carry over to the route you pi
 viaje.etapa_cerrada: "Finish {etapa} first."
 viaje.relleno_t: "Your Camino already counts what you did"
 viaje.relleno_x: "You already had the stamps of {sellos}. We moved them to the trip in order, with {n} town stickers from along the way."
+viaje.relleno_x_uno: "You already had the stamps of {sellos}. We moved them to the trip in order, with 1 town sticker from along the way."
 viaje.relleno_x_solo: "You already had the stamps of {sellos}. We moved them to the trip in order."
 viaje.movido_t: "Your trip goes on in the new route."
 viaje.movido_x: "Your trip to {viejo} now goes on in the new trip through {viaje}. Your {km} {u} already count towards {lugar}."
