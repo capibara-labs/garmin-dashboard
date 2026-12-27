@@ -1,7 +1,7 @@
 """Celebraciones de Hoy: qué logros están a la vista (función pura, sin saber qué vio cada teléfono).
 
 Entrada: `hoy`, `semanas` (las de `build_semanas`: inicio, estado, plan{hechas,total}, sesiones[{id, name, estado, fecha, minutos}]),
-`corridas` (historial + recientes, para los récords), `carreras` (las de `build_carreras`) e `inicio_plan`.
+`corridas` (historial + recientes, para los récords), `largas` (las de `metricas.larga.recientes`), `carreras` (las de `build_carreras`) e `inicio_plan`.
 Salida: {"hoy": [...], "cuerpo": {...} | None}. Cada logro de `hoy` lleva {id, tipo, fecha, ...datos}; los ids son estables y no traen nada de Garmin.
 La lista ya va en el orden de prioridad (`PRIORIDAD`); el teléfono decide qué es nuevo. Cada tipo tiene su función en `_DE`.
 `cuerpo` (InBody) es la última medición contra la anterior.
@@ -13,7 +13,7 @@ from dashboard.i18n import tt
 from dashboard.metricas.carreras import MARCAS
 from dashboard.metricas.inbody import composicion
 
-PRIORIDAD = ("plan", "carrera", "semana", "record", "sesion")   # el mayor primero
+PRIORIDAD = ("plan", "carrera", "record", "larga", "semana", "sesion")   # el mayor primero: a record is rarer than a full week
 FRACCION_PLAN = 2 / 3   # un plan cuenta como terminado con al menos esta parte de sus sesiones hechas
 
 
@@ -50,9 +50,7 @@ def _ventana(hoy: date) -> set:
 def _sesiones(hoy: date, c: dict) -> list:
     """Sesión hecha hoy o ayer (ayer puede caer en la semana pasada)."""
     semanas, ventana = c["semanas"], _ventana(hoy)
-    larga = c["mas_larga"][0] if c.get("mas_larga") else None   # «Tu más larga» (hoy.mas_larga): told on the session done today
-    return [{"id": i, "tipo": "sesion", "fecha": e["fecha"], "nombre": e["name"], "minutos": round(e["minutos"] or 0),
-             **({"mas_larga": larga} if larga and e["fecha"] == hoy.isoformat() else {})}
+    return [{"id": i, "tipo": "sesion", "fecha": e["fecha"], "nombre": e["name"], "minutos": round(e["minutos"] or 0)}
             for _, e, i in _hechas(semanas) if e["fecha"] in ventana]
 
 
@@ -102,7 +100,7 @@ def _carreras(hoy: date, c: dict) -> list:
 
 def _records(hoy: date, c: dict) -> list:
     """Mejor tiempo de una distancia (`fastestSplit_<m>`) hecho hoy o ayer que baja el de antes. Sin tiempo previo no hay récord (el primero
-    de una distancia no se celebra) y la corrida más larga nunca cuenta. Va de la distancia más larga a la más corta."""
+    de una distancia no se celebra). Va de la distancia más larga a la más corta."""
     ventana, out = _ventana(hoy), []
     for clave, _, metros in reversed(MARCAS):
         campo = f"fastestSplit_{metros}"
@@ -113,6 +111,13 @@ def _records(hoy: date, c: dict) -> list:
             out.append({"id": f"record:{metros}:{fecha}", "tipo": "record", "fecha": fecha, "nombre": tt(f"motor.marca.{clave}"),
                         "antes_s": round(min(viejas)), "ahora_s": round(ahora)})
     return out
+
+
+def _largas(hoy: date, c: dict) -> list:
+    """The longest run (or walk) ever, done today or yesterday (`metricas.larga.recientes` decided it): it needs only distances, so any source has it."""
+    ventana = _ventana(hoy)
+    return [{"id": f"larga:{x['tipo']}:{x['fecha']}", "tipo": "larga", "fecha": x["fecha"], "clase": x["tipo"], "km": x["km"], "antes_km": x["antes_km"]}
+            for x in c["largas"] if x["fecha"] in ventana]
 
 
 GRASA_MIN = 0.5     # puntos de % de grasa menos que la medición anterior
@@ -148,10 +153,10 @@ def _cuerpo(inbody) -> dict | None:
     return out
 
 
-_DE = {"plan": _planes, "carrera": _carreras, "semana": _semanas, "record": _records, "sesion": _sesiones}
+_DE = {"plan": _planes, "carrera": _carreras, "semana": _semanas, "record": _records, "larga": _largas, "sesion": _sesiones}
 
 
-def celebraciones(hoy: date, semanas: list, inbody=None, corridas=(), carreras=(), inicio_plan=None, mas_larga=()) -> dict:
-    c = {"semanas": semanas, "corridas": corridas, "carreras": carreras, "inicio_plan": inicio_plan, "mas_larga": mas_larga}
+def celebraciones(hoy: date, semanas: list, inbody=None, corridas=(), carreras=(), inicio_plan=None, largas=()) -> dict:
+    c = {"semanas": semanas, "corridas": corridas, "carreras": carreras, "inicio_plan": inicio_plan, "largas": largas}
     lista = [x for tipo in PRIORIDAD for x in _DE[tipo](hoy, c)]
     return {"hoy": lista, "cuerpo": _cuerpo(inbody)}

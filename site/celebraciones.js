@@ -1,4 +1,4 @@
-// Celebraciones de logros: diez escenas dibujadas a mano en SVG (el monito, la meta, el confeti) y la tarjeta que las abre.
+// Celebraciones de logros: once escenas dibujadas a mano en SVG (el monito, la meta, el confeti) y la tarjeta que las abre.
 // Aquí solo se dibuja; qué se celebra y con qué datos lo decide Python. Colores de tokens.css, movimiento de pinta(ms) (sin CSS).
 // Necesita base.js (sv, h, T). Referencia visual: docs/prototipos/celebraciones.html.
 const CELEBRA = (() => {
@@ -216,6 +216,44 @@ const CELEBRA = (() => {
     return { svg, pinta, dura: 3000, cruzo: 1900 };
   };
 
+  /** The longest run ever: the runner passes the flag of the old longest one and goes on to a new flag, while the distance counts up.
+   *  `antes`, `ahora`: distances already in the person's unit; `u`: its label. */
+  const escenaLarga = ({ antes, ahora, u }) => {
+    const svg = lienzo("0 0 340 156", 142);
+    const DESDE = 26, HASTA = 286;
+    const paso = Math.min(Math.max(DESDE + (HASTA - DESDE) * antes / ahora, 110), 236);   // the old flag never touches the ends
+    const cinta = el("path", { stroke: "var(--accent)", "stroke-width": 6, "stroke-linecap": "round", fill: "none" }, svg);
+    const bandera = (x, alto, color) => {
+      const g = el("g", {}, svg);
+      el("path", { d: `M0 0V${-alto}`, stroke: "var(--muted)", "stroke-width": 3, "stroke-linecap": "round" }, g);
+      el("path", { d: `M1 ${-alto}L23 ${7 - alto}L1 ${14 - alto}Z`, fill: color }, g);
+      return (escala, giro = 0) => g.setAttribute("transform", `translate(${x} 140) scale(${escala}) rotate(${giro})`);
+    };
+    const vieja = bandera(paso, 50, "var(--muted)"), nueva = bandera(HASTA + 22, 72, "var(--festejo)");
+    const dice = (n) => `${fmt(n, 1)} ${u}`;
+    const rotulo = texto(svg, dice(antes), { x: paso, y: 80, "font-size": 13, fill: "var(--muted)" });
+    const cuenta = texto(svg, "", { x: 170, y: 32, "font-size": 30 });
+    const mas = el("g", {}, svg);
+    el("rect", { x: -44, y: -15, width: 88, height: 30, rx: 15, fill: "var(--accent)" }, mas);
+    texto(mas, `+${dice(ahora - antes)}`, { y: 5, "font-size": 14, fill: "var(--on-accent)" });
+    const corre = monito(svg), alPasar = chispas(svg, paso, 100), fiesta = confeti(svg, 170, 142);
+    const pinta = (ms) => {
+      const t = tramo(ms, 400, 2200), x = DESDE + (HASTA - DESDE) * t, y = brinco(ms - 2700, 520, 22);
+      const pasoMs = 400 + 2200 * (paso - DESDE) / (HASTA - DESDE), cae = suave(tramo(ms, pasoMs, 350));
+      cuenta.textContent = dice(x <= paso ? antes * (x - DESDE) / (paso - DESDE) : antes + (ahora - antes) * (x - paso) / (HASTA - paso));
+      cuenta.setAttribute("fill", x > paso ? "var(--accent)" : "var(--ink)");
+      cinta.setAttribute("d", `M${DESDE} 143H${x}`);
+      vieja(1, -72 * cae);
+      rotulo.setAttribute("opacity", 1 - cae);
+      nueva(pop(tramo(ms, 2300, 450)));
+      corre(ms < 400 ? "quieto" : t < 1 ? "corre" : y < -1 ? "salto" : "gana", ms / 46, x, 141 + y, 1.7);
+      mas.setAttribute("transform", `translate(170 62) scale(${pop(tramo(ms, 2900, 450))})`);
+      alPasar(ms - pasoMs);
+      fiesta(ms - 2700);
+    };
+    return { svg, pinta, dura: 4400, cruzo: 2600 };
+  };
+
   const escenaCarrera = () => {
     const svg = lienzo("0 0 340 138", 124), corre = monito(svg), medalla = el("g", {}, svg);
     el("path", { d: "M170 75L176 90L182 76", fill: "none", stroke: "var(--liston)", "stroke-width": 4, "stroke-linejoin": "round" }, medalla);
@@ -355,12 +393,13 @@ const CELEBRA = (() => {
 
   const ESCENAS = {
     cosa: escenaCosa,
-    sesion: () => escenaCorredor("sesion"), semana: () => escenaCorredor("semana"), plan: escenaPlan, record: escenaRecord, carrera: escenaCarrera,
+    sesion: () => escenaCorredor("sesion"), semana: () => escenaCorredor("semana"), plan: escenaPlan, record: escenaRecord,
+    larga: escenaLarga, carrera: escenaCarrera,
     grasa: () => escenaCuerpo(true, false), musculo: () => escenaCuerpo(false, true), ambas: () => escenaCuerpo(true, true), prime: escenaPrime,
   };
 
-  /** Dibujo de un logro. tipo: sesion | semana | plan | record | carrera | grasa | musculo | ambas | prime | cosa. `datos` solo lo usan
-   *  record ({ antes_s, ahora_s }: segundos) y cosa ({ nuevas, viste, foto, reloj }). Devuelve { svg, dura (ms), cruzo (ms en que se «llega»: sale el título), pinta(ms), grande }. */
+  /** Dibujo de un logro. tipo: sesion | semana | plan | record | larga | carrera | grasa | musculo | ambas | prime | cosa. `datos` solo lo usan
+   *  record ({ antes_s, ahora_s }: segundos), larga ({ antes, ahora, u }) y cosa ({ nuevas, viste, foto, reloj }). Devuelve { svg, dura (ms), cruzo (ms en que se «llega»: sale el título), pinta(ms), grande }. */
   const escena = (tipo, datos = {}) => ESCENAS[tipo](datos);
 
   /** Tarjeta que se abre arriba con la escena: { titulo, lineas: [texto], filas?: [{ id (cosa), texto, sello?, href?, ver? }] (una fila con el dibujo suelto de la cosa o el sello, y su botón «Ver»), liga?: { texto, href }, escena, onCerrar, onFin } → { nodo, jugar(), abrir() }.

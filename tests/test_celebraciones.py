@@ -189,9 +189,9 @@ def test_record_solo_con_un_tiempo_previo_y_dentro_de_la_ventana():
     assert todo([corrida("2026-11-10", 320), corrida("2026-11-25", 322)]) == []
 
 
-def test_varios_records_van_de_la_distancia_mas_larga_a_la_mas_corta_y_la_corrida_larga_no_cuenta():
+def test_varios_records_van_de_la_distancia_mas_larga_a_la_mas_corta():
     antes = corrida("2026-11-01", 330, fastestSplit_5000=1700, distance=8000)
-    hoy = corrida("2026-11-25", 320, fastestSplit_5000=1650, distance=15000)   # la más larga de su vida, pero eso no se celebra
+    hoy = corrida("2026-11-25", 320, fastestSplit_5000=1650, distance=15000)   # the longest one goes apart (`larga`)
     assert [x["id"] for x in todo([antes, hoy])] == ["record:5000:2026-11-25", "record:1000:2026-11-25"]
     assert "distance" not in json.dumps(todo([antes, hoy]))
 
@@ -242,8 +242,9 @@ def test_logros_y_hoy_comparten_la_regla_del_plan():
 def test_orden_de_prioridad_con_todo_junto():
     semanas = semanas_plan(3, 3, 3, ultima="actual")
     semanas[-1]["sesiones"] = [sesion(str(j), fecha="2026-11-25") for j in range(3)]
-    r = todo([corrida("2026-11-01", 330), corrida("2026-11-25", 300)], [{"fecha": "2026-11-25", "distancia_km": 5.0, "tiempo_s": 1500}], semanas, "p")
-    assert [x["tipo"] for x in r] == ["plan", "carrera", "semana", "semana", "record", "sesion", "sesion", "sesion"]
+    r = celebraciones(HOY, semanas, None, [corrida("2026-11-01", 330), corrida("2026-11-25", 300)], [{"fecha": "2026-11-25", "distancia_km": 5.0, "tiempo_s": 1500}], "p",
+                      [{"tipo": "corrida", "km": 15.0, "antes_km": 8.0, "fecha": "2026-11-25"}])["hoy"]
+    assert [x["tipo"] for x in r] == ["plan", "carrera", "record", "larga", "semana", "semana", "sesion", "sesion", "sesion"]
     assert json.dumps(r).count("Garmin") == 0
 
 

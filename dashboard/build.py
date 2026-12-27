@@ -289,7 +289,8 @@ def _build(data: dict, plan: dict, config: dict, ahora: datetime) -> dict:
     corridas_l = list(corridas_todas(data, config).values())
     tu_sem = tu_semana(hoy, data, config, plan, semanas_hoy, corridas_l, carreras_json)
     tu_mes_ = tu_mes(hoy, data, config)
-    mas_larga = m_larga.de_hoy(hoy, data, config)
+    largas = m_larga.recientes(hoy, data, config, corridas_l)
+    mas_larga = m_larga.de_hoy(hoy, largas)
     salida = {
         "generado": ahora.isoformat(timespec="minutes"),
         "datos_al": datos_al,
@@ -311,7 +312,7 @@ def _build(data: dict, plan: dict, config: dict, ahora: datetime) -> dict:
         **({"semana_libre": libres[-1], "semanas_libres": libres} if libres else {}),
         "racha": racha_json,
         "celebraciones": celebraciones(hoy, semanas_hoy, data.get("inbody"),
-                                       corridas_l, carreras_json, plan["start"], mas_larga),
+                                       corridas_l, carreras_json, plan["start"], largas),
         **({"cuenta_regresiva": cr} if (cr := cuenta_regresiva(hoy, config, carreras_json, semanas_hoy, semana_hoy_idx)) else {}),
         "plan": {"inicio": plan["start"], "semana_actual": n, "semanas_repetidas": repetidas,
                  "nivel": (plan.get("meta") or {}).get("nivel"), "largo": len(plan["weeks"]),
