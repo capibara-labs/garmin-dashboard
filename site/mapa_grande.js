@@ -907,7 +907,8 @@ const MAPA_GRANDE = (() => {
       const button = VIAJE_ORDEN.botonEtapa(n.stage, n.x, n.y, ops);
       button.dataset.x = String(Math.round(n.x));
       button.dataset.y = String(Math.round(n.y));
-      if (built.mode === "far") button.setAttribute("aria-label", `${button.getAttribute("aria-label")}. ${T("sitio.viaje.cerca_acercar")}`);
+      const label = button.getAttribute("aria-label");
+      if (built.mode === "far") button.setAttribute("aria-label", `${label}. ${T("sitio.viaje.cerca_acercar")}`);
       return button;
     });
     svg.append(...buttons);
