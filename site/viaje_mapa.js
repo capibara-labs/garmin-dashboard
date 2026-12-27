@@ -1207,8 +1207,8 @@ const VIAJE_MAPA = (() => {
   });
 
   // used by viaje_pasaporte.js and viaje.js
-  return { LETRERO, W, arrastre, handoffStep, camino, cat, cuerpoDe, deSentido, desdeDe, esc, holdGesture, leerKm, llaveKm, lugarLibre,
-    mapaSVG, monitoMio, newSign,
+  return { W, arrastre, handoffStep, camino, cat, cuerpoDe, deSentido, desdeDe, esc, holdGesture, leerKm, llaveKm, lugarLibre,
+    mapaSVG, monitoMio, newSign, LETRERO,
     piesDe, ponerCorredor, ponerVB, recenter, rutaAlReves, soltarCorredor, suave, toqueNombre, zoomDe,
     glidePage, pageCanScroll, sinMovimiento, vibrateHandoff };
 })();

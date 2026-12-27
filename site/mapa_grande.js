@@ -74,6 +74,8 @@ const MAPA_GRANDE = (() => {
   ];
   const RUN_WAIT_MS = 600;
   const RUN_MS = 2800;
+  const SIGN_ROOM = 56;   // px at the top of the window that the sign of the run takes: the heads go under it
+  const PARTY_HOP = 7;   // px
   const PARTY_MS = 900;   // the runners celebrate this long at the end of each stage they finish in the run
   const RUN_SLIDE_MS = 450;   // the slide to the free spot at the end
   const RUN_LEAST_KM = 0.05;
@@ -1112,8 +1114,10 @@ const MAPA_GRANDE = (() => {
       const y = -stand.raise + (stand.dy + stand.raise) * slide;
       const moved = Math.abs(x) > 0.5 || Math.abs(y + stand.raise) > 0.5;
       paintTail(x, y, moved);
-      squad.coloca(x, y, stand.size, side);
-      squad.pose(running ? "corre" : party ? "festeja" : "quieto", running || party ? ms / 95 : 0);
+      // celebrating: open arms («festeja» hides them behind the head) and small jumps
+      const hop = party ? Math.abs(Math.sin(ms / 130)) * PARTY_HOP * u : 0;
+      squad.coloca(x, y - hop, stand.size, side);
+      squad.pose(running ? "corre" : party ? "gana" : "quieto", running ? ms / 95 : 0);
     };
     const rest = () => paint({ side: built.facing });
     rest();
@@ -1369,12 +1373,19 @@ const MAPA_GRANDE = (() => {
       }
       return { point, eased };
     };
+    /** How far down the middle of the window may be with the runners at the height `y`, so their heads stay under the sign. */
+    const lowest = (y) => {
+      const { stand } = ctl.built.near.built;
+      return y - stand.raise + stand.box[1] - SIGN_ROOM + ctl.frameSize()[1] / 2;
+    };
     /** Where the window looks before the run starts: at where the runners start. */
     ctl.runHome = () => {
       const { built } = ctl.built.near;
       const { e, from } = ctl.run.stretches[0];
       const [lon, lat] = VIAJE_ORDEN.hastaKm(built.geo.curveOf(e), from).slice(-1)[0];
-      return homeView({ ...built, runner: built.geo.toXY(lon, lat) }, ctl.frameSize());
+      const start = built.geo.toXY(lon, lat);
+      const [x, y] = homeView({ ...built, runner: start }, ctl.frameSize());
+      return [x, Math.min(y, lowest(start[1]))];
     };
     ctl.paintRun = () => { if (ctl.run && ctl.built.near) picture(); };
     const tick = (time) => {
@@ -1390,7 +1401,9 @@ const MAPA_GRANDE = (() => {
         const goal = ctl.home();
         const last = ctl.built.near.built.runner;
         const lean = [0, 1].map((axis) => run.offset[axis] + (goal[axis] - last[axis] - run.offset[axis]) * eased);
-        camera.centerOn({ x: point[0] + lean[0], y: point[1] + lean[1] });
+        const y1 = point[1] + lean[1];
+        const over = Math.max(0, y1 - lowest(point[1])) * (1 - eased ** 6);   // (at the end the window is where it opens)
+        camera.centerOn({ x: point[0] + lean[0], y: y1 - over });
         flush();
       }
       if (run.ms >= run.clock.end && !run.noted) {

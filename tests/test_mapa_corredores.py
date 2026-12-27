@@ -238,7 +238,7 @@ return { signs, order, names, hidden: sign.firstChild.hidden, role: sign.getAttr
 """)
     assert out["signs"] and out["signs"][-1] == f"Pasaste por {out['names'][-1]}" and out["hidden"] and out["role"] == "status"
     assert all(s.removeprefix("Pasaste por ") in out["names"] for s in out["signs"])
-    assert out["order"] == ["quieto", "corre", "festeja", "corre", "quieto"] and out["run"] is None
+    assert out["order"] == ["quieto", "corre", "gana", "corre", "quieto"] and out["run"] is None
     assert out["clock"] == 600 + 2800 + 900
 
 
