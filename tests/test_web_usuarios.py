@@ -51,15 +51,31 @@ def test_edit_in_perfil_and_errors(web_ctx):
     assert "ana.corre" in cl.get("/perfil").text
 
 
-def test_race_for_the_same_handle_one_wins(web_ctx):
+def test_race_for_the_same_handle_one_wins(web_ctx, monkeypatch):
+    """Both see the handle free; the unique column decides. The in-memory SQLite of the tests has ONE connection for every thread (a rollback of one
+    would undo the other's UPDATE, which cannot happen in production), so after both have checked they save one at a time."""
     from web import usuario_web
+    checked, saving, check = threading.Barrier(2), threading.Lock(), usuario_web.estado
+
+    def check_and_wait(db, u, crudo):
+        with saving:
+            answer = check(db, u, crudo)
+        checked.wait(timeout=10)
+        saving.acquire()   # released when this one has finished saving
+        return answer
+    monkeypatch.setattr(usuario_web, "estado", check_and_wait)
     a = crear_usuario(web_ctx, "a@x.com")
     b = crear_usuario(web_ctx, "b@x.com")
     res = []
 
     def cambiar(uid):
         with web_ctx.sesiones() as db:
-            res.append(usuario_web.cambiar(db, db.get(Usuario, uid), "misma.meta"))
+            with saving:
+                u = db.get(Usuario, uid)
+            try:
+                res.append(usuario_web.cambiar(db, u, "misma.meta"))
+            finally:
+                saving.release()
     hilos = [threading.Thread(target=cambiar, args=(i,)) for i in (a, b)]
     [h.start() for h in hilos]
     [h.join() for h in hilos]

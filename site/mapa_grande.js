@@ -569,7 +569,7 @@ const MAPA_GRANDE = (() => {
     const random = seeded(seedOf(`${trip.pais}-${mode.name}${trip.pieza === undefined ? "" : trip.pieza}`));
     const lines = stages.map((e) => geo.curveOf(e).map((p) => geo.toXY(p[0], p[1])));
     const planner = createPlanner(lines);
-    const shown = (e) => !mode.only || e.id === mode.only;   // `mode.only`: just the trail and the towns of that stage
+    const shown = (e) => !mode.only || e.id === mode.only;   // `mode.only`: the trail and the towns of that stage (and what is done)
     const out = { mode: mode.name, geo, k, lines, planner, shown, runnerK: mode.runnerScale || k };
     ["stagePlaces", "towns", "nodes", "decor", "living", "ripples", "labels"].forEach((name) => { out[name] = []; });
 
@@ -879,17 +879,21 @@ const MAPA_GRANDE = (() => {
     const towns = built.towns.map((t) => at(t.x, t.y, t.k, DIBUJOS.dib(t.name))).join("");
     const plants = built.decor.map((d) => at(d.x, d.y, d.k, drawing(d.name))).join("");
     const routes = trip.etapas.map((e, i) => {
-      if (!built.shown(e)) return "";
       const color = TRAILS[e.pieza % TRAILS.length];
       const walked = e.estado === "hecha" ? e.km : e.estado === "cerrada" ? 0 : e.km_hechos;
       const line = `<path d="M${dot(built.lines[i])}" fill="none" stroke="${color}" stroke-width="${3 * k}" stroke-linecap="round"`
         + ` stroke-dasharray="0.1 ${7 * k}" opacity="0.9"/>`;
-      if (walked <= 0) return line;
+      const other = !built.shown(e);   // a map of one stage: of the others, only what was already done, plain and quiet
+      if (walked <= 0) return other ? "" : line;
       const done = VIAJE_ORDEN.hastaKm(geo.curveOf(e), walked).map((p) => geo.toXY(p[0], p[1]));
+      if (other) {
+        return `<path class="mg-hecho" d="M${dot(done)}" fill="none" stroke="var(--muted)" stroke-width="${3.5 * k}"`
+          + ` stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`;
+      }
       return `${line}<path d="M${dot(done)}" fill="none" stroke="${color}" stroke-width="${4.5 * k}" stroke-linecap="round"`
         + ` stroke-linejoin="round"/>`;
     }).join("");
-    const dots = trip.etapas.filter(built.shown).flatMap((e) => e.pueblos.slice(0, -1).map((town) => {
+    const dots = trip.etapas.filter((e) => built.shown(e) || e.estado === "hecha").flatMap((e) => e.pueblos.slice(0, -1).map((town) => {
       const [x, y] = geo.toXY(town.lon, town.lat);
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4 * k}" fill="${town.pasado ? "var(--accent)" : "var(--surface)"}"`
         + ` stroke="var(--ink)" stroke-width="1.5"/>`;
