@@ -270,7 +270,7 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
     from . import viaje_grupo as vg
     from .viaje_estado import auto_cambiable
     salida = []
-    movidos = viaje_mover.pendientes(db, usuario.id, f"g{viaje.grupo_id}") if avisos and viaje is not None else {}
+    movidos = viaje_mover.pendientes(db, usuario.id, f"g{viaje.grupo_id}", hoy) if avisos and viaje is not None else {}
     for zona in zonas:
         tramos = [t for t in d.tramos if orden.zone_of(t.ruta) == zona]
         activo = viaje is not None and viaje.pais == zona
@@ -297,9 +297,9 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
             por[t.usuario_id] = por.get(t.usuario_id, 0.0) + d.km_vivo(t)
         activos = {u.id: u for m, u in d.miembros if not m.pausado}
         item["miembros"] = [{"nombre": grupos.nombre_de(activos[uid]) if uid not in d.ocultos else None, "km": round(km, 1), "yo": uid == usuario.id}
-                            for uid, km in sorted(por.items(), key=lambda x: (grupos.nombre_de(activos[x[0]]).casefold() if x[0] in activos else "~", x[0]))
+                            for uid, km in sorted(por.items(), key=lambda x: (grupos.nombre_de(activos[x[0]]).casefold() if x[0] in activos else "~", x[0] or 0))   # (a deleted account has no id)
                             if uid in activos]
-        movido = viaje_mover.aviso(db, usuario.id, f"g{viaje.grupo_id}", zona, idioma, usuario.unidades, movidos) if movidos else None
+        movido = viaje_mover.aviso(db, usuario.id, f"g{viaje.grupo_id}", zona, idioma, usuario.unidades, movidos, hoy) if movidos else None
         if movido:
             item["aviso"] = movido
         item["puede_elegir"] = puede_elegir(admin, viaje, tramos, hoy)

@@ -4,7 +4,7 @@ import sqlalchemy as sa
 
 from dashboard.etapas import stage_km
 from viaje import orden
-from web import viajes_en_orden
+from web import viaje_grupo, viajes_en_orden
 from web.modelos import MiembroGrupo, Sello, Viaje, ViajeTramo
 from test_web_viaje_grupo import Mundo
 
@@ -102,8 +102,11 @@ def test_the_notice_comes_once_to_each_member_and_never_to_a_late_joiner(web_ctx
     prender(m)
     avisos = {q: next(x for x in trip(m, q) if x["pais"] == "yucatan_orden").get("aviso") for q in ("Ana", "Beto")}
     assert all(a and "17" in a["texto"] and "Progreso" in a["texto"] for a in avisos.values())
-    assert "grupo" in avisos["Ana"]["texto"] and next(x for x in trip(m, "Ana") if x["pais"] == "yucatan_orden").get("aviso") is None
+    assert "grupo" in avisos["Ana"]["texto"] and next(x for x in trip(m, "Ana") if x["pais"] == "yucatan_orden").get("aviso") == avisos["Ana"]   # all day
+    m.dia(22)
+    assert next(x for x in trip(m, "Ana") if x["pais"] == "yucatan_orden").get("aviso") is None
     assert next(x for x in trip(m, "Beto") if x["pais"] == "yucatan_orden").get("aviso") is None
+    m.dia(21)
     with web_ctx.sesiones() as db:
         m.nuevo(db, "Dani")
         db.commit()
@@ -135,3 +138,28 @@ def test_the_group_picker_does_not_list_a_replaced_zone(web_ctx):
     d = m.ver().json()
     assert not {"yucatan", "holanda", "camino_primitivo"} & {p["id"] for p in d["paises"]}
     assert not {"yucatan", "holanda", "camino_primitivo"} & {p["id"] for p in m.cl["Ana"].get(f"/api/grupos/{m.gid}/viaje?pais=yucatan").json()["paises"]}
+
+
+def test_saved_km_of_paused_left_and_deleted_members_complete_the_stage_and_go_on(web_ctx):
+    m = Mundo(web_ctx, nombres=("Ana", "Beto", "Carla", "Dani"))
+    assert m.elegir("chichen", "Ana", pais="yucatan").status_code == 200
+    for q in ("Ana", "Beto", "Carla", "Dani"):
+        m.corre(q, 21, 30.0)
+    m.dia(21)
+    with web_ctx.sesiones() as db:
+        v = db.scalar(sa.select(Viaje).where(Viaje.grupo_id == m.gid))
+        d = viaje_grupo._Datos(db, v, m.gid)
+        for t in d.tramos:
+            if t.usuario_id != m.ids["Ana"]:
+                t.km_fijo, t.cerrado = 30.0, True
+                t.usuario_id = None if t.usuario_id == m.ids["Dani"] else t.usuario_id
+        db.execute(sa.update(MiembroGrupo).where(MiembroGrupo.usuario_id == m.ids["Beto"]).values(pausado=True))
+        db.execute(sa.delete(MiembroGrupo).where(MiembroGrupo.usuario_id == m.ids["Carla"]))
+        db.commit()
+    prender(m)
+    t = next(x for x in trip(m) if x["pais"] == "yucatan_orden")
+    por = {e["id"]: e for e in t["etapas"]}
+    assert por["yu_progreso"]["hecha"] and t["ruta_actual"] == "yu_izamal" and por["yu_izamal"]["km_hechos"] == 62.0   # 120 km in all: 58 + 62
+    with web_ctx.sesiones() as db:
+        assert not [x for x in db.scalars(sa.select(ViajeTramo)) if orden.zone_of(x.ruta) is None]
+        assert sum(x.km_fijo or 0.0 for x in db.scalars(sa.select(ViajeTramo)) if x.cerrado and not x.usuario_id) == 30.0   # the deleted account's km still count
