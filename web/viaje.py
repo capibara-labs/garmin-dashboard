@@ -729,7 +729,7 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     rutas = pais["rutas_caminata" if version == "caminar" else "rutas"]
     actividades = viaje_km.de_persona(db, usuario.id, hoy - timedelta(days=27))
     ritmo, ritmo_texto = v.ritmo_semanal(actividades, hoy), v.ritmo_para_texto([actividades], hoy)
-    sellos = {f.ruta: f for f in db.scalars(select(Sello).where(Sello.usuario_id == usuario.id, Sello.pais == pais_id, Sello.clave == "p"))}
+    sellos = {f.ruta: f for f in lecturas.sellos_de(db, usuario.id) if f.pais == pais_id and f.clave == "p"}   # the stamps are read once per request
     hechas = set(sellos)
     # saved km of both versions of every route (the picker shows the other version's own progress too), also when looking at another country
     guardado = viaje_estado.km_por_ruta(db, usuario, viaje_real, pais["rutas"] + pais["rutas_caminata"]) if viaje_real is not None else {}

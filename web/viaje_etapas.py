@@ -17,8 +17,8 @@ from dashboard import etapas
 from dashboard import viaje as v
 from viaje import orden
 
-from . import viaje_estado, viaje_km, viaje_largo, viaje_lugares, viaje_mover, viaje_relleno, viajes_en_orden
-from .modelos import Sello, Usuario, Viaje, ViajeTramo
+from . import lecturas, viaje_estado, viaje_km, viaje_largo, viaje_lugares, viaje_mover, viaje_relleno, viajes_en_orden
+from .modelos import Usuario, Viaje, ViajeTramo
 
 log = logging.getLogger(__name__)
 SALIDA_MAX = 200   # most stages one revision can cross (a safety stop; a trip has a handful)
@@ -44,8 +44,9 @@ def hechas(db: Session, uid: int, zona: str) -> dict[str, int]:
     """{stage id: times done} from the person's stamps in the zone, won alone or with any group (`clave` «p» or «g<id>»); a walking stamp counts for
     its stage, and the times add up."""
     out: dict[str, int] = {}
-    for ruta, idas in db.execute(sa.select(Sello.ruta, Sello.idas).where(Sello.usuario_id == uid, Sello.pais == zona, Sello.idas >= 1)):
-        out[base_de(ruta)] = out.get(base_de(ruta), 0) + idas
+    for sello in lecturas.sellos_de(db, uid):   # the stamps of the person are read once per request, not once per trip
+        if sello.pais == zona and sello.idas is not None and sello.idas >= 1:
+            out[base_de(sello.ruta)] = out.get(base_de(sello.ruta), 0) + sello.idas
     return out
 
 

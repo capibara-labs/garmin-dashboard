@@ -15,6 +15,7 @@ import viaje as datos_viaje
 from dashboard import i18n
 from viaje import orden
 
+from . import lecturas
 from .modelos import PasoLugar, Sello
 
 log = logging.getLogger(__name__)
@@ -24,15 +25,27 @@ def _claves_viejas(db: Session, uid: int, vieja: str, fines: dict[str, str]) -> 
     """({clave: {place reached: [the old stamps that reached it, earliest first]}}, {clave: {place: first day}}): the last stop of each old stamp
     (the running one and the walking one of a place are two stamps), and the places passed."""
     sellos: dict[str, dict] = {}
-    for viejo in db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, Sello.pais == vieja, Sello.idas >= 1).order_by(Sello.fecha, Sello.id)):
-        lugar = fines.get(datos_viaje.ruta_base(viejo.ruta))
+    for viejo in lecturas.sellos_de(db, uid):   # oldest first; read once per request for every trip
+        lugar = fines.get(datos_viaje.ruta_base(viejo.ruta)) if viejo.pais == vieja and viejo.idas is not None and viejo.idas >= 1 else None
         if lugar is not None:
             sellos.setdefault(viejo.clave, {}).setdefault(lugar, []).append(viejo)
     pasos: dict[str, dict] = {}
-    for clave, lugar, fecha in db.execute(sa.select(PasoLugar.clave, PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(
-            PasoLugar.usuario_id == uid, PasoLugar.pais == vieja).group_by(PasoLugar.clave, PasoLugar.lugar)):
+    for clave, lugar, fecha in _pasos_viejos(db, uid).get(vieja, ()):
         pasos.setdefault(clave, {})[lugar] = fecha
     return sellos, pasos
+
+
+def _pasos_viejos(db: Session, uid: int) -> dict[str, list]:
+    """{old zone: [(clave, place, first day)]} of the places the person passed in every zone an ordered trip replaces: one query for all of them."""
+    viejas = [orden.replaced(z) for z in orden.TRIPS if orden.replaced(z)]
+
+    def leer() -> dict[str, list]:
+        por: dict[str, list] = {}
+        for pais, clave, lugar, fecha in db.execute(sa.select(PasoLugar.pais, PasoLugar.clave, PasoLugar.lugar, sa.func.min(PasoLugar.fecha)).where(
+                PasoLugar.usuario_id == uid, PasoLugar.pais.in_(viejas)).group_by(PasoLugar.pais, PasoLugar.clave, PasoLugar.lugar)):
+            por.setdefault(pais, []).append((clave, lugar, fecha))
+        return por
+    return lecturas.recordar(db, ("pasos_viejos", uid), leer)
 
 
 def _con_quien_vino(etapas: list[dict], base: str, propios: dict) -> Sello | None:
@@ -56,7 +69,7 @@ def entregar(db: Session, uid: int, zona: str) -> list[str]:
         return []
     lista = orden.load(zona)["stages"]
     etapas = {s["id"]: s for s in lista}
-    ya = {(datos_viaje.ruta_base(r), c) for r, c in db.execute(sa.select(Sello.ruta, Sello.clave).where(Sello.usuario_id == uid, Sello.pais == zona))}
+    ya = {(datos_viaje.ruta_base(s.ruta), s.clave) for s in lecturas.sellos_de(db, uid) if s.pais == zona}
     entregadas: list[str] = []
     for clave in sorted(set(sellos) | set(pasos)):
         propios, vistos = sellos.get(clave, {}), pasos.get(clave, {})
@@ -103,14 +116,14 @@ def asegurar(db: Session, uid: int, hoy: date | None = None) -> None:
     nuevas = [e for zona in orden.TRIPS if orden.replaced(zona) for e in entregar(db, uid, zona)]
     if nuevas:
         db.commit()
-    if nuevas or db.scalar(sa.select(Sello.id).where(Sello.usuario_id == uid, Sello.relleno.is_(True)).limit(1)) is not None:
+    if nuevas or any(s.relleno is True for s in lecturas.sellos_de(db, uid)):
         premiar(db, uid, hoy)
 
 
 def aviso(db: Session, uid: int, zona: str, idioma: str, consumir: bool = True) -> dict | None:
     """The ONE notice of what the backfill delivered ({titulo, texto}), or None. Shown once: the stamps it talks about are marked as told (commits).
     `consumir` False: not marked (the notice of a move is joined to it and both are told all day; `viaje_mover.pendientes` marks it on the day after)."""
-    filas = db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, Sello.pais == zona, Sello.relleno.is_(True))).all()
+    filas = [s for s in lecturas.sellos_de(db, uid) if s.pais == zona and s.relleno is True]
     if not filas:
         return None
     etapas = orden.load(zona)["stages"]

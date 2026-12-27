@@ -18,7 +18,7 @@ from dashboard import etapas
 from dashboard import viaje as v
 from viaje import orden
 
-from . import grupos, viaje_etapas, viaje_km, viaje_largo, viaje_lugares, viaje_mover, viajes_en_orden
+from . import grupos, lecturas, viaje_etapas, viaje_km, viaje_largo, viaje_lugares, viaje_mover, viajes_en_orden
 from .modelos import ChatMensaje, Grupo, Sello, Viaje, ViajeTramo
 from .viaje_etapas import EtapaCerrada, SALIDA_MAX, base_de, es_orden
 
@@ -42,10 +42,20 @@ def terminadas(tramos: list[ViajeTramo], zona: str) -> set:
 def veces(db: Session, grupo_id: int, zona: str, tramos: list[ViajeTramo]) -> dict[str, int]:
     """{stage: times the group did it}: the most any member's stamp of this group says (running and walking add up); at least 1 when done."""
     por: dict[str, int] = {}
-    for ruta, n in db.execute(select(Sello.ruta, sa.func.max(Sello.idas)).where(Sello.clave == f"g{grupo_id}", Sello.pais == zona, Sello.idas >= 1)
-                              .group_by(Sello.ruta)):
+    for ruta, n in _veces_del_grupo(db, grupo_id).get(zona, ()):
         por[base_de(ruta)] = por.get(base_de(ruta), 0) + n
     return {s: max(1, por.get(s, 0)) for s in terminadas(tramos, zona)}
+
+
+def _veces_del_grupo(db: Session, grupo_id: int) -> dict[str, list]:
+    """{zone: [(route, most times any member's stamp of this group says)]}: one query for every zone (a screen asks for each ordered trip)."""
+    def leer() -> dict[str, list]:
+        por: dict[str, list] = {}
+        for pais, ruta, n in db.execute(select(Sello.pais, Sello.ruta, sa.func.max(Sello.idas)).where(Sello.clave == f"g{grupo_id}", Sello.idas >= 1)
+                                        .group_by(Sello.pais, Sello.ruta)):
+            por.setdefault(pais, []).append((ruta, n))
+        return por
+    return lecturas.recordar(db, ("veces_grupo", grupo_id), leer)
 
 
 def _largo(zona: str, tramos: list[ViajeTramo], ruta_id: str) -> float:
@@ -149,10 +159,10 @@ def revisar(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
     return {**llegadas[-1], "etapas": [x["ruta"] for x in llegadas]} if llegadas else None
 
 
-def entrada(db: Session, viaje: Viaje | None, zona: str) -> str:
-    """The stage a group enters the trip on when nobody picks one: the one left half done, else the first not done."""
+def entrada(db: Session, viaje: Viaje | None, zona: str, tramos: list[ViajeTramo] | None = None) -> str:
+    """The stage a group enters the trip on when nobody picks one: the one left half done, else the first not done. `tramos` = the ones already read."""
     secuencia = orden.stage_ids(zona)
-    tramos = d_tramos(db, viaje)
+    tramos = d_tramos(db, viaje) if tramos is None else tramos
     done = terminadas(tramos, zona)
     aside = viaje_etapas._a_medias(zona, tramos, done) or viaje_etapas._a_medias(zona, tramos, set())   # a lap of a done stage under way counts too
     return base_de(aside) if aside else next((s for s in secuencia if s not in done), secuencia[0])
@@ -290,7 +300,7 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
                 min((t.abierto for t in abiertos if t.abierto is not None), default=None), hoy, [a for t in abiertos for a in d.acts.get(t.usuario_id, [])]),
             largo_nuevo_de=lambda rid, z=zona: viaje_etapas.largo_nuevo(z, rid, solo=False),
             anterior=previos[-1].ruta if auto and previos else None,
-            proxima=base_de(viaje.ruta) if en_zona else entrada(db, viaje, zona) if viaje is not None else orden.stage_ids(zona)[0],
+            proxima=base_de(viaje.ruta) if en_zona else entrada(db, viaje, zona, d.tramos) if viaje is not None else orden.stage_ids(zona)[0],
             cerrados_de=lambda rid, ts=tramos: [t for t in ts if t.cerrado and not t.terminado and t.ruta == rid])
         por: dict[int, float] = {}
         for t in lap:
