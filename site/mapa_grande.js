@@ -12,8 +12,11 @@ const MAPA_GRANDE = (() => {
   const registrar = (country, scene) => { scenes[country] = scene; };
   const tiene = (country) => !!scenes[country];
 
-  const NEAR = { name: "near", pxPerDegree: 130, maxScale: 340, pad: 90, band: true, drawScale: 1, label: 12.5, townLabel: 11,
-    townNames: true, ripples: 110 };
+  const NEAR = { name: "near", pxPerDegree: 130, maxScale: 340, pad: 90, band: true, zoom: 1.8, drawScale: 1.2, placeScale: 1.5,
+    runnerScale: 1.65, label: 13.5, townLabel: 12, townNames: true, ripples: 110 };   // as close, and as big, as the classic maps
+  // px from the edge of the window [a place, the runner] keep when the map opens: with room for the name and the head, else just in it
+  const LEG_SLACK = 0.9;
+  const HOME_ROOMS = [[[62, 40], [34, 66]], [[24, 22], [20, 34]]];
   const FAR = { name: "far", pad: 40, reserve: 56, drawScale: 0.55, label: 11, townLabel: 10, townNames: false, ripples: 40, reach: 0.6 };
   // the map of one piece: fitted in its frame like the whole view, with room for the names around, not dragged
   const PIECE = { name: "piece", pad: 36, reserve: 0, drawScale: 0.7, label: 11.5, townLabel: 10, townNames: true, ripples: 16, piece: true,
@@ -31,13 +34,14 @@ const MAPA_GRANDE = (() => {
   const KM_PER_DEGREE = 111;
   const NEAR_SEA_PX = 40;
   const PLACE_FAR = 45;   // the most, with a thin line, when nothing nearer has room
+  const HABITAT_PX = 112;   // the farthest a living thing is drawn from where the scene puts it (times the zoom)
   const LIVING_RINGS = [10, 20, 34, 52, 80, 110];   // px from the wanted place where a thing is looked for
   const PIECE_MARGIN = 30;   // a thing belongs to a piece when its place is at least this far inside the frame (its drawing fits)
   const PIECE_DENSITY = 1.3;   // plants of a habitat per share of it inside the frame (the frame is small: they are packed)
   const PIECE_RATIO = 280 / 360;   // the frame of the plain map of a piece (ALTO_PIEZA / ANCHO of viaje_orden.js)
   const BOX_SIZE = [360, 440];   // the same frame as the plain big map (a fixed height: nothing jumps)
   const DRAG_PX = 6;
-  const REACH_PX = 110;   // how far from the route the middle of the close window may go
+  const REACH_PX = 110;   // how far from the route the middle of the close window may go (times the zoom: the same ground)
   const REACH_STEP = 6;   // spacing of the points that stand for the route when the reachable band is worked out
   const CELL = 8;   // px of a cell of the reachable band
   const RIPPLE_DENSITY = 1.8e-4;   // waves per px of the close map that can be seen
@@ -187,6 +191,19 @@ const MAPA_GRANDE = (() => {
     return Math.min(limit, STAGE_GAP_PX / quarter);
   }
 
+  /** How close the map may come (times `scale`) so that from the middle of the longest leg of the stage under way (`stages`) one of its
+   *  two ends still fits in the window together with the runner; no limit with none. The lines are a little longer than the
+   *  straight leg: `LEG_SLACK`. */
+  function longestLegZoom(stages, cosine, scale, frame) {
+    const [placeRoom, runnerRoom] = HOME_ROOMS[HOME_ROOMS.length - 1];
+    const room = [0, 1].map((axis) => Math.max(frame[axis] - placeRoom[axis] - runnerRoom[axis], 40));
+    const legs = stages.flatMap((e) => e.pueblos.map((town, i) => [i ? e.pueblos[i - 1] : e.salida, town]));
+    return Math.min(...legs.map(([from, to]) => {
+      const half = [Math.abs(to.lon - from.lon) * cosine * scale / 2, Math.abs(to.lat - from.lat) * scale / 2];
+      return LEG_SLACK * Math.min(room[0] / Math.max(half[0], 1), room[1] / Math.max(half[1], 1));
+    }));
+  }
+
   /** The coast of the data is cut at the edges of the box it was made in: a straight "coast" through the land. The vertices on such a cut
    *  (two or more in a row on the same edge) are pushed `FAR_PX` px outward, so the land goes on past the drawn world. */
   function openCut(coast, toXY) {
@@ -210,15 +227,15 @@ const MAPA_GRANDE = (() => {
   /** The part of the close map that can be reached: the middle of the window may go anywhere within `REACH_PX` of the route (and inside
    *  a circuit: no hole). `samples` = points of the route [[x, y]] in the world px; `frame` = the window. `project(x, y)` gives the nearest
    *  reachable point (the window slides along the edge); `wide(x, y)` says whether something there can be seen from a reachable middle. */
-  function createReach(samples, world, frame) {
+  function createReach(samples, world, frame, reachPx) {
     const [columns, rows] = [Math.ceil(world.w / CELL), Math.ceil(world.h / CELL)];
     const region = new Uint8Array(columns * rows);
-    const cellsAround = Math.ceil(REACH_PX / CELL);
+    const cellsAround = Math.ceil(reachPx / CELL);
     samples.forEach(([x, y]) => {
       const [column, row] = [Math.floor(x / CELL), Math.floor(y / CELL)];
       for (let r = Math.max(0, row - cellsAround); r <= Math.min(rows - 1, row + cellsAround); r++) {
         for (let c = Math.max(0, column - cellsAround); c <= Math.min(columns - 1, column + cellsAround); c++) {
-          if (Math.hypot((c + 0.5) * CELL - x, (r + 0.5) * CELL - y) <= REACH_PX) region[r * columns + c] = 1;
+          if (Math.hypot((c + 0.5) * CELL - x, (r + 0.5) * CELL - y) <= reachPx) region[r * columns + c] = 1;
         }
       }
     });
@@ -274,7 +291,7 @@ const MAPA_GRANDE = (() => {
         const distance = Math.hypot(sample[0] - x, sample[1] - y);
         if (distance < bestDistance) { best = sample; bestDistance = distance; }
       });
-      const share = Math.max(0, REACH_PX - 0.5) / Math.max(bestDistance, 1e-6);
+      const share = Math.max(0, reachPx - 0.5) / Math.max(bestDistance, 1e-6);
       return share >= 1 ? [x, y] : [best[0] + (x - best[0]) * share, best[1] + (y - best[1]) * share];
     };
     const cells = [];
@@ -297,7 +314,10 @@ const MAPA_GRANDE = (() => {
     const spanY = Math.max(north - south, 1e-6);
     const reserve = mode.reserve || 0;   // room kept free at the bottom for the buttons of the frame
     const fitted = Math.min((frame[0] - 2 * mode.pad) / spanX, (frame[1] - 2 * mode.pad - reserve) / spanY);
-    const scale = mode.pxPerDegree ? Math.max(mode.pxPerDegree, spacedScale(stages, cosine, mode.maxScale))
+    const wideScale = mode.pxPerDegree ? Math.max(mode.pxPerDegree, spacedScale(stages, cosine, mode.maxScale)) : 0;
+    const underWay = stages.filter((e) => e.id === trip.ruta_actual);
+    const zoom = mode.pxPerDegree ? Math.min(mode.zoom, longestLegZoom(underWay, cosine, wideScale, frame)) : 1;
+    const scale = mode.pxPerDegree ? zoom * wideScale
       : Math.min(fitted, mode.maxScale || Infinity);
     // the line of a stage: curved, on land where it can be (the same for the same stage in every mode)
     const coastLL = trip.mapa.costa;
@@ -315,16 +335,17 @@ const MAPA_GRANDE = (() => {
     let world;
     let reach = null;
     if (mode.band) {
+      const reachPx = REACH_PX * zoom;
       // the close map: the world is the band around the route and its places, plus half a window on every side
       const base = (lon, lat) => [(lon - west) * cosine * scale, (north - lat) * scale];
       const samples0 = sampleLines(stages.map((e) => curveOf(e).map((p) => base(p[0], p[1]))), REACH_STEP);
       const xs = samples0.map((p) => p[0]);
       const ys = samples0.map((p) => p[1]);
-      const [x0, y0] = [Math.min(...xs) - REACH_PX - frame[0] / 2, Math.min(...ys) - REACH_PX - frame[1] / 2];
-      const [x1, y1] = [Math.max(...xs) + REACH_PX + frame[0] / 2, Math.max(...ys) + REACH_PX + frame[1] / 2];
+      const [x0, y0] = [Math.min(...xs) - reachPx - frame[0] / 2, Math.min(...ys) - reachPx - frame[1] / 2];
+      const [x1, y1] = [Math.max(...xs) + reachPx + frame[0] / 2, Math.max(...ys) + reachPx + frame[1] / 2];
       origin = [-x0, -y0];
       world = { w: Math.ceil(x1 - x0), h: Math.ceil(y1 - y0) };
-      reach = createReach(samples0.map(([x, y]) => [x - x0, y - y0]), world, frame);
+      reach = createReach(samples0.map(([x, y]) => [x - x0, y - y0]), world, frame, reachPx);
     } else {
       // the whole view is exactly the frame, with the drawing centered in it
       origin = [(frame[0] - spanX * scale) / 2, (frame[1] - reserve - spanY * scale) / 2];
@@ -355,7 +376,7 @@ const MAPA_GRANDE = (() => {
       });
       return best;
     };
-    return { toXY, world, coast, islands, lakes, land, scale, curveOf, reach, coastKm };
+    return { toXY, world, coast, islands, lakes, land, scale, zoom, curveOf, reach, coastKm };
   }
 
   /** The drawing `name` of a scene: its own, else the one of the classic map of mapa_vida.js (its resting box is the room it takes). */
@@ -549,7 +570,7 @@ const MAPA_GRANDE = (() => {
     const lines = stages.map((e) => geo.curveOf(e).map((p) => geo.toXY(p[0], p[1])));
     const planner = createPlanner(lines);
     const shown = (e) => !mode.only || e.id === mode.only;   // `mode.only`: just the trail and the towns of that stage
-    const out = { mode: mode.name, geo, k, lines, planner, shown };
+    const out = { mode: mode.name, geo, k, lines, planner, shown, runnerK: mode.runnerScale || k };
     ["stagePlaces", "towns", "nodes", "decor", "living", "ripples", "labels"].forEach((name) => { out[name] = []; });
 
     // the buttons and dots first: nothing is ever drawn on them (nor on «Acercar», bottom right of the whole view)
@@ -576,7 +597,11 @@ const MAPA_GRANDE = (() => {
     const here = stages.find((e) => e.id === trip.ruta_actual);
     const walkedLine = here ? VIAJE_ORDEN.hastaKm(geo.curveOf(here), Math.min(here.km_hechos, here.km)) : null;
     out.runner = walkedLine ? geo.toXY(...walkedLine.slice(-1)[0].slice(0, 2)) : null;
-    if (out.runner) planner.add("runner", "runner", moveBox(scaleBox(RUNNER_BOX, k), out.runner[0], out.runner[1]));
+    if (out.runner) planner.add("runner", "runner", moveBox(scaleBox(RUNNER_BOX, mode.runnerScale || k), out.runner[0], out.runner[1]));
+
+    // the places with a name in this map: what the window looks for when it opens (`homeView`)
+    out.places = [...out.nodes.map((n) => [n.x, n.y]), start,
+      ...stages.filter(shown).flatMap((e) => e.pueblos.slice(0, -1).map((town) => geo.toXY(town.lon, town.lat)))];
 
     // the names go first, then the drawings of the places, then the living things and the plants: those give way, never a name
     const shortOf = (place) => (scene.short && scene.short[place.id] ? T(scene.short[place.id]) : place.nombre);
@@ -645,7 +670,7 @@ const MAPA_GRANDE = (() => {
       for (const landOnly of passesOf(sea, coastal)) {
         for (const [edge, withLeader] of tiers) {
           for (const shrink of DRAWING_SHRINKS) {
-            const size = k * shrink;
+            const size = (mode.placeScale || k) * shrink;
             const sbox = scaleBox(STAGE_BOX, size);
             const steps = [0, 0.3, 0.6, 1].map((share) => buttonRadius + 2 + (edge - 2) * share);
             const room = [sbox[2] - sbox[0], sbox[3] - sbox[1]];
@@ -745,6 +770,9 @@ const MAPA_GRANDE = (() => {
         }
       }
       if (!found) return;
+      // the close map leaves out what would end up far from where it lives (a sea that cannot be reached): it is in the whole view
+      const away = Math.hypot(found.spot.x - geo.toXY(...thing.at)[0], found.spot.y - geo.toXY(...thing.at)[1]);
+      if (mode.name === "near" && away > HABITAT_PX * geo.zoom) return;
       const { spot, reachK, size, rest } = found;
       planner.add("living", thing.id, spot.box);
       out.living.push({ thing, x: spot.x, y: spot.y, k: size, reachK, box: moveBox(rest, spot.x, spot.y), sweep: spot.box });
@@ -755,7 +783,8 @@ const MAPA_GRANDE = (() => {
       const art = artOf(scene, habitat.draw);
       let [x0, y0] = geo.toXY(habitat.area[0], habitat.area[3]);
       let [x1, y1] = geo.toXY(habitat.area[2], habitat.area[1]);
-      let density = mode.name === "near" ? (geo.scale / NEAR.pxPerDegree) ** 2 : 0.4;   // a bigger map has more room for plants
+      // a bigger map has more room for plants
+      let density = mode.name === "near" ? (geo.scale / geo.zoom / NEAR.pxPerDegree) ** 2 * geo.zoom : 0.4;
       if (mode.piece) {   // only the part of the habitat inside the frame, with the density of the close view
         const [cx0, cy0, cx1, cy1] = [Math.max(x0, 0), Math.max(y0, 0), Math.min(x1, geo.world.w), Math.min(y1, geo.world.h)];
         if (cx1 <= cx0 || cy1 <= cy0) return;
@@ -935,14 +964,15 @@ const MAPA_GRANDE = (() => {
     });
     let runner = null;
     if (built.runner && typeof CORREDOR !== "undefined") {
-      const frame = sv("svg", { viewBox: "-30 -60 60 66", width: 60 * built.k, height: 66 * built.k, class: "mg-mono",
+      const frame = sv("svg", { viewBox: "-30 -60 60 66", width: 60 * built.runnerK, height: 66 * built.runnerK, class: "mg-mono",
         "aria-hidden": "true",
         focusable: "false" });
       const mono = CORREDOR.monito(frame, ops.corredor || {});
-      mono.coloca(0, -3, 0.5 * built.k, 1);
+      mono.coloca(0, -3, 0.5, 1);   // the size is the svg's: `runnerK` once, as in its box
       mono.pose("quieto", 0);
-      runner = h("div", { class: "mg-c mg-mono-box", style: `left:${(built.runner[0] - 30 * built.k).toFixed(0)}px;`
-        + `top:${(built.runner[1] - 60 * built.k).toFixed(0)}px;` }, h("div", { class: "mg-m mg-bob", style: "--mg-dur:1.6s" }, frame));
+      runner = h("div", { class: "mg-c mg-mono-box", style: `left:${(built.runner[0] - 30 * built.runnerK).toFixed(0)}px;`
+        + `top:${(built.runner[1] - 60 * built.runnerK).toFixed(0)}px;` },
+      h("div", { class: "mg-m mg-bob", style: "--mg-dur:1.6s" }, frame));
       layer.append(runner);
     }
     const mark = h("div", { class: "mg-sel", hidden: "hidden", "aria-hidden": "true" });
@@ -1006,6 +1036,23 @@ const MAPA_GRANDE = (() => {
   const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nowMs = () => (typeof performance !== "undefined" ? performance.now() : 0);
 
+  /** Where the window looks when it opens: the runner in the middle, moved just enough to have one place with its name in it (never the
+   *  runner alone on a bare trail). `built` = the close map, `frame` = [width, height] of the window. */
+  function homeView(built, frame) {
+    const runner = built.runner;
+    const reachOf = (room) => [Math.max(frame[0] / 2 - room[0], 0), Math.max(frame[1] / 2 - room[1], 0)];
+    const size = ([dx, dy]) => Math.hypot(dx, dy);
+    for (const [placeReach, runnerReach] of HOME_ROOMS.map((rooms) => rooms.map(reachOf))) {
+      // how far the window has to go, on one axis, for a place at `gap` px from the runner
+      const shiftOf = (gap, axis) => Math.sign(gap) * Math.max(Math.abs(gap) - placeReach[axis], 0);
+      const options = built.places.map(([x, y]) => [shiftOf(x - runner[0], 0), shiftOf(y - runner[1], 1)]);
+      const fits = ([dx, dy]) => Math.abs(dx) <= runnerReach[0] && Math.abs(dy) <= runnerReach[1];
+      const best = options.filter(fits).sort((a, b) => size(a) - size(b))[0];
+      if (best) return [runner[0] + best[0], runner[1] + best[1]];
+    }
+    return runner;
+  }
+
   function create(trip, ops) {
     const scene = scenes[trip.pais];
     const ctl = { trip, scene, ops, mode: "near", built: {}, dragged: false, signature: signatureOf(trip, ops), frame: 0, glide: 0 };
@@ -1062,7 +1109,8 @@ const MAPA_GRANDE = (() => {
 
     const home = () => {
       const current = ctl.built.near.built;
-      return current.runner || current.geo.toXY(ctl.trip.etapas[0].salida.lon, ctl.trip.etapas[0].salida.lat);
+      if (current.runner) return homeView(current, frameSize());
+      return current.geo.toXY(ctl.trip.etapas[0].salida.lon, ctl.trip.etapas[0].salida.lat);
     };
     function show(name) {
       const current = modeOf(name);
@@ -1435,5 +1483,5 @@ const MAPA_GRANDE = (() => {
   }
 
   return { registrar, tiene, obtener, pieza, plan, artOf, geometry, seeded, insidePolygon, landTest, overlaps, sampleLines, awakeIndexes,
-    createPlanner, ultimo: null, ultimoPieza: null, NEAR, FAR, PIECE, BOX_SIZE, WAKE_MARGIN, scenes };
+    createPlanner, homeView, ultimo: null, ultimoPieza: null, NEAR, FAR, PIECE, BOX_SIZE, WAKE_MARGIN, scenes };
 })();

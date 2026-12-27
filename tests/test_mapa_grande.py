@@ -107,7 +107,7 @@ def test_the_map_has_no_color_of_its_own_and_is_loaded_only_with_the_trip_page()
     assert [index.index(x) for x in order] == sorted(index.index(x) for x in order)   # the shared drawings come before the scenes
     for scene in ("camino", "yucatan", "holanda"):
         assert index.index("dif-mapa-grande-comun-js") < index.index(f"dif-mapa-grande-{scene}-js") < index.index("dif-viaje-js")
-    assert 'VERSION = "v425"' in (SITE / "sw.js").read_text(encoding="utf-8")
+    assert 'VERSION = "v426"' in (SITE / "sw.js").read_text(encoding="utf-8")
 
 
 def test_the_big_map_reuses_the_handoff_and_does_not_copy_it():
@@ -288,11 +288,14 @@ const audit = (trip, modeName, piece) => {
   };
   // a thing tied to a place (flamingos at Celestún) that finds no room beside it is left out of the whole view and the piece, never put elsewhere
   scene.living.filter((t) => !(t.tied && modeName !== "near")).filter((t) => (modeName !== "far" || t.far !== false) && (modeName !== "piece" || (inside(t.at) && t.piece !== false)))
-    .filter((t) => !built.living.some((l) => l.thing === t)).forEach((t) => say("lost", `${t.id}@${t.at}`));
-  // an animal stays by its own place (at most 110 px from where the scene puts it), smaller if there is no room
+    .filter((t) => !built.living.some((l) => l.thing === t))
+    .filter((t) => modeName !== "near" || geo.reach.seen(...geo.toXY(t.at[0], t.at[1])))   // what cannot be seen from the band is in the whole view only
+    .forEach((t) => say("lost", `${t.id}@${t.at}`));
+  // an animal stays by its own place (at most 110 px of the far-off scale from where the scene puts it), smaller if there is no room
+  const { zoom } = geo;   // the same distance on the ground
   built.living.forEach((l) => {
     const [wx, wy] = geo.toXY(l.thing.at[0], l.thing.at[1]);
-    if (Math.hypot(l.x - wx, l.y - wy) > (l.thing.tied && modeName !== "near" ? 38 : 112)) say("habitat", `${l.thing.id} was moved far from its place`);
+    if (Math.hypot(l.x - wx, l.y - wy) > (l.thing.tied && modeName !== "near" ? 38 : 112 * zoom)) say("habitat", `${l.thing.id} was moved far from its place (${Math.round(Math.hypot(l.x - wx, l.y - wy))} px)`);
   });
   // each animal in its habitat
   built.living.forEach((l) => {
@@ -598,6 +601,40 @@ def test_every_trip_in_every_mode_keeps_everything_in_place_at_several_points_of
         assert r["labels"] >= 3 and r["living"] >= 2, (zona, r["mode"], r)
         assert r["decor"] >= 3 or r["mode"] == "far", (zona, r["mode"], r)
         assert r["places"] >= r["nodes"] - 1   # every stage keeps its drawing (the start of a circuit shares the last one)
+
+
+@pytest.mark.parametrize("zona", list(ZONES))
+def test_the_map_opens_with_the_runner_and_at_least_one_place_in_view_anywhere_on_the_trip(web_ctx, zona):
+    """Pedro, 2026-12-26: as close as the old maps, but never the runner alone on a bare trail with no city."""
+    m, cl = persona_en(web_ctx, zona, ZONES[zona])
+    out = abrir(m, cl, "#viaje/mio", """
+const ctl = MAPA_GRANDE.ultimo;
+const bare = [];
+let checked = 0;
+const zooms = [];
+let proto = ctl.box;
+while (!Object.getOwnPropertyDescriptor(proto, "clientHeight")) proto = Object.getPrototypeOf(proto);
+[[290, 226], [358, 278], [390, 660]].forEach((frame) => {
+  ["clientWidth", "clientHeight"].forEach((name, i) => Object.defineProperty(proto, name, { configurable: true, get: () => frame[i] }));
+  ctl.trip.etapas.forEach((stage) => {
+    const trip = { ...ctl.trip, ruta_actual: stage.id };
+    const map = MAPA_GRANDE.obtener(trip, { ...ctl.ops, estado: {}, frame, onlyCurrent: true });
+    const { geo, places } = map.built.near.built;
+    zooms.push(Math.round(geo.zoom * 100) / 100);
+    for (let i = 0; i <= 20; i++) {
+      const at = VIAJE_ORDEN.hastaKm(geo.curveOf(stage), (stage.km * i) / 20).slice(-1)[0];
+      const runner = geo.toXY(at[0], at[1]);
+      const [cx, cy] = geo.reach.project(...MAPA_GRANDE.homeView({ runner, places }, frame));
+      const sees = ([x, y], mx, my) => Math.abs(x - cx) <= frame[0] / 2 - mx && Math.abs(y - cy) <= frame[1] / 2 - my;
+      checked += 1;
+      if (!sees(runner, 15, 15) || !places.some((p) => sees(p, 20, 20))) bare.push(`${frame} ${stage.id} ${i * 5}%`);
+    }
+  });
+});
+return { bare, checked, zooms };
+""")
+    assert out["checked"] > 500 and out["bare"] == [], (zona, len(out["bare"]), out["checked"], out["bare"][:12])
+    assert max(out["zooms"]) == 1.8 and min(out["zooms"]) > 0.8, out["zooms"]   # a very long leg is seen from a little farther
 
 
 def test_a_map_asked_for_a_taller_place_is_built_to_fill_it(web_ctx):
