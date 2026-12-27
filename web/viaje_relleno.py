@@ -9,6 +9,7 @@ import logging
 from datetime import date
 
 import sqlalchemy as sa
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import viaje as datos_viaje
@@ -16,7 +17,7 @@ from dashboard import i18n
 from viaje import orden
 
 from . import lecturas
-from .modelos import PasoLugar, Sello
+from .modelos import PasoLugar, Sello, Usuario
 
 log = logging.getLogger(__name__)
 
@@ -58,43 +59,63 @@ def _con_quien_vino(etapas: list[dict], base: str, propios: dict) -> Sello | Non
     return min((v[0] for v in propios.values()), key=lambda x: (x.fecha, x.id), default=None)
 
 
-def entregar(db: Session, uid: int, zona: str) -> list[str]:
-    """Delivers to the person what they already did in the old zone, in the ordered trip `zona` (`orden.backfill_stages`: the stage of each old stamp,
-    the new stamp places the old routes passed through, and the stages whose destination they passed). Returns the stage ids delivered now. Flushes."""
+def _por_entregar(db: Session, uid: int, zona: str) -> tuple[dict, dict, list[tuple[str, str]]]:
+    """(old stamps, places passed, [(clave, stage id)] the person is still due in the ordered trip `zona`)."""
     vieja = orden.replaced(zona)
     if vieja is None:
-        return []
+        return {}, {}, []
     sellos, pasos = _claves_viejas(db, uid, vieja, orden.old_route_ends(zona))
     if not sellos and not pasos:
+        return {}, {}, []
+    ya = {(datos_viaje.ruta_base(s.ruta), s.clave) for s in lecturas.sellos_de(db, uid) if s.pais == zona}
+    faltan = [(clave, base) for clave in sorted(set(sellos) | set(pasos))
+              for base in orden.backfill_stages(zona, set(sellos.get(clave, {})) | set(pasos.get(clave, {}))) if (base, clave) not in ya]
+    return sellos, pasos, faltan
+
+
+def entregar(db: Session, uid: int, zona: str) -> list[str]:
+    """Delivers to the person what they already did in the old zone, in the ordered trip `zona` (`orden.backfill_stages`: the stage of each old stamp,
+    the new stamp places the old routes passed through, and the stages whose destination they passed). Returns the stage ids delivered now. Flushes.
+    The app asks several screens at once: the person's row is locked and what is due is read again, so only one request delivers (the callers commit
+    right after). If a group's arrival writes one of the stamps meanwhile, what is due is read once more."""
+    if not _por_entregar(db, uid, zona)[2]:
         return []
+    for _ in range(3):
+        db.execute(sa.select(Usuario.id).where(Usuario.id == uid).with_for_update(key_share=True))
+        lecturas.olvidar(db)   # another request may have delivered while this one waited
+        sellos, pasos, faltan = _por_entregar(db, uid, zona)
+        if not faltan:
+            return []
+        try:
+            with db.begin_nested():
+                _escribir(db, uid, zona, sellos, pasos, faltan)
+            return [base for _, base in faltan]
+        except IntegrityError:
+            lecturas.olvidar(db)
+    return []
+
+
+def _escribir(db: Session, uid: int, zona: str, sellos: dict, pasos: dict, faltan: list[tuple[str, str]]) -> None:
     lista = orden.load(zona)["stages"]
     etapas = {s["id"]: s for s in lista}
-    ya = {(datos_viaje.ruta_base(s.ruta), s.clave) for s in lecturas.sellos_de(db, uid) if s.pais == zona}
-    entregadas: list[str] = []
-    for clave in sorted(set(sellos) | set(pasos)):
+    for clave, base in faltan:
         propios, vistos = sellos.get(clave, {}), pasos.get(clave, {})
-        for base in orden.backfill_stages(zona, set(propios) | set(vistos)):
-            if (base, clave) in ya:
-                continue
-            etapa = etapas[base]
-            destino = etapa["towns"][-1]["id"]
-            viejos = propios.get(destino) or [None]   # a stage with no old stamp of its own gets one stamp: the one it came with
-            origen = viejos[0] or _con_quien_vino(lista, base, propios)
-            for viejo in viejos:
-                fecha = viejo.fecha if viejo else vistos.get(destino) or (origen.fecha if origen else min(vistos.values()))
-                caminata = viejo is not None and datos_viaje.es_caminata(viejo.ruta)
-                ruta = base + (datos_viaje.SUFIJO_CAMINATA if caminata else "")
-                db.add(Sello(usuario_id=uid, pais=zona, ruta=ruta, clave=clave, grupo_nombre=(viejo or origen).grupo_nombre if (viejo or origen) else None,
-                             fecha=fecha, idas=viejo.idas if viejo else 1, regresos=0,
-                             de_paso=bool(viejo.de_paso) if viejo else True, ultima=viejo.ultima if viejo else fecha, ultimo_sentido="ida", relleno=True))
-                existentes = set(db.scalars(sa.select(PasoLugar.lugar).where(PasoLugar.usuario_id == uid, PasoLugar.ruta == ruta, PasoLugar.clave == clave)))
-                for t in etapa["towns"]:
-                    if t["id"] not in existentes:
-                        db.add(PasoLugar(usuario_id=uid, pais=zona, ruta=ruta, clave=clave, lugar=t["id"], fecha=min(vistos.get(t["id"], fecha), fecha)))
-            entregadas.append(base)
-    if entregadas:
-        db.flush()
-    return entregadas
+        etapa = etapas[base]
+        destino = etapa["towns"][-1]["id"]
+        viejos = propios.get(destino) or [None]   # a stage with no old stamp of its own gets one stamp: the one it came with
+        origen = viejos[0] or _con_quien_vino(lista, base, propios)
+        for viejo in viejos:
+            fecha = viejo.fecha if viejo else vistos.get(destino) or (origen.fecha if origen else min(vistos.values()))
+            caminata = viejo is not None and datos_viaje.es_caminata(viejo.ruta)
+            ruta = base + (datos_viaje.SUFIJO_CAMINATA if caminata else "")
+            db.add(Sello(usuario_id=uid, pais=zona, ruta=ruta, clave=clave, grupo_nombre=(viejo or origen).grupo_nombre if (viejo or origen) else None,
+                         fecha=fecha, idas=viejo.idas if viejo else 1, regresos=0,
+                         de_paso=bool(viejo.de_paso) if viejo else True, ultima=viejo.ultima if viejo else fecha, ultimo_sentido="ida", relleno=True))
+            existentes = set(db.scalars(sa.select(PasoLugar.lugar).where(PasoLugar.usuario_id == uid, PasoLugar.ruta == ruta, PasoLugar.clave == clave)))
+            for t in etapa["towns"]:
+                if t["id"] not in existentes:
+                    db.add(PasoLugar(usuario_id=uid, pais=zona, ruta=ruta, clave=clave, lugar=t["id"], fecha=min(vistos.get(t["id"], fecha), fecha)))
+    db.flush()
 
 
 def premiar(db: Session, uid: int, hoy: date | None = None) -> None:

@@ -184,3 +184,22 @@ def test_the_move_writes_no_arrival_in_the_chat_and_the_next_real_arrival_does(w
     m.dia(22)
     trip(m)
     assert "Izamal" in llegadas()
+
+
+def test_the_old_stamps_of_every_member_are_delivered_before_the_move_stamps_them(web_ctx, monkeypatch):
+    """Whoever opens the app first moves the group: a member who had been to Progreso 3 times with it keeps those 3 (plus the one of the move)."""
+    from datetime import date
+    m = Mundo(web_ctx)
+    assert m.elegir("chichen", "Ana", pais="yucatan").status_code == 200
+    m.corre("Ana", 21, 40.0)
+    m.corre("Beto", 21, 30.0)
+    m.dia(21)
+    dia = date(2026, 10, 1)
+    with web_ctx.sesiones() as db:
+        db.add(Sello(usuario_id=m.ids["Beto"], pais="yucatan", ruta="progreso", clave=f"g{m.gid}", grupo_nombre="Equipo", fecha=dia, idas=3, ultima=dia))
+        db.commit()
+    monkeypatch.setattr(viajes_en_orden, "PARA_TODOS", True)   # on for everybody at once: nobody's stamps were delivered yet
+    trip(m, "Ana")
+    with web_ctx.sesiones() as db:
+        s = db.scalar(sa.select(Sello).where(Sello.usuario_id == m.ids["Beto"], Sello.ruta == "yu_progreso", Sello.clave == f"g{m.gid}"))
+        assert (s.idas, s.fecha) == (4, dia)

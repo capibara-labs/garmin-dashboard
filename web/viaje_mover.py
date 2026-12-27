@@ -192,6 +192,9 @@ def grupo(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
     miembros = vg._miembros_desde(db, gid)
     nombre = db.get(Grupo, gid).nombre
     fecha = hoy or bloq.desde
+    for u in db.scalars(sa.select(Usuario).where(Usuario.id.in_(miembros)).order_by(Usuario.id)).all():
+        if viajes_en_orden.persona_lo_tiene(u):   # their old stamps first: a stamp of the move adds to them, whoever opens the app first
+            viaje_relleno.entregar(db, u.id, zona)
 
     def sello(r: str, por: dict) -> None:   # who has at least one km in the stage and is in the group now (paused too), as today's rule
         for u, kms in por.items():
