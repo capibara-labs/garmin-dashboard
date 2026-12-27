@@ -439,6 +439,15 @@ def _hoy(zona: str, etapas_json: list, piezas_ids: list, indice: int, actual: st
                       **({"repite": repite} if repite else {})}}
 
 
+def poner_km_antes(viaje: dict, antes) -> None:
+    """Leaves in a trip under way `km_antes`: the km of its stage before the last day that added some (`antes(km)`, the rule of the cards), for the
+    ↻ that repeats the run on the map. Nothing to repeat: no key."""
+    etapa = next((e for e in viaje["etapas"] if e["id"] == viaje["ruta_actual"]), None)
+    previo = antes(etapa["km_hechos"]) if etapa is not None else None
+    if previo is not None:
+        viaje["km_antes"] = previo
+
+
 def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma: str = "es", zonas: tuple = orden.TRIPS, avisos: bool = True) -> dict:
     """`orden` of GET /api/viaje for a person with the switch on: one entry per ordered trip. Python decides everything the screen paints:
     {viajes: [{pais, nombre, activo, version, ruta_actual, etapas: [{id, nombre, dato, km, km_equipo, meta, estado, hecha, veces, accion,
@@ -470,6 +479,9 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
             largo_nuevo_de=lambda rid, z=zona: largo_nuevo(z, rid), anterior=previa.ruta if previa is not None else None,
             proxima=base_de(abierto.ruta) if abierto is not None else entrada(db, usuario, viaje, zona),
             cerrados_de=lambda rid, ps=propios: _cerrados_de(ps, rid)), **({"aviso": aviso} if aviso else {})})
+        if avisos and abierto is not None:   # (the map's ↻; the Hoy card does not use it)
+            acts = viaje_estado._acts(db, usuario.id, abierto)
+            poner_km_antes(salida[-1], lambda km, t=abierto, a=acts: viaje_estado._km_antes(a, t, km, viaje_km.descuento_de(t, a)))
     return {"viajes": salida}
 
 

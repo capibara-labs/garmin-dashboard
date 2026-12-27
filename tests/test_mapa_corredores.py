@@ -51,6 +51,25 @@ def test_paused_and_blocked_people_do_not_run_and_a_trip_not_under_way_has_nobod
     assert otros and not any("peloton" in x for x in otros)
 
 
+def test_the_trip_says_the_km_before_the_last_day_added(web_ctx):
+    """The ↻ of the map runs again from there: the same rule as the cards (`km_antes`), alone and in a group; nothing added, no key."""
+    from test_viaje_etapas import D0, correr, elegir, persona
+    m = grupo_en_orden(web_ctx, {"Ana": 9.0, "Beto": 3.0})
+    m.dia(22)
+    m.corre("Beto", 22, 5.0)
+    t = viaje_activo(m)
+    aqui = next(e for e in t["etapas"] if e["id"] == t["ruta_actual"])
+    assert aqui["km_hechos"] == 17.0 and t["km_antes"] == 12.0
+    assert not any("km_antes" in x for x in m.ver("Ana").json()["orden"]["viajes"] if not x["activo"])
+    uid, cl = persona(web_ctx, "antes@x.com")
+    elegir(cl, pais="yucatan_orden")
+    activo = lambda: next(x for x in cl.get("/api/viaje").json()["orden"]["viajes"] if x["activo"])   # noqa: E731
+    assert "km_antes" not in activo()
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 4.0)
+    assert activo()["km_antes"] == 0
+
+
 # ── the map ──
 RELOJ = """
 let watchers = [];

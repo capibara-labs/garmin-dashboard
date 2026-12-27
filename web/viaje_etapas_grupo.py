@@ -329,6 +329,8 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
         movido = viaje_mover.aviso(db, usuario.id, f"g{viaje.grupo_id}", zona, idioma, usuario.unidades, movidos, hoy) if movidos else None
         if movido:
             item["aviso"] = movido
+        if avisos and lap:
+            viaje_etapas.poner_km_antes(item, lambda km, ts=lap: vg._km_antes(d, ts, km))
         item["puede_elegir"] = puede_elegir(admin, viaje, tramos, hoy)
         item["mueve"] = en_zona and any(auto_cambiable(t, hoy) for t in abiertos)
         etapa_ahora = next((e for e in item["etapas"] if e["id"] == item["ruta_actual"]), None)
