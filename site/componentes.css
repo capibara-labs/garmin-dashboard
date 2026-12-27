@@ -1279,7 +1279,9 @@ body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { gr
 .fc-lista { display: grid; gap: var(--space-4); }
 .fila-chat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); min-height: 3.6rem;
   padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); text-decoration: none; }
-.fila-chat .fc-caras { display: inline-flex; align-items: center; width: 1.5rem; overflow: hidden; }   /* the same column in every row */
+/* up to three faces, one over the other: the same width in every row, with one face or three */
+.fc-caras { --sg-fondo: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 3.5rem; }
+.fc-caras .sg-cara + .sg-cara { margin-left: calc(-1 * var(--space-8)); }
 .fila-chat .fc-txt { display: grid; min-width: 0; gap: 2px; }
 .fila-chat .fc-n { font: 700 var(--text-m)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-chat .fc-r { color: var(--ink-2); font: 400 var(--text-s)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.25em; }
@@ -1292,7 +1294,15 @@ body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { gr
 .dg-atras .dg-flecha { min-width: 44px; padding-inline: 0; justify-content: center; font-size: var(--text-l); }
 .dg-atras .dg-campana { min-width: 44px; padding-inline: 0; }
 .dg-atras .dg-campana[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }   /* muted */
-.dg-atras-n { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--text-l)/1.2 var(--font-sans); }
+/* up to two lines in the height of the buttons: a long name is read whole on most phones */
+.dg-atras-n { flex: 1 1 auto; min-width: 0; max-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere; font: 700 var(--text-m)/1.2 var(--font-sans); }
+.dg-atras-caras { --sg-fondo: var(--page); width: auto; }
+@media (max-width: 379px) {
+  .dg-atras { gap: var(--space-4); }
+  .dg-atras-caras .sg-cara + .sg-cara { margin-left: calc(-1 * var(--space-14)); }
+  .dg-atras .boton.sec:not(.dg-campana) { padding-inline: var(--space-10); }
+}
 
 /* the group screen */
 .dg-grupo { display: grid; gap: var(--space-12); }

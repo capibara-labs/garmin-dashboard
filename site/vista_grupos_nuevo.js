@@ -70,6 +70,19 @@ function disenoChatVolver(previa, id) {
 
 const chatsRaiz = () => $("vista-chats");
 
+/** The faces of group `id` everywhere its chat is named: the three most active this week, chosen and ordered by Python (`grupos.caras_de`,
+ *  the same as on the cards of the groups). [] until the list of groups arrives. */
+const disenoCaras = (id) => {
+  const grupo = (grupoCache.lista || []).find((y) => y.id === Number(id)) || {};
+  return ((grupo.caras || {}).caras || []).slice(0, 3);
+};
+/** Fills the faces of the header of the open chat (called whenever the list of groups arrives). */
+function disenoCarasLlenar() {
+  document.querySelectorAll(".dg-atras-caras[data-grupo]").forEach((nodo) => {
+    nodo.replaceChildren(...DS.carasGrupo({ caras: disenoCaras(nodo.dataset.grupo) }));
+  });
+}
+
 /** What a chat row says for group `id`: its name and faces (the cache of groups, `sencilloNombre`), the last message and the unread
  *  number. */
 function disenoDatosFila(id) {
@@ -79,7 +92,7 @@ function disenoDatosFila(id) {
   const nombre = sencilloNombre(gid) || T("sitio.selector.grupo");
   const resumen = x.chat ? sencilloResumenChico(mensajes) || T("sitio.dg.sin_mensajes") : T("sitio.gr.cargando");
   const n = x.sin_leer > 0 ? x.sin_leer : 0;
-  return { nombre, caras: ((x.caras || {}).caras || []).slice(0, 1), mas: 0, resumen, n,
+  return { nombre, caras: disenoCaras(gid), mas: 0, resumen, n,
     etiqueta: [T("sitio.dg.chat_de", { grupo: nombre }), resumen, n > 0 ? T("sitio.chat.sin_leer", { n }) : ""]
       .filter(Boolean).join(". ") };
 }
@@ -137,10 +150,12 @@ function disenoAtrasChat(M, destino) {
     onclick: () => { location.hash = destino; } });
   const mapa = DS.boton(T("sitio.dg.mapa"), { variante: "sec", chico: true, class: "boton sec chico", href: `#viaje/g/${M.id}`,
     "aria-label": T("sitio.dg.mapa_aria", { grupo: nombre }) });
-  const hijos = [atras, h("b", { class: "dg-atras-n" }, nombre)];
+  const caras = h("span", { class: "fc-caras dg-atras-caras", "aria-hidden": "true", "data-grupo": String(M.id) });
+  const hijos = [atras, caras, h("b", { class: "dg-atras-n" }, nombre)];
   if (M.S) hijos.push(disenoCampana(M));
   M.atras.replaceChildren(...hijos, mapa);
   M.atras.classList.add("dg-atras");
+  disenoCarasLlenar();
   M.cab.hidden = true;
 }
 
