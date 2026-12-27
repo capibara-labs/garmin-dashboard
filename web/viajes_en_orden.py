@@ -26,6 +26,11 @@ def grupo_lo_tiene(grupo: Grupo | None) -> bool:
     return grupo is not None and encendido(grupo.viajes_en_orden)
 
 
+def ve_la_zona(usuario: Usuario | None, zona: str | None) -> bool:
+    """Is `zona` an ordered trip this person has on? (the zones of `viaje.PAISES` are asked with `in PAISES`)"""
+    return zona in orden.TRIPS and persona_lo_tiene(usuario)
+
+
 def poner(db: Session, tipo: str, ident: int, prendido: bool) -> Usuario | Grupo | None:
     """Sets the switch on a person (`tipo="persona"`) or a group (`"grupo"`). None if it does not exist. Commits."""
     fila = db.get(Usuario if tipo == "persona" else Grupo, ident)

@@ -10,8 +10,6 @@ import viaje as datos_viaje
 from dashboard import i18n
 from dashboard import unidades as unidades_mod
 
-from viaje import orden
-
 from . import premios, viaje_estado, viajes_en_orden
 from .modelos import Usuario
 
@@ -25,7 +23,7 @@ def de(db: Session, usuario: Usuario, hoy: date, idioma: str, viaje: dict | None
         filas_p = premios.todos(db, usuario.id) if premios_filas is None else premios_filas
         zona = next((p.zona for p in sorted(filas_p, key=lambda q: (q.fecha, q.id)) if p.clave == "mascota" and p.eleccion is None
                      and (p.zona, p.clave) not in mudos), None)
-        if zona in datos_viaje.PAISES or (zona in orden.TRIPS and viajes_en_orden.persona_lo_tiene(usuario)):   # an ordered trip's pet too
+        if zona in datos_viaje.PAISES or viajes_en_orden.ve_la_zona(usuario, zona):   # an ordered trip's pet too
             texto = i18n.t("pendiente.mascota", idioma, zona=datos_viaje.cargar(zona, idioma)["corto"])
             return {"tipo": "mascota", "texto": texto, "href": f"#monito/{zona}"}
         if isinstance(viaje, dict) and viaje.get("estado") == "llego":
