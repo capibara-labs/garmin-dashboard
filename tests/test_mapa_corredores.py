@@ -165,7 +165,7 @@ const bad = []; let total = 0, above = 0, noSpot = 0;
   total += 1;
   if (!stand.free) { noSpot += 1; return; }
   if (!stand.aside) above += 1;
-  planner.taken.filter((t) => !["runner", "ripple"].includes(t.kind) && MAPA_GRANDE.overlaps(t.box, box)).forEach((t) => bad.push(`${where} ${t.kind}:${t.id}`));
+  planner.taken.filter((t) => t.id !== "tail" && !["runner", "ripple"].includes(t.kind) && MAPA_GRANDE.overlaps(t.box, box)).forEach((t) => bad.push(`${where} ${t.kind}:${t.id}`));
   if (planner.samples.some(([x, y]) => x > box[0] && x < box[2] && y > box[1] && y < box[3] && Math.hypot(x - runner[0], y - runner[1]) > 16)) bad.push(`${where} route`);
   const [cx, cy] = geo.reach.project(...MAPA_GRANDE.homeView(built, frame));
   if (box[0] < cx - frame[0] / 2 || box[2] > cx + frame[0] / 2 || box[1] < cy - frame[1] / 2 || box[3] > cy + frame[1] / 2) bad.push(`${where} out of view`);

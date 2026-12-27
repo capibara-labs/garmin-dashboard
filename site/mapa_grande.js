@@ -329,10 +329,11 @@ const MAPA_GRANDE = (() => {
   /** What the runners take from their feet (`box`), how much they are raised above their km and their scale, with `k` = `runnerScale`. */
   function runnerRoom(trip, k) {
     const size = RUNNER_SIZE * k;
-    if (typeof CORREDOR === "undefined") return { box: scaleBox(RUNNER_BOX, k), raise: 0, size };
+    if (typeof CORREDOR === "undefined") return { box: scaleBox(RUNNER_BOX, k), raise: 0, size, bodies: scaleBox(RUNNER_BOX, k) };
     const { lista, resto } = squadOf(trip, {});
     const { x0, x1, y0, y1 } = CORREDOR.caja(lista.length, resto, size);
-    return { box: [x0, y0, x1, y1], raise: RUNNER_RAISE * size, size };
+    const alone = CORREDOR.caja(lista.length, 0, size);   // without the «+N»: what the tail reaches
+    return { box: [x0, y0, x1, y1], bodies: [alone.x0, y0, alone.x1, y1], raise: RUNNER_RAISE * size, size };
   }
 
   /** `HOME_ROOMS` with the room these runners need at their sides. */
@@ -356,6 +357,12 @@ const MAPA_GRANDE = (() => {
   /** The side the runners look at in km `km` of the stage `e`: 1 right, -1 left (where the route goes there). */
   const facingAt = (geo, e, km) => VIAJE_ORDEN.miraHacia(geo.curveOf(e), Math.min(km, e.km), (p) => geo.toXY(p[0], p[1]));
 
+  /** Where the tail of the runners standing at `x`, `y` (from their point at 0,0) ends: on the nearest of them, at knee height or above. */
+  function tailEnd({ bodies: [x0, y0, x1, y1], size }, x, y) {
+    const inset = 14 * size;
+    return [Math.max(x + x0 + inset, Math.min(0, x + x1 - inset)), Math.max(y + y0 + 30 * size, Math.min(0, y + y1 - 14 * size))];
+  }
+
   /** Where the runners stand still at `point`: the first spot that covers no route, place or button and is inside `view`
    *  ([x0, y0, x1, y1], the window as it opens; `corners` = the boxes of its buttons). -> [dx, dy], or null (they stay above). */
   function standSpot(planner, point, room, view, corners) {
@@ -365,6 +372,10 @@ const MAPA_GRANDE = (() => {
         && box[3] <= view[3] - STAND_MARGIN;
       if (!inside || corners.some((corner) => overlaps(box, corner))) return false;
       if (planner.taken.some((thing) => overlaps(box, thing.box))) return false;
+      const [endX, endY] = tailEnd(room, dx, dy);
+      const tail = [0.2, 0.35, 0.5, 0.65, 0.8].map((share) => [point[0] + endX * share, point[1] + endY * share]);
+      const drawn = planner.taken.filter((thing) => thing.kind !== "dot" && thing.kind !== "node");
+      if (tail.some(([x, y]) => drawn.some(({ box: b }) => x > b[0] && x < b[2] && y > b[1] && y < b[3]))) return false;
       return !planner.samples.some(([x, y]) => x > box[0] && x < box[2] && y > box[1] && y < box[3]
         && Math.hypot(x - point[0], y - point[1]) > OWN_ROUTE_PX);
     };
@@ -794,6 +805,8 @@ const MAPA_GRANDE = (() => {
         const [dx, dy] = spot || [0, -room.raise];
         out.stand = { ...room, dx, dy, free: !!spot, aside: !!spot && (dx !== 0 || dy !== -room.raise) };
         planner.add("runner", "runner", moveBox(room.box, out.runner[0] + dx, out.runner[1] + dy));   // no name takes it
+        const [endX, endY] = tailEnd(room, dx, dy);
+        if (out.stand.aside) reserveLeader(planner, "tail", [out.runner[0], out.runner[1], out.runner[0] + endX, out.runner[1] + endY]);
       }
     };
     // the small drawing of a town touches its dot too; the ones that cannot are left out
@@ -1069,7 +1082,6 @@ const MAPA_GRANDE = (() => {
     const squad = CORREDOR.peloton(figure, lista, resto);
     const node = h("div", { class: "mg-c mg-mono-box", style: `left:${home[0].toFixed(1)}px;top:${home[1].toFixed(1)}px;` }, ground,
       h("div", { class: "mg-m mg-bob", style: "--mg-dur:1.6s" }, figure));
-    const [x0, y0, x1, y1] = stand.box;
     const paintTail = (x, y, aside) => {
       if (!aside) {   // a beak under their feet
         const feet = y + 2 * u;
@@ -1077,8 +1089,7 @@ const MAPA_GRANDE = (() => {
         tail.setAttribute("stroke", "none");
         return;
       }
-      const toX = Math.max(x + x0 + 10 * u, Math.min(0, x + x1 - 10 * u));
-      const toY = Math.max(y + y0 + 30 * stand.size, Math.min(0, y + y1));
+      const [toX, toY] = tailEnd(stand, x, y);
       tail.setAttribute("d", `M0 0L${toX} ${toY}`);
       tail.setAttribute("stroke", "var(--ink)");
       tail.setAttribute("stroke-width", 2 * u);
