@@ -1298,6 +1298,7 @@ body:has(.flotante.en-cuarta) .tabs.tabs-chats a:nth-child(3) { grid-column: 4; 
 .dg-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8); align-items: start; }
 .dg-cab-txt { display: grid; gap: var(--space-8); min-width: 0; }
 .dg-meta { margin: 0; color: var(--ink-2); font: 400 var(--text-s)/1.3 var(--font-sans); }
+.dg-nota-viaje { min-width: 0; }   /* the trip's own notice, under the map */
 .dg-aviso { margin: 0; color: var(--ink-2); font: 400 var(--text-s)/1.3 var(--font-sans); }
 .dg-mas { min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink);
   font: 700 var(--text-l)/1 var(--font-sans); cursor: pointer; }

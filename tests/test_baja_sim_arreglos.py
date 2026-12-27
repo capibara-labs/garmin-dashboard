@@ -105,7 +105,7 @@ def test_bj8_with_the_switch_on_every_trip_is_listed_on_every_screen(m, web_ctx)
     personal = cl.get("/api/viaje").json()
     de_grupo = m.ver("Ana").json()
     ids = [p["id"] for p in personal["paises"]]
-    assert ids == ["yucatan"]   # the old zones are not offered with the switch on (C1, Y1): the ordered trips take their place (Yucatán stays only as the country the person sits in)
+    assert ids == []   # the old zones are not offered with the switch on (C1, Y1): the ordered trips take their place, on every screen
     assert [p["id"] for p in de_grupo["paises"]] == ids
     assert [x["pais"] for x in personal["orden"]["viajes"]] == [x["pais"] for x in de_grupo["orden"]["viajes"]]
     assert [x["pais"] for x in personal["orden"]["viajes"]] == ["baja_california", "camino_santiago", "yucatan_orden", "holanda_orden"]
