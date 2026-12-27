@@ -9,6 +9,7 @@ function chatPonerGlobitos() {
   document.querySelectorAll(".globito[data-grupo]").forEach((el) => { const n = chatSinLeer(el.dataset.grupo); DS.globito.poner(el, n, T("sitio.chat.sin_leer", { n })); });
   document.querySelectorAll(".chat-chico[data-grupo]").forEach((el) => el.poner(undefined, chatChicoNuevos(chatSinLeer(el.dataset.grupo))));   // «N nuevos» del encabezado del chat chico de las tarjetas de Viajes
   pintarPuntoViajes();
+  if (typeof disenoCarasLlenar === "function") disenoCarasLlenar();
 }
 /** Vuelve a pedir la lista de grupos (trae `sin_leer`) y actualiza los globitos; los fallos se ignoran. */
 function chatRefrescarLista() {

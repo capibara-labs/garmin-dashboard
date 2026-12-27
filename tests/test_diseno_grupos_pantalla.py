@@ -217,6 +217,30 @@ return {{ desdeGrupo }};
     assert g["hrefs"] == [f"#viaje/g/{m.gid}"] and g["atras"][-1] == "Mapa" and g["actual"] == ["chats"], g
 
 
+def test_the_chat_shows_the_three_most_active_in_the_list_the_shortcut_and_its_header(web_ctx):
+    """The same faces, in the same order, as the group cards (`grupos.caras_de`: most km this week, photo, alphabetical; never the viewer)."""
+    from web.modelos import MiembroGrupo
+    m, uid, cl = _montar(web_ctx)
+    for nombre in ("Carla", "Dani", "Eva"):
+        otro, _ = m.persona(nombre, con_datos=False)
+        with web_ctx.sesiones() as db:
+            db.add(MiembroGrupo(grupo_id=m.gid, usuario_id=otro))
+            db.commit()
+    caras = next(x for x in cl.get("/api/grupos").json() if x["id"] == m.gid)["caras"]["caras"]
+    assert len(caras) == 3
+    out = _correr(m, cl, f"""
+const caras = (s) => q(s + " .sg-cara").map((e) => e.textContent.trim());
+await go("#viaje/g/{m.gid}"); await asentar(40);
+const atajo = caras(".dg-ultimo");
+await go("#juntos/{m.gid}/chat"); await asentar(40);
+return {{ atajo, chat: caras(".dg-atras"), nombre: txt(".dg-atras-n") }};
+""")
+    esperadas = [c["iniciales"] for c in caras]
+    if not any(c["foto"] for c in caras):
+        assert out["atajo"] == esperadas and out["chat"] == esperadas, (out, esperadas)
+    assert len(out["atajo"]) == 3 and len(out["chat"]) == 3 and out["nombre"], out
+
+
 def test_more_sheet_lists_everything_and_settings_only_for_the_admin(web_ctx):
     m, uid, cl = _montar(web_ctx)
     guion = """
