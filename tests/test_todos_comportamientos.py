@@ -30,7 +30,7 @@ def _lineas_de_chat(m):
 
 
 # ---- notifications and the chat's system lines ----
-def test_crossing_a_town_and_arriving_say_it_once_in_the_chat_and_by_push_in_each_unit(grupo_con_push):
+def test_crossing_a_town_and_arriving_say_it_once_in_the_chat_and_by_push_in_each_unit(grupo_con_push):  # noqa: F811
     m = grupo_con_push
     with m.ctx.sesiones() as db:
         db.get(Usuario, m.ids["Beto"]).unidades = "mi"
@@ -49,7 +49,7 @@ def test_crossing_a_town_and_arriving_say_it_once_in_the_chat_and_by_push_in_eac
     assert _lineas_de_chat(m).count("ciudad:Dzibilchaltún") == 1   # nothing is said twice
 
 
-def test_a_member_whose_run_is_deleted_takes_the_town_line_off(grupo_con_push):
+def test_a_member_whose_run_is_deleted_takes_the_town_line_off(grupo_con_push):  # noqa: F811
     m = grupo_con_push
     assert m.elegir("", pais=ZONA, version="caminar").status_code == 200
     camina(m, "Ana", 12)
