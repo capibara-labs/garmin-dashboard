@@ -26,7 +26,7 @@ import viaje as datos_viaje
 from dashboard import i18n
 from viaje import orden
 
-from . import viaje_etapas, viaje_lugares, viaje_relleno, viajes_en_orden
+from . import viaje_etapas, viaje_largo, viaje_lugares, viaje_relleno, viajes_en_orden
 from .modelos import AvisoOculto, Grupo, MiembroGrupo, Sello, Usuario, Viaje, ViajeTramo
 
 log = logging.getLogger(__name__)
@@ -117,6 +117,17 @@ def _anotar(db: Session, uids, quien: str, zona: str, km: float, vieja: str, nue
                 fila.huella = valor
 
 
+def _vuelta_en_curso(vieja: str, tramos: list[ViajeTramo]) -> list[ViajeTramo]:
+    """The tramos of the lap UNDER WAY of a person's route (`tramos`: all of that route and direction, in order): the saved ones up to the last time
+    the goal was reached belong to a lap already finished (its stamp was delivered by the backfill), so their km do not come back."""
+    cerrados = [t for t in tramos if t.cerrado]
+    inicio = 0
+    for i, t in enumerate(cerrados):
+        if (t.km_fijo or 0.0) > 0 and viaje_largo.previos(vieja, cerrados[inicio:i + 1], False) == 0:
+            inicio = i + 1
+    return cerrados[inicio:] + [t for t in tramos if not t.cerrado]
+
+
 # ---- A person ----
 def persona(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date) -> dict | None:
     """The person's route under way in an old zone goes to the ordered trip (switch on). Returns what the ordered `revisar` returns (the arrivals the
@@ -134,7 +145,7 @@ def persona(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date) -> di
     if abierto is None:
         return None
     caminando = datos_viaje.es_caminata(ruta_vieja)
-    lap = [t for t in tramos if t.ruta == ruta_vieja and viaje_estado.sentido_de(t) == viaje_estado.sentido_de(abierto)]
+    lap = _vuelta_en_curso(vieja, [t for t in tramos if t.ruta == ruta_vieja and viaje_estado.sentido_de(t) == viaje_estado.sentido_de(abierto)])
     km = sum(max(0.0, t.km_fijo or 0.0) for t in lap if t.cerrado) + viaje_estado._km_del_tramo(db, usuario, abierto)   # all of the lap
     gano = db.execute(sa.update(Viaje).where(Viaje.id == viaje.id, Viaje.pais == vieja, Viaje.ruta == ruta_vieja)
                       .values(pais=zona, abandonado=False, version_siguiente=None)).rowcount
@@ -142,13 +153,14 @@ def persona(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date) -> di
         db.rollback()
         return None
     db.refresh(viaje)
+    hechas = set(viaje_etapas.hechas(db, usuario.id, zona))
+    primera = _primera(zona, hechas)[0]   # where the km go first: the stamp the notice names
     ruta, _, _, completadas = _llevar(
-        db, lap, zona, set(viaje_etapas.hechas(db, usuario.id, zona)), caminando, False, hoy,
+        db, lap, zona, hechas, caminando, False, hoy,
         lambda r, por: viaje_lugares.sumar_sello(db, usuario.id, zona, r, "p", hoy, "ida"), False)
     viaje.ruta, viaje.sentido = ruta, "ida"
     db.commit()
     llegada = viaje_etapas.revisar(db, usuario, viaje, hoy, fecha_minima=hoy)
-    primera = datos_viaje.ruta_base(ruta)
     _anotar(db, [usuario.id], "p", zona, km, ruta_vieja, primera, completadas + (len(llegada["etapas"]) if llegada else 0))
     db.commit()
     return llegada
@@ -187,13 +199,15 @@ def grupo(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
                 viaje_lugares.sumar_sello(db, u, zona, r, f"g{gid}", fecha, "ida", nombre=nombre)
         bloq.llegada = fecha
         viaje_etapas_grupo._linea(db, bloq, r, min(t.id for t in lap))
-    ruta, _, _, completadas = _llevar(db, lap, zona, viaje_etapas_grupo.terminadas(d.tramos, zona), caminando, True, fecha, sello, False)
+    hechas = viaje_etapas_grupo.terminadas(d.tramos, zona)
+    primera = _primera(zona, hechas)[0]
+    ruta, _, _, completadas = _llevar(db, lap, zona, hechas, caminando, True, fecha, sello, False)
     bloq.ruta, bloq.sentido = ruta, "ida"
     db.flush()
     d.tramos = d.leer_tramos(db, bloq)
     llegada = viaje_etapas_grupo.revisar(db, bloq, d, hoy)
     uids = [u for u in db.scalars(sa.select(MiembroGrupo.usuario_id).where(MiembroGrupo.grupo_id == gid))]
-    _anotar(db, uids, f"g{gid}", zona, km, ruta_vieja, datos_viaje.ruta_base(ruta), completadas + (len(llegada["etapas"]) if llegada else 0))
+    _anotar(db, uids, f"g{gid}", zona, km, ruta_vieja, primera, completadas + (len(llegada["etapas"]) if llegada else 0))
     db.commit()
     return llegada
 
@@ -233,7 +247,7 @@ def aviso(db: Session, uid: int, quien: str, zona: str, idioma: str, unidad: str
     base = pend[1]
     vieja = next((r for r in datos_viaje.cargar(orden.replaced(zona), idioma)["rutas"] if r["id"] == base), None)
     lugar_viejo = vieja["nombre"] if vieja else orden.load(zona)["name"]["en" if idioma == "en" else "es"]
-    clave = ("viaje.movido_x" if quien == "p" else "viaje.movido_g") + ("_sellos" if int(ganados) else "")
+    clave = ("viaje.movido_x" if quien == "p" else "viaje.movido_g") + ("_varios" if int(ganados) > 1 else "_sellos" if int(ganados) else "")
     with i18n.usar_unidad(unidad):
         texto = i18n.t(clave, idioma, viejo=lugar_viejo, viaje=orden.load(zona)["name"]["en" if idioma == "en" else "es"], km=f"{float(km):g}",
                        lugar=nombre(etapa["towns"][-1]), n=int(ganados))

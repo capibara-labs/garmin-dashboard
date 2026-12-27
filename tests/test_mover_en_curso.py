@@ -324,3 +324,33 @@ def test_km_saved_on_the_old_route_are_not_left_behind_they_complete_the_stage_a
     with web_ctx.sesiones() as db:
         assert [t.ruta for t in viaje_estado._tramos(db, viaje_de(db, uid))][-1] == "yu_izamal" and not viaje_estado._tramos(db, viaje_de(db, uid))[-1].cerrado
         assert not [t for t in db.scalars(sa.select(ViajeTramo)) if orden.zone_of(t.ruta) is None]   # nothing stays hidden in the old zone
+
+
+def test_a_lap_already_finished_on_the_old_route_is_not_counted_again(web_ctx):
+    uid, cl = persona(web_ctx, "repite@x.com", encendido=False)
+    empezar_viejo(cl, "yucatan", "progreso")
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 31.0)
+        assert viaje_estado.revisar(db, db.get(Usuario, uid), HOY) is not None   # arrived at the old Progreso
+    empezar_viejo(cl, "yucatan", "progreso")   # and doing it again
+    with web_ctx.sesiones() as db:
+        antes = viaje_estado.km_actual(db, db.get(Usuario, uid), viaje_de(db, uid))
+    prender(web_ctx, uid)
+    d = api(cl)
+    t = trip(d, "yucatan_orden")
+    en_curso = next(e for e in t["etapas"] if e["id"] == t["ruta_actual"])
+    assert t["ruta_actual"] == "yu_izamal" and en_curso["km_hechos"] == round(antes, 1) < 30   # the stamp of the first lap counts, its km do not come back
+
+
+@pytest.mark.parametrize("guardados, dice, no_dice", [(25.0, "ganaste el sello de Progreso", "Izamal"), (80.0, "ganaste 2 sellos", "Progreso")])
+def test_the_notice_names_the_stamp_that_was_won_not_the_stage_that_follows(web_ctx, guardados, dice, no_dice):
+    uid, cl = persona(web_ctx, "nombra@x.com", encendido=False)
+    empezar_viejo(cl, "yucatan", "vuelta")
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, guardados)
+    empezar_viejo(cl, "yucatan", "chichen")
+    empezar_viejo(cl, "yucatan", "vuelta")   # back on it: those km are saved ones
+    prender(web_ctx, uid)
+    texto = trip(api(cl), "yucatan_orden")["aviso"]["texto"]
+    primero = texto.split(".")[1]
+    assert dice in primero and no_dice not in primero, texto
