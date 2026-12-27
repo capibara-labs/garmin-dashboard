@@ -1,12 +1,17 @@
 // Celebrations on Entrenamiento (Hoy), Grupos (Viajes) and Progreso > Cuerpo: what is new for THIS phone, what it says, when it opens.
 // Python decides what is celebrated (`datos.celebraciones.hoy` and `.cuerpo`, the trips of `ui`); here it is compared with what was seen.
-// The trainings' and the trips' celebrations are ONE queue shown at the top of BOTH tabs until the person closes each card (✕):
+// The trainings' and the trips' celebrations are ONE queue at the top of BOTH tabs until each card is closed (✕) or its days pass (`DIAS`):
 // arrivals and prizes first, then the trainings. InBody shows only on Cuerpo. Memory in localStorage `celebrado-<key>`:
-// { hoy: {id: date}, viajes: {thing: 1}, cuerpo: "date of the last InBody seen", jugadas: { dia, ids } (what played its animation today) }.
+// { hoy: {id: date}, viajes: {thing: 1}, cuerpo: "date of the last InBody seen", jugadas: { dia, ids } (what played its animation today),
+// primera: {id: local day this phone first showed it} (only of what is still waiting for its ✕) }.
 // Without a key (coach, local build) or storage there is nothing. The pure logic goes apart from the DOM.
 const CELEBRA_HOY = (() => {
   const DIAS_VISTOS = 21;
   const ESPERA_MS = 1000;
+  /** How many local days each kind stays if nobody closes it, from the day THIS phone first showed it (that day is the first).
+   *  The kind is what the id starts with; an arrival or a thing won has no kind in its id. */
+  const DIAS = { sesion: 1, record: 2, larga: 2, carrera: 2, semana: 2, plan: 3, inbody: 7 };
+  const DIAS_VIAJES = 3;
 
   // ---------- lógica pura ----------
 
@@ -25,6 +30,10 @@ const CELEBRA_HOY = (() => {
     }
     return m;
   };
+
+  const tipoDe = (id) => { const t = String(id).split(":"); return t.length > 1 && t[0] in DIAS ? t[0] : null; };
+  /** True if `id`, first shown on `primera`, had its last day before `dia` (both local days, YYYY-MM-DD). */
+  const caduco = (id, primera, dia) => (Date.parse(dia) - Date.parse(primera)) / 86400000 >= (DIAS[tipoDe(id)] || DIAS_VIAJES);
 
   /** Lo de la lista que este teléfono no ha visto (el id de una semana vista no hace falta: sus sesiones van en `cubre`). */
   const nuevas = (lista, vistos) => lista.filter((x) => !(x.id in vistos));
@@ -62,7 +71,7 @@ const CELEBRA_HOY = (() => {
     }[mayor.tipo]();
     const enSuUnidad = (x) => ({ ...x, antes: U.dist(x.antes_km), ahora: U.dist(x.km), u: U.label() });   // the scene only draws numbers
     return { escena: mayor.tipo, titulo, lineas: [...detalle[mayor.tipo](mayor), ...otros.map((x) => resumen[x.tipo](x))],
-      marcas: marcas(nuevas_), datos: mayor.tipo === "larga" ? enSuUnidad(mayor) : mayor };
+      marcas: marcas(nuevas_), ids: lista.map((x) => x.id), datos: mayor.tipo === "larga" ? enSuUnidad(mayor) : mayor };
   };
 
   /** Lo que dice la tarjeta de InBody (ya sabemos que es nueva): { escena, titulo, lineas, marcas } o null sin mejora.
@@ -88,7 +97,9 @@ const CELEBRA_HOY = (() => {
     const lista = [], hay = new Set();
     for (const x of items) {
       const p = x && x.paso;
-      if (!p || !p.nuevo || !p.cosa || hay.has(p.cosa) || p.cosa in vistos) continue;
+      if (!p || !p.nuevo || !p.cosa || hay.has(p.cosa)) continue;
+      const cosas = p.cosas && p.cosas.length ? p.cosas : [p.cosa];   // the summary of an absence is seen when its things are
+      if (cosas.every((id) => id in vistos)) continue;
       hay.add(p.cosa);
       lista.push(x);
     }
@@ -103,7 +114,7 @@ const CELEBRA_HOY = (() => {
       filasLlegada.push({ id: `sello:${ll.id}`, texto: [T("sitio.celebra.l_sello", { ruta: ll.ruta }), x.grupo || T("sitio.celebra.tu_viaje")].join(" · "), sello: ll.sello, href: ll.href_pasaporte, ver: T("sitio.celebra.ver_pasaporte") });
       for (const q of ll.premios || []) {
         const id = `premio_${String(q.href).replace("#monito/", "")}_${q.clave}`;
-        if (hay.has(id) || premiosLlegada.some((r) => r.id === id)) continue;   // the same prize as a «new thing» row: one row only
+        if (id in vistos || hay.has(id) || premiosLlegada.some((r) => r.id === id)) continue;   // seen, or already a row
         const deGrupo = x.grupo && String(q.href).startsWith("#juntos");   // «Desbloquearon: …» of two groups reads the same: say whose
         premiosLlegada.push({ id, texto: deGrupo ? `${q.titulo} · ${x.grupo}` : q.titulo, href: q.href, ver: T("sitio.celebra.ver") });
       }
@@ -200,7 +211,8 @@ const CELEBRA_HOY = (() => {
     try {
       const v = JSON.parse(texto);
       const objeto = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-      const conocido = objeto(v) && (typeof v.cuerpo === "string" || [v.hoy, v.viajes, v.viajes_primera, v.jugadas].some(objeto));
+      const conocido = objeto(v) && (typeof v.cuerpo === "string"
+        || [v.hoy, v.viajes, v.viajes_primera, v.jugadas, v.primera].some(objeto));
       return conocido ? v : null;
     } catch (e) { return null; }
   };
@@ -238,6 +250,30 @@ const CELEBRA_HOY = (() => {
     const caducas = Object.entries(primera).filter(([, visto]) => visto < dia).map(([id]) => [id, 1]);
     actualizar(llave, (r) => ({ viajes: { ...(r.viajes || {}), ...Object.fromEntries(caducas) }, viajes_primera: undefined }));
   };
+  /** Notes the day this phone first showed each id (the first one stays). */
+  const anotarPrimera = (llave, ids) => actualizar(llave, (r) => {
+    const dia = diaLocal();
+    return { primera: { ...Object.fromEntries(ids.map((id) => [id, dia])), ...(r.primera || {}) } };
+  });
+  /** What had its last day counts as seen, as if it had been closed: it never comes back. What is seen needs no first day. */
+  const caducar = (llave) => {
+    const r = leer(llave), dia = diaLocal();
+    if (!r || !r.primera) return;
+    const hoy = { ...(r.hoy || {}) }, viajes = { ...(r.viajes || {}) }, quedan = {};
+    let cuerpo = r.cuerpo;
+    for (const [id, visto] of Object.entries(r.primera)) {
+      const tipo = tipoDe(id), fecha = id.slice("inbody:".length);
+      const yaVista = tipo === "inbody" ? fecha <= (cuerpo || "") : id in (tipo ? hoy : viajes);
+      if (yaVista) continue;
+      if (!caduco(id, visto, dia)) quedan[id] = visto;
+      else if (tipo === "inbody") cuerpo = fecha;
+      else if (tipo) hoy[id] = dia;
+      else viajes[id] = 1;
+    }
+    if (Object.keys(quedan).length === Object.keys(r.primera).length) return;
+    const lleno = (x) => (Object.keys(x).length ? x : undefined);
+    actualizar(llave, () => ({ hoy: r.hoy && hoy, viajes: r.viajes ? viajes : lleno(viajes), cuerpo, primera: lleno(quedan) }));
+  };
   /** The map scene of an arrival was seen: the Hoy card of that same arrival is seen too
    *  (`id` = `<p|g<id>>-<route>-<direction>-<times>`, the same as `ui.*.llegada.id`). */
   const marcarLlegada = (id) => {
@@ -259,10 +295,12 @@ const CELEBRA_HOY = (() => {
   const abiertaEn = (l) => !!l.actual && !l.actual.cerrada;
   let enLista = true;   // #vista-viaje shows the list of trips (not the map or the passport, which use the same node)
 
+  /** What a card shows by itself (the sessions a week covers are marked with it, but they are not on the card). */
+  const idsDe = (c) => c.ids || Object.keys(c.marcas);
   /** Opens `c` as the card of `l` at the top of `donde`. `alCerrar`: the ✕; `alFin`: the animation ended (or it did not need to play). */
   function abrir(l, donde, c, { alCerrar, alFin, juega }) {
     document.querySelectorAll(".vr-globo").forEach((globo) => globo.remove());   // one notice at a time: the card says the same
-    const nueva = { ids: Object.keys(c.marcas), cerrada: false, nodo: null, fuente: c.fuente };
+    const nueva = { ids: idsDe(c), cerrada: false, nodo: null, fuente: c.fuente };
     const t = CELEBRA.tarjeta({ titulo: c.titulo, lineas: c.lineas, filas: c.filas, escena: CELEBRA.escena(c.escena, c.datos), liga: c.liga,
       onFin: alFin, onCerrar: () => { nueva.cerrada = true; alCerrar(); } });
     nueva.nodo = t.nodo;
@@ -273,13 +311,15 @@ const CELEBRA_HOY = (() => {
     else donde.prepend(t.nodo);
     if (juega) vibrarApp("festejo");
     t.abrir({ jugar: juega });
+    anotarPrimera(llaveDe(), Object.keys(c.marcas));
   }
 
   // ---- Entrenamiento and Grupos: one queue, one card, in both tabs ----
 
   /** `datos`: the last data.json painted; `viajes`: some screen was painted already; `pedidos`: the drawing files asked for;
-   *  `cargando`: how many of them are on their way. */
-  const FESTEJO = { actual: null, espera: 0, datos: null, viajes: false, pedidos: {}, cargando: 0 };
+   *  `cargando`: how many of them are on their way; `cerradas`: what was closed on this page (a phone that cannot store
+   *  does not repeat it). */
+  const FESTEJO = { actual: null, espera: 0, datos: null, viajes: false, pedidos: {}, cargando: 0, cerradas: {} };
 
   /** The node where the shared card goes now: the tab in view, or null (another screen, the app in the background). */
   const dondeFestejo = () => {
@@ -289,13 +329,13 @@ const CELEBRA_HOY = (() => {
   const deViajes = (reg) => {
     if (!FESTEJO.viajes) return null;
     const u = typeof ui === "function" ? ui() : {};
-    const c = contenidoViajes(pasosViajes(u), (reg || {}).viajes || {}, llegadasViajes(u));
+    const c = contenidoViajes(pasosViajes(u), { ...(reg || {}).viajes, ...FESTEJO.cerradas }, llegadasViajes(u));
     return c && { ...c, fuente: "viajes" };
   };
   const deHoy = (reg) => {
     const d = FESTEJO.datos;
     if (!d || !d.celebraciones || !reg || !reg.hoy) return null;
-    const c = contenido(nuevas(d.celebraciones.hoy || [], reg.hoy));
+    const c = contenido(nuevas(d.celebraciones.hoy || [], { ...reg.hoy, ...FESTEJO.cerradas }));
     return c && { ...c, fuente: "hoy" };
   };
   /** What this phone has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time. */
@@ -304,10 +344,12 @@ const CELEBRA_HOY = (() => {
     return reg === undefined ? [] : [deViajes(reg), deHoy(reg)].filter(Boolean);
   };
   const anotarCerrada = (c) => {
+    Object.assign(FESTEJO.cerradas, c.marcas);
     const llave = llaveDe();
     if (!llave) return;
     if (c.fuente === "viajes") anotarViajes(llave, c.marcas);
     else anotar(llave, c.marcas, hoyIso(FESTEJO.datos));
+    caducar(llave);   // its first day is not needed any more
   };
   /** The trip card draws the runner and the stamp: those files load first. If one fails, that part simply has no drawing. */
   const dibujosListos = () => {
@@ -322,11 +364,19 @@ const CELEBRA_HOY = (() => {
     pide("sello", hayLlegada && typeof VIAJE === "undefined", typeof cargarViaje === "function" ? cargarViaje : null);
     return FESTEJO.cargando === 0;
   };
-  /** What should open next: null with nothing new, or when the open card already says it. */
+  /** The ids of the open card that are over: seen, past their last day, or (the trainings) no longer sent by Python. */
+  const pasadas = () => {
+    const a = FESTEJO.actual, llave = llaveDe(), reg = llave ? leer(llave) || {} : null, d = FESTEJO.datos;
+    if (!reg) return a.ids;   // not this person's any more
+    const vistas = { ...(reg.viajes || {}), ...(reg.hoy || {}) };
+    const manda = a.fuente === "hoy" && d && d.celebraciones ? marcas(d.celebraciones.hoy || []) : null;
+    return a.ids.filter((id) => id in vistas || (manda && !(id in manda)));
+  };
+  /** What should open next: null with nothing new, or when the open card already says exactly what is left. */
   const porAbrir = (lista) => {
     if (!abiertaEn(FESTEJO)) return lista[0] || null;
     const a = FESTEJO.actual, misma = lista.find((c) => c.fuente === a.fuente);
-    return misma && !Object.keys(misma.marcas).every((id) => a.ids.includes(id)) ? misma : null;
+    return misma && (pasadas().length || !idsDe(misma).every((id) => a.ids.includes(id))) ? misma : null;
   };
   const contarMas = (lista) => {
     if (abiertaEn(FESTEJO)) FESTEJO.actual.mas(lista.filter((c) => c.fuente !== FESTEJO.actual.fuente).length);
@@ -336,18 +386,18 @@ const CELEBRA_HOY = (() => {
     FESTEJO.espera = 0;
     const donde = dondeFestejo(), c = donde ? porAbrir(cola()) : null;
     if (!c || (c.fuente === "viajes" && !dibujosListos())) return;
-    abrir(FESTEJO, donde, c, { juega: juegaHoy(llaveDe(), Object.keys(c.marcas)), alFin: () => {},
+    abrir(FESTEJO, donde, c, { juega: juegaHoy(llaveDe(), idsDe(c)), alFin: () => {},
       alCerrar: () => { anotarCerrada(c); abrirFestejo(); contarMas(cola()); } });   // closing one opens the next at once
     contarMas(cola());
   }
 
   /** Puts the open card at the top of the tab in view (the same node: it never plays again) and waits to open what is next. */
   function revisarFestejo() {
+    if (llaveDe()) caducar(llaveDe());
     const donde = dondeFestejo(), lista = cola();
     if (abiertaEn(FESTEJO)) {
-      const a = FESTEJO.actual, llave = llaveDe(), reg = llave ? leer(llave) || {} : null;
-      const vistas = reg && { ...(reg.viajes || {}), ...(reg.hoy || {}) };
-      if (!vistas || a.ids.every((id) => id in vistas)) {   // seen elsewhere (the scene on the map), or not this person's any more: it goes
+      const a = FESTEJO.actual;
+      if (pasadas().length === a.ids.length) {   // nothing left on it: it goes
         a.cerrada = true;
         a.nodo.remove();
       } else if (donde && donde.firstChild !== a.nodo) donde.prepend(a.nodo);
@@ -399,16 +449,24 @@ const CELEBRA_HOY = (() => {
   function abrirCuerpo() {
     CUERPO.espera = 0;
     if (!CUERPO.pendiente || !cuerpoSeVe()) return;
-    const { contenido: c, anota } = CUERPO.pendiente;
+    const { contenido: c, fecha, llave } = CUERPO.pendiente;
     CUERPO.pendiente = null;
-    abrir(CUERPO, $("prog-cuerpo"), c, { juega: true, alFin: anota, alCerrar: anota });
+    abrir(CUERPO, $("prog-cuerpo"), c, { juega: juegaHoy(llave, idsDe(c)), alFin: () => {}, alCerrar: () => anotarCuerpo(llave, fecha) });
   }
   function revisarCuerpo() {
+    const llave = llaveDe();
+    if (llave) caducar(llave);
+    const visto = ((llave && leer(llave)) || {}).cuerpo || "", pasada = (ids) => ids.every((id) => id.slice("inbody:".length) <= visto);
+    if (abiertaEn(CUERPO) && pasada(CUERPO.actual.ids)) {   // its days passed with the page open
+      CUERPO.actual.cerrada = true;
+      CUERPO.actual.nodo.remove();
+    }
     if (!CUERPO.pendiente || !cuerpoSeVe()) { clearTimeout(CUERPO.espera); CUERPO.espera = 0; }
     else if (!CUERPO.espera) CUERPO.espera = setTimeout(abrirCuerpo, ESPERA_MS);
   }
   /** Al pintar Progreso > Cuerpo. Solo celebra una medición más nueva que la última vista. */
   function pintarCuerpo(d) {
+    if (llaveDe()) caducar(llaveDe());
     const llave = llaveDe(), reg = llave && d.celebraciones ? leer(llave) : undefined;
     CUERPO.pendiente = null;
     if (reg !== undefined) {
@@ -417,7 +475,7 @@ const CELEBRA_HOY = (() => {
       if (primera || (fecha > reg.cuerpo && !c)) anotarCuerpo(llave, fecha);   // first time here, or nothing better: only noted
       if (!primera && abiertaEn(CUERPO)) $("prog-cuerpo").prepend(CUERPO.actual.nodo);
       const yaDicho = !!c && !!CUERPO.actual && Object.keys(c.marcas).every((id) => CUERPO.actual.ids.includes(id));
-      if (c && !yaDicho) CUERPO.pendiente = { contenido: c, anota: () => anotarCuerpo(llave, fecha) };
+      if (c && !yaDicho) CUERPO.pendiente = { contenido: c, fecha, llave };
     }
     clearTimeout(CUERPO.espera);
     CUERPO.espera = 0;
@@ -434,6 +492,6 @@ const CELEBRA_HOY = (() => {
     || (cuerpoSeVe() && (!!CUERPO.pendiente || abiertaEn(CUERPO)));
 
   return {
-    hayTarjeta, podar, marcas, nuevas, contenido, contenidoCuerpo, contenidoViajes, pasosViajes, llegadasViajes, llegadaSinVer, marcarLlegada,
-    pintar, pintarCuerpo, pintarViajes, quitarViajes, revisar };
+    hayTarjeta, podar, marcas, nuevas, contenido, contenidoCuerpo, contenidoViajes, pasosViajes, llegadasViajes,
+    llegadaSinVer, marcarLlegada, pintar, pintarCuerpo, pintarViajes, quitarViajes, revisar };
 })();

@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from ayudas import listo
+from test_build import _act
 from web.modelos import DatoGarmin, Premio, Sello, UsoDiario
 
 HOY = date(2026, 11, 25)   # the local day of `ayudas.HOY`
@@ -53,7 +54,7 @@ def test_arrival_after_the_last_visit_and_older_than_the_window_is_listed(web_ct
 def test_what_still_animates_or_was_already_seen_is_not_listed(web_ctx):
     uid, cl = listo(web_ctx)
     visita(web_ctx, uid, dia(6))
-    sello(web_ctx, uid, dia(1), "izamal")   # yesterday: the festejo plays by itself
+    sello(web_ctx, uid, dia(2), "izamal")   # its third day: the festejo still plays by itself
     sello(web_ctx, uid, dia(7), "chichen")   # before the last visit: it was seen
     assert "mientras" not in datos(cl)["ui"]
 
@@ -148,3 +149,80 @@ def test_return_line_in_miles(web_ctx):
         db.get(Usuario, m.ids["Ana"]).unidades = "mi"
         db.commit()
     assert m.cl["Ana"].get("/data.json").json()["ui"]["mientras"]["filas"] == ["Los Fieras avanzó 14.3 mi"]
+
+
+# --- the big things of the trainings, and the edge with what still plays by itself ----------------------------------------------
+
+def corrida(ctx, uid: int, n: int, km: float, s5k: float | None = None, tipo="running", evento=None) -> None:
+    with ctx.sesiones() as db:
+        clave = f"c{n}{tipo}{km}"
+        db.add(DatoGarmin(usuario_id=uid, tipo="actividad", clave=clave, contenido=_act(clave, dia(n).isoformat(), tipo, minutos=round(km * 6), distance=km * 1000.0,
+               **({"fastestSplit_5000": s5k} if s5k else {}), **({"eventType": {"typeKey": evento}} if evento else {}))))
+        db.commit()
+
+
+def test_two_weeks_away_tell_the_big_things_newest_first_and_no_sessions(web_ctx):
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(14))
+    for n, km, t in ((60, 6.0, 1800), (50, 7.0, 1790), (40, 5.5, 1810), (12, 8.0, 1700), (9, 9.5, 1650), (6, 5.0, 1900)):   # two records in a row: only the last stands
+        corrida(web_ctx, uid, n, km, t)
+    sello(web_ctx, uid, dia(8), "progreso")
+    d = datos(cl)
+    filas = d["ui"]["mientras"]["filas"]
+    assert [f.split(" · ")[0] for f in filas] == ["Llegaste a Progreso", "Récord en 5K: 27:30", "Tu corrida más larga: 9.5 km"]
+    assert "pasadas" not in d["celebraciones"] and d["celebraciones"]["hoy"] == []
+    assert d["ui"]["mientras"]["href"] == "#viaje/mio/pasaporte"
+
+
+def test_what_was_done_two_days_ago_is_told_once(web_ctx):
+    """Away two days: a run of the day before yesterday no longer plays by itself (today and yesterday), so the card tells it; yesterday's is only live;
+    an arrival of two days ago is still live, so the card does not repeat it."""
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(3))
+    for n, km in ((60, 6.0), (50, 7.0), (40, 5.5)):
+        corrida(web_ctx, uid, n, km)
+    corrida(web_ctx, uid, 2, 8.0)
+    sello(web_ctx, uid, dia(2), "izamal")
+    d = datos(cl)
+    assert [f.split(" · ")[0] for f in d["ui"]["mientras"]["filas"]] == ["Tu corrida más larga: 8 km"]
+    assert d["ui"]["mientras"]["href"] == "#progreso" and d["ui"]["mientras"]["enlace"] == "Ver mi progreso"
+    assert not [x for x in d["celebraciones"]["hoy"] if x["tipo"] == "larga"]
+    corrida(web_ctx, uid, 1, 9.0)   # yesterday's beats it: it plays by itself and the older one does not stand any more
+    d = datos(cl)
+    assert [x["km"] for x in d["celebraciones"]["hoy"] if x["tipo"] == "larga"] == [9.0] and "mientras" not in d["ui"]
+
+
+def test_somebody_who_comes_daily_sees_no_card_and_costs_no_query(web_ctx, monkeypatch):
+    from web import mientras
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(1))
+    for n, km in ((60, 6.0), (50, 7.0), (40, 5.5), (2, 9.0)):
+        corrida(web_ctx, uid, n, km)
+    sello(web_ctx, uid, dia(3))
+    monkeypatch.setattr(mientras, "_filas", lambda *a: 1 / 0)
+    assert "mientras" not in datos(cl)["ui"]
+
+
+def test_races_walks_and_the_plan_in_miles_and_english():
+    from web import mientras
+    pasadas = [{"tipo": "carrera", "fecha": "2026-11-20", "km": 10.0, "tiempo_s": 3605}, {"tipo": "plan", "fecha": "2026-11-15", "semanas": 4, "hechas": 9, "total": 12},
+               {"tipo": "larga", "fecha": "2026-11-18", "clase": "caminata", "km": 8.0}, {"tipo": "record", "fecha": "2026-11-01", "marca": "10k", "ahora_s": 3000}]
+    filas = [t for _, _, t in mientras._de_entreno(pasadas, date(2026, 11, 10), "en", "mi")]
+    assert filas == ["You ran your race: 6.2 mi in 1:00:05 · Fri Nov 20", "You finished your plan · Sun Nov 15", "Your longest walk: 5 mi · Wed Nov 18"]
+
+
+def test_a_plan_finished_is_told_when_its_own_celebration_is_over():
+    from dashboard.celebraciones import celebraciones
+    semanas = [{"inicio": "2026-11-02", "estado": "pasada", "plan": {"hechas": 3, "total": 3},
+                "sesiones": [{"id": "a", "name": "F", "estado": "hecha", "fecha": "2026-11-04", "minutos": 30}]}]
+    viva, despues = (celebraciones(date(2026, 11, d), semanas, inicio_plan="2026-11-02") for d in (15, 16))
+    assert any(x["tipo"] == "plan" for x in viva["hoy"]) and "pasadas" not in viva
+    assert not any(x["tipo"] == "plan" for x in despues["hoy"]) and [(x["tipo"], x["fecha"]) for x in despues["pasadas"]] == [("plan", "2026-11-08")]
+
+
+def test_both_tabs_paint_the_card():
+    from pathlib import Path
+    app = (Path(__file__).resolve().parent.parent / "site" / "app.js").read_text(encoding="utf-8")
+    sin_plan = app[app.index("function renderHoySinPlan("):app.index("function renderHoy(d)")]
+    con_plan = app[app.index("function renderHoy(d)"):app.index("function slotSemanaPasada(")]
+    assert "    tarjetaMientras(),\n" in sin_plan and "    tarjetaMientras(),\n" in con_plan

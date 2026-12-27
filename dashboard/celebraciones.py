@@ -2,7 +2,7 @@
 
 Entrada: `hoy`, `semanas` (las de `build_semanas`: inicio, estado, plan{hechas,total}, sesiones[{id, name, estado, fecha, minutos}]),
 `corridas` (historial + recientes, para los récords), `largas` (las de `metricas.larga.recientes`), `carreras` (las de `build_carreras`) e `inicio_plan`.
-Salida: {"hoy": [...], "cuerpo": {...} | None}. Cada logro de `hoy` lleva {id, tipo, fecha, ...datos}; los ids son estables y no traen nada de Garmin.
+Salida: {"hoy": [...], "cuerpo": {...} | None} y, si hay, "pasadas" (solo la lee web/mientras.py; no llega al sitio). Cada logro de `hoy` lleva {id, tipo, fecha, ...datos}; los ids son estables y no traen nada de Garmin.
 La lista ya va en el orden de prioridad (`PRIORIDAD`); el teléfono decide qué es nuevo. Cada tipo tiene su función en `_DE`.
 `cuerpo` (InBody) es la última medición contra la anterior.
 """
@@ -153,10 +153,31 @@ def _cuerpo(inbody) -> dict | None:
     return out
 
 
+PASADAS_DIAS = 60   # how far back `pasadas` looks (the same limit as «Mientras no estabas», web/mientras.py)
+
+
+def pasadas(hoy: date, c: dict) -> list:
+    """The big things of the last `PASADAS_DIAS` days that are no longer celebrated by themselves, for «Mientras no estabas»: races, the plan finished,
+    the best time of each distance and the longest run and walk that still stand. [{tipo, fecha, ...datos}], never sessions nor full weeks."""
+    limite, ventana = (hoy - timedelta(days=PASADAS_DIAS)).isoformat(), min(_ventana(hoy))
+    out = [{"tipo": "carrera", "fecha": r["fecha"], "km": r["distancia_km"], "tiempo_s": r["tiempo_s"]} for r in c["carreras"]]
+    logrado = plan_logrado(c["semanas"], c["inicio_plan"])
+    if logrado and not _planes(hoy, c):
+        out.append({"tipo": "plan", "fecha": (date.fromisoformat(logrado[1]) + timedelta(days=6)).isoformat(), **logrado[0]})
+    for clave, _, metros in reversed(MARCAS):
+        campo = f"fastestSplit_{metros}"
+        tiempos = sorted((round(a[campo]), a["startTimeLocal"][:10]) for a in c["corridas"] if a.get(campo))
+        if tiempos and any(fecha < tiempos[0][1] for _, fecha in tiempos):   # the first time of a distance is no record
+            out.append({"tipo": "record", "fecha": tiempos[0][1], "marca": clave, "ahora_s": tiempos[0][0]})
+    out += [{"tipo": "larga", "fecha": x["fecha"], "clase": x["tipo"], "km": x["km"]} for x in c["vigentes"]]
+    return [x for x in out if limite <= x["fecha"] < (hoy.isoformat() if x["tipo"] == "plan" else ventana)]
+
+
 _DE = {"plan": _planes, "carrera": _carreras, "semana": _semanas, "record": _records, "larga": _largas, "sesion": _sesiones}
 
 
-def celebraciones(hoy: date, semanas: list, inbody=None, corridas=(), carreras=(), inicio_plan=None, largas=()) -> dict:
-    c = {"semanas": semanas, "corridas": corridas, "carreras": carreras, "inicio_plan": inicio_plan, "largas": largas}
+def celebraciones(hoy: date, semanas: list, inbody=None, corridas=(), carreras=(), inicio_plan=None, largas=(), vigentes=()) -> dict:
+    c = {"semanas": semanas, "corridas": corridas, "carreras": carreras, "inicio_plan": inicio_plan, "largas": largas, "vigentes": vigentes}
     lista = [x for tipo in PRIORIDAD for x in _DE[tipo](hoy, c)]
-    return {"hoy": lista, "cuerpo": _cuerpo(inbody)}
+    viejas = pasadas(hoy, c)
+    return {"hoy": lista, "cuerpo": _cuerpo(inbody), **({"pasadas": viejas} if viejas else {})}

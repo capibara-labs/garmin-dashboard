@@ -78,7 +78,7 @@ def test_a_failure_while_noticing_does_not_raise(web_ctx, monkeypatch):
         assert premios.avisar(db, ana) == 0
 
 
-def test_globito_is_new_for_two_days_never_for_the_backfill(web_ctx):
+def test_globito_is_new_for_three_days_never_for_the_backfill(web_ctx):
     with web_ctx.sesiones() as db:
         ana = usuario(db)
         llega(db, ana, "progreso")
@@ -89,7 +89,7 @@ def test_globito_is_new_for_two_days_never_for_the_backfill(web_ctx):
         premios.revisar(db, ana, later)
         g = premios.globito(db, ana, later, "es")
         assert g["zona"] == "yucatan" and g["cosa"].startswith("premio_yucatan_") and g["titulo"]
-        assert premios.globito(db, ana, date(2026, 12, 4), "es") is not None and premios.globito(db, ana, date(2026, 12, 5), "es") is None
+        assert premios.globito(db, ana, date(2026, 12, 5), "es") is not None and premios.globito(db, ana, date(2026, 12, 6), "es") is None
         assert "Jarana" in premios.globito(db, ana, later, "es")["titulo"] or "mascota" in premios.globito(db, ana, later, "es")["titulo"]
 
 
@@ -136,8 +136,8 @@ def test_passport_has_a_gold_zone_stamp_pending_then_gold(web_ctx):
     assert p["total"] == 0 and oro["id"] not in p["orden"]   # it is not a route stamp
 
 
-def test_recientes_lists_only_today_and_yesterday_in_priority_order(web_ctx):
-    """A new phone or a person away for weeks must never hear about old prizes: only today and yesterday count."""
+def test_recientes_lists_only_the_last_three_days_in_priority_order(web_ctx):
+    """A new phone or a person away for weeks must never hear about old prizes: only the last three days count."""
     with web_ctx.sesiones() as db:
         ana = usuario(db)
         premios.revisar(db, ana, HOY)   # silent backfill
@@ -146,11 +146,11 @@ def test_recientes_lists_only_today_and_yesterday_in_priority_order(web_ctx):
         for clave in ("baile2", "mascota", "oro"):
             db.add(Premio(usuario_id=ana, zona="yucatan", clave=clave, fecha=day, avisado=True))
         db.commit()
-        later = day + timedelta(days=1)   # yesterday still counts
+        later = day + timedelta(days=2)   # its third day still counts
         lista = premios.recientes(db, ana, later, "es")
         assert [p["cosa"] for p in lista] == ["premio_yucatan_oro", "premio_yucatan_mascota", "premio_yucatan_baile2"]
         assert all(p["titulo"] and p["zona"] == "yucatan" for p in lista)
-        assert premios.recientes(db, ana, day + timedelta(days=2), "es") == []   # two days later: silent
+        assert premios.recientes(db, ana, day + timedelta(days=3), "es") == []   # the day after: silent
         assert premios.recientes(db, ana, day + timedelta(days=20), "es") == []   # a month-old pile never shows up on a new phone
 
 
@@ -160,7 +160,7 @@ def test_la_mas_nueva_keeps_at_most_one():
     assert viaje_estado.la_mas_nueva([{"cosa": "a"}, {"cosa": "b"}]) == [{"cosa": "a"}]
 
 
-def test_novedades_cosas_lists_garments_crossed_yesterday_not_older(web_ctx):
+def test_novedades_cosas_lists_garments_of_the_last_three_days_not_older(web_ctx):
     from web import viaje_estado
     with web_ctx.sesiones() as db:
         ana = usuario(db)
@@ -169,7 +169,7 @@ def test_novedades_cosas_lists_garments_crossed_yesterday_not_older(web_ctx):
         db.commit()
         cosas = viaje_estado.cosas_nuevas(db, ana, date(2026, 12, 11), "es")
         assert [c["zona"] for c in cosas] == ["yucatan"] and cosas[0]["cosa"] and cosas[0]["nombre"]
-        assert viaje_estado.cosas_nuevas(db, ana, date(2026, 12, 12), "es") == []
+        assert viaje_estado.cosas_nuevas(db, ana, date(2026, 12, 13), "es") == []
         assert viaje_estado.cosas_nuevas(db, ana, date(2027, 3, 1), "es") == []
 
 

@@ -15,12 +15,12 @@ from viaje import orden
 from . import premios, viaje_niveles, viajes_en_orden
 from .modelos import Grupo, Premio, Sello, Usuario
 
-DIAS_NUEVA = 1   # an arrival is celebrated by itself only on the day it happens or the next (local dates); older ones stay in the passport
+DIAS_NUEVA = premios.DIAS_AUSENTE   # an arrival is celebrated by itself that day and the next two (local dates); older ones stay in the passport
 HREF_PASAPORTE = "#viaje/mio/pasaporte"   # the group stamps live in the same passport
 
 
 def es_reciente(dia: date, hoy: date) -> bool:
-    """True when something earned on `dia` may still be celebrated by itself (today or yesterday, local dates; never a future day)."""
+    """True when something earned on `dia` may still be celebrated by itself (`DIAS_NUEVA`, local dates; never a future day)."""
     return 0 <= (hoy - dia).days <= DIAS_NUEVA
 
 

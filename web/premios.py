@@ -369,7 +369,9 @@ def estrenar(db: Session, uids, hoy: date) -> None:
         db.rollback()
 
 
-GLOBITO_DIAS = 2   # a prize is «new» for the day it is won and the next
+DIAS_AUSENTE = 2   # what a trip gives (arrivals, prizes, things) plays by itself on the day it is won and the next two; older ones are never
+# replayed (not even on a new phone): «Mientras no estabas» (web/mientras.py) starts right behind. `viaje_llegada` and `viaje_estado` read it too.
+GLOBITO_DIAS = DIAS_AUSENTE + 1   # the same days, counted with the one it is won
 
 
 def textos(zona: str, clave: str, elegida: bool, idioma: str) -> tuple[str, str]:
@@ -383,9 +385,6 @@ def textos(zona: str, clave: str, elegida: bool, idioma: str) -> tuple[str, str]
         cosa = i18n.t(f"viaje.cosa.{motor.COSA_DE_ROPA[zona][clave]}", idioma)
         return i18n.t("viaje.premio_ropa", idioma, cosa=cosa), i18n.t("viaje.premio_ropa_x", idioma)
     return (i18n.t("viaje.premio_baile", idioma, baile=i18n.t(f"monito.baile.{zona}", idioma, n=clave[-1])), i18n.t("viaje.premio_baile_x", idioma))
-
-
-DIAS_AUSENTE = 1   # `recientes`: a prize is celebrated by itself only if won today or yesterday; older ones are never replayed (not even on a new phone)
 
 
 def cuando_de(fecha: date, hoy: date, idioma: str) -> str | None:

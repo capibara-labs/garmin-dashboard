@@ -40,24 +40,24 @@ def test_repetir_da_otro_id_con_veces_2(web_ctx):
     assert segunda["sello"]["idas"] == 2
 
 
-def test_llegada_solo_hoy_o_ayer_y_nunca_la_vieja(web_ctx):
+def test_llegada_tres_dias_y_nunca_la_vieja(web_ctx):
     uid, cl = listo(web_ctx)
     empezar(cl)
     llegar(web_ctx, uid, cl)   # arrives on 2026-11-27
-    web_ctx.app.state.reloj = lambda: datetime(2026, 11, 28, 18, 0, tzinfo=timezone.utc)   # the next day: still celebrated
+    web_ctx.app.state.reloj = lambda: datetime(2026, 11, 29, 18, 0, tzinfo=timezone.utc)   # its third day: still celebrated
     assert viaje(cl)["llegada"]["id"] == "p-progreso-ida-1"
-    web_ctx.app.state.reloj = lambda: datetime(2026, 11, 29, 18, 0, tzinfo=timezone.utc)   # two days after: silent (a new phone shows nothing)
+    web_ctx.app.state.reloj = lambda: datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc)   # the day after: silent (a new phone shows nothing)
     assert "llegada" not in viaje(cl)
     web_ctx.app.state.reloj = lambda: datetime(2026, 12, 20, 18, 0, tzinfo=timezone.utc)
     assert "llegada" not in viaje(cl)
 
 
-def test_es_reciente_es_hoy_o_ayer():
+def test_es_reciente_son_tres_dias():
     from datetime import date
     from web import viaje_llegada
     hoy = date(2026, 12, 24)
-    assert viaje_llegada.es_reciente(hoy, hoy) and viaje_llegada.es_reciente(date(2026, 12, 23), hoy)
-    assert not viaje_llegada.es_reciente(date(2026, 12, 22), hoy) and not viaje_llegada.es_reciente(date(2026, 12, 25), hoy)
+    assert viaje_llegada.es_reciente(hoy, hoy) and viaje_llegada.es_reciente(date(2026, 12, 22), hoy)
+    assert not viaje_llegada.es_reciente(date(2026, 12, 21), hoy) and not viaje_llegada.es_reciente(date(2026, 12, 25), hoy)
 
 
 def test_premios_del_dia_de_la_llegada(web_ctx):

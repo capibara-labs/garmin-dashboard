@@ -312,7 +312,7 @@ def _build(data: dict, plan: dict, config: dict, ahora: datetime) -> dict:
         **({"semana_libre": libres[-1], "semanas_libres": libres} if libres else {}),
         "racha": racha_json,
         "celebraciones": celebraciones(hoy, semanas_hoy, data.get("inbody"),
-                                       corridas_l, carreras_json, plan["start"], largas),
+                                       corridas_l, carreras_json, plan["start"], largas, m_larga.vigentes(data, config, corridas_l)),
         **({"cuenta_regresiva": cr} if (cr := cuenta_regresiva(hoy, config, carreras_json, semanas_hoy, semana_hoy_idx)) else {}),
         "plan": {"inicio": plan["start"], "semana_actual": n, "semanas_repetidas": repetidas,
                  "nivel": (plan.get("meta") or {}).get("nivel"), "largo": len(plan["weeks"]),

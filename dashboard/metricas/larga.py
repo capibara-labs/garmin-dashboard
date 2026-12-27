@@ -24,11 +24,9 @@ def es_record(km: float, previas: list) -> bool:
     return len(previas) >= MIN_PREVIAS and km > 0 and km > max(previas)
 
 
-def recientes(hoy: date, data: dict, config: dict, corridas=()) -> list:
-    """[{tipo «corrida»|«caminata», km, antes_km, fecha}] (runs first) of the types whose longest ever was done today or yesterday, against
-    everything before that day; when both days beat it, only the last one is told. `corridas`: every run known (`corridas_todas`: the old history
-    too), so an old longer run is never forgotten."""
-    por_dia: dict[str, dict] = {t: {} for t in TIPOS}   # {tipo: {day: [km of each one]}}
+def _por_dia(data: dict, config: dict, corridas) -> dict[str, dict]:
+    """{tipo: {day: [km of each one]}} of the runs (`corridas`: every run known, `corridas_todas`) and walks."""
+    por_dia: dict[str, dict] = {t: {} for t in TIPOS}
     vistas = {a["startTimeLocal"] for a in corridas}
     for a in data["activities"]:
         tipo = _tipo(a, config)
@@ -36,6 +34,25 @@ def recientes(hoy: date, data: dict, config: dict, corridas=()) -> list:
             por_dia[tipo].setdefault(comun.day_of(a), []).append(_km(a))
     for a in corridas:
         por_dia["corrida"].setdefault(comun.day_of(a), []).append(_km(a))
+    return por_dia
+
+
+def vigentes(data: dict, config: dict, corridas=()) -> list:
+    """[{tipo, km, fecha}] of the longest ever of each type that still stands, with the day it was done; none without `MIN_PREVIAS` before it."""
+    out = []
+    for tipo, dias in _por_dia(data, config, corridas).items():
+        km = max((x for kms in dias.values() for x in kms), default=0)
+        dia = min((d for d, kms in dias.items() if km in kms), default=None)
+        if dia is not None and es_record(km, [x for d, kms in dias.items() if d < dia for x in kms]):
+            out.append({"tipo": tipo, "km": km, "fecha": dia.isoformat()})
+    return out
+
+
+def recientes(hoy: date, data: dict, config: dict, corridas=()) -> list:
+    """[{tipo «corrida»|«caminata», km, antes_km, fecha}] (runs first) of the types whose longest ever was done today or yesterday, against
+    everything before that day; when both days beat it, only the last one is told. `corridas`: every run known (`corridas_todas`: the old history
+    too), so an old longer run is never forgotten."""
+    por_dia = _por_dia(data, config, corridas)
     out = []
     for tipo in TIPOS:
         for dia in (hoy, hoy - timedelta(days=1)):

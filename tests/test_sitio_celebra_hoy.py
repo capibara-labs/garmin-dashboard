@@ -360,7 +360,7 @@ console.log(JSON.stringify([c(rec("2026-11-20", "grasa")), c(rec("2026-11-20", "
 
 
 @con_node
-def test_inbody_nuevo_sale_al_ver_cuerpo_una_vez_y_se_anota_al_terminar():
+def test_inbody_nuevo_sale_al_ver_cuerpo_y_se_anota_solo_con_la_x():
     r = _node("""
 localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-11-01" }));
 const d = datosC(rec("2026-11-20", "grasa"));
@@ -371,7 +371,7 @@ const con_fin = guardado().cuerpo;
 repintarCuerpo(d); avanza(3000);   // repintar: mismo nodo, sin animar
 console.log(JSON.stringify([antes, pos, textos(nodo).slice(0, 2), sin_fin, con_fin, tarjetasC()[0] === nodo, tarjetasC().length, raf.length, timers.length, guardado().hoy]));
 """)
-    assert r == [0, 0, ["t_grasa", 'l_grasa{"antes":"18.9","ahora":"17.6"}'], "2026-11-01", "2026-11-20", True, 1, 0, 0, {}]
+    assert r == [0, 0, ["t_grasa", 'l_grasa{"antes":"18.9","ahora":"17.6"}'], "2026-11-01", "2026-11-01", True, 1, 0, 0, {}]   # finishing the animation does not mark it
 
 
 @con_node
@@ -500,10 +500,10 @@ cerrar(t[0]); res.push(guardado().viajes); repintarViajes(); avanza(3000); res.p
 uiViajes.viaje.paso = paso("c"); repintarViajes(); avanza(1100); const otra = tarjetasV()[0];
 res.push(otra !== t[0], textos(otra)[0]); boton(otra, "boton-ico").on.click(); res.push(Object.keys(guardado().viajes).sort(), guardado().hoy);
 // otro teléfono (sin lo visto) y sin llave
-localStorage.removeItem("celebrado-7"); viajeNodo.hijos = []; repintarViajes(); avanza(1100); res.push(tarjetasV().length);
-llave = null; viajeNodo.hijos = []; repintarViajes(); avanza(3000); res.push(tarjetasV().length);
+localStorage.removeItem("celebrado-7"); const otro = otraCarga(%s); otro.pintarViajes(); avanza(1100); res.push(tarjetasV().length);
+llave = null; otro.pintarViajes(); avanza(3000); res.push(tarjetasV().length);
 console.log(JSON.stringify(res));
-""")
+""" % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")))
     assert r[:4] == [0, 1, 0, ['t_cosas{"n":2}']]   # two things: no dato line
     assert r[4] is None and r[5:7] == [True, 0] and r[7] == {"a": 1, "b": 1} and r[8] == 0
     assert r[9] is True and r[10] == 't_cosa{"nombre":"Hamaca c"}' and r[11] == ["a", "b", "c"] and r[12] is None
@@ -859,3 +859,109 @@ def test_both_ways_of_painting_entrenamiento_and_the_trips_list_ask_for_the_card
     con_plan = app[app.index("function renderHoy(d)"):app.index("function slotSemanaPasada(")]
     assert "CELEBRA_HOY.pintar(d);" in sin_plan and "CELEBRA_HOY.pintar(d);" in con_plan
     assert "CELEBRA_HOY.pintarViajes(datos);" in viajes and "CELEBRA_HOY.quitarViajes();" in viajes
+
+
+# --- how long each kind stays if nobody closes it (Pedro: an activity one day, a record two, InBody up to a week) ---
+
+DIAS = """
+const RealDate = Date; let fechaFalsa = "2026-12-10T21:00:00";
+globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fechaFalsa])); } static now() { return new RealDate(fechaFalsa).getTime(); } };
+const dia = (n, hora = "08:00:00") => { fechaFalsa = `2026-12-${10 + n}T${hora}`; };   // 0 = the day it is first shown
+const fuente = %s;
+const F = "2026-12-10";
+"""
+
+
+def _dias(js):
+    return _node(DIAS % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")) + js)
+
+
+@con_node
+def test_each_kind_shows_until_its_last_day_and_not_the_day_after():
+    r = _dias("""
+const casos = {
+  sesion: ses("sesion:" + F + ":0", F), record: { id: "record:1000:" + F, tipo: "record", fecha: F, nombre: "1 km", antes_s: 330, ahora_s: 318 },
+  larga: { id: "larga:corrida:" + F, tipo: "larga", fecha: F, clase: "corrida", km: 9, antes_km: 8 },
+  carrera: { id: "carrera:" + F + ":0", tipo: "carrera", fecha: F, km: 10, tiempo_s: 3000 }, semana: { ...sem(F, ["sesion:" + F + ":0"]), fecha: F },
+  plan: { id: "plan:p", tipo: "plan", fecha: F, semanas: 4, hechas: 9, total: 12 } };
+const res = {};
+const dura = (pon) => {   // the days it shows: a page load each day, nobody closes it
+  localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "" }));
+  let n = 0;
+  for (let d = 0; d < 10; d++) { dia(d); const carga = otraCarga(fuente); ver(hoyNodo); carga.pintar(pon()); avanza(1100); if (tarjetas().length) n = d + 1; else break; }
+  return n;
+};
+for (const [k, x] of Object.entries(casos)) res[k] = dura(() => datos(x));
+uiViajes = { viaje: { zona: "yucatan", paso: paso("hamaca") } }; res.cosa = dura(() => datos());
+uiViajes = { viaje: { zona: "yucatan", llegada: { id: "p-x-ida-1", ruta: "Progreso", veces: 1, premios: [] } } }; res.llegada = dura(() => datos());
+dia(20); const carga = otraCarga(fuente); carga.pintar(datos()); avanza(3000);
+console.log(JSON.stringify([res, tarjetas().length, guardado().viajes, guardado().primera === undefined]));
+""")
+    assert r[0] == {"sesion": 1, "record": 2, "larga": 2, "carrera": 2, "semana": 2, "plan": 3, "cosa": 3, "llegada": 3}
+    assert r[1:] == [0, {"p-x-ida-1": 1}, True]   # it counts as seen, and its first day is forgotten
+
+
+@con_node
+def test_the_days_count_from_when_the_phone_showed_it_and_a_mixed_card_keeps_what_is_alive():
+    r = _dias("""
+const res = [];
+const s1 = ses("sesion:" + F + ":0", F), l = { id: "larga:corrida:" + F, tipo: "larga", fecha: F, clase: "corrida", km: 9, antes_km: 8 };
+localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "" }));
+dia(1);                                                        // ran at night, opened the next morning: still its first day
+repintar(datos(l, s1)); avanza(1100); const t = tarjetas()[0]; res.push(textos(t));
+dia(1, "23:00:00"); repintar(datos(l, s1)); avanza(1100); res.push(tarjetas()[0] === t);
+dia(2); CELEBRA_HOY.revisar(); avanza(1100);                    // the app stayed open all night
+res.push(tarjetas().length, textos(tarjetas()[0]));
+cambia(viajeNodo); res.push(tarjetasV().length, textos(tarjetasV()[0]).length);
+dia(3); CELEBRA_HOY.revisar(); res.push(tarjetasV().length);
+cambia(hoyNodo); repintar(datos(l, s1)); avanza(3000); res.push(tarjetas().length);
+console.log(JSON.stringify(res));
+""")
+    linea = 'l_hecha{"nombre":"Fácil","min":30}'
+    assert r[0] == ["t_larga_corrida", 'l_larga_antes{"km":"8","u":"km"}', linea] and r[1] is True
+    assert r[2:] == [1, r[0][:2], 1, 2, 0, 0]
+
+
+@con_node
+def test_what_python_stops_sending_goes_even_if_its_days_are_not_over():
+    r = _dias("""
+localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "" }));
+repintar(datos({ id: "plan:p", tipo: "plan", fecha: F, semanas: 4, hechas: 9, total: 12 })); avanza(1100);
+const res = [tarjetas().length];
+repintar({ generado: F }); res.push(tarjetas().length);   // a copy without the list says nothing about it
+repintar(datos()); avanza(3000); res.push(tarjetas().length);
+console.log(JSON.stringify(res));
+""")
+    assert r == [1, 1, 0]
+
+
+@con_node
+def test_inbody_stays_seven_days_in_cuerpo_or_until_the_x_and_plays_once_a_day():
+    r = _dias("""
+const d = datosC(rec("2026-12-09", "grasa")), res = [], juega = [];
+const abre = (n) => { dia(n); cuerpoNodo.hijos = []; ver(cuerpoNodo); const carga = otraCarga(fuente); carga.pintarCuerpo(d); avanza(1100); return carga; };
+const seVe = () => tarjetasC().length, corre = () => todos(tarjetasC()[0]).some((n) => clase(n).includes("falta"));
+localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-12-01" }));
+abre(0); juega.push(corre()); avanza(9000); abre(0); juega.push(corre()); abre(1); juega.push(corre());
+for (let n = 1; n < 9; n++) { abre(n); res.push(seVe()); }
+const alFinal = guardado();
+localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-12-01" }));
+const abiertaDias = abre(0); dia(7); abiertaDias.revisar(); const seFue = seVe();   // left open for a week
+localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-12-01" }));
+abre(0); cerrar(tarjetasC()[0]); abre(1);
+console.log(JSON.stringify([juega, res, alFinal.cuerpo, alFinal.primera === undefined, seFue, seVe(), guardado().cuerpo]));
+""")
+    assert r == [[True, False, True], [1, 1, 1, 1, 1, 1, 0, 0], "2026-12-09", True, 0, 0, "2026-12-09"]
+
+
+@con_node
+def test_the_summary_of_an_absence_closes_for_good_and_a_phone_that_cannot_store_does_not_repeat_it():
+    r = _node("""
+const res = [];
+uiViajes = { viaje: { zona: "yucatan", viste: [] }, novedades: [{ cosa: "resumen_nuevas", nombre: "Ganaste 2", dato: "", zona: "yucatan", lista: ["A", "B"], cosas: ["a", "b"] }] };
+repintarViajes(); avanza(1100); res.push(tarjetasV().length); cerrar(tarjetasV()[0]); avanza(3000); res.push(tarjetasV().length);
+uiViajes = { viaje: { zona: "yucatan", paso: paso("z") } }; repintarViajes(); avanza(1100); res.push(tarjetasV().length);
+falla.guardar = true; cerrar(tarjetasV()[0]); avanza(3000); res.push(tarjetasV().length);
+console.log(JSON.stringify(res));
+""")
+    assert r == [1, 0, 1, 0]

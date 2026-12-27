@@ -908,6 +908,7 @@ function renderHoySinPlan(d) {
     avisoCopiaGithub(),
     avisoReloj(),
     buildSleepCard(d),
+    tarjetaMientras(),
     invita.arriba,
     nada ? null : selector,
     nada ? null : DS.tarjeta({ titulo: T("sitio.sl.titulo"), clase: "ancha" },
@@ -952,6 +953,7 @@ function renderHoy(d) {
       : null,
     avisoRetomar(d),
     buildSleepCard(d),
+    tarjetaMientras(),
     invita.arriba,
     tarjetaPlanTerminado(d) || tarjetaSigue(d),
     botonRegistrar(),
@@ -960,7 +962,6 @@ function renderHoy(d) {
     tarjetaActividades(d),
     cuentaRegresiva(d),
     ...(conViajes() ? [] : [tarjetaResultadoCarrera(d)]),   // con Viajes el resultado va arriba de Viajes
-    conViajes() ? null : tarjetaMientras(),
     conViajes() ? null : tarjetaTuMes(d),
     ...slotSemanaPasada(d),
     d.aviso_zonas ? avisoCerrable("zonas", { clase: "warn", simbolo: "!", extra: "ancha", texto: d.aviso_zonas }) : null,

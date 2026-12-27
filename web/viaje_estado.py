@@ -576,7 +576,7 @@ def _viste(db: Session, usuario: Usuario, zona: str) -> dict:
     return {**({"viste": viste} if viste else {}), **({"mascota": pet} if pet else {})}
 
 
-DIAS_NUEVO = 1   # `paso.nuevo`: the viewer crossed that place within this many days
+DIAS_NUEVO = premios.DIAS_AUSENTE   # `paso.nuevo`: the viewer crossed that place within this many days
 
 
 def marcar_nuevos(db: Session, usuario_id: int, hoy: date, pendientes: list) -> None:
@@ -615,7 +615,7 @@ def resumir_novedades(items: list[dict], idioma: str, maximo: int = 5) -> list[d
              "lista": lista, "cosas": [i["cosa"] for i in items]}]
 
 
-def cosas_nuevas(db: Session, usuario_id: int, hoy: date, idioma: str, dias: int = 1, callados: set | frozenset = frozenset()) -> list[dict]:
+def cosas_nuevas(db: Session, usuario_id: int, hoy: date, idioma: str, dias: int = DIAS_NUEVO, callados: set | frozenset = frozenset()) -> list[dict]:
     """Every garment the person won by crossing a place for the FIRST time in the last `dias` days, newest first, for the «while you were away»
     celebration: [{cosa, nombre, dato, zona}]. One query; place ids and dates never reach the output. `callados`: {(zone, place id)} not celebrated."""
     desde = hoy - timedelta(days=dias)

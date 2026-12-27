@@ -329,7 +329,7 @@ def _con_llegada(db: Session, uid: int, clave: str, hoy: date, idioma: str, tarj
 
 def _novedades(db: Session, uid: int, hoy: date, idioma: str, filas_premios: list,
                callado: tuple[set, set] = (frozenset(), frozenset())) -> list[dict]:
-    """`ui.novedades`: what was won today or yesterday (prizes first, then garments) as `paso`-like items {cosa, titulo|nombre, dato, zona}, at most
+    """`ui.novedades`: what was won in the last days (`premios.DIAS_AUSENTE`; prizes first, then garments) as `paso`-like items {cosa, titulo|nombre, dato, zona}, at most
     ONE (the most important): the phone celebrates it if it has not seen it; nothing older is ever replayed, not even on a new phone. Never breaks the data.json.
     `callado` = (prizes, places) from a group trip where the person put in 0 km (`premios.silenciados`): those are not celebrated."""
     try:
@@ -439,7 +439,10 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     n_grupos = contar_grupos(db, usuario, pref, hechos.grupos)
     # `coach`: solo cuando un coach ve a su atleta, con el mismo nombre que le muestra su página de atletas (nada más).
     coach = {"nombre": usuario.apodo or usuario.correo, "volver": "/coach"} if pref else None
-    salida = {**base, "ui": {**base["ui"], "repo_estado": estado_repo(db, usuario, ahora_naive, base.get("idioma") or "es"),
+    celebra = base.get("celebraciones") or {}   # `pasadas` is only for «Mientras no estabas»: it never leaves the server
+    pasadas = celebra.get("pasadas") or []
+    salida = {**base, "celebraciones": {k: x for k, x in celebra.items() if k != "pasadas"},
+              "ui": {**base["ui"], "repo_estado": estado_repo(db, usuario, ahora_naive, base.get("idioma") or "es"),
                              "grupos": n_grupos, "coach": coach, "editar_manual": editar_manual(db, usuario, pref, editable, a_mano),
                              "actividades_url": f"{pref}/api/actividades",
                              "carrera_url": f"{pref}/actividad/carrera" if editable else None, "primer_inicio": primer_inicio.de(db, usuario, pref, editable, hechos),
@@ -464,7 +467,7 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     if avisos:
         salida["avisos"] = avisos
     if viaje and not pref:   # only the person's own data.json on the site
-        _ui_mientras(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")))
+        _ui_mientras(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")), pasadas)
         _ui_mes(db, uid, salida, hora.hoy_de(ahora_naive, cfg))
         farewell = tube_farewell.reminder(db, usuario, ahora_naive, base.get("idioma") or "es")
         if farewell:
@@ -476,10 +479,10 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     return con_prefijo(salida, pref) if pref else salida
 
 
-def _ui_mientras(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str = "km") -> None:
+def _ui_mientras(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str = "km", pasadas: list = ()) -> None:
     """`ui.mientras` («Mientras no estabas», web/mientras.py) and its «Ocultar» fingerprint in `ui.avisos`; absent when there is nothing to tell.
     `ui.avisos` comes from the shared cache: copied before adding."""
-    tarjeta = mientras.de(db, uid, hoy, idioma, unidad)
+    tarjeta = mientras.de(db, uid, hoy, idioma, unidad, pasadas)
     if tarjeta is None:
         return
     huella_ = tarjeta.pop("huella")
