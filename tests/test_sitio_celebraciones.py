@@ -7,7 +7,7 @@ from dashboard import i18n
 from test_sitio_arte import DOM, SITE, con_node
 from web.sitio import ESTATICOS_SITE
 
-TIPOS = ["sesion", "semana", "plan", "record", "carrera", "grasa", "musculo", "ambas", "prime", "cosa"]
+TIPOS = ["sesion", "semana", "plan", "record", "larga", "carrera", "grasa", "musculo", "ambas", "prime", "cosa"]
 
 # Reloj de mentira: rAF y setTimeout avanzan con avanza(ms); los oyentes de clic se guardan en `on`.
 RELOJ = """
@@ -24,7 +24,7 @@ const avanza = (ms) => { const fin = ahora + ms; while (ahora < fin) { ahora += 
 Nodo.prototype.remove = function () { this.quitado = true; };
 const clase = (n) => ((n.attrs || {}).class || "").split(" ");
 const boton = (nodo, c) => todos(nodo).find((n) => n.tag === "button" && clase(n).includes(c));
-const DATOS = { record: { antes_s: 1720, ahora_s: 1675 }, cosa: { nuevas: ["hamaca"], viste: ["hamaca"] } };
+const DATOS = { record: { antes_s: 1720, ahora_s: 1675 }, larga: { antes: 12.4, ahora: 15.6, u: "km" }, cosa: { nuevas: ["hamaca"], viste: ["hamaca"] } };
 const tarjetaDe = (tipo, extra = {}) => CELEBRA.tarjeta({ titulo: "T " + tipo, lineas: ["a", "b"], escena: CELEBRA.escena(tipo, DATOS[tipo]), ...extra });
 """
 
@@ -147,7 +147,7 @@ def test_catalogo_arma_cada_tarjeta_en_su_cuadro_final_y_los_textos_existen():
     assert all(x[2] == [["cel-hueco"]] for x in r)   # abiertas, sin animar al cargar
     es, en = i18n.cargar("es"), i18n.cargar("en")
     usadas = set(re.findall(r"sitio\.celebra\.(\w+)", (SITE / "celebraciones.js").read_text(encoding="utf-8") + bloque))
-    usadas = (usadas - {"t_"}) | {f"t_{t}" for t in TIPOS}
+    usadas = (usadas - {"t_"}) | {"t_larga_corrida" if t == "larga" else f"t_{t}" for t in TIPOS}
     faltan = [k for k in usadas if f"sitio.celebra.{k}" not in es or f"sitio.celebra.{k}" not in en]
     assert not faltan, faltan
 

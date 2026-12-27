@@ -1,7 +1,9 @@
-// Celebraciones en Hoy, en Progreso > Cuerpo y en Viajes: qué hay de nuevo para ESTE teléfono (localStorage `celebrado-<llave>` = { hoy: {id: fecha},
-// cuerpo: "fecha de la última medición InBody vista", viajes: {cosa: 1}, viajes_dia: "AAAA-MM-DD" (el día local en que la tarjeta de Viajes jugó su animación) }), qué dice la tarjeta y cuándo sale. Python decide qué se celebra
-// (`datos.celebraciones.hoy` y `.cuerpo`); aquí solo se compara con lo ya visto. Sin llave (coach, build local) o sin almacenamiento no hay
-// nada. La lógica pura (`podar`, `nuevas`, `contenido`, `contenidoCuerpo`) va aparte del DOM (`pintar`, `pintarCuerpo`, `revisar`).
+// Celebrations on Entrenamiento (Hoy), Grupos (Viajes) and Progreso > Cuerpo: what is new for THIS phone, what it says, when it opens.
+// Python decides what is celebrated (`datos.celebraciones.hoy` and `.cuerpo`, the trips of `ui`); here it is compared with what was seen.
+// The trainings' and the trips' celebrations are ONE queue shown at the top of BOTH tabs until the person closes each card (✕):
+// arrivals and prizes first, then the trainings. InBody shows only on Cuerpo. Memory in localStorage `celebrado-<key>`:
+// { hoy: {id: date}, viajes: {thing: 1}, cuerpo: "date of the last InBody seen", jugadas: { dia, ids } (what played its animation today) }.
+// Without a key (coach, local build) or storage there is nothing. The pure logic goes apart from the DOM.
 const CELEBRA_HOY = (() => {
   const DIAS_VISTOS = 21;
   const ESPERA_MS = 1000;
@@ -28,8 +30,8 @@ const CELEBRA_HOY = (() => {
   const nuevas = (lista, vistos) => lista.filter((x) => !(x.id in vistos));
 
   /** Lo que dice la tarjeta: { escena, titulo, lineas, marcas, datos } o null si no hay nada. `nuevas` ya viene en orden de prioridad
-   *  (plan > carrera > semana > récord > sesión): la escena es la del mayor (con varios récords, el primero: el de la distancia más
-   *  larga) y los demás van como líneas. Las sesiones que cubre una semana nueva no se repiten; las de otra semana sí. */
+   *  (plan > carrera > récord > más larga > semana > sesión): la escena es la del mayor (con varios récords, el primero: el de la
+   *  distancia más larga) y los demás van como líneas. Las sesiones que cubre una semana nueva no se repiten; las de otra semana sí. */
   const contenido = (nuevas_) => {
     const cubiertas = new Set(nuevas_.filter((x) => x.tipo === "semana").flatMap((x) => x.cubre || []));
     const lista = nuevas_.filter((x) => !(x.tipo === "sesion" && cubiertas.has(x.id)));   // las cubiertas igual se anotan (marcas)
@@ -41,6 +43,7 @@ const CELEBRA_HOY = (() => {
       carrera: (x) => [T("sitio.celebra.l_carrera", { km: fmt(U.dist(x.km, 2), 2), tiempo: CELEBRA.reloj(x.tiempo_s) })],
       semana: (x) => [T(x.sesiones === 1 ? "sitio.celebra.l_cumpliste_uno" : "sitio.celebra.l_cumpliste", { n: x.sesiones })],
       record: (x) => [T("sitio.celebra.l_tiempo", { tiempo: CELEBRA.reloj(x.ahora_s) }), T("sitio.celebra.l_antes", { tiempo: CELEBRA.reloj(x.antes_s) })],
+      larga: (x) => [T("sitio.celebra.l_larga_antes", { km: fmt(U.dist(x.antes_km), 1), u: U.label() })],
       sesion: (x) => {
         const hecha = T("sitio.celebra.l_hecha", { nombre: x.nombre, min: x.minutos });
         return x.mas_larga ? [hecha, textoMasLarga(x.mas_larga)] : [hecha];
@@ -48,16 +51,18 @@ const CELEBRA_HOY = (() => {
     };
     const resumen = {   // una línea por logro que no es el mayor
       plan: () => T("sitio.celebra.t_plan"), carrera: (x) => detalle.carrera(x)[0], semana: tituloSemana, record: tituloRecord,
-      sesion: (x) => detalle.sesion(x)[0],
+      larga: (x) => textoMasLarga({ tipo: x.clase, km: x.km }), sesion: (x) => detalle.sesion(x)[0],
     };
     const [mayor, ...otros] = lista;
     const titulo = {
       plan: () => T("sitio.celebra.t_plan"), carrera: () => T("sitio.celebra.t_carrera"), semana: () => tituloSemana(mayor),
       record: () => tituloRecord(mayor),
+      larga: () => T(mayor.clase === "caminata" ? "sitio.celebra.t_larga_caminata" : "sitio.celebra.t_larga_corrida"),
       sesion: () => (lista.length === 1 ? T("sitio.celebra.t_sesion") : T("sitio.celebra.t_sesiones", { n: lista.length })),
     }[mayor.tipo]();
+    const enSuUnidad = (x) => ({ ...x, antes: U.dist(x.antes_km), ahora: U.dist(x.km), u: U.label() });   // the scene only draws numbers
     return { escena: mayor.tipo, titulo, lineas: [...detalle[mayor.tipo](mayor), ...otros.map((x) => resumen[x.tipo](x))],
-      marcas: marcas(nuevas_), datos: mayor };
+      marcas: marcas(nuevas_), datos: mayor.tipo === "larga" ? enSuUnidad(mayor) : mayor };
   };
 
   /** Lo que dice la tarjeta de InBody (ya sabemos que es nueva): { escena, titulo, lineas, marcas } o null sin mejora.
@@ -195,8 +200,8 @@ const CELEBRA_HOY = (() => {
     try {
       const v = JSON.parse(texto);
       const objeto = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-      const conocido = objeto(v) && (objeto(v.hoy) || typeof v.cuerpo === "string" || objeto(v.viajes) || typeof v.viajes_dia === "string");
-      return conocido || (objeto(v) && objeto(v.viajes_primera)) ? v : null;
+      const conocido = objeto(v) && (typeof v.cuerpo === "string" || [v.hoy, v.viajes, v.viajes_primera, v.jugadas].some(objeto));
+      return conocido ? v : null;
     } catch (e) { return null; }
   };
   const guardar = (llave, v) => { try { localStorage.setItem(llave, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -215,20 +220,23 @@ const CELEBRA_HOY = (() => {
   const anotar = (llave, nuevasMarcas, hoy) => actualizar(llave, (r) => ({ hoy: podar({ ...(r.hoy || {}), ...nuevasMarcas }, hoy) }));
   const anotarCuerpo = (llave, fecha) => actualizar(llave, () => ({ cuerpo: fecha }));
   const anotarViajes = (llave, nuevasMarcas) => actualizar(llave, (r) => ({ viajes: { ...(r.viajes || {}), ...nuevasMarcas } }));
-  /** The local day each thing first showed in Viajes: a card nobody closed is dropped on a later day (it was seen; ✕ is not required). */
-  const anotarPrimera = (llave, marcasNuevas, dia) => actualizar(llave, (r) => {
-    const primera = { ...(r.viajes_primera || {}) };
-    for (const id of Object.keys(marcasNuevas)) if (!(id in primera)) primera[id] = dia;
-    return { viajes_primera: primera };
-  });
-  /** The phone's local date (YYYY-MM-DD): the Viajes card plays its animation the first time each local day. */
+  /** The phone's local date (YYYY-MM-DD): a card plays its animation the first time each local day. */
   const diaLocal = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
-  /** True (and remembers it) the first time today that the Viajes card is about to play; false if it already played today. */
-  const juegaHoyViajes = (llave) => {
-    const reg = leer(llave), dia = diaLocal();
-    if (reg === undefined || (reg && reg.viajes_dia === dia)) return false;
-    actualizar(llave, () => ({ viajes_dia: dia }));
+  /** True (and remembers it) if any of `ids` has not played its animation today; if they all did, the card enters on its final frame. */
+  const juegaHoy = (llave, ids) => {
+    const dia = diaLocal(), antes = (leer(llave) || {}).jugadas;
+    const ya = antes && antes.dia === dia && Array.isArray(antes.ids) ? antes.ids : [];
+    if (ids.every((id) => ya.includes(id))) return false;
+    actualizar(llave, () => ({ jugadas: { dia, ids: [...new Set([...ya, ...ids])] } }));
     return true;
+  };
+  /** An older record dropped by itself the trip things of an earlier day (`viajes_primera`): they stay seen; it is not used any more. */
+  const pasarViejo = (llave) => {
+    const primera = (leer(llave) || {}).viajes_primera;
+    if (!primera) return;
+    const dia = diaLocal();
+    const caducas = Object.entries(primera).filter(([, visto]) => visto < dia).map(([id]) => [id, 1]);
+    actualizar(llave, (r) => ({ viajes: { ...(r.viajes || {}), ...Object.fromEntries(caducas) }, viajes_primera: undefined }));
   };
   /** The map scene of an arrival was seen: the Hoy card of that same arrival is seen too
    *  (`id` = `<p|g<id>>-<route>-<direction>-<times>`, the same as `ui.*.llegada.id`). */
@@ -247,130 +255,185 @@ const CELEBRA_HOY = (() => {
   // ---------- DOM ----------
 
   const enApp = () => { const app = $("app"); return !(app && app.hidden) && !document.hidden; };
-  /** Dónde sale una tarjeta: `donde()` es el nodo que la recibe arriba, `visible()` si se ve, `actual` la tarjeta en pantalla
-   *  { ids, nodo, mostrada, cerrada }, `pendiente` lo que falta mostrar { contenido, anota, opciones } y `espera` el temporizador.
-   *  `opciones`: { soloCerrar } (terminar la animación no anota, solo la ✕) y { juega() } (si false, la tarjeta entra animada pero con la escena ya en su cuadro final). */
-  const LUGARES = {
-    hoy: { donde: () => $("vista-hoy"), visible: () => { const v = $("vista-hoy"); return !!v && !v.hidden && enApp(); } },
-    viajes: { donde: () => $("vista-viaje"), visible: () => { const v = $("vista-viaje"); return !!v && !v.hidden && enApp(); } },
-    cuerpo: { donde: () => $("prog-cuerpo"), visible: () => { const c = $("prog-cuerpo"), p = $("vista-progreso"); return !!c && !c.hidden && !!p && !p.hidden && enApp(); } },
-  };
-  for (const l of Object.values(LUGARES)) Object.assign(l, { actual: null, pendiente: null, espera: 0 });
-  let limpias = false;
-  let abierta = null;   // the place whose card opened first in this page load: only one card opens by itself per load, the others wait
-  /** How many cards wait behind the open one (the card says «N más»); they come on the next page load. */
-  const esperando = () => Object.values(LUGARES).filter((l) => l.pendiente && l !== abierta).length;
-  const contarMas = () => { if (abierta && abierta.actual && abierta.actual.mas) abierta.actual.mas(esperando()); };
+  const seVe = (id) => { const v = $(id); return !!v && !v.hidden && enApp(); };
+  const abiertaEn = (l) => !!l.actual && !l.actual.cerrada;
+  let enLista = true;   // #vista-viaje shows the list of trips (not the map or the passport, which use the same node)
 
-  /** True while a celebration card is on screen (or about to open) where the person is looking: it says what a bubble would. */
-  const hayTarjeta = () => Object.values(LUGARES).some((l) => l.visible() && (!!l.pendiente
-    || (!!l.actual && l.actual.mostrada && !l.actual.cerrada && !!l.actual.nodo && l.actual.nodo.isConnected)));
-
-  function disparar(l) {
-    l.espera = 0;
-    if (!l.pendiente || !l.visible()) return;
-    if (abierta && abierta !== l) { contarMas(); return; }
+  /** Opens `c` as the card of `l` at the top of `donde`. `alCerrar`: the ✕; `alFin`: the animation ended (or it did not need to play). */
+  function abrir(l, donde, c, { alCerrar, alFin, juega }) {
     document.querySelectorAll(".vr-globo").forEach((globo) => globo.remove());   // one notice at a time: the card says the same
-    const { contenido: c, anota, opciones: o = {} } = l.pendiente;
-    l.pendiente = null;
-    const nueva = { ids: Object.keys(c.marcas), mostrada: true, cerrada: false, nodo: null };
+    const nueva = { ids: Object.keys(c.marcas), cerrada: false, nodo: null, fuente: c.fuente };
     const t = CELEBRA.tarjeta({ titulo: c.titulo, lineas: c.lineas, filas: c.filas, escena: CELEBRA.escena(c.escena, c.datos), liga: c.liga,
-      onFin: anota, onCerrar: () => { nueva.cerrada = true; anota(); } });
+      onFin: alFin, onCerrar: () => { nueva.cerrada = true; alCerrar(); } });
     nueva.nodo = t.nodo;
     nueva.mas = t.mas;
-    abierta = l;
     const vieja = l.actual;
     l.actual = nueva;
-    if (vieja && vieja.nodo && vieja.nodo.isConnected && !vieja.cerrada) vieja.nodo.replaceWith(t.nodo);
-    else l.donde().prepend(t.nodo);
-    const jugar = !o.juega || o.juega();
-    if (jugar) vibrarApp("festejo");
-    t.abrir({ jugar });
-    if (!jugar && !t.paginada) anota();   // it opens already played today: it was seen (a series is seen on its last page)
-    l.tabTarjeta = l.tabActual;
-    contarMas();
+    if (vieja && !vieja.cerrada && vieja.nodo.isConnected) vieja.nodo.replaceWith(t.nodo);
+    else donde.prepend(t.nodo);
+    if (juega) vibrarApp("festejo");
+    t.abrir({ jugar: juega });
   }
 
-  /** Arma o cancela la espera de cada lugar según se vea. Se llama al pintar, al cambiar de vista y al volver a la app. */
-  function revisar() {
-    for (const l of Object.values(LUGARES)) {
-      if (!l.pendiente) continue;
-      if (abierta && abierta !== l) { contarMas(); continue; }
-      if (l.visible()) { if (!l.espera) l.espera = setTimeout(() => disparar(l), ESPERA_MS); }
-      else { clearTimeout(l.espera); l.espera = 0; }
-    }
-  }
+  // ---- Entrenamiento and Grupos: one queue, one card, in both tabs ----
 
-  /** Deja listo el lugar tras pintar: la tarjeta que ya estaba vuelve en su lugar (mismo nodo, sin animar) y `c` (contenido nuevo o
-   *  null) queda pendiente si no es lo que ya se mostró. `anota` lo da por visto. */
-  function preparar(l, c, anota, opciones = {}) {
-    if (l.actual && l.actual.mostrada && !l.actual.cerrada && l.donde()) l.donde().prepend(l.actual.nodo);
-    const yaMostrado = !!c && !!l.actual && Object.keys(c.marcas).every((id) => l.actual.ids.includes(id));
-    l.pendiente = c && !yaMostrado ? { contenido: c, anota, opciones } : null;
-    clearTimeout(l.espera);
-    l.espera = 0;
-    revisar();
-  }
+  /** `datos`: the last data.json painted; `viajes`: some screen was painted already; `pedidos`: the drawing files asked for;
+   *  `cargando`: how many of them are on their way. */
+  const FESTEJO = { actual: null, espera: 0, datos: null, viajes: false, pedidos: {}, cargando: 0 };
 
-  /** Al pintar Hoy (con `datos` ya listos y la vista recién armada). */
-  function pintar(d) {
-    const l = LUGARES.hoy;
-    if (!limpias) { limpias = true; limpiarViejas(); }
+  /** The node where the shared card goes now: the tab in view, or null (another screen, the app in the background). */
+  const dondeFestejo = () => {
+    if (seVe("vista-hoy")) return $("vista-hoy");
+    return enLista && seVe("vista-viaje") ? $("vista-viaje") : null;
+  };
+  const deViajes = (reg) => {
+    if (!FESTEJO.viajes) return null;
+    const u = typeof ui === "function" ? ui() : {};
+    const c = contenidoViajes(pasosViajes(u), (reg || {}).viajes || {}, llegadasViajes(u));
+    return c && { ...c, fuente: "viajes" };
+  };
+  const deHoy = (reg) => {
+    const d = FESTEJO.datos;
+    if (!d || !d.celebraciones || !reg || !reg.hoy) return null;
+    const c = contenido(nuevas(d.celebraciones.hoy || [], reg.hoy));
+    return c && { ...c, fuente: "hoy" };
+  };
+  /** What this phone has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time. */
+  const cola = () => {
+    const llave = llaveDe(), reg = llave ? leer(llave) : undefined;
+    return reg === undefined ? [] : [deViajes(reg), deHoy(reg)].filter(Boolean);
+  };
+  const anotarCerrada = (c) => {
     const llave = llaveDe();
-    if (!llave || !d.celebraciones) { l.pendiente = null; return; }
-    const lista = d.celebraciones.hoy || [], hoy = hoyIso(d), reg = leer(llave);
-    if (reg === undefined) { l.pendiente = null; return; }
-    if (!reg || reg.cuerpo === undefined) anotarCuerpo(llave, fechaCuerpo(d));   // la primera visita a la app ya anota InBody
-    if (!reg || !reg.hoy) {   // primera vez en este teléfono: solo anota
-      anotar(llave, marcas(lista), hoy);
-      l.pendiente = null;
-      return;
-    }
-    const nuevo = nuevas(lista, reg.hoy), c = contenido(nuevo);
-    if (nuevo.length && !c) anotar(llave, marcas(nuevo), hoy);   // solo había sesiones que ya cubre otra semana
-    preparar(l, c, () => anotar(llave, c.marcas, hoy));
+    if (!llave) return;
+    if (c.fuente === "viajes") anotarViajes(llave, c.marcas);
+    else anotar(llave, c.marcas, hoyIso(FESTEJO.datos));
+  };
+  /** The trip card draws the runner and the stamp: those files load first. If one fails, that part simply has no drawing. */
+  const dibujosListos = () => {
+    const pide = (nombre, falta, cargar) => {
+      if (!falta || FESTEJO.pedidos[nombre] || typeof cargar !== "function") return;
+      FESTEJO.pedidos[nombre] = true;
+      FESTEJO.cargando += 1;
+      cargar().catch(() => {}).then(() => { FESTEJO.cargando -= 1; revisarFestejo(); });
+    };
+    const hayLlegada = llegadasViajes(typeof ui === "function" ? ui() : {}).length > 0;
+    pide("corredor", typeof CORREDOR === "undefined", typeof cargarViajeHoy === "function" ? cargarViajeHoy : null);
+    pide("sello", hayLlegada && typeof VIAJE === "undefined", typeof cargarViaje === "function" ? cargarViaje : null);
+    return FESTEJO.cargando === 0;
+  };
+  /** What should open next: null with nothing new, or when the open card already says it. */
+  const porAbrir = (lista) => {
+    if (!abiertaEn(FESTEJO)) return lista[0] || null;
+    const a = FESTEJO.actual, misma = lista.find((c) => c.fuente === a.fuente);
+    return misma && !Object.keys(misma.marcas).every((id) => a.ids.includes(id)) ? misma : null;
+  };
+  const contarMas = (lista) => {
+    if (abiertaEn(FESTEJO)) FESTEJO.actual.mas(lista.filter((c) => c.fuente !== FESTEJO.actual.fuente).length);
+  };
+
+  function abrirFestejo() {
+    FESTEJO.espera = 0;
+    const donde = dondeFestejo(), c = donde ? porAbrir(cola()) : null;
+    if (!c || (c.fuente === "viajes" && !dibujosListos())) return;
+    abrir(FESTEJO, donde, c, { juega: juegaHoy(llaveDe(), Object.keys(c.marcas)), alFin: () => {},
+      alCerrar: () => { anotarCerrada(c); abrirFestejo(); contarMas(cola()); } });   // closing one opens the next at once
+    contarMas(cola());
   }
 
+  /** Puts the open card at the top of the tab in view (the same node: it never plays again) and waits to open what is next. */
+  function revisarFestejo() {
+    const donde = dondeFestejo(), lista = cola();
+    if (abiertaEn(FESTEJO)) {
+      const a = FESTEJO.actual, llave = llaveDe(), reg = llave ? leer(llave) || {} : null;
+      const vistas = reg && { ...(reg.viajes || {}), ...(reg.hoy || {}) };
+      if (!vistas || a.ids.every((id) => id in vistas)) {   // seen elsewhere (the scene on the map), or not this person's any more: it goes
+        a.cerrada = true;
+        a.nodo.remove();
+      } else if (donde && donde.firstChild !== a.nodo) donde.prepend(a.nodo);
+    }
+    contarMas(lista);
+    const c = donde ? porAbrir(lista) : null;
+    if (!c || (c.fuente === "viajes" && !dibujosListos())) {
+      clearTimeout(FESTEJO.espera);
+      FESTEJO.espera = 0;
+    } else if (!FESTEJO.espera) FESTEJO.espera = setTimeout(abrirFestejo, ESPERA_MS);
+  }
+
+  let limpias = false;
+  /** After painting Hoy or Viajes with `d` (data.json): the first visit of a phone only notes what there is; then the card, if any. */
+  function pintar(d) {
+    if (!limpias) { limpias = true; limpiarViejas(); }
+    const llave = llaveDe(), reg = llave ? leer(llave) : undefined;
+    FESTEJO.viajes = true;
+    if (reg !== undefined) pasarViejo(llave);
+    if (d && d.celebraciones) {
+      FESTEJO.datos = d;
+      const lista = d.celebraciones.hoy || [], hoy = hoyIso(d);
+      if (reg !== undefined) {
+        if (!reg || reg.cuerpo === undefined) anotarCuerpo(llave, fechaCuerpo(d));   // the first visit to the app already notes InBody
+        if (!reg || !reg.hoy) anotar(llave, marcas(lista), hoy);
+        else {
+          const nuevo = nuevas(lista, reg.hoy);
+          if (nuevo.length && !contenido(nuevo)) anotar(llave, marcas(nuevo), hoy);   // only sessions another week already covers
+        }
+      }
+    } else if (d) FESTEJO.datos = null;
+    revisarFestejo();
+  }
+  /** After painting the list of Viajes. `d`: the data.json (without it, the last one painted stays). */
+  function pintarViajes(d) {
+    enLista = true;
+    pintar(d);
+  }
+  /** Another screen (the map or the passport of your trip) took over #vista-viaje: no card there. */
+  function quitarViajes() {
+    enLista = false;
+    revisarFestejo();
+  }
+
+  // ---- InBody: only on Progreso > Cuerpo ----
+
+  const CUERPO = { actual: null, pendiente: null, espera: 0 };
+  const cuerpoSeVe = () => { const c = $("prog-cuerpo"); return !!c && !c.hidden && seVe("vista-progreso"); };
+  function abrirCuerpo() {
+    CUERPO.espera = 0;
+    if (!CUERPO.pendiente || !cuerpoSeVe()) return;
+    const { contenido: c, anota } = CUERPO.pendiente;
+    CUERPO.pendiente = null;
+    abrir(CUERPO, $("prog-cuerpo"), c, { juega: true, alFin: anota, alCerrar: anota });
+  }
+  function revisarCuerpo() {
+    if (!CUERPO.pendiente || !cuerpoSeVe()) { clearTimeout(CUERPO.espera); CUERPO.espera = 0; }
+    else if (!CUERPO.espera) CUERPO.espera = setTimeout(abrirCuerpo, ESPERA_MS);
+  }
   /** Al pintar Progreso > Cuerpo. Solo celebra una medición más nueva que la última vista. */
   function pintarCuerpo(d) {
-    const l = LUGARES.cuerpo;
     const llave = llaveDe(), reg = llave && d.celebraciones ? leer(llave) : undefined;
-    if (reg === undefined) { l.pendiente = null; return; }
-    const cuerpo = d.celebraciones.cuerpo, fecha = fechaCuerpo(d);
-    if (!reg || reg.cuerpo === undefined) {   // primera vez para InBody en este teléfono: solo anota
-      anotarCuerpo(llave, fecha);
-      l.pendiente = null;
-      return;
+    CUERPO.pendiente = null;
+    if (reg !== undefined) {
+      const cuerpo = d.celebraciones.cuerpo, fecha = fechaCuerpo(d), primera = !reg || reg.cuerpo === undefined;
+      const c = !primera && fecha > reg.cuerpo ? contenidoCuerpo(cuerpo) : null;
+      if (primera || (fecha > reg.cuerpo && !c)) anotarCuerpo(llave, fecha);   // first time here, or nothing better: only noted
+      if (!primera && abiertaEn(CUERPO)) $("prog-cuerpo").prepend(CUERPO.actual.nodo);
+      const yaDicho = !!c && !!CUERPO.actual && Object.keys(c.marcas).every((id) => CUERPO.actual.ids.includes(id));
+      if (c && !yaDicho) CUERPO.pendiente = { contenido: c, anota: () => anotarCuerpo(llave, fecha) };
     }
-    const c = fecha > reg.cuerpo ? contenidoCuerpo(cuerpo) : null;
-    if (fecha > reg.cuerpo && !c) anotarCuerpo(llave, fecha);   // medición nueva sin mejora
-    preparar(l, c, () => anotarCuerpo(llave, fecha));
+    clearTimeout(CUERPO.espera);
+    CUERPO.espera = 0;
+    revisarCuerpo();
   }
 
-  let turnoViajes = 0;
-  /** Al pintar Viajes (#viaje): la tarjeta «¡Ganaste!» arriba: se da por vista al terminar su animación (o al abrir ya jugada hoy) y sigue en esta página hasta la ✕, pero no vuelve en la siguiente carga; la animación juega la primera vez de cada día. Espera a que carguen corredor.js y vestuario.js. */
-  function pintarViajes(tab) {
-    const l = LUGARES.viajes, turno = ++turnoViajes;
-    l.tabActual = tab;
-    // the card belongs to the tab where it opened: going to another group's tab never brings it along
-    if (l.actual && l.tabTarjeta !== undefined && l.tabTarjeta !== tab) { l.actual = null; clearTimeout(l.espera); l.espera = 0; }
-    const llave = llaveDe(), reg = llave ? leer(llave) : undefined;
-    if (reg === undefined) { l.pendiente = null; return; }
-    const u = typeof ui === "function" ? ui() : {}, llegadas = llegadasViajes(u), dia = diaLocal();
-    const primeras = Object.entries((reg || {}).viajes_primera || {});
-    const caducadas = Object.fromEntries(primeras.filter(([, primera]) => primera < dia).map(([id]) => [id, 1]));
-    const c = contenidoViajes(pasosViajes(u), { ...((reg || {}).viajes || {}), ...caducadas }, llegadas);
-    if (c && reg !== undefined) anotarPrimera(llave, c.marcas, dia);
-    const listo = () => preparar(l, c, () => anotarViajes(llave, c.marcas), { juega: () => juegaHoyViajes(llave) });
-    if (!c || typeof CORREDOR !== "undefined" || typeof cargarViajeHoy !== "function") { listo(); return; }
-    l.pendiente = null;
-    // the stamp is drawn by viaje.js (VIAJE): with an arrival, wait for it too (if it does not load, the row simply has no drawing)
-    const sello = llegadas.length && typeof cargarViaje === "function" ? cargarViaje().catch(() => {}) : null;
-    Promise.all([cargarViajeHoy(), sello]).then(() => { if (turno === turnoViajes) listo(); }).catch(() => {});
+  /** On changing the view and on coming back to the app. */
+  function revisar() {
+    revisarFestejo();
+    revisarCuerpo();
   }
-  /** Al salir de Viajes por otra pantalla que repinta #vista-viaje (el mapa de tu viaje): nada pendiente. */
-  function quitarViajes() { turnoViajes++; LUGARES.viajes.pendiente = null; clearTimeout(LUGARES.viajes.espera); LUGARES.viajes.espera = 0; }
+  /** True while a celebration card is on screen (or about to open) where the person is looking: it says what a bubble would. */
+  const hayTarjeta = () => (!!dondeFestejo() && (abiertaEn(FESTEJO) || cola().length > 0))
+    || (cuerpoSeVe() && (!!CUERPO.pendiente || abiertaEn(CUERPO)));
 
   return {
-    hayTarjeta, podar, marcas, nuevas, contenido, contenidoCuerpo, contenidoViajes, pasosViajes, llegadasViajes, llegadaSinVer, marcarLlegada, pintar, pintarCuerpo, pintarViajes, quitarViajes, revisar };
+    hayTarjeta, podar, marcas, nuevas, contenido, contenidoCuerpo, contenidoViajes, pasosViajes, llegadasViajes, llegadaSinVer, marcarLlegada,
+    pintar, pintarCuerpo, pintarViajes, quitarViajes, revisar };
 })();

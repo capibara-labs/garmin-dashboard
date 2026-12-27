@@ -163,6 +163,7 @@ def test_hoy_sin_plan_esconde_las_tarjetas_vacias(sin_actividad, esperado):
     src = (SITE / "app.js").read_text(encoding="utf-8")
     fuente = src[src.index("function renderHoySinPlan("):src.index("function renderHoy(d)")]
     r = _node("""
+const CELEBRA_HOY = { pintar: () => {} };
 const raiz = new Nodo("section"); raiz.replaceChildren = (...x) => { raiz.hijos = x; };
 let semIdx = null, semInicial = 0;
 const $ = () => raiz; const ui = () => ({ primer_inicio: { sin_actividad: %s } });

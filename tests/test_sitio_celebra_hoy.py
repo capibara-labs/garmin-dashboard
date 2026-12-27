@@ -14,10 +14,12 @@ class Almacen { getItem(k) { if (globalThis.falla.leer) throw new Error("no"); r
 globalThis.falla = { leer: false, guardar: false };
 globalThis.localStorage = new Almacen();
 Object.defineProperty(Nodo.prototype, "isConnected", { get() { return !!this.padre; } });
-Nodo.prototype.prepend = function (n) { n.padre = this; this.hijos.unshift(n); };
+Nodo.prototype.remove = function () { if (this.padre) this.padre.hijos = this.padre.hijos.filter((x) => x !== this); this.padre = null; };
+Nodo.prototype.prepend = function (n) { n.remove(); n.padre = this; this.hijos.unshift(n); };
 Nodo.prototype.replaceWith = function (n) { const i = this.padre.hijos.indexOf(this); this.padre.hijos[i] = n; n.padre = this.padre; this.padre = null; };
 const hoyNodo = new Nodo("div"), appNodo = new Nodo("div"), progNodo = new Nodo("div"), cuerpoNodo = new Nodo("div"), viajeNodo = new Nodo("div");
-hoyNodo.hidden = false; appNodo.hidden = false; progNodo.hidden = false; cuerpoNodo.hidden = false; viajeNodo.hidden = false;
+hoyNodo.hidden = false; appNodo.hidden = false; progNodo.hidden = false; cuerpoNodo.hidden = false; viajeNodo.hidden = true;
+const ver = (nodo) => { hoyNodo.hidden = nodo !== hoyNodo; viajeNodo.hidden = nodo !== viajeNodo; };   // the tab in view
 const $ = (id) => ({ "vista-hoy": hoyNodo, app: appNodo, "vista-progreso": progNodo, "prog-cuerpo": cuerpoNodo, "vista-viaje": viajeNodo })[id];
 let llave = 7, uiViajes = {};
 const ui = () => ({ primer_inicio: llave === null ? {} : { barras: { llave } }, ...uiViajes });
@@ -27,18 +29,22 @@ globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); 
 T = (k, v) => k.replace("sitio.celebra.", "") + (v ? JSON.stringify(v) : "");
 document.hidden = false;
 const textos = (nodo) => todos(nodo).filter((n) => ["h2", "p"].includes(n.tag) && !clase(n).includes("sr")).map((n) => (n.hijos || []).map((x) => x.texto).join(""));
-const repintar = (d) => { hoyNodo.hijos.forEach((n) => { n.padre = null; }); hoyNodo.hijos = []; hoyNodo.append(new Nodo("section")); CELEBRA_HOY.pintar(d); };
+const repintar = (d, seVe = true) => { if (seVe) ver(hoyNodo); hoyNodo.hijos.forEach((n) => { n.padre = null; }); hoyNodo.hijos = []; hoyNodo.append(new Nodo("section")); CELEBRA_HOY.pintar(d); };
 const guardado = () => { const v = localStorage.getItem("celebrado-7"); return v === null ? null : JSON.parse(v); };
 const ses = (id, fecha = "2026-11-25", nombre = "Fácil", minutos = 30) => ({ id, tipo: "sesion", fecha, nombre, minutos });
 const sem = (inicio, cubre, extra = {}) => ({ id: `semana:${inicio}`, tipo: "semana", fecha: "2026-11-25", inicio, sesiones: cubre.length, minutos: 90, pasada: false, cubre, ...extra });
 const datos = (...hoy) => ({ generado: "2026-11-25T18:00-06:00", celebraciones: { hoy, cuerpo: null } });
+const cerrar = (t) => { boton(t, "boton-ico").on.click(); avanza(800); };
+const cambia = (nodo) => { ver(nodo); CELEBRA_HOY.revisar(); };   // the person taps the other tab
+const otraCarga = (fuente) => { hoyNodo.hijos = []; viajeNodo.hijos = []; [hoyNodo, viajeNodo].forEach((n) => n.append(new Nodo("section")));
+  return (0, eval)(fuente + ";CELEBRA_HOY"); };
 const primera = () => { repintar(datos()); };   // un teléfono que ya conoce esta cuenta: registro vacío
 const rec = (fecha, tipo, extra = {}) => ({ id: `inbody:${fecha}`, fecha, tipo, superado: false, datos: { pgc_antes: 18.9, pgc: 17.6, mme_antes: 35.4, mme: 36.1, mejora: tipo, ...extra } });
 const datosC = (cuerpo, ...hoy) => ({ generado: "2026-11-25T18:00-06:00", celebraciones: { hoy, cuerpo } });
 const repintarCuerpo = (d) => { cuerpoNodo.hijos.forEach((n) => { n.padre = null; }); cuerpoNodo.hijos = []; cuerpoNodo.append(new Nodo("section")); CELEBRA_HOY.pintarCuerpo(d); };
 const tarjetasC = () => cuerpoNodo.hijos.filter((n) => clase(n).includes("cel-hueco"));
 const tarjetas = () => hoyNodo.hijos.filter((n) => clase(n).includes("cel-hueco"));
-const repintarViajes = () => { viajeNodo.hijos.forEach((n) => { n.padre = null; }); viajeNodo.hijos = []; viajeNodo.append(new Nodo("section")); CELEBRA_HOY.pintarViajes(); };
+const repintarViajes = (d, seVe = true) => { if (seVe) ver(viajeNodo); viajeNodo.hijos.forEach((n) => { n.padre = null; }); viajeNodo.hijos = []; viajeNodo.append(new Nodo("section")); CELEBRA_HOY.pintarViajes(d); };
 const tarjetasV = () => viajeNodo.hijos.filter((n) => clase(n).includes("cel-hueco"));
 const paso = (cosa, extra = {}) => ({ cosa, nombre: "Hamaca " + cosa, dato: "Dato " + cosa, lugar: "Valladolid", nuevo: true, ...extra });
 """
@@ -100,19 +106,34 @@ console.log(JSON.stringify([c(plan, carrera, w, r10, r1, s1, s2), c(r10, r1, s1)
 
 
 @con_node
-def test_record_pinta_la_escena_con_sus_tiempos_y_plan_y_carrera_se_anotan():
+def test_la_tarjeta_de_varios_logros_se_anota_solo_al_cerrarla():
     r = _node("""
 primera();
 repintar(datos({ id: "plan:p", tipo: "plan", fecha: "2026-11-25", semanas: 4, hechas: 9, total: 12 },
                { id: "record:1000:2026-11-25", tipo: "record", fecha: "2026-11-25", nombre: "1 km", antes_s: 330, ahora_s: 318 }));
-avanza(1100);
-const antes = guardado().hoy;
-avanza(8000);
-console.log(JSON.stringify([tarjetas().length, textos(hoyNodo).slice(0, 1), antes, guardado().hoy]));
+avanza(9000);
+const antes = guardado().hoy, n = tarjetas().length, titulo = textos(hoyNodo).slice(0, 1);
+cerrar(tarjetas()[0]);
+console.log(JSON.stringify([n, titulo, antes, guardado().hoy]));
 """)
     n, titulo, antes, despues = r
-    assert n == 1 and titulo == ["t_plan"] and antes == {}
+    assert n == 1 and titulo == ["t_plan"] and antes == {}   # finishing the animation does not mark it
     assert sorted(despues) == ["plan:p", "record:1000:2026-11-25"]
+
+
+@con_node
+def test_la_mas_larga_abre_con_su_escena_y_la_semana_va_como_linea():
+    r = _node("""
+const c = (...x) => { const r = CELEBRA_HOY.contenido(x); return { escena: r.escena, titulo: r.titulo, lineas: r.lineas, datos: [r.datos.antes, r.datos.ahora] }; };
+const l = { id: "larga:corrida:2026-11-25", tipo: "larga", fecha: "2026-11-25", clase: "corrida", km: 15.6, antes_km: 12.4 };
+const w = sem("2026-11-23", ["sesion:2026-11-25:0"]), s1 = ses("sesion:2026-11-25:0");
+const rec1 = { id: "record:1000:2026-11-25", tipo: "record", fecha: "2026-11-25", nombre: "1 km", antes_s: 330, ahora_s: 318 };
+console.log(JSON.stringify([c(l, w, s1), c({ ...l, clase: "caminata" }), c(rec1, l).lineas]));
+""")
+    con_semana, caminata, tras_record = r
+    assert con_semana == {"escena": "larga", "titulo": "t_larga_corrida", "lineas": ['l_larga_antes{"km":"12.4","u":"km"}', "t_semana"], "datos": [12.4, 15.6]}
+    assert caminata["titulo"] == "t_larga_caminata"
+    assert tras_record[-1] == 'sitio.mas_larga.corrida{"km":"15.6"}'
 
 
 @con_node
@@ -138,14 +159,15 @@ const conocido = tarjetas().length;
 repintar(datos(...hoy, ses("sesion:2026-11-25:1", "2026-11-25", "Larga", 60)));
 avanza(900); const antes = tarjetas().length; avanza(200);
 const pos = hoyNodo.hijos.indexOf(tarjetas()[0]), sin_fin = guardado().hoy;
-avanza(6000);
-console.log(JSON.stringify([primeraVez, conocido, antes, tarjetas().length, pos, textos(tarjetas()[0]).slice(0, 2), sin_fin, guardado().hoy]));
+const n = tarjetas().length, dice = textos(tarjetas()[0]).slice(0, 2);
+avanza(6000); const terminada = guardado().hoy; cerrar(tarjetas()[0]);
+console.log(JSON.stringify([primeraVez, conocido, antes, n, pos, dice, { ...sin_fin, ...terminada }, guardado().hoy]));
 """)
     primera, conocido, antes, despues, pos, textos, sin_fin, con_fin = r
     assert primera == [0, {"hoy": {"sesion:2026-11-25:0": "2026-11-25"}, "cuerpo": ""}] and conocido == 0
     assert antes == 0 and despues == 1 and pos == 0   # espera ~1 s y entra arriba de todo
     assert textos == ['t_sesion', 'l_hecha{"nombre":"Larga","min":60}']
-    assert "sesion:2026-11-25:1" not in sin_fin and "sesion:2026-11-25:1" in con_fin   # se anota al terminar, no antes
+    assert "sesion:2026-11-25:1" not in sin_fin and "sesion:2026-11-25:1" in con_fin   # only the ✕ marks it
 
 
 @con_node
@@ -182,24 +204,38 @@ console.log(JSON.stringify([anotado, cerrada, tarjetas().length]));
 
 
 @con_node
-def test_salir_antes_del_fin_sigue_al_volver_y_si_se_recarga_vuelve_a_salir():
+def test_sin_cerrarla_vuelve_en_cada_carga_y_en_las_dos_pestanas_y_la_x_la_quita_de_todas():
+    """Pedro: «siempre debe salir hasta que tú le hagas el dismiss; que salgan las dos pestañas»."""
     r = _node("""
-const fuente = %s;
-const hoy = [ses("sesion:2026-11-25:0")];
+const fuente = %s, hoy = [ses("sesion:2026-11-25:0")], res = [];
 primera();
-repintar(datos(...hoy)); avanza(1100); avanza(500);   // a medias
-document.hidden = true; CELEBRA_HOY.revisar(); avanza(200);
-const a_medias = guardado().hoy;
-document.hidden = false; CELEBRA_HOY.revisar(); avanza(6000);
-const terminada = guardado().hoy;
-// recarga: otro teléfono con la misma memoria pero la animación sin terminar
-localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {} }));
-const otro = (0, eval)(fuente + ";CELEBRA_HOY");
-hoyNodo.hijos = []; otro.pintar(datos(...hoy)); avanza(1100);
-console.log(JSON.stringify([a_medias, terminada, tarjetas().length]));
+repintar(datos(...hoy)); avanza(9000);
+const nodo = tarjetas()[0];
+cambia(viajeNodo); res.push(tarjetas().length, tarjetasV()[0] === nodo, viajeNodo.hijos.indexOf(nodo), raf.length);   // the same card, not played again
+cambia(hoyNodo); res.push(tarjetas()[0] === nodo, tarjetasV().length);
+let carga = otraCarga(fuente);                                      // a new page load, straight into Grupos
+ver(viajeNodo); carga.pintarViajes(datos(...hoy)); avanza(1100);
+res.push(tarjetasV().length, todos(tarjetasV()[0]).some((n) => clase(n).includes("falta")));   // there again, on its final frame
+cerrar(tarjetasV()[0]); ver(hoyNodo); carga.revisar(); avanza(3000); res.push(tarjetas().length, guardado().hoy);
+carga = otraCarga(fuente); ver(hoyNodo); carga.pintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length);
+console.log(JSON.stringify(res));
 """ % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")))
-    a_medias, terminada, tarjetas = r
-    assert a_medias == {} and terminada == {"sesion:2026-11-25:0": "2026-11-25"} and tarjetas == 1
+    assert r == [0, True, 0, 0, True, 0, 1, False, 0, {"sesion:2026-11-25:0": "2026-11-25"}, 0]
+
+
+@con_node
+def test_un_logro_de_viajes_tambien_sale_en_entrenamiento_y_no_sale_en_el_mapa():
+    r = _node("""
+const res = [];
+uiViajes = { viaje: { zona: "yucatan", paso: paso("a") } };
+primera(); avanza(1100); const nodo = tarjetas()[0];
+res.push(tarjetas().length, textos(nodo)[0]);
+CELEBRA_HOY.quitarViajes(); cambia(viajeNodo); avanza(3000); res.push(tarjetasV().length);   // the map of the trip uses that node: no card
+repintarViajes(datos()); res.push(tarjetasV()[0] === nodo);                                    // back on the list
+CELEBRA_HOY.marcarLlegada("a"); CELEBRA_HOY.revisar(); res.push(tarjetasV().length);           // seen on the map: it goes
+console.log(JSON.stringify(res));
+""")
+    assert r == [1, 't_cosa{"nombre":"Hamaca a"}', 0, True, 0]
 
 
 @con_node
@@ -207,7 +243,7 @@ def test_hoy_escondido_espera_a_que_se_vea_y_cambiar_de_pestana_en_la_espera_no_
     r = _node("""
 primera();
 hoyNodo.hidden = true;
-repintar(datos(ses("sesion:2026-11-25:0")));     // abrió en otra vista
+repintar(datos(ses("sesion:2026-11-25:0")), false);     // abrió en otra vista
 avanza(5000); const escondido = tarjetas().length;
 hoyNodo.hidden = false; CELEBRA_HOY.revisar(); avanza(500);
 hoyNodo.hidden = true; CELEBRA_HOY.revisar(); avanza(3000);   // se fue durante la espera de 1 s
@@ -219,7 +255,7 @@ console.log(JSON.stringify([escondido, se_fue, tarjetas().length]));
 
 
 @con_node
-def test_algo_nuevo_tras_sincronizar_cambia_el_contenido_y_anima_de_nuevo_contando_solo_lo_nuevo():
+def test_algo_nuevo_tras_sincronizar_cambia_el_contenido_y_anima_de_nuevo():
     r = _node("""
 primera();
 repintar(datos(ses("sesion:2026-11-25:0"))); avanza(1100); avanza(6000);
@@ -231,7 +267,7 @@ const t = tarjetas();
 console.log(JSON.stringify([mismo_a_los_500, t.length, t[0] === primera_tarjeta, textos(t[0]).slice(0, 2), clase(t[0]).includes("cerrado")]));
 avanza(6000);
 """)
-    assert r == [True, 1, False, ["t_sesion", 'l_hecha{"nombre":"Larga","min":60}'], False]
+    assert r == [True, 1, False, ['t_sesiones{"n":2}', 'l_hecha{"nombre":"Fácil","min":30}'], False]   # nobody closed the first: the new card says both
 
 
 @con_node
@@ -243,9 +279,10 @@ const vieja = tarjetas()[0];
 repintar(datos(ses("sesion:2026-11-25:0"), ses("sesion:2026-11-25:1", "2026-11-25", "Larga", 60)));
 boton(vieja, "boton-ico").on.click();            // ✕ durante la espera
 avanza(1200); avanza(6000);
-console.log(JSON.stringify([tarjetas().length, hoyNodo.hijos.indexOf(tarjetas()[0]), tarjetas()[1] === vieja, clase(vieja).includes("cerrado"), Object.keys(guardado().hoy).sort()]));
+console.log(JSON.stringify([hoyNodo.hijos.indexOf(tarjetas()[0]), tarjetas()[0] !== vieja, clase(vieja).includes("cerrado"),
+  textos(tarjetas()[0]).slice(0, 2), Object.keys(guardado().hoy)]));
 """)
-    assert r == [2, 0, True, True, ["sesion:2026-11-25:0", "sesion:2026-11-25:1"]]
+    assert r == [0, True, True, ["t_sesion", 'l_hecha{"nombre":"Larga","min":60}'], ["sesion:2026-11-25:0"]]   # only the new one is left
 
 
 @con_node
@@ -255,11 +292,11 @@ const ids = ["sesion:2026-11-24:0", "sesion:2026-11-25:0"];
 primera();
 const hoy = [sem("2026-11-23", ids), ses(ids[0], "2026-11-24"), ses(ids[1])];
 repintar(datos(...hoy)); avanza(1100); const titulo = textos(tarjetas()[0]); avanza(7000);
-const anotado = Object.keys(guardado().hoy).sort();
+cerrar(tarjetas()[0]); const anotado = Object.keys(guardado().hoy).sort();
 repintar(datos(...hoy)); avanza(3000);
-console.log(JSON.stringify([titulo, anotado, tarjetas().length, textos(tarjetas()[0]).length]));
+console.log(JSON.stringify([titulo, anotado, tarjetas().filter((n) => !clase(n).includes("cerrado")).length]));
 """)
-    assert r[0][:2] == ["t_semana", 'l_cumpliste{"n":2}'] and r[1] == ["semana:2026-11-23", "sesion:2026-11-24:0", "sesion:2026-11-25:0"] and r[2] == 1
+    assert r[0][:2] == ["t_semana", 'l_cumpliste{"n":2}'] and r[1] == ["semana:2026-11-23", "sesion:2026-11-24:0", "sesion:2026-11-25:0"] and r[2] == 0
 
 
 @con_node
@@ -281,7 +318,7 @@ def test_limpia_las_llaves_de_la_animacion_anterior_y_poda_lo_viejo():
     r = _node("""
 localStorage.setItem("semana-vista-7", "{}"); localStorage.setItem("semana-vista-9", "{}"); localStorage.setItem("pasos-7", "3");
 localStorage.setItem("celebrado-7", JSON.stringify({ hoy: { viejo: "2026-10-01", reciente: "2026-11-20" } }));
-repintar(datos(ses("sesion:2026-11-25:0"))); avanza(1100); avanza(6000);
+repintar(datos(ses("sesion:2026-11-25:0"))); avanza(1100); cerrar(tarjetas()[0]);
 console.log(JSON.stringify([Object.keys(localStorage).sort(), guardado().hoy]));
 """)
     assert r[0] == ["celebrado-7", "pasos-7"] and r[1] == {"reciente": "2026-11-20", "sesion:2026-11-25:0": "2026-11-25"}
@@ -384,7 +421,7 @@ console.log(JSON.stringify(res));
 
 
 @con_node
-def test_cuerpo_escondido_espera_y_solo_una_tarjeta_por_carga_la_de_cuerpo_espera_tras_la_de_hoy():
+def test_cuerpo_escondido_espera_y_sale_en_su_pantalla_aunque_nadie_haya_cerrado_la_de_entrenamiento():
     r = _node("""
 localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-11-01" }));
 cuerpoNodo.hidden = true;                                         // Corridas a la vista
@@ -394,7 +431,7 @@ const solo_hoy = [tarjetas().length, tarjetasC().length];
 cuerpoNodo.hidden = false; CELEBRA_HOY.revisar(); avanza(1100);
 console.log(JSON.stringify([solo_hoy, tarjetas().length, tarjetasC().length]));
 """)
-    assert r == [[1, 0], 1, 0]   # one card per page load: Cuerpo's waits behind Hoy's (the card says «1 más»)
+    assert r == [[1, 0], 1, 1]   # a card stays until its ✕: Cuerpo's cannot wait behind it
 
 
 # --- «¡Ganaste!» en Viajes ---
@@ -456,10 +493,9 @@ const res = [];
 uiViajes = { viaje: { zona: "yucatan", paso: paso("a") }, viajes_grupo: [{ grupo: "G", zona: "yucatan", paso: paso("b"), corredores: [] }] };
 repintarViajes(); res.push(tarjetasV().length); avanza(1100);
 const t = tarjetasV(); res.push(t.length, viajeNodo.hijos.indexOf(t[0]), textos(t[0]).slice(0, 2));
-avanza(7000); res.push(guardado().viajes && 1);                     // the animation alone does not mark a series as seen
-boton(t[0], "cel-sig").on.click(); res.push(guardado().viajes);       // its last page does
+avanza(7000); boton(t[0], "cel-sig").on.click(); res.push(guardado().viajes || null);   // neither the animation nor its last page mark it
 repintarViajes(); res.push(tarjetasV()[0] === t[0], viajeNodo.hijos.indexOf(tarjetasV()[0]));   // se repinta Viajes: la tarjeta vuelve arriba, la misma
-boton(t[0], "boton-ico").on.click(); repintarViajes(); avanza(3000); res.push(tarjetasV().length);   // cerrada: no vuelve
+cerrar(t[0]); res.push(guardado().viajes); repintarViajes(); avanza(3000); res.push(tarjetasV().length);   // closed: it does not come back
 // otra cosa nueva después: sale solo ella
 uiViajes.viaje.paso = paso("c"); repintarViajes(); avanza(1100); const otra = tarjetasV()[0];
 res.push(otra !== t[0], textos(otra)[0]); boton(otra, "boton-ico").on.click(); res.push(Object.keys(guardado().viajes).sort(), guardado().hoy);
@@ -469,7 +505,7 @@ llave = null; viajeNodo.hijos = []; repintarViajes(); avanza(3000); res.push(tar
 console.log(JSON.stringify(res));
 """)
     assert r[:4] == [0, 1, 0, ['t_cosas{"n":2}']]   # two things: no dato line
-    assert r[4] is None and r[5] == {"a": 1, "b": 1} and r[6:8] == [True, 0] and r[8] == 0
+    assert r[4] is None and r[5:7] == [True, 0] and r[7] == {"a": 1, "b": 1} and r[8] == 0
     assert r[9] is True and r[10] == 't_cosa{"nombre":"Hamaca c"}' and r[11] == ["a", "b", "c"] and r[12] is None
     assert r[13] == 1 and r[14] == 0
 
@@ -490,12 +526,11 @@ boton(tarjetasV()[0], "boton-ico").on.click(); res.push(guardado());   // la cie
 // en otra vista (el mapa de tu viaje) no sale
 viajeNodo.hijos = []; uiViajes.viaje.paso = paso("z"); CELEBRA_HOY.quitarViajes(); avanza(3000); res.push(tarjetasV().length);
 // Viajes escondido: espera
-viajeNodo.hidden = true; repintarViajes(); avanza(3000); res.push(tarjetasV().length); viajeNodo.hidden = false; CELEBRA_HOY.revisar(); avanza(1100); res.push(tarjetasV().length);
+ver(cuerpoNodo); repintarViajes(undefined, false); avanza(3000); res.push(tarjetasV().length); viajeNodo.hidden = false; CELEBRA_HOY.revisar(); avanza(1100); res.push(tarjetasV().length);
 console.log(JSON.stringify(res));
 """.replace("const res = [];", "const res = []; (async () => {", 1) + "})();")
     assert r[:2] == [0, 1]
-    r[2].pop("viajes_dia")   # the day it played (today's date)
-    r[2].pop("viajes_primera")   # the day it first showed (today's date)
+    assert r[2].pop("jugadas")["ids"] == ["a"]   # it played today
     assert r[2] == {"hoy": {"x": "2026-11-20"}, "cuerpo": "2026-11-01", "viajes": {"a": 1}}
     assert r[3:] == [0, 0, 1]
 
@@ -508,53 +543,55 @@ const jugando = (nodo) => todos(nodo).some((n) => clase(n).includes("falta"));
 
 
 @con_node
-def test_viajes_terminar_la_animacion_la_da_por_vista_y_no_vuelve_en_la_siguiente_carga_pero_sigue_hasta_cerrarla():
-    """Simulation 3: «¡Ganaste 2 cosas!» came back after saving a walk because only the ✕ marked it. Seen = it played to the end (or it
-    opened already played today); the card stays on this page until the ✕, but a new page load does not bring it again."""
+def test_viajes_vuelve_en_la_siguiente_carga_y_otro_dia_hasta_la_x():
+    """Pedro: it always comes out until the person dismisses it. Another load the same day: on its final frame; another day: it plays again."""
     r = _node(FECHA_FALSA + """
 const res = [], fuente = %s;
 uiViajes = { viaje: { zona: "yucatan", paso: paso("a") } };
-repintarViajes(); avanza(1100); const t = tarjetasV()[0];
-res.push((guardado() || {}).viajes || null);                  // still playing: not seen yet
-avanza(12000); res.push(guardado().viajes);                    // finished: seen
-repintarViajes(); avanza(1100); res.push(tarjetasV()[0] === t);   // painted again on this page: still there until the ✕
-const otraCarga = (0, eval)(fuente + ";CELEBRA_HOY");
-viajeNodo.hijos = []; viajeNodo.append(new Nodo("section")); otraCarga.pintarViajes(); avanza(3000); res.push(tarjetasV().length);   // new load: not again
+repintarViajes(); avanza(12000); res.push((guardado() || {}).viajes || null);        // finished: not marked
+let carga = otraCarga(fuente); ver(viajeNodo); carga.pintarViajes(); avanza(1100); res.push(tarjetasV().length, jugando(tarjetasV()[0]));
+fechaFalsa = "2026-12-22T08:00:00";
+carga = otraCarga(fuente); carga.pintarViajes(); avanza(1100); res.push(tarjetasV().length, jugando(tarjetasV()[0]));
+cerrar(tarjetasV()[0]); res.push(guardado().viajes);
+carga = otraCarga(fuente); carga.pintarViajes(); avanza(3000); res.push(tarjetasV().length);
 console.log(JSON.stringify(res));
 """ % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")))
-    assert r == [None, {"a": 1}, True, 0], r
+    assert r == [None, 1, False, 1, True, {"a": 1}, 0], r
 
 
 @con_node
-def test_viajes_ya_jugada_hoy_se_da_por_vista_al_abrir():
-    r = _node(FECHA_FALSA + """
-fechaFalsa = "2026-12-21T09:00:00";
-localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, viajes_dia: "2026-12-21" }));
-uiViajes = { viaje: { zona: "yucatan", paso: paso("a") } };
-repintarViajes(); avanza(1100);
-console.log(JSON.stringify([tarjetasV().length, guardado().viajes]));
-""")
-    assert r == [1, {"a": 1}]
-
-
-@con_node
-def test_una_sola_tarjeta_por_carga_las_demas_esperan_tras_un_contador():
-    """Simulation 3: four celebrations in one morning, each covering the screen. One opens per page load; the others wait and the card says how many."""
+def test_una_tarjeta_a_la_vez_la_llegada_primero_y_al_cerrarla_sale_la_otra():
     r = _node("""
-const res = [], fuente = %s;
+const res = [];
 primera();
 uiViajes = { viaje: { zona: "yucatan", paso: paso("a") } };
-repintar(datos(ses("sesion:2026-11-25:0"))); repintarViajes(); avanza(1100);
-res.push(tarjetas().length, tarjetasV().length);                                  // Hoy opened first; Viajes waits
-res.push(todos(tarjetas()[0]).filter((n) => clase(n).includes("cel-mas") && !n.hidden).map((n) => n.textContent));   // «mas{"n":1}»
-boton(tarjetas()[0], "boton-ico").on.click(); avanza(3000); CELEBRA_HOY.revisar(); avanza(3000);
-res.push(tarjetasV().length);                                                      // closing it does not open another one in this load
-const otraCarga = (0, eval)(fuente + ";CELEBRA_HOY");
-viajeNodo.hijos = []; viajeNodo.append(new Nodo("section")); otraCarga.pintarViajes(); avanza(1100);
-res.push(tarjetasV().length);                                                      // the next load shows it
+const mas = (t) => todos(t).filter((n) => clase(n).includes("cel-mas") && !n.hidden).map((n) => n.textContent);
+repintar(datos(ses("sesion:2026-11-25:0"))); avanza(1100);
+res.push(tarjetas().length, textos(tarjetas()[0])[0], mas(tarjetas()[0]));          // the prize first; the session waits
+boton(tarjetas()[0], "boton-ico").on.click();
+res.push(textos(tarjetas()[0])[0], mas(tarjetas()[0]));                             // at once, nothing else waiting
+avanza(3000); res.push(tarjetas().length);
+cerrar(tarjetas()[0]); avanza(3000); res.push(tarjetas().length);
 console.log(JSON.stringify(res));
-""" % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")))
-    assert r == [1, 0, ['mas{"n":1}'], 0, 1], r
+""")
+    assert r == [1, 't_cosa{"nombre":"Hamaca a"}', ['mas{"n":1}'], "t_sesion", [], 1, 0], r
+
+
+@con_node
+def test_si_la_llegada_espera_sus_dibujos_la_sesion_no_se_adelanta():
+    r = _node("""
+const res = []; let listo;
+globalThis.cargarViajeHoy = () => new Promise((f) => { listo = f; });
+(async () => {
+primera();
+uiViajes = { viaje: { zona: "yucatan", paso: paso("a") } };
+repintar(datos(ses("sesion:2026-11-25:0"))); avanza(3000); res.push(tarjetas().length);
+listo(); for (let i = 0; i < 5; i++) await Promise.resolve();
+avanza(1100); res.push(textos(tarjetas()[0])[0]);
+console.log(JSON.stringify(res));
+})();
+""")
+    assert r == [0, 't_cosa{"nombre":"Hamaca a"}']
 
 
 def _dia(registro, hoy):
@@ -564,25 +601,26 @@ fechaFalsa = "{hoy}T09:00:00";
 localStorage.setItem("celebrado-7", JSON.stringify({json.dumps(registro)}));
 uiViajes = {{ viaje: {{ zona: "yucatan", paso: paso("a") }} }};
 repintarViajes(); avanza(1100); const t = tarjetasV()[0], res = [jugando(t)];
-avanza(12000); repintarViajes(); avanza(1100); res.push(tarjetasV()[0] === t, jugando(tarjetasV()[0]), guardado().viajes_dia);
+avanza(12000); repintarViajes(); avanza(1100); res.push(tarjetasV()[0] === t, jugando(tarjetasV()[0]), guardado().jugadas.dia);
 console.log(JSON.stringify(res));
 """)
 
 
 @con_node
 def test_viajes_la_animacion_juega_la_primera_vez_del_dia_y_luego_aparece_ya_en_su_cuadro_final():
-    ayer = {"hoy": {}, "viajes_dia": "2026-12-20"}
+    ayer = {"hoy": {}, "jugadas": {"dia": "2026-12-20", "ids": ["a"]}}
+    hoy = {"hoy": {}, "jugadas": {"dia": "2026-12-21", "ids": ["a"]}}
     assert _dia(ayer, "2026-12-21") == [True, True, False, "2026-12-21"]                     # first time today: plays; a repaint keeps the same card, still
-    assert _dia({"hoy": {}, "viajes_dia": "2026-12-21"}, "2026-12-21")[0] is False          # already played today: it appears at its final frame
-    assert _dia({"hoy": {}, "viajes_dia": "2026-12-21"}, "2026-12-22")[0] is True           # next day: plays again
-    assert _dia({"hoy": {}}, "2026-12-21")[0] is True                                        # an old record (no viajes_dia) is valid
+    assert _dia(hoy, "2026-12-21")[0] is False          # already played today: it appears at its final frame
+    assert _dia(hoy, "2026-12-22")[0] is True           # next day: plays again
+    assert _dia({"hoy": {}}, "2026-12-21")[0] is True                                        # an old record is valid
 
 
 @con_node
 def test_viajes_ya_jugada_hoy_entra_animada_sin_jugar_y_el_repintado_no_la_reanima():
     r = _node(FECHA_FALSA + """
 fechaFalsa = "2026-12-21T09:00:00";
-localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, viajes_dia: "2026-12-21" }));
+localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, jugadas: { dia: "2026-12-21", ids: ["a"] } }));
 uiViajes = { viaje: { zona: "yucatan", paso: paso("a") } };
 repintarViajes();
 let entro = false;
@@ -660,14 +698,14 @@ const res = [];
 uiViajes = { viaje: { zona: "yucatan", llegada: ll(1) } };
 repintarViajes(); avanza(1100); const t = tarjetasV()[0];
 res.push(tarjetasV().length, textos(t)[0]);
-avanza(9000); res.push(guardado() && guardado().viajes);                   // finishing marks it as seen
+avanza(9000); res.push((guardado() || {}).viajes || null);                  // finishing does not mark it
 repintarViajes(); avanza(1100); res.push(tarjetasV().length);               // still there until the ✕
-boton(t, "boton-ico").on.click(); res.push(guardado().viajes);
+cerrar(t); res.push(guardado().viajes);
 repintarViajes(); avanza(3000); res.push(tarjetasV().length);               // seen: gone
 uiViajes.viaje.llegada = ll(2); repintarViajes(); avanza(1100); res.push(tarjetasV().length, textos(tarjetasV()[0])[0]);   // repeating: again
 console.log(JSON.stringify(res));
 """)
-    assert r[0] == 1 and r[1] == 't_llegaste{"ruta":"Progreso"}' and r[2] == {"p-progreso-ida-1": 1} and r[3] == 1 and r[4] == {"p-progreso-ida-1": 1} and r[5] == 0
+    assert r[0] == 1 and r[1] == 't_llegaste{"ruta":"Progreso"}' and r[2] is None and r[3] == 1 and r[4] == {"p-progreso-ida-1": 1} and r[5] == 0
     assert r[6] == 1 and r[7] == 't_otra_vez{"ruta":"Progreso","n":2}'
 
 
@@ -705,20 +743,19 @@ console.log(JSON.stringify(res));
 
 
 @con_node
-def test_sim6_b2_series_is_seen_on_its_last_page_and_stays_with_its_tab():
-    """Sim6 B2 #3: leaving halfway keeps the rest; another group's tab does not bring the card along; group prize rows name their group."""
+def test_a_series_is_closed_from_its_last_page_and_follows_every_tab():
+    """Pedro's rule replaces Sim6 B2 #3: it stays until it is closed, in every tab; group prize rows name their group."""
     r = _node(LL + """
 const res = [];
 uiViajes = { viaje: { zona: "yucatan", llegada: ll(1), paso: paso("a") }, viajes_grupo: [{ grupo: "G", zona: "yucatan", llegada: ll(1, { id: "p-progreso-ida-9" }), corredores: [] }] };
-globalThis.repintarTab = (tab) => { viajeNodo.hijos = []; CELEBRA_HOY.pintarViajes(tab); };
-repintarTab("tu"); avanza(8000); const t = tarjetasV()[0];
-res.push(guardado().viajes === undefined || guardado().viajes === null);   // animation ended, not on the last page: not seen
-repintarTab("tu"); avanza(1100); res.push(tarjetasV().length);             // back to Viajes: the series is still there
-boton(tarjetasV()[0], "cel-sig").on.click(); boton(tarjetasV()[0], "cel-sig").on.click(); res.push(!!guardado().viajes);   // last page: seen
-repintarTab("g1"); avanza(3000); res.push(tarjetasV().length);             // another tab: nothing comes back
+repintarViajes(); avanza(8000); const t = tarjetasV()[0], sig = () => boton(t, "cel-sig").on.click();
+sig(); sig(); res.push(!!(guardado() || {}).viajes);             // on the last page, not closed: not seen
+repintarViajes(); res.push(tarjetasV()[0] === t);
+sig(); avanza(800); res.push(!!guardado().viajes);              // «Cerrar» of the last page
+repintarViajes(); avanza(3000); res.push(tarjetasV().length);
 console.log(JSON.stringify(res));
 """)
-    assert r == [True, 1, True, 0]
+    assert r == [False, True, True, 0]
     d = _node(LL + """
 const pr = (clave, href) => ({ clave, titulo: "Desbloquearon: Campeche", href });
 const g = (n) => ({ grupo: "G" + n, zona: "yucatan", corredores: [], llegada: ll(1, { id: `g${n}-x-ida-1`, premios: [pr("abre_chichen", `#juntos/${n}/viaje`)] }) });
@@ -750,20 +787,13 @@ globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.lengt
 
 
 @con_node
-def test_viajes_a_card_nobody_closed_is_dropped_the_next_local_day():
-    """G: «Collar de jade» came back every day until the ✕ was tapped; now it shows the first day and is gone the next (a new page load)."""
-    corre = "uiViajes = { viaje: { zona: 'yucatan', paso: paso('collar') } }; repintarViajes(); avanza(1100);"
-    dia1 = _node(FALSE_DATE % "2026-12-29T10:00:00" + corre + "console.log(JSON.stringify([tarjetasV().length, localStorage.getItem('celebrado-7')]));")
-    dia2 = _node(FALSE_DATE % "2026-12-30T08:00:00" + f"localStorage.setItem('celebrado-7', {json.dumps(dia1[1])});" + corre
-                 + "uiViajes.viaje.paso = paso('jade'); viajeNodo.hijos = []; repintarViajes(); avanza(1100);"
-                 + "console.log(JSON.stringify([tarjetasV().length]));")
-    mismo_dia = _node(FALSE_DATE % "2026-12-29T20:00:00" + f"localStorage.setItem('celebrado-7', {json.dumps(dia1[1])});" + corre
-                      + "console.log(JSON.stringify([tarjetasV().length]));")
-    assert dia1[0] == 1 and mismo_dia == [1]
-    assert dia2 == [1]   # next day: «collar» is gone but a different new thing («jade») still shows
-    sin_otra = _node(FALSE_DATE % "2026-12-30T08:00:00" + f"localStorage.setItem('celebrado-7', {json.dumps(dia1[1])});" + corre
-                     + "console.log(JSON.stringify([tarjetasV().length]));")
-    assert sin_otra == [0]
+def test_what_an_older_version_dropped_by_itself_does_not_come_back():
+    """Before, a card nobody closed was gone the next day (`viajes_primera`). Those stay seen; one first shown today is still waiting for its ✕."""
+    corre = "uiViajes = { viaje: { zona: 'yucatan', paso: paso('collar') } }; repintarViajes(); avanza(1100); console.log(JSON.stringify([tarjetasV().length, guardado()]));"
+    viejo = _node(FALSE_DATE % "2026-12-30T08:00:00" + "localStorage.setItem('celebrado-7', JSON.stringify({ hoy: {}, viajes_primera: { collar: '2026-12-29' } }));" + corre)
+    assert viejo == [0, {"hoy": {}, "viajes": {"collar": 1}}]
+    de_hoy = _node(FALSE_DATE % "2026-12-29T20:00:00" + "localStorage.setItem('celebrado-7', JSON.stringify({ hoy: {}, viajes_primera: { collar: '2026-12-29' } }));" + corre)
+    assert de_hoy[0] == 1 and "viajes_primera" not in de_hoy[1]
 
 
 @con_node
@@ -821,3 +851,11 @@ console.log(JSON.stringify([c(ll({})), c(ll({ meta: true, href_viaje: "#viaje/mi
     assert normal["liga"] is None and normal["lineas"] == [] and normal["titulo"].startswith("t_llegaste")
     assert meta["titulo"].startswith("t_meta") and meta["lineas"] == ["meta_linea"] and meta["liga"] == {"texto": "meta_liga", "href": "#viaje/mio"}
     assert grupo["titulo"].startswith("g_t_meta") and grupo["liga"]["href"] == "#juntos/3/viaje"
+
+
+def test_both_ways_of_painting_entrenamiento_and_the_trips_list_ask_for_the_card():
+    app, viajes = ((SITE / f).read_text(encoding="utf-8") for f in ("app.js", "vista_viajes.js"))
+    sin_plan = app[app.index("function renderHoySinPlan("):app.index("function renderHoy(d)")]
+    con_plan = app[app.index("function renderHoy(d)"):app.index("function slotSemanaPasada(")]
+    assert "CELEBRA_HOY.pintar(d);" in sin_plan and "CELEBRA_HOY.pintar(d);" in con_plan
+    assert "CELEBRA_HOY.pintarViajes(datos);" in viajes and "CELEBRA_HOY.quitarViajes();" in viajes

@@ -741,7 +741,7 @@ const ES_SITIO = !!$("app");
 if (ES_SITIO) {
 window.addEventListener("viaje:cambio", (e) => {
   const recarga = recargarDatos(true);
-  if (e.detail && e.detail.llegada) recarga.then(() => CELEBRA_HOY.pintarViajes());   // the chosen route was finished on the spot
+  if (e.detail && e.detail.llegada) recarga.then(() => CELEBRA_HOY.revisar());   // the chosen route was finished on the spot
 });
 window.addEventListener("franja:lista", () => recargarDatos());
 /** Hook for the Android app (`evaluateJavascript`): a native sync (Health Connect) changed data on the server while this page is open;

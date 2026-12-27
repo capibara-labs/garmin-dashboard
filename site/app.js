@@ -928,6 +928,7 @@ function renderHoySinPlan(d) {
     d.aviso_zonas ? avisoCerrable("zonas", { clase: "warn", simbolo: "!", extra: "ancha", texto: d.aviso_zonas }) : null,
     avisoSugerirFcMax(),
     invita.abajo].filter(Boolean));
+  CELEBRA_HOY.pintar(d);
 }
 
 /** Hoy, en orden: saludo y avisos urgentes, la sesión que sigue (o el plan terminado), la semana y sus días, las otras corridas,

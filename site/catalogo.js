@@ -649,6 +649,7 @@ const CELEBRACIONES = [
   ["semana", "Semana completa", {}, [T("sitio.celebra.l_hecha", { nombre: "Larga", min: 65 }), T("sitio.celebra.l_cumpliste", { n: 4 })]],
   ["plan", "Plan terminado", {}, [T("sitio.celebra.l_plan", { semanas: 12, hechas: 31, total: 36 })]],
   ["record", "Récord personal", { antes_s: 1720, ahora_s: 1675 }, [T("sitio.celebra.l_tiempo", { tiempo: "27:55" }), T("sitio.celebra.l_antes", { tiempo: "28:40" })]],
+  ["larga", "Tu corrida más larga", { antes: 12.4, ahora: 15.6, u: "km" }, [T("sitio.celebra.l_larga_antes", { km: "12.4", u: "km" })]],
   ["carrera", "Carrera terminada", {}, [T("sitio.celebra.l_carrera", { km: 10, tiempo: "58:12" }), T("sitio.celebra.l_carreras", { n: 3 })]],
   ["grasa", "InBody: bajó la grasa", {}, [T("sitio.celebra.l_grasa", { antes: "18.9", ahora: "17.6" })]],
   ["musculo", "InBody: subió el músculo", {}, [T("sitio.celebra.l_musculo", { antes: "35.4", ahora: "36.1" })]],
@@ -657,8 +658,8 @@ const CELEBRACIONES = [
   ["cosa", "Viajes: ¡Ganaste!", { nuevas: ["hamaca", "sombrero_playa"], nombres: ["Hamaca", "Sombrero de playa"], viste: [] }, ["Dato de la cosa."], [{ id: "hamaca", texto: "Hamaca · Valladolid · Los del domingo" }, { id: "sombrero_playa", texto: "Sombrero de playa · Izamal" }]],
 ];
 for (const [tipo, nombre, datos, lineas, filas] of CELEBRACIONES) {
-  const titulo = T(`sitio.celebra.t_${tipo}`, { dist: "5 km", nombre: "Hamaca" });
-  def("Celebraciones", nombre, `CELEBRA.tarjeta() · ${tipo}`, "Se ve en su cuadro final; ↻ Repetir la anima. En la app se abre arriba de Hoy (o de Cuerpo), corre una vez y se recuerda en el teléfono. Con «reducir movimiento»: cuadro final y sin ↻.",
+  const titulo = T(`sitio.celebra.t_${tipo === "larga" ? "larga_corrida" : tipo}`, { dist: "5 km", nombre: "Hamaca" });
+  def("Celebraciones", nombre, `CELEBRA.tarjeta() · ${tipo}`, "Se ve en su cuadro final; ↻ Repetir la anima. En la app se abre arriba de Hoy y de Viajes (o de Cuerpo), corre una vez al día y se recuerda en el teléfono. Con «reducir movimiento»: cuadro final y sin ↻.",
     CELEBRA.tarjeta({ titulo, lineas, filas, escena: CELEBRA.escena(tipo, datos) }).nodo);
 }
 for (const [nombre, otraVez] of [["Viajes: ¡Llegaste!", false], ["Viajes: ¡Ganaste otra vez el sello!", true]]) {   // the arrival card: the stamp, a prize and a «Ver» button per row
