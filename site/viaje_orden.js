@@ -141,6 +141,17 @@ const VIAJE_ORDEN = (() => {
     return salida;
   }
 
+  /** The side somebody at km `km` of a stage looks at, where its drawn line goes: 1 right, -1 left. `xyDe(point)` = its place on the map.
+   *  Where the line goes up or down, the side of the whole stage. */
+  const LOOK_KM = 2;
+  function miraHacia(linea, km, xyDe) {
+    const total = linea[linea.length - 1][2];
+    const en = (k) => xyDe(hastaKm(linea, Math.max(0, Math.min(k, total))).slice(-1)[0]);
+    const [[ax, ay], [bx, by]] = [en(km - LOOK_KM), en(km + LOOK_KM)];
+    if (Math.abs(bx - ax) >= 0.35 * Math.abs(by - ay) && Math.abs(bx - ax) > 0.01) return bx > ax ? 1 : -1;
+    return en(total)[0] >= en(0)[0] ? 1 : -1;
+  }
+
   /** Letreros sin encimarse: para cada punto prueba posiciones alrededor y se queda con la más barata (fuera del mapa, sobre otro letrero,
    *  sobre un punto o sobre la línea cuestan; lejos cuesta un poco). */
   function colocarLetreros(svg, puntos, lineas, ancho, alto, tam, estorbos = []) {
@@ -271,7 +282,7 @@ const VIAJE_ORDEN = (() => {
     colocarLetreros(svg, puntos, puntosXY, ANCHO, alto, pieza === null ? 13 : 12.5, estorbos);
     if (donde && typeof CORREDOR !== "undefined") {
       const mono = CORREDOR.monito(svg, ops.corredor || {});
-      mono.coloca(donde[0], donde[1] - 3, pieza === null ? 0.4 : 0.5, 1);
+      mono.coloca(donde[0], donde[1] - 3, pieza === null ? 0.4 : 0.5, miraHacia(lineaDe(aqui), aqui.km_hechos, aXY));
       mono.pose("quieto", 0);
     }
     svg.append(...botones);
@@ -662,5 +673,5 @@ const VIAJE_ORDEN = (() => {
     llegadaSola(trip);
   }
 
-  return { pintar, mapa, proyeccion, hastaKm, colocarLetreros, glifoDe, textoIbas, botonEtapa, lineaDe };
+  return { pintar, mapa, proyeccion, hastaKm, miraHacia, colocarLetreros, glifoDe, textoIbas, botonEtapa, lineaDe };
 })();

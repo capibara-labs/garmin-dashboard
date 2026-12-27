@@ -63,6 +63,19 @@ const DIBUJOS = (() => {
     sailboat: p("M-15 -6H15L10 0H-10Z", "i8") + linea("M0 -6V-37", "i8", 1.6) + p("M2 -35Q16 -21 14 -9H2Z", "i6") + p("M-2 -31V-9H-13Q-12 -21 -2 -31Z", "i1") + linea("M-24 1Q-18 -2 -12 1T0 1T12 1T24 1", "i5", 1.6),
     sea_arch: p("M-24 0V-14Q-24 -36 0 -36Q24 -36 24 -14V0H11V-12Q11 -24 0 -24Q-11 -24 -11 -12V0Z", "i2") + c(0, -13, 4, "i3") + linea("M-24 1Q-18 -2 -12 1T0 1T12 1T24 1", "i5", 1.6),
   };
+  /** What each drawing really takes, [x0, y0, x1, y1] from its base (measured in a browser with getBBox). */
+  const BOXES = {
+    baluarte: [-24, -38, 24, 0], barca: [-24, -33, 24, 2], binnenhof: [-22, -34, 22, 0], blowhole: [-24, -38, 24, 2],
+    canal: [-23, -37, 23, 0], catedral: [-18, -45, 18, 0], cenote: [-22, -17, 22, 3], cirio: [-18, -49, 19, 0], clam: [-18, -27, 18, 3],
+    convento: [-20, -38, 20, 0], dique: [-24, -34, 24, 0], domtoren: [-8, -52, 8, 0], farm_fields: [-24, -38, 24, 0],
+    faro: [-8, -47, 8, 0], holbox: [-26, -39, 26, 3], horreo: [-14, -34, 14, 0], iglesia: [-14, -40, 16, 0], laguna: [-29, -37, 28, 2],
+    merida: [-17, -39, 17, 0], metal_church: [-18, -45, 18, 0], mission: [-21, -41, 21, 0], molino: [-18, -40, 18, 0],
+    muralla: [-25, -30, 25, 0], olla: [-16, -32, 16, 0], oveja: [-24, -27, 24, 0], piramide: [-24, -43, 24, 0],
+    playa: [-27, -38, 26, 0], playa_carmen: [-24, -43, 24, 3], presa: [-28, -26, 28, 0], pueblo: [-16, -20, 15, 0],
+    puente: [-24, -39, 24, 0], pulpo: [-24, -31, 24, 1], sailboat: [-24, -37, 24, 3], sea_arch: [-24, -36, 24, 3],
+    templo: [-18, -41, 18, 0], torre: [-6, -50, 6, 0], tulipanes: [-17, -37, 16, 0], uxmal: [-22, -45, 22, 0], whale: [-29, -31, 29, 3],
+  };
   const dib = (nombre) => DIB[nombre] || "";
-  return { col, r, p, c, linea, dib };
+  const boxOf = (nombre) => BOXES[nombre] || [-27, -54, 27, 2];
+  return { col, r, p, c, linea, dib, boxOf, names: () => Object.keys(DIB) };
 })();

@@ -361,14 +361,14 @@ return { text: note.textContent, hidden: note.hidden, layered: q(".dg-mapa .mg-c
     assert "nuevo viaje por" in out["text"] and out["hidden"] is False and out["layered"] == 1, out
 
 
-def test_the_map_on_the_group_screen_is_dragged_there_and_shows_only_the_trail_under_way(web_ctx):
+def test_the_map_on_the_group_screen_is_dragged_there_and_shows_the_stage_under_way_and_the_next(web_ctx):
     """Pedro, 2026-12-26: the map must move without opening it, with the current route only; and no little squares on the cities."""
     m, uid, cl = _montar(web_ctx, orden=True, pais="baja_california")
     out = _correr(m, cl, """
 await go("#viaje"); await asentar(60);
 const box = q(".dg-mapa .mg-caja")[0];
 const near = MAPA_GRANDE.ultimo;
-const trails = (map) => (map.built.near.fixed.querySelector("g").innerHTML.match(/stroke-dasharray/g) || []).length;
+const trails = (map) => (map.built.near.fixed.innerHTML.match(/stroke-dasharray/g) || []).length;
 const towns = near.trip.etapas.map((e) => e.pueblos.slice(0, -1).map((p) => p.nombre));
 const names = [...box.querySelectorAll("text")].map((t) => t.textContent);
 const before = [near.camera.state.cx, near.camera.state.cy];
@@ -385,7 +385,7 @@ const full = MAPA_GRANDE.ultimo;
 return { pan: box.classList.contains("v-pan"), moved, stuck, here, squares, another: full !== near, all: trails(full), stages: near.trip.etapas.length };
 """)
     assert out["pan"] and out["moved"] and not out["stuck"], out
-    assert out["here"] == [1, True, False, out["stages"]] and out["squares"] == 0, out   # one trail and its towns; every city keeps its dot
+    assert out["here"] == [2, True, True, out["stages"]] and out["squares"] == 0, out   # this stage and the next, with their towns
     assert out["another"] and out["all"] == out["stages"], out   # the full screen has all the trails
 
 
@@ -396,16 +396,16 @@ def test_in_the_apps_the_four_things_of_the_bottom_bar_have_the_same_room():
     assert ".flotante.en-barra.en-cuarta { left: 62.5%; }" in css   # the middle of the third of four
 
 
-def test_the_map_on_the_screen_keeps_the_trail_already_done_plain_and_not_the_one_ahead(web_ctx):
-    """Pedro, 2026-12-26: what is already behind must be seen; the stages not done yet, not."""
+def test_the_map_on_the_screen_keeps_the_trail_already_done_and_shows_only_the_next_stage_ahead(web_ctx):
+    """Pedro, 2026-12-26: what is behind must be seen, and dotted what comes next (this stage and the next), not the whole trip."""
     m, uid, cl = _montar(web_ctx, orden=True, pais="baja_california")
     m.corre(uid, 25, 200.0, "largo")   # Ensenada (109 km) done, San Quintin under way
     out = _correr(m, cl, """
 await go("#viaje"); await asentar(60);
 const map = MAPA_GRANDE.ultimo;
-const drawn = map.built.near.fixed.querySelector("g").innerHTML;
+const drawn = map.built.near.fixed.innerHTML;
 const count = (what) => (drawn.match(what) || []).length;
 return { states: map.trip.etapas.map((e) => e.estado).slice(0, 3), done: count(/class="mg-hecho"/g), dotted: count(/stroke-dasharray/g) };
 """)
     assert out["states"][:2] == ["hecha", "en_curso"], out
-    assert out["done"] == 1 and out["dotted"] == 1, out   # one plain trail behind, the dotted one of the stage under way, nothing ahead
+    assert out["done"] == 1 and out["dotted"] == 2, out   # one trail behind; dotted, the stage under way and the next one, nothing farther

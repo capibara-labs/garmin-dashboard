@@ -1027,14 +1027,13 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
     en_orden = {"orden": viaje_etapas_grupo.estado(db, viaje, d, usuario, admin, hoy, idioma)} if viaje_etapas_grupo.tiene(grupo) else {}
     vida = km_vida.de_grupo(usuario, d)   # before the ordered trip empties `d.tramos`: it adds every tramo of the group
     diseno = diseno_grupos.persona_lo_tiene(usuario)   # the redesigned group screens (test switch): off, no key and no work more
-    aporte_orden = _aporte_orden(db, d, viaje, en_orden, usuario) if diseno and en_orden else None
+    _datos_de_miembros(db, d)
+    aporte_orden = _aporte_orden(db, d, viaje, en_orden, usuario) if en_orden else None   # it also says who runs on the map of the stage under way
     if viaje_etapas_grupo.es_orden(viaje):   # the rest of the answer is the one of a group with no trip; the stages are in `orden`
         viaje, d.tramos = None, []
     cambio = cambio_auto(db, viaje, hoy, d.tramos)   # `d.tramos` is the list of this viaje (kept fresh by `_revisar`): no second read
     es_admin = admin
     admin = puede_elegir(admin, viaje, cambio)   # from here on «admin» means «may choose the route»: texts and `puede_elegir` follow it
-    d.fotos = perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
-    d.relojes = tubo.con_reloj(db, [u.id for m, u in d.miembros if not m.pausado])
     viaje_real = viaje
     ocultas = viajes_en_orden.zonas_reemplazadas(viaje_etapas_grupo.tiene(grupo))   # with the group's switch on the old Camino routes are not offered
     pedido = pais_id if pais_id in datos_viaje.PAISES and (pais_id not in ocultas or viajes_en_orden.vigente(viaje_real, pais_id)) else None   # a replaced zone cannot even be looked at
@@ -1147,9 +1146,16 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
             **_aporte_de(diseno, aporte_orden, ruta, av, personas, otros, tramos_ruta, usuario)}
 
 
+def _datos_de_miembros(db: Session, d: "_Datos") -> None:
+    """The photo of each member and who has a Garmin watch (one query each)."""
+    ids = [u.id for m, u in d.miembros if not m.pausado]
+    d.fotos, d.relojes = perfil.urls_foto(db, ids), tubo.con_reloj(db, ids)
+
+
 def _aporte_orden(db: Session, d: "_Datos", viaje: Viaje | None, en_orden: dict, usuario) -> dict | None:
     """`aporte` of an ordered trip under way: what each member put into the STAGE under way (the colours and km of `_personas`, the rest as
-    «Otros»), measured against that stage's length. None with no stage under way (arrived, nothing chosen, or another zone)."""
+    «Otros»), measured against that stage's length. None with no stage under way (arrived, nothing chosen, or another zone). It also leaves in the
+    trip of `en_orden` its `peloton`: who runs on the map of that stage (the same people and rule as on a classic route)."""
     if viaje is None or viaje.ruta is None or not viaje_etapas_grupo.es_orden(viaje):
         return None
     item = next((x for x in en_orden["orden"]["viajes"] if x["pais"] == viaje.pais), None)
@@ -1161,8 +1167,8 @@ def _aporte_orden(db: Session, d: "_Datos", viaje: Viaje | None, en_orden: dict,
     largo = float(etapa["km"])
     km = round(min(hecho, largo), 1)
     pct = round(min(100.0, hecho / largo * 100), 1) if largo else 0.0
-    d.fotos = d.fotos if getattr(d, "fotos", None) else perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
-    personas, otros, _ = _personas(d, lap, largo, usuario.id, km, pct)
+    _viste_de(db, d, viaje.pais)
+    personas, otros, item["peloton"] = _personas(d, lap, largo, usuario.id, km, pct)
     return diseno_grupos.aporte(personas, otros, km, largo, pct, _joined_late(lap, usuario.id))
 
 

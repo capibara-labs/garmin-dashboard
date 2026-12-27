@@ -500,7 +500,8 @@ async function cargarViajeGrupo(id) {
         if (turno !== grupoTurno) return;
         if (nombrePedido) await nombrePedido;
         const hayPeloton = (x) => x.vista && x.vista.peloton && hayMascota(null, x.vista.peloton.corredores);
-        await cargarMascotas((d.rutas || []).some(hayPeloton));
+        const enOrden = ((d.orden || {}).viajes || []).some((x) => x.peloton && hayMascota(null, x.peloton.corredores));
+        await cargarMascotas(enOrden || (d.rutas || []).some(hayPeloton));
         if (turno !== grupoTurno) return;
         const arriba = window.scrollY;
         if (!caja || !caja.isConnected) { DS.conFundido(raiz, armarPagina); }

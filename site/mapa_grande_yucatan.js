@@ -88,5 +88,7 @@
     sea("gull", "gull", -86.9, 19.3, "fly", [60, 8, 60, 8], { duration: 11, far: false }),
   ];
 
-  MAPA_GRANDE.registrar("yucatan_orden", { texts: "yucatan", drawings, islands, land, living });
+  // what could be taken for a place: it stands clear of the places and of the route
+  const buildings = ["hacienda"];
+  MAPA_GRANDE.registrar("yucatan_orden", { texts: "yucatan", drawings, buildings, islands, land, living });
 })();

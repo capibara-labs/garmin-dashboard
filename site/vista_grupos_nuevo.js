@@ -270,7 +270,7 @@ function disenoHojaEtapa(m, id, estado, mapa) {
 function disenoOps(m, estado) {
   const d = m.datos;
   const corredor = m.grupo ? {} : { foto: d.foto, reloj: d.reloj, viste: d.viste, mascota: d.mascota };
-  return { grupo: m.grupo, corredor, personas: d.n_personas, estado,
+  return { grupo: m.grupo, corredor, quien: m.grupo ? `g${m.id}` : "p", copia: () => !!m.esCopia, personas: d.n_personas, estado,
     tocar: (id) => {
       const mapa = estado === m.estCerca ? m.cerca : m.grande;
       estado.sel = id;
@@ -345,7 +345,7 @@ async function disenoPintarMapa(m, d, esCopia) {
     return;
   }
   const hayPeloton = (x) => x.vista && x.vista.peloton && hayMascota(null, x.vista.peloton.corredores);
-  await cargarMascotas(!trip && (d.rutas || []).some(hayPeloton));
+  await cargarMascotas(trip ? hayMascota(m.grupo ? null : d, (trip.peloton || {}).corredores) : (d.rutas || []).some(hayPeloton));
   const nodo = trip ? disenoMapaOrden(m, trip) : disenoMapaClasico(m, d);
   if (!nodo) return;
   m.nodo = nodo;
@@ -443,7 +443,8 @@ function disenoMapa(clave, { grupo, id, orden, nombre, pieNodo, alAporte }) {
   const url = grupo ? `/api/grupos/${encodeURIComponent(id)}/viaje` : "/api/viaje";
   const pedir = () => cargarConCopia({ url, clave: grupo ? `g${id}` : "p", cambiar: false, alActualizar: aro, alFallar: () => {},
     pintarCopia: (d) => disenoPintarMapa(m, d, true), pintarFresco: (d) => disenoPintarMapa(m, d, false) });
-  cargarViaje().then(pedir).catch(() => {
+  const fresco = () => { m.esCopia = false; };   // the copy was already the answer of today (or there is no other): the runners may run
+  cargarViaje().then(pedir).then(fresco).catch(() => {
     m.caja.classList.add("dg-sin-mapa");
     m.caja.removeAttribute("aria-busy");
   });
