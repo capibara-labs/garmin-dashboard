@@ -61,7 +61,7 @@ const MAPA_GRANDE = (() => {
   const OWN_ROUTE_PX = 16;   // the route this near their own point does not count as covered
   const STAND_MARGIN = 4;   // px the still runners keep from the edge of the window
   // the buttons in the bottom right corner of the close map, [width, height] from it: «Ver todo» and, above it, «center»
-  const NEAR_CORNERS = [[116, 60], [60, 112]];
+  const NEAR_CORNERS = [[126, 60], [60, 112]];
   const RUN_WAIT_MS = 600;
   const RUN_MS = 2800;
   const RUN_SLIDE_MS = 450;   // the slide to the free spot at the end
