@@ -198,14 +198,13 @@ def grupo(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
             if u is not None and kms > 0 and u in miembros:
                 viaje_lugares.sumar_sello(db, u, zona, r, f"g{gid}", fecha, "ida", nombre=nombre)
         bloq.llegada = fecha
-        viaje_etapas_grupo._linea(db, bloq, r, min(t.id for t in lap))
     hechas = viaje_etapas_grupo.terminadas(d.tramos, zona)
     primera = _primera(zona, hechas)[0]
     ruta, _, _, completadas = _llevar(db, lap, zona, hechas, caminando, True, fecha, sello, False)
     bloq.ruta, bloq.sentido = ruta, "ida"
     db.flush()
     d.tramos = d.leer_tramos(db, bloq)
-    llegada = viaje_etapas_grupo.revisar(db, bloq, d, hoy)
+    llegada = viaje_etapas_grupo.revisar(db, bloq, d, hoy, en_chat=False)   # old km: the notice tells it, the chat does not say it again
     uids = [u for u in db.scalars(sa.select(MiembroGrupo.usuario_id).where(MiembroGrupo.grupo_id == gid))]
     _anotar(db, uids, f"g{gid}", zona, km, ruta_vieja, primera, completadas + (len(llegada["etapas"]) if llegada else 0))
     db.commit()

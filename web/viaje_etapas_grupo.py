@@ -95,11 +95,12 @@ def _linea(db: Session, viaje: Viaje, ruta_id: str, vuelta: int) -> None:
                            dato={"tipo": "llegada", "url": f"/#juntos/{viaje.grupo_id}/viaje", "lugar": ultima["nombre"], "lugar_en": en["paradas"][-1]["nombre"]}))
 
 
-def revisar(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
+def revisar(db: Session, viaje: Viaje, d, hoy: date | None, en_chat: bool = True) -> dict | None:
     """The ordered `viaje_grupo._revisar`: when the group's km cross the finish line of the stage under way, the lap closes (the crossing activity
     is trimmed, the rest of everybody's km stay for the next stage), the stamp goes to the members that qualify and the next stage opens at once by
     the order rule for the members in the group, with their leftovers; if those cross it too, again. `d` (`_Datos`) is refreshed. Returns
-    {ruta, fecha, etapas: [every stage arrived in this call]} for the last one, or None. Idempotent; the row is locked while it counts."""
+    {ruta, fecha, etapas: [every stage arrived in this call]} for the last one, or None. Idempotent; the row is locked while it counts.
+    `en_chat=False` (the move of an old route): the arrivals write no line in the chat."""
     from . import viaje_grupo as vg
     llegadas: list[dict] = []
     for _ in range(SALIDA_MAX):
@@ -133,7 +134,8 @@ def revisar(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
             if km > 0 and u in miembros:
                 viaje_lugares.sumar_sello(db, u, zona, ruta_id, f"g{gid}", fecha, "ida", nombre=nombre)
         db.flush()
-        _linea(db, bloq, ruta_id, vuelta)
+        if en_chat:
+            _linea(db, bloq, ruta_id, vuelta)
         tramos = d.leer_tramos(db, bloq)
         done = terminadas(tramos, zona)
         proxima = viaje_etapas.con_version_pendiente(bloq, viaje_etapas.siguiente(zona, tramos, done, ruta_id), tramos, done)

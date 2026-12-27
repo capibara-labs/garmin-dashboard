@@ -5,7 +5,7 @@ import sqlalchemy as sa
 from dashboard.etapas import stage_km
 from viaje import orden
 from web import viaje_grupo, viajes_en_orden
-from web.modelos import MiembroGrupo, Sello, Viaje, ViajeTramo
+from web.modelos import ChatMensaje, MiembroGrupo, Sello, Viaje, ViajeTramo
 from test_web_viaje_grupo import Mundo
 
 CASOS = [("yucatan", "chichen", "yucatan_orden", "yu_progreso", "yu_izamal"),
@@ -163,3 +163,24 @@ def test_saved_km_of_paused_left_and_deleted_members_complete_the_stage_and_go_o
     with web_ctx.sesiones() as db:
         assert not [x for x in db.scalars(sa.select(ViajeTramo)) if orden.zone_of(x.ruta) is None]
         assert sum(x.km_fijo or 0.0 for x in db.scalars(sa.select(ViajeTramo)) if x.cerrado and not x.usuario_id) == 30.0   # the deleted account's km still count
+
+
+def test_the_move_writes_no_arrival_in_the_chat_and_the_next_real_arrival_does(web_ctx):
+    """The dress rehearsal: up to 4 «¡Llegaron a X!» at once of places the group had passed weeks ago."""
+    m = Mundo(web_ctx)
+    assert m.elegir("chichen", "Ana", pais="yucatan").status_code == 200
+    m.corre("Ana", 21, 40.0)
+    m.corre("Beto", 21, 30.0)
+    m.dia(21)
+
+    def llegadas():
+        with web_ctx.sesiones() as db:
+            return [c.dato["lugar"] for c in db.scalars(sa.select(ChatMensaje).where(ChatMensaje.tipo == "auto")) if c.dato["tipo"] == "llegada"]
+    antes = llegadas()
+    prender(m)
+    assert next(x for x in trip(m) if x["pais"] == "yucatan_orden")["ruta_actual"] == "yu_izamal"   # Progreso was completed by the move
+    assert llegadas() == antes
+    m.corre("Ana", 22, 145.0)
+    m.dia(22)
+    trip(m)
+    assert "Izamal" in llegadas()
