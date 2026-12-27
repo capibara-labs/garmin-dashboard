@@ -125,7 +125,7 @@ return { clasico, arranque, otro, vuelve, registro };
     out = res["guion"]
     assert out["clasico"][1] == 0 and out["clasico"][0][-4:] == ["Baja California", "Camino de Santiago", "Península de Yucatán", "Países Bajos"]   # both ordered trips, in the registry order
     assert out["arranque"][0] == 2 and out["arranque"][1] == "Primera etapa, solo: 36 km" and out["arranque"][2] == ["Empezar este viaje"]
-    assert out["otro"][0] == 0 and out["vuelve"] == [2, 1]
+    assert out["otro"][0] == 2 and "Yucatán" not in " ".join(out["clasico"][0][:-4]) and out["vuelve"] == [2, 1]   # (was: a click on the old zone, no longer listed)
     assert out["registro"][0][1].endswith("&pais=baja_california&ruta=&version=correr")
 
 

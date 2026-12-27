@@ -14,7 +14,7 @@ from dashboard import viaje as v
 
 from viaje import orden
 
-from . import lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
+from . import lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_km, viaje_largo, viaje_lugares, viaje_mover, viaje_niveles, viajes_en_orden
 from .modelos import PasoLugar, Sello, Viaje, ViajeTramo, Usuario
 
 log = logging.getLogger(__name__)
@@ -523,6 +523,8 @@ def revisar(db: Session, usuario: Usuario, hoy: date, fecha_minima: date | None 
     viaje_lugares.revisar(db, tramos, "p", ruta, km, commit=True)
     if llegada is not None:
         entrar_en_orden(db, usuario, viaje, hoy)   # the old Camino finished with the switch on: the next stage is in order
+    elif viaje.ruta is not None:
+        return viaje_mover.persona(db, usuario, viaje, hoy)   # a route of an old zone under way, switch on: it goes on in the ordered trip
     return llegada
 
 
@@ -701,6 +703,9 @@ def para_hoy(db: Session, usuario: Usuario, hoy: date, saltados: set, con_activi
         viaje = viaje_de(db, usuario)
         if viaje is None:
             return {"estado": "invitar", "ocultar": "/api/viaje/ocultar"} if con_actividad and AVISO_HOY not in saltados else None
+        if viaje.ruta is not None and viaje_mover.zona_nueva(viaje.pais) is not None and viajes_en_orden.persona_lo_tiene(usuario):
+            revisar(db, usuario, hoy)   # an old route under way with the switch on moves to the ordered trip at the first read
+            viaje = viaje_de(db, usuario)
         if viaje_etapas.es_orden(viaje):   # the card of the piece the ordered trip is in (only with the switch on)
             tarjeta = viaje_etapas.tarjeta_hoy(db, usuario, viaje, hoy, idioma)
             return None if tarjeta is None else {**tarjeta, "foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id),
