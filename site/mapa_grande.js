@@ -978,7 +978,9 @@ const MAPA_GRANDE = (() => {
   const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const at = (x, y, k, inner) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})">${inner}</g>`;
   const dot = (list) => list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
-  const TRAILS = ["var(--viaje-camino)", "var(--viaje-g2)", "var(--viaje-g5)", "var(--viaje-rosa)"];
+  // the road ahead: the first one goes with the ink (light dots on the dark land, dark dots on the light one: white was lost there)
+  const TRAILS = ["color-mix(in srgb, var(--ink) 80%, var(--viaje-tierra))",
+    "var(--viaje-g2)", "var(--viaje-g5)", "var(--viaje-rosa)"];
 
   /** The water of the lakes of a scene, over the land. */
   const lakeShores = (geo, k) => geo.lakes.map((lake) => `<path d="M${dot(lake)}Z" fill="var(--viaje-mar)" stroke="var(--viaje-orilla)"`
