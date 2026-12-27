@@ -708,9 +708,10 @@ def para_hoy(db: Session, usuario: Usuario, hoy: date, saltados: set, con_activi
             viaje = viaje_de(db, usuario)
         if viaje_etapas.es_orden(viaje):   # the card of the piece the ordered trip is in (only with the switch on)
             tarjeta = viaje_etapas.tarjeta_hoy(db, usuario, viaje, hoy, idioma)
+            globito = None if tarjeta is None else premios.globito(db, usuario.id, hoy, idioma)   # a prize just won, as on an old route
             return None if tarjeta is None else {**tarjeta, "foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id),
                                                  "reloj": usuario.id in tubo.con_reloj(db, [usuario.id]),
-                                                 **_viste(db, usuario, viaje.pais)}   # its clothes (won by number of stamps) and its pet: the runner of the festejo wears them
+                                                 **_viste(db, usuario, viaje.pais), **({"paso": globito} if globito else {})}   # its clothes (won by number of stamps) and its pet: the runner of the festejo wears them
         tramos = _tramos(db, viaje)
         if not tramos:
             return None
