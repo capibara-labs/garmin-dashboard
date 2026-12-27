@@ -91,22 +91,21 @@ def test_the_first_stage_arrival_stamps_and_the_next_one_starts_by_itself(web_ct
 
 
 # ---- The old Camino under way finishes and enters the order ----
-def test_a_route_of_the_old_camino_under_way_finishes_with_its_own_length_then_enters_the_order(web_ctx):
+def test_a_route_of_the_old_camino_under_way_moves_to_the_ordered_trip_with_the_switch_on(web_ctx):
+    """(Was: it finished on the old map with its own length.) With the switch on, its km go to the first stage not done, in the same version."""
     uid, cl = persona(web_ctx, "c1e@x.com", encendido=False)
     assert elegir(cl, "salas", pais="camino_primitivo").status_code == 200
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 10.0)
     prender(web_ctx, uid)
     d = viaje_json(cl)
-    assert d["pais"]["id"] == "camino_primitivo" and d["ruta"]["id"] == "salas" and "camino_primitivo" in [p["id"] for p in d["paises"]]
-    assert d["ruta"]["km"] == 47   # the old length, not a third
-    assert elegir(cl, "salas", pais="camino_primitivo").status_code == 200   # confirming the one under way is allowed
-    with web_ctx.sesiones() as db:
-        correr(db, uid, D0, 47.5)
-    assert revisar(web_ctx, uid)["ruta"] == "salas"
+    assert "camino_primitivo" not in [p["id"] for p in d["paises"]]   # the old zone is not listed
+    primera = next(e for e in trip(d)["etapas"] if not e["hecha"])   # the places the old route passed were delivered first (backfill)
+    assert trip(d)["activo"] and trip(d)["ruta_actual"] == primera["id"] and primera["km_hechos"] == 10.0
+    assert elegir(cl, "salas", pais="camino_primitivo").status_code == 400   # nothing is under way there any more
     with web_ctx.sesiones() as db:
         v = viaje_de(db, uid)
-        assert v.pais == CAMINO and v.ruta == "cp_tineo"   # cp_salas came with the old stamp of Salas, so the order rule gives the next stage
-        assert {"salas", "cp_salas"} <= set(sellos(db, uid))
-    assert trip(viaje_json(cl))["ruta_actual"] == "cp_tineo"
+        assert v.pais == CAMINO and v.ruta == primera["id"]
 
 
 # ---- Backfill ----

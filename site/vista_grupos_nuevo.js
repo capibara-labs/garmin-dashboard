@@ -297,6 +297,14 @@ function disenoMapaClasico(m, d) {
   return mapa;
 }
 
+/** The trip's notice (the route moved to the new trip, the stamps it already counts) under the map; the slot takes no room without one. */
+function disenoNota(m, aviso) {
+  if (!m.nota) return;
+  const texto = aviso ? [h("p", { class: "dg-aviso", role: "status" }, h("b", {}, aviso.titulo), " ", aviso.texto)] : [];
+  m.nota.hidden = !aviso;
+  m.nota.replaceChildren(...texto);
+}
+
 /** Paints (or repaints) the map slot with an answer of the trip API, and the bar with its `aporte`. Never blank: with nothing to draw the
  *  slot keeps its placeholder. While the full screen map is open a new answer waits for it to close. */
 async function disenoPintarMapa(m, d, esCopia) {
@@ -308,6 +316,7 @@ async function disenoPintarMapa(m, d, esCopia) {
   m.datos = d;
   m.esCopia = esCopia;
   if (m.alAporte) m.alAporte(d.aporte || null, !!trip);
+  if (!esCopia) disenoNota(m, trip && trip.aviso);
   if (!trip && !d.ruta) return;
   const huella = JSON.stringify([d, esCopia]);
   if (m.nodo && m.huella === huella) {
@@ -403,6 +412,7 @@ function disenoMapa(clave, { grupo, id, orden, nombre, pieNodo, alAporte }) {
   const espera = DS.esqueleto({ forma: "bloque", alto: "100%" });
   espera.classList.add("dg-mapa-esq");
   m.caja = h("div", { class: `dg-mapa ${orden ? "dg-orden" : "dg-clasico"}`, "aria-busy": "true" }, espera, m.dentro, toque);
+  m.nota = h("div", { class: "dg-nota-viaje", hidden: "hidden" });
   toque.addEventListener("click", () => disenoAbrirCompleto(m));
   const aro = (on) => {
     const hay = m.caja.querySelector(".actualizando");
@@ -493,7 +503,7 @@ function disenoTarjetaGrupo(x, ranuras) {
         m.enOrden = enOrden;
         barra.replaceChildren(a ? disenoBarra(a, enOrden, id) : h("span", { class: "aporte-vacio", "aria-hidden": "true" }));
       } });
-    partes.push(m.caja, barra, ...disenoAvisos(hoy));   // the first days' notices and «Cambiar de ruta» go under the bar: map first
+    partes.push(m.caja, m.nota, barra, ...disenoAvisos(hoy));   // the first days' notices and «Cambiar de ruta» go under the bar: map first
   }
   const ultimo = disenoFilaUltimo(id);
   partes.push(ultimo);
@@ -535,7 +545,7 @@ function disenoTuViaje(s) {
   if (enCurso) {
     const pieNodo = () => (titular ? [titularNodo(titular, "dg-titular")] : []);
     const m = disenoMapa("mio", { grupo: false, id: "mio", orden: !!v.orden, nombre, pieNodo });
-    partes.push(m.caja);
+    partes.push(m.caja, m.nota);
   }
   const resto = [tuBloqueNodo(true), h("nav", { class: "dg-entradas ancha", "aria-label": T("sitio.dg.tu_entradas") },
     disenoEntrada("#viaje/mio", T("sitio.dg.tu_viajes"), T("sitio.dg.tu_viajes_x")),

@@ -126,9 +126,10 @@ return { clasico, arranque, modos, otro, vuelve, registro };
 """)
     assert res["errores"] == [], res["errores"]
     out = res["guion"]
-    assert out["clasico"][1] == 0 and out["clasico"][0][-4:] == ["Baja California", "Camino de Santiago", "Península de Yucatán", "Países Bajos"]   # both ordered trips, in the registry order
+    assert out["clasico"][0][-4:] == ["Baja California", "Camino de Santiago", "Península de Yucatán", "Países Bajos"]   # both ordered trips, in the registry order
+    assert out["clasico"][1] == 1 and len(out["clasico"][0]) == 4   # it opens on an ordered trip: the old zones are not listed any more
     assert out["arranque"][0] == 1 and out["arranque"][1] == "Primera etapa, solo: 36 km" and out["arranque"][2] == ["Empezar este viaje"]
-    assert out["otro"][0] == 0 and out["vuelve"] == [1, 1]
+    assert out["otro"][0] == 1 and out["vuelve"] == [1, 1]
     assert out["modos"] == ["far", "Acercar", "near", "Ver todo"]   # a trip not started opens on the whole of it, and the same map comes closer
     assert out["registro"][0][1].endswith("&pais=baja_california&ruta=&version=correr")
 

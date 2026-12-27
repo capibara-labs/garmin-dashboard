@@ -50,3 +50,13 @@ def puede_empezar_viejo(ocultas: set, pais: str, viaje) -> bool:
     """May a route of the old zone `pais` be chosen? Always, except for a replaced zone, where only the route already under way (it finishes with the
     map and length it started with) can be confirmed."""
     return pais not in ocultas or (viaje is not None and viaje.pais == pais and viaje.ruta is not None)
+
+
+def vigente(viaje, pais: str) -> bool:
+    """Is a route of the old zone `pais` under way in `viaje`? (the one old zone that may still be seen while the switch is on)."""
+    return viaje is not None and viaje.pais == pais and viaje.ruta is not None
+
+
+def sin_vigente(ocultas: set, viaje) -> frozenset:
+    """The zones to leave out of the list of countries: the replaced ones, except the old zone whose route is still under way."""
+    return frozenset(z for z in ocultas if not vigente(viaje, z))

@@ -649,7 +649,7 @@ def respuesta_viaje(*, pais_id: str, pais: dict, idioma: str, estado: str, previ
     return {**({"paso": paso} if paso else {}), "estado": estado,
             "pais": {"id": pais_id, "nombre": pais["nombre"], "corto": pais["corto"], "variante": datos_viaje.variante_de(pais, idioma)},
             "paises": [{"id": p, "corto": datos_viaje.cargar(p, idioma)["corto"]} for p in datos_viaje.PAISES
-                       if (ya_llego or p == pais_id) and (p not in ocultas or p == pais_id)],   # a zone an ordered trip replaces is only listed while on it
+                       if (ya_llego or p == pais_id) and p not in ocultas],   # a replaced zone is not listed (the caller took out of `ocultas` the one whose route is under way)
             "previa": previa,
             "version": version, "puede_version": estado != "en_camino" and not textos.get("mirando"),
             "mapa": mapa, "ruta": en_ruta, "km": av["km"] if av else 0.0, "pct": av["pct"] if av else 0.0,
@@ -707,7 +707,7 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
     viaje_completo = viaje_real   # an ordered trip (switch on) is told apart in `orden`; the rest of the answer is the one of a person with no trip
     if viaje_etapas.es_orden(viaje_real):
         viaje_real = None
-    pedido = pais_id if pais_id in datos_viaje.PAISES else None
+    pedido = pais_id if pais_id in datos_viaje.PAISES and (pais_id not in ocultas or viajes_en_orden.vigente(viaje_real, pais_id)) else None   # a replaced zone cannot even be looked at
     abierto = viaje_estado.tramo_abierto(db, viaje_real) if viaje_real is not None and viaje_real.ruta is not None else None
     cambio = viaje_estado.auto_cambiable(abierto, hoy)   # the route was started by the system and may still be swapped without losing km
     if cambiar and cambio and pedido is None:
@@ -790,7 +790,7 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
                                    textos=textos, filas=filas, hoy=hoy, version=version,
                                    ya_llego=viaje_etapas.tiene(usuario)   # with the switch on every trip is offered, the same list on every screen
                                    or any(s.pais in datos_viaje.PAISES for s in lecturas.sellos_de(db, usuario.id)),
-                                   ocultas=frozenset(ocultas)),
+                                   ocultas=viajes_en_orden.sin_vigente(ocultas, viaje_real)),
                  "sobrante": sobrante, "parada": parada, "siguiente": siguiente, "recomendada": recomendada,
                  **({"ruta_en_curso": viaje_real.ruta} if mirando and pais_id == viaje_real.pais else {}),   # the picker opens on it
                  "pasaporte": pasaporte(db, request, usuario, hoy=hoy, inscritas=inscritas, de_regreso=de_regreso, viste=viste, completas=completas), "foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id),

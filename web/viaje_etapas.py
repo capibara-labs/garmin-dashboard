@@ -17,7 +17,7 @@ from dashboard import etapas
 from dashboard import viaje as v
 from viaje import orden
 
-from . import viaje_estado, viaje_km, viaje_largo, viaje_lugares, viaje_relleno, viajes_en_orden
+from . import viaje_estado, viaje_km, viaje_largo, viaje_lugares, viaje_mover, viaje_relleno, viajes_en_orden
 from .modelos import Sello, Usuario, Viaje, ViajeTramo
 
 log = logging.getLogger(__name__)
@@ -438,14 +438,15 @@ def _hoy(zona: str, etapas_json: list, piezas_ids: list, indice: int, actual: st
                       **({"repite": repite} if repite else {})}}
 
 
-def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma: str = "es", zonas: tuple = orden.TRIPS) -> dict:
+def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma: str = "es", zonas: tuple = orden.TRIPS, avisos: bool = True) -> dict:
     """`orden` of GET /api/viaje for a person with the switch on: one entry per ordered trip. Python decides everything the screen paints:
     {viajes: [{pais, nombre, activo, version, ruta_actual, etapas: [{id, nombre, dato, km, km_equipo, meta, estado, hecha, veces, accion,
     terminar_primero, km_hechos, faltan, salida, pueblos}], completo, siguiente_sello: {id, nombre, faltan}, siguiente_meta: {id, nombre, faltan},
-    ultima_llegada: {id, nombre, meta}, llego_meta}]}. `estado`: en_curso (under way) | a_medias (left aside with km) | hecha | abierta | cerrada."""
+    ultima_llegada: {id, nombre, meta}, llego_meta}]}. `avisos` False (the Hoy card): the notices (backfill, move) are neither built nor told. `estado`: en_curso (under way) | a_medias (left aside with km) | hecha | abierta | cerrada."""
     salida = []
     tramos_todos = viaje_estado._tramos(db, viaje) if viaje is not None else []
     viaje_relleno.asegurar(db, usuario.id, hoy)   # what they already had in the zone an ordered trip replaces
+    movidos = viaje_mover.pendientes(db, usuario.id, "p") if avisos else {}   # what the move of a route under way left to tell (one query)
     for zona in zonas:
         propios = [t for t in tramos_todos if orden.zone_of(t.ruta) == zona]
         activo = viaje is not None and viaje.pais == zona
@@ -457,7 +458,9 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
         else:
             caminar = viaje_km.version_sugerida(db, usuario.id, hoy) == "caminar"
         previa = propios[-2] if len(propios) >= 2 and abierto is not None and propios[-1] is abierto and propios[-2].cerrado else None
-        aviso = viaje_relleno.aviso(db, usuario.id, zona, idioma)   # the ONE notice of the backfill (told once)
+        aviso = viaje_mover.juntar(   # the ONE notice of the backfill and of the move of a route under way (told once, in one box)
+            viaje_mover.aviso(db, usuario.id, "p", zona, idioma, usuario.unidades, movidos) if movidos else None,
+            viaje_relleno.aviso(db, usuario.id, zona, idioma) if avisos else None)
         salida.append({**construir(
             zona, idioma, activo=activo, propios=propios, veces=hechas(db, usuario.id, zona), abierto=abierto,
             km_abierto=viaje_estado._km_del_tramo(db, usuario, abierto) if abierto is not None else 0.0, caminar=caminar, grupo=False,
@@ -475,7 +478,7 @@ def tarjeta_hoy(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, idioma: 
     if not tiene(usuario) or viaje.pais not in orden.TRIPS:
         return None
     revisar(db, usuario, viaje, hoy)
-    return estado(db, usuario, viaje, hoy, idioma, (viaje.pais,))["viajes"][0]["hoy"]
+    return estado(db, usuario, viaje, hoy, idioma, (viaje.pais,), avisos=False)["viajes"][0]["hoy"]
 
 
 def _cerrados_de(tramos: list[ViajeTramo], ruta_id: str) -> list[ViajeTramo]:

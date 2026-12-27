@@ -129,7 +129,7 @@ return { texto, botones, abierta: hoja.open, viajes: [...hoja.querySelectorAll("
     assert res["errores"] == []
     assert res["guion"]["texto"].startswith("¡Terminaste Baja California!") and "otra vuelta" in res["guion"]["texto"]
     assert res["guion"]["botones"][0] == "Otro viaje" and res["guion"]["abierta"] is True
-    assert "Baja California" in res["guion"]["viajes"] and len(res["guion"]["viajes"]) == 5
+    assert "Baja California" in res["guion"]["viajes"] and len(res["guion"]["viajes"]) == 4   # the four trips in order; the old zones are not offered
 
 
 def test_the_trip_page_has_one_map_that_opens_where_the_runner_is_with_the_whole_trip_in_it(web_ctx):

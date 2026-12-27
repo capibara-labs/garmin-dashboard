@@ -161,7 +161,14 @@ etapa); los demás dan solo una estampita para coleccionar. El último de cada p
 
 - Sellos, bailes, mascotas, ropa, lugares y sellos de oro ya ganados: intactos. Los premios que faltan siguen la regla de «Pedazos y lugares».
 - Un sello ganado = etapa hecha, en cualquier orden. Quien tiene Progreso y Cancún puede ir a Izamal o a Bacalar.
-- Quien va a media ruta la termina con el largo y el mapa con que empezó; al llegar entra al orden nuevo. Vale igual para grupos.
+- **Quien va a media ruta de una zona vieja (con el interruptor prendido) pasa al viaje nuevo** (decidido por Pedro el 2026-12-26; antes la terminaba en el mapa viejo):
+  todos los km de esa ruta pasan a la primera etapa sin hacer, ya entregado lo de antes (relleno), en la misma versión (correr sigue corriendo, caminar caminando; el regreso
+  también). Si los km pasan de la etapa, se completa (sello, premios, festejo) y el resto sigue en la que toca, y así. Es el mismo tramo re-apuntado (`desde`, descuento y
+  `previo_km` no cambian), así que una corrida que llega tarde, con fecha atrasada o editada cuenta una sola vez. Pasa en la primera lectura (viaje, Hoy, `data.json`) de quien
+  ya lo tenía prendido, una sola vez y sin dos pedidos a la vez; en grupo solo si el interruptor DEL GRUPO está prendido (el de la persona nunca toca a sus grupos). Una zona
+  vieja sin ruta en camino (llegó o la dejó) no se mueve; los km guardados de otras rutas viejas a medias se quedan donde están. Un solo aviso por persona (en grupo, a cada
+  integrante). Con el interruptor prendido las zonas viejas ya no salen en el selector ni se pueden empezar (salvo una ruta aún en camino). Al apagar, el km movido queda
+  guardado en la etapa nueva (oculta) y vuelve al prender. Código: `web/viaje_mover.py`.
 - Se cierran rutas que hoy están abiertas por nivel y nadie ha empezado. Las empezadas se pueden terminar siempre.
 
 ## Km de toda la vida

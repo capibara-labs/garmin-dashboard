@@ -319,3 +319,16 @@ out.other = [pull(q(".dg-grupo")[0], 40), page.y];
 return out;
 """)
     assert out == {"middle": False, "top": True, "up": False, "tap": False, "browserPage": 0, "androidPage": 1, "other": [False, 0]}, out
+
+
+def test_the_route_moved_to_the_new_trip_is_told_under_the_map_of_tu_viaje(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    m.viaje(cl)   # an old route under way
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, True)
+    out = _correr(m, cl, """
+await go("#viaje/tu"); await asentar(60);
+const note = q(".dg-nota-viaje")[0];
+return { text: note.textContent, hidden: note.hidden, layered: q(".dg-mapa .mg-caja").length };
+""")
+    assert "nuevo viaje por" in out["text"] and out["hidden"] is False and out["layered"] == 1, out

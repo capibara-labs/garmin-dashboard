@@ -513,7 +513,13 @@ const VIAJE = (() => {
   function viajeEnOrden(d, est) {
     const viajes = (d.orden || {}).viajes || [];
     if (!viajes.length || typeof VIAJE_ORDEN === "undefined") return null;
-    if (est.zona === undefined) est.zona = (viajes.find((x) => x.activo) || {}).pais || null;
+    if (est.zona === undefined) {
+      // nothing under way: an old zone that is no longer listed is not a place to open on; the trip left half done is, else the first one
+      const listada = (d.paises || []).some((x) => x.id === (d.pais || {}).id);
+      const dejado = viajes.find((x) => x.etapas.some((e) => e.estado === "a_medias"));
+      const otro = listada ? null : dejado || viajes[0];
+      est.zona = (viajes.find((x) => x.activo) || otro || {}).pais || null;
+    }
     return viajes.find((x) => x.pais === est.zona) || null;
   }
   /** Pinta un viaje en orden (personal o de grupo) con lo de aquí: pedir, confirmar, el selector de viajes y el regreso a lo demás. */

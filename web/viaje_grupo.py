@@ -24,7 +24,7 @@ from dashboard.fechas import lunes
 from viaje import orden
 
 from .atleta import crudo_de
-from . import diseno_grupos, grupos, hora, km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_niveles, viajes_en_orden
+from . import diseno_grupos, grupos, hora, km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_etapas, viaje_etapas_grupo, viaje_km, viaje_largo, viaje_lugares, viaje_mover, viaje_niveles, viajes_en_orden
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import Ajustes, Grupo, MiembroGrupo, Sello, Usuario, Viaje, ViajeTramo
@@ -213,8 +213,10 @@ def _revisar(db: Session, viaje: Viaje, d: _Datos, hoy: date | None) -> dict | N
     la vez, la segunda ve la fila ya cambiada."""
     if viaje_etapas_grupo.es_orden(viaje):
         return viaje_etapas_grupo.revisar(db, viaje, d, hoy)
-    if viaje.ruta is None or _cruce(viaje, d) is None:
+    if viaje.ruta is None:
         return None
+    if _cruce(viaje, d) is None:
+        return viaje_mover.grupo(db, viaje, d, hoy)   # a route of an old zone under way, the group's switch on: it goes on in the ordered trip
     db.flush()
     bloq = db.scalar(select(Viaje).where(Viaje.id == viaje.id).with_for_update().execution_options(populate_existing=True))
     d.tramos = d.leer_tramos(db, bloq)
@@ -947,7 +949,7 @@ def _tarjeta_hoy_orden(db: Session, grupo_id: int, viaje: Viaje, yo: int, hoy: d
     if viaje is None or viaje.ruta is None or not viaje_etapas_grupo.es_orden(viaje):
         return None
     d = _Datos(db, viaje, grupo_id, miembros=True, viewer=yo)
-    tarjeta = viaje_etapas_grupo.estado(db, viaje, d, db.get(Usuario, yo), False, hoy, idioma, (viaje.pais,))["viajes"][0]["hoy"]
+    tarjeta = viaje_etapas_grupo.estado(db, viaje, d, db.get(Usuario, yo), False, hoy, idioma, (viaje.pais,), avisos=False)["viajes"][0]["hoy"]
     if tarjeta is None:
         return None
     d.fotos = perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
@@ -1032,7 +1034,8 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
     d.fotos = perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
     d.relojes = tubo.con_reloj(db, [u.id for m, u in d.miembros if not m.pausado])
     viaje_real = viaje
-    pedido = pais_id if pais_id in datos_viaje.PAISES else None
+    ocultas = viajes_en_orden.zonas_reemplazadas(viaje_etapas_grupo.tiene(grupo))   # with the group's switch on the old Camino routes are not offered
+    pedido = pais_id if pais_id in datos_viaje.PAISES and (pais_id not in ocultas or viajes_en_orden.vigente(viaje_real, pais_id)) else None   # a replaced zone cannot even be looked at
     if cambiar and cambio and pedido is None:
         pedido = viaje_real.pais   # the change view of the group's own country (the same look as «Ver otras rutas»)
     suelto = viaje_real is not None and viaje_real.ruta is None and bool(viaje_real.abandonado)
@@ -1058,7 +1061,6 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
     de_regreso = {t.ruta for t in d.tramos if sentido_de(t) == "regreso"}
     empezadas = {t.ruta for t in d.tramos} | ({viaje_real.ruta} if viaje_real is not None and viaje_real.ruta else set())
     abiertos = viaje_niveles.abiertos(db, grupo_id=grupo.id)
-    ocultas = viajes_en_orden.zonas_reemplazadas(viaje_etapas_grupo.tiene(grupo))   # with the group's switch on the old Camino routes are not offered
     cerradas = viaje_niveles.motivos(lambda clave, **vars: _t(request, clave, **vars), rutas, abiertos, True)
     cortas = viaje_niveles.motivos(lambda clave, **vars: _t(request, clave, **vars), rutas, abiertos, True, corto=True)
     para_empezar = viaje_niveles.solo_abiertas(rutas, abiertos)   # the recommendation is always a route that can be started
@@ -1132,7 +1134,7 @@ def armar(db: Session, request: Request, usuario, grupo: Grupo, admin: bool, pai
                               textos=textos, filas=filas, hoy=hoy, version=version,
                               ya_llego=viaje_etapas_grupo.tiene(grupo) or viaje_etapas.tiene(usuario)   # switch on: every trip, the same list everywhere
                               or any(s.pais in datos_viaje.PAISES for s in lecturas.sellos_de(db, usuario.id))
-                              or bool(_idas_selladas(db, grupo.id)), ocultas=frozenset(ocultas)),
+                              or bool(_idas_selladas(db, grupo.id)), ocultas=viajes_en_orden.sin_vigente(ocultas, viaje_real)),
             **({"cambio": True} if cambio and (viaje_real is None or pais_id == viaje_real.pais) else {}),   # another country: no change button (only on arrival)
             **({"ruta_en_curso": viaje_real.ruta} if mirando and pais_id == viaje_real.pais else {}),   # the picker opens on it
             "es_admin": es_admin, "puede_elegir": admin, "n_personas": sum(1 for m, _ in d.miembros if not m.pausado),
