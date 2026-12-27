@@ -322,7 +322,7 @@ const MAPA_GRANDE = (() => {
     const chosen = trip.peloton ? trip.peloton.corredores.filter((q) => q.mapa) : [];
     if (!chosen.length) return { lista: [{ ...(ops.corredor || {}), yo: !ops.grupo }], resto: 0 };
     const lista = chosen.map((q) => ({ foto: q.foto, reloj: q.reloj, viste: q.viste, mascota: q.mascota, yo: !!q.yo,
-      color: `var(--viaje-g${q.color})` }));
+      color: DIBUJOS.col(`g${q.color}`) }));
     return { lista, resto: trip.peloton.mas_mapa };
   }
 
@@ -1003,7 +1003,7 @@ const MAPA_GRANDE = (() => {
     let from = 0;
     return shares.map((x, i) => {
       const to = i === shares.length - 1 ? walked : from + (x.km * walked) / total;
-      const share = { color: `var(--viaje-g${x.color})`, from, to };
+      const share = { color: DIBUJOS.col(`g${x.color}`), from, to };
       from = to;
       return share;
     });

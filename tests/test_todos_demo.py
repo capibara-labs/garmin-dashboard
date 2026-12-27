@@ -20,5 +20,5 @@ def test_the_demo_world_is_born_in_the_new_trip_and_costs_little(mundo):   # noq
     assert activo["pais"] == "yucatan_orden" and "aviso" not in activo
     assert "aviso" not in next(t for t in cl.get("/api/viaje").json()["orden"]["viajes"] if t["pais"] == "yucatan_orden")
     cl.get("/api/viaje")
-    assert len(_contar(mundo, cl, f"/api/grupos/{gid}/viaje")) < 25
+    assert len(_contar(mundo, cl, f"/api/grupos/{gid}/viaje")) <= 25   # with the clothes and pets of who runs on the map
     assert len(_contar(mundo, cl, "/api/viaje")) <= 24
