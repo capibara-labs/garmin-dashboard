@@ -446,7 +446,7 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
     salida = []
     tramos_todos = viaje_estado._tramos(db, viaje) if viaje is not None else []
     viaje_relleno.asegurar(db, usuario.id, hoy)   # what they already had in the zone an ordered trip replaces
-    movidos = viaje_mover.pendientes(db, usuario.id, "p") if avisos else {}   # what the move of a route under way left to tell (one query)
+    movidos = viaje_mover.pendientes(db, usuario.id, "p", hoy) if avisos else {}   # what the move of a route under way left to tell (one query)
     for zona in zonas:
         propios = [t for t in tramos_todos if orden.zone_of(t.ruta) == zona]
         activo = viaje is not None and viaje.pais == zona
@@ -458,9 +458,9 @@ def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma
         else:
             caminar = viaje_km.version_sugerida(db, usuario.id, hoy) == "caminar"
         previa = propios[-2] if len(propios) >= 2 and abierto is not None and propios[-1] is abierto and propios[-2].cerrado else None
-        aviso = viaje_mover.juntar(   # the ONE notice of the backfill and of the move of a route under way (told once, in one box)
-            viaje_mover.aviso(db, usuario.id, "p", zona, idioma, usuario.unidades, movidos) if movidos else None,
-            viaje_relleno.aviso(db, usuario.id, zona, idioma) if avisos else None)
+        movido = viaje_mover.aviso(db, usuario.id, "p", zona, idioma, usuario.unidades, movidos, hoy) if movidos else None
+        aviso = viaje_mover.juntar(   # the ONE box of the move of a route under way and the backfill (the move's is told all day, then the backfill's is spent)
+            movido, viaje_relleno.aviso(db, usuario.id, zona, idioma, consumir=movido is None) if avisos else None)
         salida.append({**construir(
             zona, idioma, activo=activo, propios=propios, veces=hechas(db, usuario.id, zona), abierto=abierto,
             km_abierto=viaje_estado._km_del_tramo(db, usuario, abierto) if abierto is not None else 0.0, caminar=caminar, grupo=False,

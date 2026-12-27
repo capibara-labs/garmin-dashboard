@@ -166,8 +166,10 @@ etapa); los demás dan solo una estampita para coleccionar. El último de cada p
   también). Si los km pasan de la etapa, se completa (sello, premios, festejo) y el resto sigue en la que toca, y así. Es el mismo tramo re-apuntado (`desde`, descuento y
   `previo_km` no cambian), así que una corrida que llega tarde, con fecha atrasada o editada cuenta una sola vez. Pasa en la primera lectura (viaje, Hoy, `data.json`) de quien
   ya lo tenía prendido, una sola vez y sin dos pedidos a la vez; en grupo solo si el interruptor DEL GRUPO está prendido (el de la persona nunca toca a sus grupos). Una zona
-  vieja sin ruta en camino (llegó o la dejó) no se mueve; los km guardados de otras rutas viejas a medias se quedan donde están. Un solo aviso por persona (en grupo, a cada
-  integrante). Con el interruptor prendido las zonas viejas ya no salen en el selector ni se pueden empezar (salvo una ruta aún en camino). Al apagar, el km movido queda
+  vieja sin ruta en camino (llegó o la dejó) no se mueve; los km guardados de OTRAS rutas viejas a medias se quedan donde están, pero los guardados de la ruta en camino
+  (intentos anteriores; en grupo, integrantes en pausa, que salieron o con la cuenta borrada) se vierten en las etapas, cada quien con sus km, y completan las que llenen.
+  Un solo aviso por persona (en grupo, a cada integrante): sale desde la primera vez que se cuenta hasta el final de ese día (la pantalla lo pide desde dos lugares) y se borra
+  en la primera lectura de otro día; si lleva junto el del relleno, ese se gasta con él. Con el interruptor prendido las zonas viejas ya no salen en el selector ni se pueden empezar (salvo una ruta aún en camino). Al apagar, el km movido queda
   guardado en la etapa nueva (oculta) y vuelve al prender. Código: `web/viaje_mover.py`.
 - Se cierran rutas que hoy están abiertas por nivel y nadie ha empezado. Las empezadas se pueden terminar siempre.
 

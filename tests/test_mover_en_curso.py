@@ -9,6 +9,7 @@ from dashboard.etapas import stage_km
 from viaje import orden
 from web import viaje_estado, viajes_en_orden
 from web.modelos import AvisoOculto, Sello, Usuario, ViajeTramo
+from ayudas import HOY
 from test_viaje_etapas import D0, correr, elegir, persona, prender, sellos, viaje_de
 
 # old zone, the old route (long enough to cross stages), the ordered trip, the stages in order
@@ -252,13 +253,19 @@ def test_the_notice_comes_once_in_spanish_english_and_miles(web_ctx):
     uid, cl = con_viejo(web_ctx, "m14@x.com", "holanda", "amsterdam", 12.0)
     es = trip(api(cl), "holanda_orden").get("aviso")
     assert es and "msterdam" in es["texto"] and "12" in es["texto"] and "Kinderdijk" in es["texto"] and "km" in es["texto"]
-    assert "aviso" not in trip(api(cl), "holanda_orden")   # told once
+    assert trip(api(cl), "holanda_orden")["aviso"] == es   # told all that day, with the same words (the screen asks from two places)
+    web_ctx.app.state.reloj = lambda: HOY + timedelta(days=1)
+    assert "aviso" not in trip(api(cl), "holanda_orden")   # never on another day
+    web_ctx.app.state.reloj = lambda: HOY
+    assert "aviso" not in trip(api(cl), "holanda_orden")   # and deleted, not just hidden
     uid2, cl2 = con_viejo(web_ctx, "m15@x.com", "holanda", "amsterdam", 12.0)
     with web_ctx.sesiones() as db:
         db.get(Usuario, uid2).unidades = "mi"
         db.commit()
     en = trip(api(cl2, "en"), "holanda_orden").get("aviso")
     assert en and "Your trip to" in en["texto"] and "mi" in en["texto"] and "7.5" in en["texto"] and "Kinderdijk" in en["texto"]
+    assert trip(api(cl2, "en"), "holanda_orden")["aviso"] == en
+    web_ctx.app.state.reloj = lambda: HOY + timedelta(days=1)
     assert "aviso" not in trip(api(cl2, "en"), "holanda_orden")
     with web_ctx.sesiones() as db:
         assert db.scalars(sa.select(AvisoOculto).where(AvisoOculto.aviso_id.like("m%"))).all() == []
@@ -275,6 +282,10 @@ def test_the_notice_tells_the_stamp_won_in_the_move_and_joins_the_backfill_one(w
     prender(web_ctx, uid)
     t = trip(api(cl), "holanda_orden")
     assert t["aviso"]["texto"].count("Kinderdijk") >= 1 and "sello" in t["aviso"]["texto"] and "Keukenhof" in t["aviso"]["texto"]   # one box, both told
+    assert trip(api(cl), "holanda_orden")["aviso"] == t["aviso"]   # the joined box says the same all day
+    web_ctx.app.state.reloj = lambda: HOY + timedelta(days=1)
+    assert "aviso" not in trip(api(cl), "holanda_orden")   # the backfill's own box is spent with it: it never comes alone afterwards
+    web_ctx.app.state.reloj = lambda: HOY
     assert "aviso" not in trip(api(cl), "holanda_orden")
 
 
@@ -294,3 +305,22 @@ def test_the_picker_does_not_list_a_replaced_zone_and_it_cannot_be_started(web_c
         viajes_en_orden.poner(db, "persona", uid, False)
     assert "yucatan" in [p["id"] for p in api(cl)["paises"]]   # switch off: today's list
 
+
+
+def test_km_saved_on_the_old_route_are_not_left_behind_they_complete_the_stage_and_go_on(web_ctx):
+    uid, cl = persona(web_ctx, "m18@x.com", encendido=False)
+    empezar_viejo(cl, "yucatan", "chichen")
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 40.0)
+        viaje_estado.abandonar(db, db.get(Usuario, uid), "chichen", D0)
+    empezar_viejo(cl, "yucatan", "chichen")   # 40 km saved + a new open tramo
+    with web_ctx.sesiones() as db:
+        correr(db, uid, D0, 5.0)
+    prender(web_ctx, uid)
+    d = api(cl)
+    por = etapas_por_id(d, "yucatan_orden")
+    assert por["yu_progreso"]["hecha"] and trip(d, "yucatan_orden")["ruta_actual"] == "yu_izamal"
+    assert abs(por["yu_izamal"]["km_hechos"] - (45.0 - largo("yucatan_orden", "yu_progreso"))) < 0.1
+    with web_ctx.sesiones() as db:
+        assert [t.ruta for t in viaje_estado._tramos(db, viaje_de(db, uid))][-1] == "yu_izamal" and not viaje_estado._tramos(db, viaje_de(db, uid))[-1].cerrado
+        assert not [t for t in db.scalars(sa.select(ViajeTramo)) if orden.zone_of(t.ruta) is None]   # nothing stays hidden in the old zone

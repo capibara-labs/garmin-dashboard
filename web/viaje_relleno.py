@@ -107,8 +107,9 @@ def asegurar(db: Session, uid: int, hoy: date | None = None) -> None:
         premiar(db, uid, hoy)
 
 
-def aviso(db: Session, uid: int, zona: str, idioma: str) -> dict | None:
-    """The ONE notice of what the backfill delivered ({titulo, texto}), or None. Shown once: the stamps it talks about are marked as told. Commits."""
+def aviso(db: Session, uid: int, zona: str, idioma: str, consumir: bool = True) -> dict | None:
+    """The ONE notice of what the backfill delivered ({titulo, texto}), or None. Shown once: the stamps it talks about are marked as told (commits).
+    `consumir` False: not marked (the notice of a move is joined to it and both are told all day; `viaje_mover.pendientes` marks it on the day after)."""
     filas = db.scalars(sa.select(Sello).where(Sello.usuario_id == uid, Sello.pais == zona, Sello.relleno.is_(True))).all()
     if not filas:
         return None
@@ -118,8 +119,9 @@ def aviso(db: Session, uid: int, zona: str, idioma: str) -> dict | None:
     lugares = sum(len(e["towns"]) - 1 for e in entregadas)   # the stickers besides the place of each stamp
     nombre = lambda t: t["name_en"] if idioma == "en" else t["name"]   # noqa: E731
     sellos = ", ".join(nombre(e["towns"][-1]) for e in entregadas)
-    for f in filas:
-        f.relleno = False
-    db.commit()
+    if consumir:
+        for f in filas:
+            f.relleno = False
+        db.commit()
     clave = "viaje.relleno_x" if lugares else "viaje.relleno_x_solo"
     return {"titulo": i18n.t("viaje.relleno_t", idioma), "texto": i18n.t(clave, idioma, sellos=sellos, n=lugares)}
