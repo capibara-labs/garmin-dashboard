@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n
 
-from . import admin, auth, chat, datos_prueba, feed, fotos_chat, grupos, hora, premios, reglas_uso, viaje_grupo
+from . import admin, auth, chat, datos_prueba, feed, fotos_chat, grupos, hora, premios, reglas_uso, viaje_etapas_grupo, viaje_grupo, viajes_en_orden
 from .deps import actual, formulario, get_db, settings as get_settings
 from .modelos import (CacheData, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, Premio, ReaccionActividad, Usuario, ahora)
 
@@ -34,6 +34,7 @@ router = APIRouter()
 IDIOMA = "en"        # the reviewers read English; the demo texts live in the catalog (`demo.*`)
 DIAS_MAX = 7         # older than this, the reviewer's sign-in rebuilds the world
 DIAS_VIAJE = 14      # the group trip starts this many days ago
+ZONA_ORDEN = "yucatan_orden"   # the ordered trip that replaces the old Yucatán zone the demo group used to walk
 # (local part of the address, first name, last name, data profile of `datos_prueba.HISTORIALES`)
 PERSONAS = (("ana", "Ana", "Demo", "constante"), ("beto", "Beto", "Demo", "empezando"),
             ("carla", "Carla", "Demo", "crossfit"), ("dani", "Dani", "Demo", "constante"))
@@ -142,14 +143,18 @@ def construir(db: Session, settings, ahora_utc: datetime) -> dict:
         db.add(MiembroGrupo(grupo_id=g.id, usuario_id=ids[k], rol="admin" if k == "ana" else "miembro",
                             unido=ahora_utc - timedelta(days=DIAS_VIAJE + 1, minutes=-orden)))
     db.flush()
-    viaje_grupo.elegir(db, g.id, "yucatan", "izamal", hoy - timedelta(days=DIAS_VIAJE))
+    if viajes_en_orden.grupo_lo_tiene(g):   # the world is born in the trip people get now, not in the old one (which would be moved, with a notice, at the first look)
+        viaje_etapas_grupo.elegir(db, g.id, ZONA_ORDEN, None, hoy - timedelta(days=DIAS_VIAJE))
+    else:
+        viaje_grupo.elegir(db, g.id, "yucatan", "izamal", hoy - timedelta(days=DIAS_VIAJE))
     db.commit()
     _chat(db, settings, g, gente, ahora_utc)
     _feed(db, settings, gente, ahora_utc)
     for uid in ids.values():
         premios.revisar(db, uid, hoy)
-    if db.scalar(select(Premio.id).where(Premio.usuario_id == ids["revisor"], Premio.zona == "yucatan", Premio.clave == "baile1")) is None:
-        premios._insertar(db, ids["revisor"], "yucatan", "baile1", hoy, avisado=True)   # the reviewer always has a dance to see
+    zona = ZONA_ORDEN if viajes_en_orden.persona_lo_tiene(gente["revisor"]) else "yucatan"
+    if db.scalar(select(Premio.id).where(Premio.usuario_id == ids["revisor"], Premio.zona == zona, Premio.clave == "baile1")) is None:
+        premios._insertar(db, ids["revisor"], zona, "baile1", hoy, avisado=True)   # the reviewer always has a dance to see
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id.in_(list(ids.values()))))
     db.commit()
     return ids

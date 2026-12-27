@@ -54,7 +54,7 @@ def test_el_codigo_fijo_entra_y_el_mundo_esta_armado(mundo):
         assert db.scalar(sa.select(sa.func.count()).select_from(ChatMensaje).where(ChatMensaje.tipo == "auto")) >= 3
         assert db.scalar(sa.select(sa.func.count()).select_from(ChatReaccion)) >= 5
         assert db.scalar(sa.select(sa.func.count()).select_from(Comentario)) >= 5
-        assert db.scalar(sa.select(Premio.id).where(Premio.usuario_id == revisor_id(mundo), Premio.zona == "yucatan",
+        assert db.scalar(sa.select(Premio.id).where(Premio.usuario_id == revisor_id(mundo), Premio.zona.in_(("yucatan", "yucatan_orden")),
                                                     Premio.clave == "baile1")) is not None
     assert cl.get(f"/api/grupos/{g.id}/chat").status_code == 200
     assert cl.get("/api/juntos/feed").json()["items"]   # their friends' runs of this week
