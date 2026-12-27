@@ -54,7 +54,19 @@ const MAPA_GRANDE = (() => {
   const STEP_PX = 5;   // spacing of the points that stand for the route when checking that nothing is drawn on it
   const STAGE_BOX = [-27, -54, 27, 2];   // what the drawing of a place takes, from its base (viaje_dibujos.js)
   const TOWN_BOX = [-17, -21, 17, 1];
-  const RUNNER_BOX = [-14, -44, 14, 4];
+  const RUNNER_BOX = [-14, -44, 14, 4];   // only when the drawing of the runners is not loaded
+  const RUNNER_SIZE = 0.5;   // scale of a runner (corredor.js) for each unit of the `runnerScale` of a mode
+  const RUNNER_RAISE = 17.5;   // how much the runners are raised above their exact km, at scale 1
+  const STAND_GAPS = [8, 22];   // px from their point where the runners look for a free spot when they stop
+  const OWN_ROUTE_PX = 16;   // the route this near their own point does not count as covered
+  const STAND_MARGIN = 4;   // px the still runners keep from the edge of the window
+  // the buttons in the bottom right corner of the close map, [width, height] from it: «Ver todo» and, above it, «center»
+  const NEAR_CORNERS = [[116, 60], [60, 112]];
+  const RUN_WAIT_MS = 600;
+  const RUN_MS = 2800;
+  const RUN_SLIDE_MS = 450;   // the slide to the free spot at the end
+  const RUN_LEAST_KM = 0.05;
+  const COPY_RETRY_MS = 300;   // a run waits for the fresh answer while a saved copy is on screen
 
   // ── pure geometry ──
   /** Seeded random numbers in [0, 1): the same seed gives the same map. */
@@ -194,8 +206,8 @@ const MAPA_GRANDE = (() => {
   /** How close the map may come (times `scale`) so that from the middle of the longest leg of the stage under way (`stages`) one of its
    *  two ends still fits in the window together with the runner; no limit with none. The lines are a little longer than the
    *  straight leg: `LEG_SLACK`. */
-  function longestLegZoom(stages, cosine, scale, frame) {
-    const [placeRoom, runnerRoom] = HOME_ROOMS[HOME_ROOMS.length - 1];
+  function longestLegZoom(stages, cosine, scale, frame, rooms = HOME_ROOMS) {
+    const [placeRoom, runnerRoom] = rooms[rooms.length - 1];
     const room = [0, 1].map((axis) => Math.max(frame[axis] - placeRoom[axis] - runnerRoom[axis], 40));
     const legs = stages.flatMap((e) => e.pueblos.map((town, i) => [i ? e.pueblos[i - 1] : e.salida, town]));
     return Math.min(...legs.map(([from, to]) => {
@@ -301,6 +313,67 @@ const MAPA_GRANDE = (() => {
     return { inside, seen, project, cells, area: wide.reduce((sum, value) => sum + value, 0) * CELL * CELL };
   }
 
+  // ── the runners: who they are, the room they take and where they stand ──
+  /** Who runs on the map: in a group the ones Python chose (`trip.peloton`), else the person. -> {lista, resto} (resto = «+N»). */
+  function squadOf(trip, ops) {
+    const chosen = trip.peloton ? trip.peloton.corredores.filter((q) => q.mapa) : [];
+    if (!chosen.length) return { lista: [{ ...(ops.corredor || {}), yo: !ops.grupo }], resto: 0 };
+    const lista = chosen.map((q) => ({ foto: q.foto, reloj: q.reloj, viste: q.viste, mascota: q.mascota, yo: !!q.yo,
+      color: `var(--viaje-g${q.color})` }));
+    return { lista, resto: trip.peloton.mas_mapa };
+  }
+
+  /** What the runners take from their feet (`box`), how much they are raised above their km and their scale, with `k` = `runnerScale`. */
+  function runnerRoom(trip, k) {
+    const size = RUNNER_SIZE * k;
+    if (typeof CORREDOR === "undefined") return { box: scaleBox(RUNNER_BOX, k), raise: 0, size };
+    const { lista, resto } = squadOf(trip, {});
+    const { x0, x1, y0, y1 } = CORREDOR.caja(lista.length, resto, size);
+    return { box: [x0, y0, x1, y1], raise: RUNNER_RAISE * size, size };
+  }
+
+  /** `HOME_ROOMS` with the room these runners need at their sides. */
+  function roomsFor(trip) {
+    const { box } = runnerRoom(trip, NEAR.runnerScale);
+    const side = Math.max(-box[0], box[2]);
+    return HOME_ROOMS.map(([place, [x, y]], i) => [place, [Math.max(x, side + (i ? 0 : 6)), y]]);
+  }
+
+  /** The spots around `point` where the still runners may stand (their feet, from the point), best first: above, then the sides. */
+  function standSpots({ box: [x0, y0, x1, y1], raise }) {
+    const above = [0, -raise];
+    return [above, ...STAND_GAPS.flatMap((gap, ring) => {
+      const [right, left, middle] = [gap - x0, -gap - x1, -(y0 + y1) / 2];
+      const [up, down] = [-gap - y1, gap - y0];
+      const sides = [[right, middle], [left, middle], [0, down], [right, up], [left, up], [right, down], [left, down]];
+      return ring ? [...sides, [0, -raise - gap]] : sides;
+    })];
+  }
+
+  /** The side the runners look at in km `km` of the stage `e`: 1 right, -1 left (where the route goes there). */
+  function facingAt(geo, e, km) {
+    const xAt = (value) => {
+      const [lon, lat] = VIAJE_ORDEN.hastaKm(geo.curveOf(e), Math.max(0, Math.min(value, e.km))).slice(-1)[0];
+      return geo.toXY(lon, lat)[0];
+    };
+    return xAt(km + 2) >= xAt(km - 2) ? 1 : -1;
+  }
+
+  /** Where the runners stand still at `point`: the first spot that covers no route, place or button and is inside `view`
+   *  ([x0, y0, x1, y1], the window as it opens; `corners` = the boxes of its buttons). -> [dx, dy], or null (they stay above). */
+  function standSpot(planner, point, room, view, corners) {
+    const fits = ([dx, dy]) => {
+      const box = moveBox(room.box, point[0] + dx, point[1] + dy);
+      const inside = box[0] >= view[0] + STAND_MARGIN && box[1] >= view[1] + STAND_MARGIN && box[2] <= view[2] - STAND_MARGIN
+        && box[3] <= view[3] - STAND_MARGIN;
+      if (!inside || corners.some((corner) => overlaps(box, corner))) return false;
+      if (planner.taken.some((thing) => overlaps(box, thing.box))) return false;
+      return !planner.samples.some(([x, y]) => x > box[0] && x < box[2] && y > box[1] && y < box[3]
+        && Math.hypot(x - point[0], y - point[1]) > OWN_ROUTE_PX);
+    };
+    return standSpots(room).find(fits) || null;
+  }
+
   const curveCache = new Map();   // the line of each stage: the same in every mode and on every repaint
 
   /** The world of a trip: the projection of lon/lat to px (the same scale on both axes), its size and a `land(x, y)` test. */
@@ -316,7 +389,7 @@ const MAPA_GRANDE = (() => {
     const fitted = Math.min((frame[0] - 2 * mode.pad) / spanX, (frame[1] - 2 * mode.pad - reserve) / spanY);
     const wideScale = mode.pxPerDegree ? Math.max(mode.pxPerDegree, spacedScale(stages, cosine, mode.maxScale)) : 0;
     const underWay = stages.filter((e) => e.id === trip.ruta_actual);
-    const zoom = mode.pxPerDegree ? Math.min(mode.zoom, longestLegZoom(underWay, cosine, wideScale, frame)) : 1;
+    const zoom = mode.pxPerDegree ? Math.min(mode.zoom, longestLegZoom(underWay, cosine, wideScale, frame, roomsFor(trip))) : 1;
     const scale = mode.pxPerDegree ? zoom * wideScale
       : Math.min(fitted, mode.maxScale || Infinity);
     // the line of a stage: curved, on land where it can be (the same for the same stage in every mode)
@@ -474,8 +547,8 @@ const MAPA_GRANDE = (() => {
       return [line[0] + (line[2] - line[0]) * share, line[1] + (line[3] - line[1]) * share];
     });
     const inside = (t, [x, y]) => x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3];
-    // no name is crossed, the place's own included; only its own button or dot (where the line starts) does not count
-    const blocks = (t) => t.kind === "label" || ((t.kind === "node" || t.kind === "dot") && t.id !== own);
+    // no name (the place's own included) nor the runners are crossed; only its own button or dot (where the line starts) does not count
+    const blocks = (t) => t.kind === "label" || t.kind === "runner" || ((t.kind === "node" || t.kind === "dot") && t.id !== own);
     return planner.taken.some((t) => blocks(t) && along.some((point) => inside(t, point)));
   }
 
@@ -593,15 +666,28 @@ const MAPA_GRANDE = (() => {
       });
     });
 
-    // the runner: a box that no name takes
+    // the runners, at the km of the stage under way
     const here = stages.find((e) => e.id === trip.ruta_actual);
     const walkedLine = here ? VIAJE_ORDEN.hastaKm(geo.curveOf(here), Math.min(here.km_hechos, here.km)) : null;
     out.runner = walkedLine ? geo.toXY(...walkedLine.slice(-1)[0].slice(0, 2)) : null;
-    if (out.runner) planner.add("runner", "runner", moveBox(scaleBox(RUNNER_BOX, mode.runnerScale || k), out.runner[0], out.runner[1]));
 
     // the places with a name in this map: what the window looks for when it opens (`homeView`)
     out.places = [...out.nodes.map((n) => [n.x, n.y]), start,
       ...stages.filter(shown).flatMap((e) => e.pueblos.slice(0, -1).map((town) => geo.toXY(town.lon, town.lat)))];
+    out.rooms = roomsFor(trip);
+    out.facing = here ? facingAt(geo, here, here.km_hechos) : 1;
+    if (out.runner) {
+      const room = runnerRoom(trip, mode.runnerScale || k);
+      const near = mode.name === "near";
+      const middle = near ? geo.reach.project(...homeView(out, frame)) : [geo.world.w / 2, geo.world.h / 2];
+      const [halfW, halfH] = [frame[0] / 2, frame[1] / 2];
+      const view = [middle[0] - halfW, middle[1] - halfH, middle[0] + halfW, middle[1] + halfH];
+      const corners = near ? NEAR_CORNERS.map(([w, h2]) => [view[2] - w, view[3] - h2, view[2], view[3]]) : [];
+      const spot = standSpot(planner, out.runner, room, view, corners);
+      const [dx, dy] = spot || [0, -room.raise];
+      out.stand = { ...room, dx, dy, free: !!spot, aside: !!spot && (dx !== 0 || dy !== -room.raise) };
+      planner.add("runner", "runner", moveBox(room.box, out.runner[0] + dx, out.runner[1] + dy));   // no name takes it
+    }
 
     // the names go first, then the drawings of the places, then the living things and the plants: those give way, never a name
     const shortOf = (place) => (scene.short && scene.short[place.id] ? T(scene.short[place.id]) : place.nombre);
@@ -887,15 +973,16 @@ const MAPA_GRANDE = (() => {
       if (walked <= 0) return other ? "" : line;
       const done = VIAJE_ORDEN.hastaKm(geo.curveOf(e), walked).map((p) => geo.toXY(p[0], p[1]));
       if (other) {
-        return `<path class="mg-hecho" d="M${dot(done)}" fill="none" stroke="var(--muted)" stroke-width="${3.5 * k}"`
-          + ` stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`;
+        return `<path class="mg-hecho" data-hecho="${e.id}" d="M${dot(done)}" fill="none" stroke="var(--muted)"`
+          + ` stroke-width="${3.5 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`;
       }
-      return `${line}<path d="M${dot(done)}" fill="none" stroke="${color}" stroke-width="${4.5 * k}" stroke-linecap="round"`
-        + ` stroke-linejoin="round"/>`;
+      return `${line}<path data-hecho="${e.id}" d="M${dot(done)}" fill="none" stroke="${color}"`
+        + ` stroke-width="${4.5 * k}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }).join("");
     const dots = trip.etapas.filter((e) => built.shown(e) || e.estado === "hecha").flatMap((e) => e.pueblos.slice(0, -1).map((town) => {
       const [x, y] = geo.toXY(town.lon, town.lat);
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4 * k}" fill="${town.pasado ? "var(--accent)" : "var(--surface)"}"`
+      return `<circle data-de="${e.id}" data-km="${town.km}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4 * k}"`
+        + ` fill="${town.pasado ? "var(--accent)" : "var(--surface)"}"`
         + ` stroke="var(--ink)" stroke-width="1.5"/>`;
     })).join("");
     const [sx, sy] = geo.toXY(trip.etapas[0].salida.lon, trip.etapas[0].salida.lat);
@@ -923,8 +1010,54 @@ const MAPA_GRANDE = (() => {
     bob: "mg-bob", drift: "mg-drift", fly: "mg-fly", run: "mg-run", drive: "mg-drive", leap: "mg-leap", still: "",
   };
 
+  /** The runners on the living layer: a box at their exact km with the dot, the tail that joins them with it and the squad.
+   *  `paint({ point, side, ms, running, slide })` moves the box (only a transform) and, with `slide` 0..1, the squad from above the
+   *  route to where they stand. */
+  function createRunners({ lista, resto }, built) {
+    const { stand, runner: home } = built;
+    const svgOf = (cls) => sv("svg", { class: cls, width: 1, height: 1, viewBox: "0 0 1 1", overflow: "visible", "aria-hidden": "true",
+      focusable: "false" });
+    const u = stand.size / (RUNNER_SIZE * NEAR.runnerScale);   // the whole view draws all of it smaller
+    const ground = svgOf("mg-pie");
+    const tail = sv("path", { class: "mg-piquito", fill: "var(--ink)", opacity: 0.85 });
+    const mark = sv("circle", { class: "mg-marca", r: 6 * u, fill: "var(--accent)", stroke: "var(--surface)" });
+    mark.setAttribute("stroke-width", 2.5 * u);
+    ground.append(tail, mark);
+    const figure = svgOf("mg-mono");
+    const squad = CORREDOR.peloton(figure, lista, resto);
+    const node = h("div", { class: "mg-c mg-mono-box", style: `left:${home[0].toFixed(1)}px;top:${home[1].toFixed(1)}px;` }, ground,
+      h("div", { class: "mg-m mg-bob", style: "--mg-dur:1.6s" }, figure));
+    const [x0, y0, x1, y1] = stand.box;
+    const paintTail = (x, y, aside) => {
+      if (!aside) {   // a beak under their feet
+        const feet = y + 2 * u;
+        tail.setAttribute("d", `M${-5 * u} ${feet}L${5 * u} ${feet}L0 ${-5 * u}Z`);
+        tail.setAttribute("stroke", "none");
+        return;
+      }
+      const toX = Math.max(x + x0 + 10 * u, Math.min(0, x + x1 - 10 * u));
+      const toY = Math.max(y + y0 + 30 * stand.size, Math.min(0, y + y1));
+      tail.setAttribute("d", `M0 0L${toX} ${toY}`);
+      tail.setAttribute("stroke", "var(--ink)");
+      tail.setAttribute("stroke-width", 2 * u);
+      tail.setAttribute("stroke-linecap", "round");
+    };
+    const paint = ({ point = home, side = 1, ms = 0, running = false, slide = 1 } = {}) => {
+      node.style.transform = running || point !== home
+        ? `translate(${(point[0] - home[0]).toFixed(1)}px, ${(point[1] - home[1]).toFixed(1)}px)` : "";
+      const x = stand.dx * slide;
+      const y = -stand.raise + (stand.dy + stand.raise) * slide;
+      const moved = Math.abs(x) > 0.5 || Math.abs(y + stand.raise) > 0.5;
+      paintTail(x, y, moved);
+      squad.coloca(x, y, stand.size, side);
+      squad.pose(running ? "corre" : "quieto", running ? ms / 95 : 0);
+    };
+    paint({ side: built.facing });
+    return { node, paint };
+  }
+
   /** The living layer: one element per thing, positioned by left/top; the animation runs on the inner element. */
-  function livingLayer(scene, built, ops) {
+  function livingLayer(trip, scene, built, ops) {
     const layer = h("div", { class: "mg-vivo" });
     const items = [];
     const random = seeded(seedOf("life"));
@@ -970,16 +1103,8 @@ const MAPA_GRANDE = (() => {
     });
     let runner = null;
     if (built.runner && typeof CORREDOR !== "undefined") {
-      const frame = sv("svg", { viewBox: "-30 -60 60 66", width: 60 * built.runnerK, height: 66 * built.runnerK, class: "mg-mono",
-        "aria-hidden": "true",
-        focusable: "false" });
-      const mono = CORREDOR.monito(frame, ops.corredor || {});
-      mono.coloca(0, -3, 0.5, 1);   // the size is the svg's: `runnerK` once, as in its box
-      mono.pose("quieto", 0);
-      runner = h("div", { class: "mg-c mg-mono-box", style: `left:${(built.runner[0] - 30 * built.runnerK).toFixed(0)}px;`
-        + `top:${(built.runner[1] - 60 * built.runnerK).toFixed(0)}px;` },
-      h("div", { class: "mg-m mg-bob", style: "--mg-dur:1.6s" }, frame));
-      layer.append(runner);
+      runner = createRunners(squadOf(trip, ops), built);
+      layer.append(runner.node);
     }
     const mark = h("div", { class: "mg-sel", hidden: "hidden", "aria-hidden": "true" });
     layer.append(mark);
@@ -1009,7 +1134,7 @@ const MAPA_GRANDE = (() => {
     return [
       () => { state.built = plan(trip, scene, mode, frame); },
       () => { state.fixed = fixedLayer(trip, scene, state.built, ops); },
-      () => { state.living = livingLayer(scene, state.built, ops); },
+      () => { state.living = livingLayer(trip, scene, state.built, ops); },
       () => ({ mode, built: state.built, fixed: state.fixed, ...state.living }),
     ];
   }
@@ -1033,9 +1158,172 @@ const MAPA_GRANDE = (() => {
   }
 
 
+  // ── the advance: with new km since what this phone last saw, the runners run to where they are now ──
+  /** What this phone last saw of the trip ({e: stage, km}); null = nothing (or broken), undefined = nowhere to remember it. */
+  function readSeen(key) {
+    if (!key) return undefined;
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return value && typeof value.e === "string" && Number.isFinite(value.km) ? value : null;
+    } catch (e) {
+      return e instanceof SyntaxError ? null : undefined;
+    }
+  }
+  const seenKey = (trip, ops) => (ops.quien ? VIAJE_MAPA.llaveKm(ops.quien, trip.pais) : null);
+  const stageUnderWay = (trip) => trip.etapas.find((e) => e.id === trip.ruta_actual) || null;
+
+  /** The stretches to run from `seen` to today: [{e: stage, from, to}] or null (first time, nothing new, or the stage was changed by
+   *  hand). Finishing a stage and going on in the next one of the trip are two stretches in a row; after a jump to another stage only
+   *  the new one is run, from its start. */
+  function newStretches(trip, seen) {
+    const here = stageUnderWay(trip);
+    if (!seen || !here) return null;
+    const to = Math.min(here.km_hechos, here.km);
+    if (seen.e === here.id) return to - seen.km >= RUN_LEAST_KM ? [{ e: here, from: seen.km, to }] : null;
+    const before = trip.etapas.findIndex((e) => e.id === seen.e);
+    const old = trip.etapas[before];
+    if (!old || old.estado !== "hecha") return null;
+    const joined = trip.etapas[before + 1] === here && old.km - seen.km >= RUN_LEAST_KM;
+    const stretches = [...(joined ? [{ e: old, from: Math.max(0, seen.km), to: old.km }] : []),
+      ...(to >= RUN_LEAST_KM ? [{ e: here, from: 0, to }] : [])];
+    return stretches.length ? stretches : null;
+  }
+
+  /** The stretch and km at `share` (0..1) of all the stretches. */
+  function alongStretches(stretches, share) {
+    let left = share * stretches.reduce((sum, x) => sum + x.to - x.from, 0);
+    for (let index = 0; index < stretches.length; index++) {
+      const { from, to } = stretches[index];
+      if (left <= to - from || index === stretches.length - 1) return { index, km: Math.min(from + left, to) };
+      left -= to - from;
+    }
+    return { index: 0, km: stretches[0].from };
+  }
+
+  /** The advance of one map: `ctl.run` is what is left to run (null = nothing). Only the close map runs, only in sight. */
+  function wireRun(ctl, flush) {
+    const { box, camera } = ctl;
+    let frame = 0;
+    let retry = 0;
+    let inSight = false;
+    const still = () => reduced() || typeof IntersectionObserver === "undefined" || typeof requestAnimationFrame !== "function";
+    const note = () => {
+      const [key, here] = [seenKey(ctl.trip, ctl.ops), stageUnderWay(ctl.trip)];
+      if (!key || !here) return;
+      try {
+        localStorage.setItem(key, JSON.stringify({ e: here.id, km: here.km_hechos }));
+      } catch (e) { /* no storage: it shows where it is */ }
+    };
+    const halt = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(retry);
+      frame = 0;
+    };
+    /** One picture of the run, at `run.ms`. The rest of the map is not touched. */
+    const picture = () => {
+      const { run } = ctl;
+      const { built, fixed, runner } = ctl.built.near;
+      const { geo } = built;
+      const share = Math.max(0, Math.min((run.ms - RUN_WAIT_MS) / RUN_MS, 1));
+      const eased = VIAJE_MAPA.suave(share);
+      const now = alongStretches(run.stretches, eased);
+      let point = built.runner;
+      run.stretches.forEach(({ e, from, to }, index) => {
+        const km = index < now.index ? to : index > now.index ? from : now.km;
+        const line = VIAJE_ORDEN.hastaKm(geo.curveOf(e), km).map((p) => geo.toXY(p[0], p[1]));
+        const trail = fixed.querySelector(`[data-hecho="${e.id}"]`);
+        if (trail) trail.setAttribute("d", `M${dot(line)}`);
+        fixed.querySelectorAll(`circle[data-de="${e.id}"]`).forEach((town) => {
+          town.setAttribute("fill", Number(town.getAttribute("data-km")) <= km + 1e-6 ? "var(--accent)" : "var(--surface)");
+        });
+        if (index === now.index) point = line[line.length - 1];
+      });
+      const slide = share < 1 ? 0 : VIAJE_MAPA.suave(Math.min((run.ms - RUN_WAIT_MS - RUN_MS) / RUN_SLIDE_MS, 1));
+      runner.paint({ point: share < 1 ? point : built.runner, side: facingAt(geo, run.stretches[now.index].e, now.km), ms: run.ms,
+        running: share > 0 && share < 1, slide });
+      return { point, eased };
+    };
+    /** Where the window looks before the run starts: at where the runners start. */
+    ctl.runHome = () => {
+      const { built } = ctl.built.near;
+      const { e, from } = ctl.run.stretches[0];
+      const [lon, lat] = VIAJE_ORDEN.hastaKm(built.geo.curveOf(e), from).slice(-1)[0];
+      return homeView({ ...built, runner: built.geo.toXY(lon, lat) }, ctl.frameSize());
+    };
+    ctl.paintRun = () => { if (ctl.run && ctl.built.near) picture(); };
+    const tick = (time) => {
+      frame = 0;
+      const { run } = ctl;
+      if (!run || !box.isConnected || ctl.mode !== "near") return;
+      run.ms += run.previous === null ? 0 : Math.min(time - run.previous, 64);   // after a pause it goes on where it was
+      run.previous = time;
+      const { point, eased } = picture();
+      if (run.follow) {
+        const { x, y } = { x: camera.state.cx, y: camera.state.cy };
+        run.offset = run.offset || [x - point[0], y - point[1]];
+        const goal = ctl.home();
+        const last = ctl.built.near.built.runner;
+        const lean = [0, 1].map((axis) => run.offset[axis] + (goal[axis] - last[axis] - run.offset[axis]) * eased);
+        camera.centerOn({ x: point[0] + lean[0], y: point[1] + lean[1] });
+        flush();
+      }
+      if (run.ms >= RUN_WAIT_MS + RUN_MS && !run.noted) {
+        run.noted = true;
+        note();
+      }
+      if (run.ms < RUN_WAIT_MS + RUN_MS + RUN_SLIDE_MS) frame = requestAnimationFrame(tick);
+      else ctl.run = null;
+    };
+    /** Starts (or goes on with) what is left to run, if it can be seen; with nothing to run, what is on screen is noted as seen. */
+    ctl.kick = () => {
+      if (!inSight || !box.isConnected || frame) return;
+      clearTimeout(retry);
+      if (ctl.ops.copia && ctl.ops.copia()) {   // an old copy is on screen: neither run nor noted until the fresh answer
+        retry = setTimeout(ctl.kick, COPY_RETRY_MS);
+        return;
+      }
+      if (!ctl.run) {
+        note();
+        return;
+      }
+      if (ctl.mode !== "near") return;
+      ctl.run.previous = null;
+      frame = requestAnimationFrame(tick);
+    };
+    /** What there is to run with the trip as it is now (when the map is built and when a new answer comes). */
+    ctl.setRun = () => {
+      halt();
+      const stretches = still() ? null : newStretches(ctl.trip, readSeen(seenKey(ctl.trip, ctl.ops)));
+      ctl.run = stretches ? { stretches, ms: 0, previous: null, follow: true, offset: null, noted: false } : null;
+    };
+    /** The person looked at the whole trip in the middle of the run: it ends there. */
+    ctl.endRun = () => {
+      halt();
+      if (!ctl.run || ctl.run.ms <= RUN_WAIT_MS) return;
+      if (!ctl.run.noted) note();
+      ctl.run.ms = RUN_WAIT_MS + RUN_MS + RUN_SLIDE_MS;
+      ctl.paintRun();
+      ctl.run = null;
+    };
+    ctl.haltRun = halt;
+    if (typeof IntersectionObserver !== "function") {
+      note();
+      return;
+    }
+    const watcher = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      const height = entry.intersectionRect ? entry.intersectionRect.height : 0;   // half the map or half the screen, whichever is less
+      inSight = height > 0 && height >= Math.min(entry.boundingClientRect.height, innerHeight) * 0.49;
+      if (inSight) ctl.kick();
+      else halt();
+    }, { threshold: [0, 0.25, 0.5] });
+    watcher.observe(box);
+    ctl.runWatcher = watcher;
+  }
+
   // ── the controller of one map ──
   /** What the fixed layer shows: the walked line of every stage, where the runner is and what the runner wears. */
-  const signatureOf = (trip, ops) => [trip.pais, trip.ruta_actual, JSON.stringify(ops.corredor || {}),
+  const signatureOf = (trip, ops) => [trip.pais, trip.ruta_actual, JSON.stringify([ops.corredor || {}, trip.peloton || null]),
     ...trip.etapas.map((e) => `${e.id}:${e.estado}:${e.km_hechos}`)].join("|");
   const shapeOf = (trip) => [trip.pais, trip.ruta_actual, ...trip.etapas.map((e) => `${e.id}/${e.pieza}`)].join("|");
   const pieceSignatureOf = (trip, ops, piece) => `${signatureOf(trip, ops)}|piece${piece}`;
@@ -1045,10 +1333,10 @@ const MAPA_GRANDE = (() => {
   /** Where the window looks when it opens: the runner in the middle, moved just enough to have one place with its name in it (never the
    *  runner alone on a bare trail). `built` = the close map, `frame` = [width, height] of the window. */
   function homeView(built, frame) {
-    const runner = built.runner;
+    const { runner, rooms = HOME_ROOMS } = built;
     const reachOf = (room) => [Math.max(frame[0] / 2 - room[0], 0), Math.max(frame[1] / 2 - room[1], 0)];
     const size = ([dx, dy]) => Math.hypot(dx, dy);
-    for (const [placeReach, runnerReach] of HOME_ROOMS.map((rooms) => rooms.map(reachOf))) {
+    for (const [placeReach, runnerReach] of rooms.map((pair) => pair.map(reachOf))) {
       // how far the window has to go, on one axis, for a place at `gap` px from the runner
       const shiftOf = (gap, axis) => Math.sign(gap) * Math.max(Math.abs(gap) - placeReach[axis], 0);
       const options = built.places.map(([x, y]) => [shiftOf(x - runner[0], 0), shiftOf(y - runner[1], 1)]);
@@ -1069,7 +1357,8 @@ const MAPA_GRANDE = (() => {
     ctl.world = world;
     // on the whole view a tap on a city brings the map close to it; close up it opens its sheet
     const tocar = (...args) => (ctl.mode === "far" ? goTo(args[0]) : ctl.ops.tocar(...args));
-    const proxy = { estado: { sel: null }, tocar, corredor: ops.corredor };
+    const proxy = { estado: { sel: null }, tocar,
+      get corredor() { return ctl.ops.corredor; }, get grupo() { return ctl.ops.grupo; } };
     // `ops.frame` = [width, height] of the place it has to fill (the full screen); without it, the usual frame at the width of the box
     const frameSize = () => {
       const { frame } = ctl.ops;
@@ -1115,12 +1404,15 @@ const MAPA_GRANDE = (() => {
     };
     ctl.schedule = schedule;
 
+    wireRun(ctl, () => flush());
     const home = () => {
       const current = ctl.built.near.built;
       if (current.runner) return homeView(current, frameSize());
       return current.geo.toXY(ctl.trip.etapas[0].salida.lon, ctl.trip.etapas[0].salida.lat);
     };
+    ctl.home = home;
     function show(name) {
+      if (name === "far") ctl.endRun();
       const current = modeOf(name);
       // coming back finds it where it was
       if (ctl.mode === "near" && ctl.opened) ctl.nearView = { x: camera.state.cx, y: camera.state.cy };
@@ -1137,7 +1429,10 @@ const MAPA_GRANDE = (() => {
       camera.state.limits = { box: { x: 0, y: 0, w: size.w, h: size.h }, minZoom: 1, maxZoom: 1, keep };
       if (name === "far") camera.centerOn({ x: size.w / 2, y: size.h / 2 });
       else if (ctl.nearView) camera.centerOn(ctl.nearView);
-      else camera.centerOn({ x: home()[0], y: home()[1] });
+      else {
+        const [x, y] = ctl.run ? ctl.runHome() : home();
+        camera.centerOn({ x, y });
+      }
       ctl.opened = ctl.opened || name === "near";
       awake = new Set();
       lastWake = null;
@@ -1145,6 +1440,10 @@ const MAPA_GRANDE = (() => {
       flush();
       wake(camera.viewBox(), true);
       ctl.setSel(ctl.ops.estado.sel);
+      if (name === "near") {
+        ctl.paintRun();
+        ctl.kick();
+      }
     }
     ctl.show = show;
 
@@ -1152,6 +1451,7 @@ const MAPA_GRANDE = (() => {
     function goTo(id) {
       const node = modeOf("near").built.nodes.find((n) => n.id === id);
       if (!node) return;
+      if (ctl.run) ctl.run.follow = false;
       ctl.nearView = { x: node.x, y: node.y };
       show("near");
       refreshButtons();
@@ -1187,6 +1487,7 @@ const MAPA_GRANDE = (() => {
 
     function glideTo(point) {
       cancelAnimationFrame(ctl.glide);
+      if (ctl.run) ctl.run.follow = false;
       const from = { x: camera.state.cx, y: camera.state.cy };
       const goal = { ...from };
       camera.centerOn({ x: point[0], y: point[1] });
@@ -1223,6 +1524,7 @@ const MAPA_GRANDE = (() => {
       ctl.ops = nextOps;
       ctl.signature = signatureOf(nextTrip, nextOps);
       ctl.built = {};
+      ctl.setRun();
       if (mode === "near") ctl.nearView = view;
       show(mode);
       if (mode === "near") {
@@ -1235,8 +1537,11 @@ const MAPA_GRANDE = (() => {
     ctl.dispose = () => {
       cancelAnimationFrame(ctl.frame);
       cancelAnimationFrame(ctl.glide);
+      ctl.haltRun();
+      if (ctl.runWatcher) ctl.runWatcher.disconnect();
       (ctl.observers || []).forEach((observer) => observer.disconnect());
     };
+    ctl.setRun();
     show(ops.whole ? "far" : "near");
     refreshButtons();
     return ctl;
@@ -1253,7 +1558,8 @@ const MAPA_GRANDE = (() => {
     const label = T("sitio.viaje.orden.mapa_pieza", { n: piece + 1 });
     const box = h("div", { class: "mg-caja mg-pieza", role: "group", "aria-label": label }, world);
     Object.assign(ctl, { box, world });
-    const proxy = { estado: { sel: null }, tocar: (...args) => ctl.ops.tocar(...args), corredor: ops.corredor };
+    const proxy = { estado: { sel: null }, tocar: (...args) => ctl.ops.tocar(...args),
+      get corredor() { return ctl.ops.corredor; }, get grupo() { return ctl.ops.grupo; } };
     const finish = (built, width) => {
       built.items.forEach((item) => item.element.classList.remove("mg-rest"));   // all of it is inside the frame: nothing rests
       world.replaceChildren(built.fixed, built.layer);
@@ -1362,6 +1668,7 @@ const MAPA_GRANDE = (() => {
         if (Math.hypot(dx, dy) < DRAG_PX) return;
         start.moving = true;
         ctl.dragged = true;
+        if (ctl.run) ctl.run.follow = false;   // the person moves the window: it no longer goes with the runners
         cancelAnimationFrame(ctl.glide);
         if (typeof MAPA_VIDA !== "undefined") MAPA_VIDA.close();
         if (box.setPointerCapture) {
@@ -1486,6 +1793,7 @@ const MAPA_GRANDE = (() => {
     if (saved && saved.signature === signature) {
       saved.ops = ops;
       saved.setSel(ops.estado.sel);
+      saved.kick();   // the fresh answer may say the same as the copy: what was waiting for it goes on
       return saved;
     }
     if (saved && shapeOf(saved.trip) === shapeOf(trip)) {
@@ -1502,5 +1810,6 @@ const MAPA_GRANDE = (() => {
   }
 
   return { registrar, tiene, obtener, pieza, plan, artOf, geometry, seeded, insidePolygon, landTest, overlaps, sampleLines, awakeIndexes,
-    createPlanner, homeView, ultimo: null, ultimoPieza: null, NEAR, FAR, PIECE, BOX_SIZE, WAKE_MARGIN, scenes };
+    createPlanner, homeView, newStretches, alongStretches, squadOf, ultimo: null, ultimoPieza: null, NEAR, FAR, PIECE, BOX_SIZE,
+    WAKE_MARGIN, scenes };
 })();

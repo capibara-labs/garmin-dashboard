@@ -511,6 +511,7 @@
 .mg-sel { position: absolute; box-sizing: border-box; border: 2.5px solid var(--focus); border-radius: 50%; pointer-events: none; }
 .mg-sel[hidden] { display: none; }
 .mg-mono-box { pointer-events: none; }
+.mg-mono-box > * { position: absolute; left: 0; top: 0; }
 .mg-todo .mg-c.mv-react { pointer-events: all; }
 
 @media (prefers-reduced-motion: no-preference) {

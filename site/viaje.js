@@ -606,6 +606,7 @@ const VIAJE = (() => {
       grupo, csrf: ops.csrf, url: ops.url || "/api/viaje/elegir", puedeElegir: grupo ? !!trip.puede_elegir : true,
       adminNombre: d.admin_nombre, personas: d.n_personas, entraste: trip.entraste, mensaje: ops.mensaje,
       corredor: grupo ? {} : { foto: d.foto, reloj: d.reloj, viste: d.viste, mascota: d.mascota },
+      quien: grupo ? "g" + ((urlVer.match(/grupos\/([^/]+)\//) || [])[1] || "") : "p", copia: () => !!ops.copia,
       pedir: pedirViaje, confirmar: dialogoConfirma, repintar, selector, alElegir: avisa,
       nivel: d.pasaporte ? nivel : null, pasaporte: d.pasaporte ? pasaporte : null, viajes, irAViaje,
       vida: () => (grupo ? vidaGrupoNodo(d.vida) : vidaNodo(d.vida)),
