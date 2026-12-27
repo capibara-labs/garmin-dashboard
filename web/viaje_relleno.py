@@ -123,5 +123,5 @@ def aviso(db: Session, uid: int, zona: str, idioma: str, consumir: bool = True) 
         for f in filas:
             f.relleno = False
         db.commit()
-    clave = "viaje.relleno_x" if lugares else "viaje.relleno_x_solo"
+    clave = ("viaje.relleno_x_uno" if lugares == 1 else "viaje.relleno_x") if lugares else "viaje.relleno_x_solo"
     return {"titulo": i18n.t("viaje.relleno_t", idioma), "texto": i18n.t(clave, idioma, sellos=sellos, n=lugares)}
