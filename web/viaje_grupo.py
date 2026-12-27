@@ -949,13 +949,15 @@ def _tarjeta_hoy_orden(db: Session, grupo_id: int, viaje: Viaje, yo: int, hoy: d
     if viaje is None or viaje.ruta is None or not viaje_etapas_grupo.es_orden(viaje):
         return None
     d = _Datos(db, viaje, grupo_id, miembros=True, viewer=yo)
-    tarjeta = viaje_etapas_grupo.estado(db, viaje, d, db.get(Usuario, yo), False, hoy, idioma, (viaje.pais,), avisos=False)["viajes"][0]["hoy"]
+    item = viaje_etapas_grupo.estado(db, viaje, d, db.get(Usuario, yo), False, hoy, idioma, (viaje.pais,), avisos=False)["viajes"][0]
+    tarjeta = item["hoy"]
     if tarjeta is None:
         return None
+    mi_km = next((x["km"] for x in item.get("miembros", []) if x["yo"]), 0.0)   # «Tu parte»: what the viewer put into the stage under way
     d.fotos = perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
     d.relojes = tubo.con_reloj(db, [u.id for m, u in d.miembros if not m.pausado])
     _viste_de(db, d, viaje.pais)   # an ordered trip too: its clothes come by number of stamps
-    return {**tarjeta, "corredores": _corredores_hoy(d, [t for t in d.tramos if not t.cerrado], yo)}
+    return {**tarjeta, "corredores": _corredores_hoy(d, [t for t in d.tramos if not t.cerrado], yo), **({"mi_km": mi_km} if mi_km > 0 else {})}
 
 
 def _recortado(db: Session, uid: int, tramos: list[ViajeTramo], llegada: date) -> float:
