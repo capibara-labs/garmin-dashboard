@@ -273,6 +273,20 @@ def puede_elegir(admin: bool, viaje: Viaje | None, tramos: list[ViajeTramo], hoy
     return admin or viaje is None or viaje.ruta is None or any(auto_cambiable(t, hoy) for t in tramos if not t.cerrado)
 
 
+def _repartos(item: dict, d, color: dict[int, int], visibles: set[int], tramos: list[ViajeTramo], lap: list[ViajeTramo]) -> None:
+    """Leaves in the done stages and in the one under way (`lap`) of a trip its `reparto` = [{color, km}]: what each person put in, in the order of the
+    bar under the map (the biggest first; who left, is paused or is hidden, together, in gray (0), last). From the tramos already read."""
+    for etapa in item["etapas"]:
+        suyos = lap if etapa["id"] == item["ruta_actual"] else [t for t in tramos if t.terminado and base_de(t.ruta) == etapa["id"]] if etapa["hecha"] else []
+        por: dict[int, float] = {}
+        for t in suyos:
+            c = color.get(t.usuario_id, 0) if t.usuario_id in visibles else 0
+            por[c] = por.get(c, 0.0) + max(0.0, d.km_vivo(t))
+        reparto = [{"color": c, "km": round(km, 2)} for c, km in sorted(por.items(), key=lambda x: (x[0] == 0, -x[1], x[0])) if km >= 0.05]
+        if reparto:
+            etapa["reparto"] = reparto
+
+
 def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date, idioma: str = "es", zonas: tuple = orden.TRIPS, avisos: bool = True) -> dict:
     """`orden` of the group's trip: the shape of a person's (`viaje_etapas.estado`) plus, in each trip, `puede_elegir` (the viewer may change stage
     now), `mueve` (changing the stage by hand now moves ALL the km of the one under way to the new one: the system started it in the last days; else
@@ -308,6 +322,7 @@ def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date,
         for t in lap:
             por[t.usuario_id] = por.get(t.usuario_id, 0.0) + d.km_vivo(t)
         activos = {u.id: u for m, u in d.miembros if not m.pausado}
+        _repartos(item, d, vg._colores(d)[1], {uid for uid in activos if uid not in d.ocultos}, tramos, lap)
         item["miembros"] = [{"nombre": grupos.nombre_de(activos[uid]) if uid not in d.ocultos else None, "km": round(km, 1), "yo": uid == usuario.id}
                             for uid, km in sorted(por.items(), key=lambda x: (grupos.nombre_de(activos[x[0]]).casefold() if x[0] in activos else "~", x[0] or 0))   # (a deleted account has no id)
                             if uid in activos]

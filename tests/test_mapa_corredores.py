@@ -107,7 +107,7 @@ return { start, waiting, half, end, again: !!again.run };
     assert out["start"]["run"] is False and out["start"]["moved"] == "" and out["start"]["memory"]["km"] == 5   # the first time: still, noted
     assert out["waiting"]["moved"] and out["waiting"]["memory"]["km"] == 5
     assert out["half"]["moved"] not in ("", out["waiting"]["moved"]) and out["half"]["memory"]["km"] == 5
-    assert out["waiting"]["trail"] <= out["half"]["trail"] <= out["end"]["trail"]
+    assert 0 < out["waiting"]["trail"] < out["half"]["trail"] < out["end"]["trail"]
     assert out["end"]["moved"] == "" and out["end"]["memory"]["km"] == 14 and out["end"]["run"] is None and out["end"]["same"]   # nothing was rebuilt
     assert abs(out["end"]["center"][0] - out["end"]["home"][0]) < 2 and abs(out["end"]["center"][1] - out["end"]["home"][1]) < 2
     assert out["half"]["center"] != out["end"]["center"] and out["again"] is False

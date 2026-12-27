@@ -147,6 +147,12 @@ def test_every_creature_has_its_name_and_fact_in_both_languages():
 
 
 PLAN = """
+const crossesRoute = (built, t) => {   // the drawing of a place touches its own dot, so it is on the piece of route that leaves it
+  const spot = [...built.stagePlaces, ...built.towns].find((x) => x.box === t.box);
+  if (!spot) return built.planner.onRoute(t.box, 0);
+  return built.planner.samples.some(([x, y]) => x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3]
+    && Math.hypot(x - spot.anchor[0], y - spot.anchor[1]) > spot.radius + 6);
+};
 const trip = MAPA_GRANDE.ultimo.trip;
 const scene = MAPA_GRANDE.scenes.baja_california;
 const stats = (mode) => {
@@ -160,7 +166,7 @@ const stats = (mode) => {
     if (MAPA_GRANDE.overlaps(a.box, b.box)) pairs.push([a.kind + ":" + a.id, b.kind + ":" + b.id]);
   }));
   // the names have a halo and the placer of VIAJE_ORDEN keeps the crossings to a minimum; the dots, buttons and the runner are on the route
-  const onRoute = taken.filter((t) => !["dot", "node", "runner", "label", "leader"].includes(t.kind) && built.planner.onRoute(t.box, 0)).map((t) => t.kind + ":" + t.id);
+  const onRoute = taken.filter((t) => !["dot", "node", "runner", "label", "leader"].includes(t.kind) && crossesRoute(built, t)).map((t) => t.kind + ":" + t.id);
   const outside = taken.filter((t) => t.box[0] < 0 || t.box[1] < 0 || t.box[2] > built.geo.world.w || t.box[3] > built.geo.world.h
     ).filter((t) => t.kind !== "ripple").map((t) => t.kind + ":" + t.id);
   const kept = scene.living.filter((t) => mode === "near" || (t.far !== false && !t.tied));   // a tied thing may be left out of the whole view
@@ -248,6 +254,12 @@ return { ids, byId: Object.fromEntries(ids.map((id) => [id, place(id).map((p) =>
 
 # ── every trip, every mode (close, whole, each piece) at several points of the trip: what the plan must always keep ──
 AUDIT = """
+const crossesRoute = (built, t) => {   // the drawing of a place touches its own dot, so it is on the piece of route that leaves it
+  const spot = [...built.stagePlaces, ...built.towns].find((x) => x.box === t.box);
+  if (!spot) return built.planner.onRoute(t.box, 0);
+  return built.planner.samples.some(([x, y]) => x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3]
+    && Math.hypot(x - spot.anchor[0], y - spot.anchor[1]) > spot.radius + 6);
+};
 const base = MAPA_GRANDE.ultimo.trip;
 const scene = MAPA_GRANDE.scenes[base.pais];
 let WIDTH = 330;
@@ -276,9 +288,10 @@ const audit = (trip, modeName, piece) => {
     if (a.kind === "ripple" && b.kind === "ripple") return;
     if (a.kind === "leader" || b.kind === "leader") return;   // a thin line is room kept free, not a thing; the crossings are checked below
     if (a.id === b.id) return;   // a name touches its own place
+    if ([a.kind, b.kind].includes("runner") && built.stand && !built.stand.free) return;   // with no free spot they stay above their km
     if (MAPA_GRANDE.overlaps(a.box, b.box)) say("overlap", `${a.kind}:${a.id} ${b.kind}:${b.id}`);
   }));
-  taken.filter((t) => !["dot", "node", "runner", "label", "leader"].includes(t.kind) && built.planner.onRoute(t.box, 0)).forEach((t) => say("route", `${t.kind}:${t.id}`));
+  taken.filter((t) => !["dot", "node", "runner", "label", "leader"].includes(t.kind) && crossesRoute(built, t)).forEach((t) => say("route", `${t.kind}:${t.id}`));
   taken.filter((t) => t.kind !== "ripple" && (t.box[0] < 0 || t.box[1] < 0 || t.box[2] > geo.world.w || t.box[3] > geo.world.h))
     .forEach((t) => say("outside", `${t.kind}:${t.id}`));
   // nothing lost: every thing of the scene that belongs to this map is on it
@@ -337,8 +350,8 @@ const audit = (trip, modeName, piece) => {
       const label = built.labels.find((l) => l.id === p.id);
       if (!label) { dropped.push(p.name); return; }
       const gap = gapOf(label.box, p);
-      if (gap > (label.leader ? 28.5 : 10.5)) say("name", `${p.name} (a town) is ${Math.round(gap)} px from its place ${JSON.stringify(label)} at ${Math.round(p.x)},${Math.round(p.y)} ${trip.ruta_actual}`);
-      everyPoint.filter((o) => o !== p).forEach((o) => { if (gapOf(label.box, o) < gap - 0.5) say("name", `${p.name} is nearer to ${o.name}`); });
+      if (gap > (label.far ? 60.5 : label.leader ? 28.5 : 10.5)) say("name", `${p.name} (a town) is ${Math.round(gap)} px from its place ${JSON.stringify(label)} at ${Math.round(p.x)},${Math.round(p.y)} ${trip.ruta_actual}`);
+      everyPoint.filter((o) => o !== p && !label.far).forEach((o) => { if (gapOf(label.box, o) < gap - 0.5) say("name", `${p.name} is nearer to ${o.name}`); });
     });
   }
   // the drawings of the places: one each, the start of a circuit has none of its own
@@ -600,7 +613,8 @@ def test_every_trip_in_every_mode_keeps_everything_in_place_at_several_points_of
         assert r["problems"] == [], (zona, r["mode"], r.get("piece"), r["stage"], r["problems"])
         assert r["labels"] >= 3 and r["living"] >= 2, (zona, r["mode"], r)
         assert r["decor"] >= 3 or r["mode"] == "far", (zona, r["mode"], r)
-        assert r["places"] >= r["nodes"] - 1   # every stage keeps its drawing (the start of a circuit shares the last one)
+        # every stage keeps its drawing (the start of a circuit shares the last one); in the whole view one that cannot touch its dot is left out
+        assert r["places"] >= r["nodes"] - (2 if r["mode"] == "far" else 1), (zona, r["mode"], r["places"], r["nodes"])
 
 
 @pytest.mark.parametrize("zona", list(ZONES))

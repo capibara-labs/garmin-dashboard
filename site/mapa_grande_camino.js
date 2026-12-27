@@ -29,8 +29,8 @@
     { draw: "oak", area: [-6.5, 43.2, -5.6, 43.5], n: 10, size: [0.8, 1.1] },
     { draw: "chestnut", area: [-7.5, 42.7, -6.4, 43.25], n: 14, size: [0.55, 0.7] },
     { draw: "vineyard", area: [-8.7, 41.6, -7.7, 42.6], n: 14, size: [0.9, 1.1] },
-    { draw: "horreo", area: [-7.9, 43.0, -5.9, 43.4], n: 9, size: [0.55, 0.7] },
-    { draw: "horreo", area: [-9.1, 42.8, -8.2, 43.1], n: 4, size: [0.55, 0.7] },
+    { draw: "horreo", area: [-7.9, 43.0, -5.9, 43.4], n: 5, size: [0.55, 0.7] },
+    { draw: "horreo", area: [-9.1, 42.8, -8.2, 43.1], n: 2, size: [0.55, 0.7] },
     { draw: "bell_cow", area: [-7.9, 42.85, -6.9, 43.4], n: 8, size: [0.7, 0.9] },
     { draw: "bell_cow", area: [-6.4, 43.2, -5.6, 43.5], n: 5, size: [0.7, 0.9] },
     { draw: "sheep", area: [-7.4, 41.7, -6.3, 43.3], n: 12, size: [0.9, 1.1] },
@@ -79,5 +79,7 @@
 
   // the name of Santiago de Compostela is long: the map writes this one (a short name next to the place)
   const short = { santiago: "sitio.viaje.camino.santiago_corto" };
-  MAPA_GRANDE.registrar("camino_santiago", { texts: "camino", drawings, land, living, short });
+  // what could be taken for a place: it stands clear of the places and of the route
+  const buildings = ["horreo", "arrow", "cruceiro", "hospital"];
+  MAPA_GRANDE.registrar("camino_santiago", { texts: "camino", drawings, buildings, land, living, short });
 })();

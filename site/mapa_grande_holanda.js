@@ -31,10 +31,10 @@
   const land = [
     { draw: "tulips", area: [4.45, 52.15, 4.65, 52.35], n: 6, size: [0.9, 1.1] },
     { draw: "tulips", area: [5.72, 52.55, 6.0, 52.8], n: 5, size: [0.9, 1.1] },
-    { draw: "windmill", area: [4.52, 51.84, 4.74, 51.95], n: 3, size: [0.5, 0.6] },
-    { draw: "windmill", area: [4.7, 52.4, 4.92, 52.55], n: 3, size: [0.5, 0.6] },
-    { draw: "windmill", area: [4.6, 52.6, 5.0, 52.9], n: 4, size: [0.5, 0.6] },
-    { draw: "greenhouse", area: [4.1, 51.92, 4.3, 52.05], n: 3, size: [0.8, 1] },
+    { draw: "windmill", area: [4.52, 51.84, 4.74, 51.95], n: 2, size: [0.5, 0.6] },
+    { draw: "windmill", area: [4.7, 52.4, 4.92, 52.55], n: 2, size: [0.5, 0.6] },
+    { draw: "windmill", area: [4.6, 52.6, 5.0, 52.9], n: 2, size: [0.5, 0.6] },
+    { draw: "greenhouse", area: [4.1, 51.92, 4.3, 52.05], n: 2, size: [0.8, 1] },
     { draw: "sheep", area: [4.7, 53.0, 4.95, 53.19], n: 7, size: [0.9, 1.1] },
     { draw: "sheep", area: [5.4, 53.0, 6.0, 53.25], n: 7, size: [0.9, 1.1] },
     { draw: "cow", area: [4.5, 52.4, 5.0, 52.9], n: 6, size: [0.8, 1] },
@@ -84,5 +84,7 @@
     sea("gull", "gull", 4.1, 52.6, "fly", [60, 8, 60, 8], { duration: 14, far: false }),
   ];
 
-  MAPA_GRANDE.registrar("holanda_orden", { texts: "holanda", drawings, islands, lakes, land, living });
+  // what could be taken for a place: it stands clear of the places and of the route
+  const buildings = ["windmill", "greenhouse", "barrier", "houseboat", "cheese_market", "dike_boy"];
+  MAPA_GRANDE.registrar("holanda_orden", { texts: "holanda", drawings, buildings, islands, lakes, land, living });
 })();
