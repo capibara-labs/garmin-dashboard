@@ -1313,8 +1313,11 @@ body:has(.flotante.en-cuarta) .tabs.tabs-chats a:nth-child(3) { grid-column: 4; 
 .dg-mapa-dentro .mg-caja, .dg-mapa-dentro .v-mapa { margin: 0; }
 .dg-mapa-dentro .v-chips { display: none; }   /* the buttons of the classic map live on the full screen only */
 .dg-mapa.dg-lleno .dg-mapa-esq { display: none; }
-.dg-mapa-toque { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; cursor: pointer; }
-.dg-pildora { position: absolute; right: var(--space-8); bottom: var(--space-8); padding: var(--space-4) var(--space-12); border-radius: var(--radius-pill);
+.dg-mapa-dentro .mg-caja { aspect-ratio: auto; border-radius: 0; }   /* the engine builds it for this size (`ops.frame`) */
+.dg-mapa-dentro .v-cerca { display: none; }   /* the whole trip is on the full screen: «Ver completo» takes its corner */
+.dg-mapa-toque { position: absolute; right: 0; bottom: 0; display: grid; place-items: end; min-width: 44px; min-height: 44px; padding: var(--space-8);
+  border: 0; background: transparent; cursor: pointer; }   /* only the corner: the rest of the map is dragged */
+.dg-pildora { padding: var(--space-4) var(--space-12); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--ink); font: 700 var(--text-s)/1.4 var(--font-sans); box-shadow: 0 0 0 1px var(--grid); }
 .dg-mapa .actualizando { position: absolute; top: var(--space-8); right: var(--space-8); }
 

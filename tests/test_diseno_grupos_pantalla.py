@@ -332,3 +332,31 @@ const note = q(".dg-nota-viaje")[0];
 return { text: note.textContent, hidden: note.hidden, layered: q(".dg-mapa .mg-caja").length };
 """)
     assert "nuevo viaje por" in out["text"] and out["hidden"] is False and out["layered"] == 1, out
+
+
+def test_the_map_on_the_group_screen_is_dragged_there_and_shows_only_the_trail_under_way(web_ctx):
+    """Pedro, 2026-12-26: the map must move without opening it, with the current route only; and no little squares on the cities."""
+    m, uid, cl = _montar(web_ctx, orden=True, pais="baja_california")
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+const box = q(".dg-mapa .mg-caja")[0];
+const near = MAPA_GRANDE.ultimo;
+const trails = (map) => (map.built.near.fixed.querySelector("g").innerHTML.match(/stroke-dasharray/g) || []).length;
+const towns = near.trip.etapas.map((e) => e.pueblos.slice(0, -1).map((p) => p.nombre));
+const names = [...box.querySelectorAll("text")].map((t) => t.textContent);
+const before = [near.camera.state.cx, near.camera.state.cy];
+const send = (type, x, y) => box.toca(type, { clientX: x, clientY: y, pointerId: 1, pointerType: "touch", button: 0, isPrimary: true });
+send("pointerdown", 200, 200);
+for (let i = 1; i <= 6; i++) send("pointermove", 200 - i * 6, 200 - i * 12);
+send("pointerup", 164, 128);
+const moved = near.camera.state.cx !== before[0] || near.camera.state.cy !== before[1];
+const stuck = box.closest("[inert]") !== null;
+const here = [trails(near), names.includes(towns[0][0]), names.includes(towns[1][0]), box.querySelectorAll(".vo-nodo").length];
+const squares = [...box.querySelectorAll(".vo-nodo")].filter((n) => n.querySelector("rect")).length;
+q(".dg-mapa-toque")[0].click(); await asentar(5);
+const full = MAPA_GRANDE.ultimo;
+return { pan: box.classList.contains("v-pan"), moved, stuck, here, squares, another: full !== near, all: trails(full), stages: near.trip.etapas.length };
+""")
+    assert out["pan"] and out["moved"] and not out["stuck"], out
+    assert out["here"] == [1, True, False, out["stages"]] and out["squares"] == 0, out   # one trail and its towns; every city keeps its dot
+    assert out["another"] and out["all"] == out["stages"], out   # the full screen has all the trails

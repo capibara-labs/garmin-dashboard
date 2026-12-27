@@ -2,7 +2,7 @@
 // la lista de etapas en orden y la acción de la etapa que se toca (hacer, repetir o terminar la anterior). Python decide todo
 // (`orden.viajes[]` de GET /api/viaje y /api/grupos/<id>/viaje); aquí solo se dibuja. Se pide con Tu viaje, tras viaje_pasaporte.js.
 // Cada etapa se cuenta por su forma además de su color: hecha (palomita), en curso (anillo con punto), abierta (círculo vacío),
-// cerrada (cuadrito).
+// cerrada (bolita apagada).
 const VIAJE_ORDEN = (() => {
   const ANCHO = 360;
   const HIT = 24;   // half the side of the tappable area of a stage: 48 px, more than the 44 px of a finger
@@ -183,9 +183,8 @@ const VIAJE_ORDEN = (() => {
     const partes = [];
     if (e.meta) partes.push(sv("circle", { r: r + 3.5, fill: "none", stroke: "var(--festejo)", "stroke-width": 2.5 }));
     if (e.estado === "cerrada") {
-      partes.push(sv("rect", { x: -r, y: -r, width: 2 * r, height: 2 * r, rx: 3, fill: "var(--grid)",
-        stroke: "var(--muted)", "stroke-width": 2 }));
-      partes.push(sv("path", { d: `M${-r * 0.5} 0H${r * 0.5}`, stroke: "var(--muted)", "stroke-width": 2, "stroke-linecap": "round" }));
+      // a quiet solid dot: the drawing of the city is beside it (an open one is hollow and bigger)
+      partes.push(sv("circle", { r: r * 0.8, fill: "var(--muted)", stroke: "var(--surface)", "stroke-width": 1.5 }));
     } else if (e.estado === "hecha") {
       partes.push(sv("circle", { r, fill: "var(--accent)", stroke: "var(--ink)", "stroke-width": 1.5 }));
       partes.push(sv("path", { d: `M${-r * 0.45} ${r * 0.05}L${-r * 0.1} ${r * 0.4}L${r * 0.5} ${-r * 0.35}`, fill: "none",

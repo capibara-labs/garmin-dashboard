@@ -209,7 +209,7 @@ function disenoBarra(a, orden, id) {
     onAbrir: () => disenoHojaAporte(a, orden) });
 }
 
-// ---------- the map of a trip: not dragged on the screen, dragged on the whole screen ----------
+// ---------- the map of a trip: dragged where it is, and on the whole screen ----------
 
 const disenoMapas = {};   // {key: state}: one per trip («g12», «mio»), kept so a repaint of the screen finds its estado and its built maps
 
@@ -232,7 +232,7 @@ function disenoVerLlegada(e) {
 
 /** The sheet of a stage tapped on the full screen map: its name, state and fact; if it is already won, a button to see its arrival
  *  again. */
-function disenoHojaEtapa(m, id) {
+function disenoHojaEtapa(m, id, estado, mapa) {
   const trip = disenoTripActivo(m.datos);
   const etapa = trip && trip.etapas.find((x) => x.id === id);
   if (!etapa) return;
@@ -246,29 +246,30 @@ function disenoHojaEtapa(m, id) {
   const hoja = grupoDialogo(etapa.nombre, [h("p", {}, T(`sitio.viaje.orden.estado_${etapa.estado}`)),
     etapa.dato ? h("p", { class: "nota" }, etapa.dato) : null, ver]);
   hoja.addEventListener("close", () => {
-    m.estGrande.sel = null;
-    if (m.grande) m.grande.setSel(null);
+    estado.sel = null;
+    if (mapa) mapa.setSel(null);
   });
 }
 
-/** What the layered maps ask of the page: whose trip it is, who runs, and the tap on a stage (only the full screen map has taps). */
+/** What the layered maps ask of the page: whose trip it is, who runs, and the tap on a stage. */
 function disenoOps(m, estado) {
   const d = m.datos;
   const corredor = m.grupo ? {} : { foto: d.foto, reloj: d.reloj, viste: d.viste, mascota: d.mascota };
   return { grupo: m.grupo, corredor, personas: d.n_personas, estado,
     tocar: (id) => {
+      const mapa = estado === m.estCerca ? m.cerca : m.grande;
       estado.sel = id;
-      if (m.grande) m.grande.setSel(id);
-      disenoHojaEtapa(m, id);
+      if (mapa) mapa.setSel(id);
+      disenoHojaEtapa(m, id, estado, mapa);
     } };
 }
 
-/** The map nodes of an ordered trip: the piece map for the screen (never dragged), the big layered map for the full screen. */
+/** The map nodes of an ordered trip: on the screen the close map, dragged there, with only the trail of the stage under way; the whole
+ *  trip on the full screen. */
 function disenoMapaOrden(m, trip) {
   const rica = typeof MAPA_GRANDE !== "undefined" && MAPA_GRANDE.tiene(trip.pais);
-  m.estPieza = m.estPieza || { sel: null };
+  m.estCerca = m.estCerca || { sel: null };
   m.estGrande = m.estGrande || { sel: null };
-  const opsPieza = disenoOps(m, m.estPieza);
   const opsGrande = disenoOps(m, m.estGrande);
   m.completo = (frame) => {   // `frame` = [width, height] of the free screen: the layered map is built to fill it
     m.grande = rica ? MAPA_GRANDE.obtener(trip, { ...opsGrande, frame }) : null;
@@ -276,11 +277,16 @@ function disenoMapaOrden(m, trip) {
   };
   m.devolver = null;
   m.tipo = "orden";
-  return rica ? MAPA_GRANDE.pieza(trip, trip.pieza_actual, opsPieza).box : VIAJE_ORDEN.mapa(trip, trip.pieza_actual, opsPieza).svg;
+  const opsCerca = disenoOps(m, m.estCerca);
+  if (!rica) return VIAJE_ORDEN.mapa(trip, trip.pieza_actual, opsCerca).svg;
+  const frame = [m.caja.clientWidth || 360, m.caja.clientHeight || 280];
+  m.cerca = MAPA_GRANDE.obtener(trip, { ...opsCerca, frame, onlyCurrent: true });
+  return m.cerca.box;
 }
 
-/** A classic route: the map the old page draws, taken from a page built apart. It is the same node on the screen (not dragged: a button
- *  covers it) and on the full screen (its own drag and buttons, as today); `devolver` puts it back when the full screen closes. */
+/** A classic route: the map the old page draws, taken from a page built apart. It is the same node on the screen (dragged
+ *  there when it opens close up) and on the full screen (with its buttons too, as today); `devolver` puts it back when the
+ *  full screen closes. */
 function disenoMapaClasico(m, d) {
   const apart = h("div", { class: "dg-aparte" });
   const ops = { csrf: ($("app") && $("app").dataset.csrf) || "", estado: m.estadoViaje, copia: m.esCopia,
@@ -401,12 +407,12 @@ function disenoAbrirCompleto(m) {
   cerrar.focus({ preventScroll: true });
 }
 
-/** One map slot: the box with its reserved height, the button over it («Ver completo», a tap anywhere), and the request of the trip
+/** One map slot: the box with its reserved height, the button in its corner («Ver completo»), and the request of the trip
  *  (the phone's copy first, then the fresh answer, the ring in the corner while it comes). `clave` = «g12» or «mio». */
 function disenoMapa(clave, { grupo, id, orden, nombre, pieNodo, alAporte }) {
   const m = disenoMapas[clave] || (disenoMapas[clave] = { estadoViaje: {}, clave });
   Object.assign(m, { grupo, id, pieNodo, alAporte, nombre, nodo: null, huella: "" });
-  m.dentro = h("div", { class: "dg-mapa-dentro", inert: true });
+  m.dentro = h("div", { class: "dg-mapa-dentro" });
   const toque = h("button", { type: "button", class: "dg-mapa-toque", "aria-label": T("sitio.dg.mapa_abrir") },
     h("span", { class: "dg-pildora" }, T("sitio.dg.ver_completo")));
   const espera = DS.esqueleto({ forma: "bloque", alto: "100%" });

@@ -548,7 +548,8 @@ const MAPA_GRANDE = (() => {
     const random = seeded(seedOf(`${trip.pais}-${mode.name}${trip.pieza === undefined ? "" : trip.pieza}`));
     const lines = stages.map((e) => geo.curveOf(e).map((p) => geo.toXY(p[0], p[1])));
     const planner = createPlanner(lines);
-    const out = { mode: mode.name, geo, k, lines, planner };
+    const shown = (e) => !mode.only || e.id === mode.only;   // `mode.only`: just the trail and the towns of that stage
+    const out = { mode: mode.name, geo, k, lines, planner, shown };
     ["stagePlaces", "towns", "nodes", "decor", "living", "ripples", "labels"].forEach((name) => { out[name] = []; });
 
     // the buttons and dots first: nothing is ever drawn on them (nor on «Acercar», bottom right of the whole view)
@@ -586,7 +587,7 @@ const MAPA_GRANDE = (() => {
       namePoints.push({ id: "start", kind: "dot", x: start[0], y: start[1], r: 7, text: startLabel, size: mode.label, strong: true });
     }
     if (mode.townNames) {
-      stages.forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
+      stages.filter(shown).forEach((e) => e.pueblos.slice(0, -1).forEach((town) => {
         const [tx, ty] = geo.toXY(town.lon, town.lat);
         namePoints.push({ id: town.id, kind: "dot", x: tx, y: ty, r: 6, text: town.nombre, size: mode.townLabel, strong: false });
       }));
@@ -849,6 +850,7 @@ const MAPA_GRANDE = (() => {
     const towns = built.towns.map((t) => at(t.x, t.y, t.k, DIBUJOS.dib(t.name))).join("");
     const plants = built.decor.map((d) => at(d.x, d.y, d.k, drawing(d.name))).join("");
     const routes = trip.etapas.map((e, i) => {
+      if (!built.shown(e)) return "";
       const color = TRAILS[e.pieza % TRAILS.length];
       const walked = e.estado === "hecha" ? e.km : e.estado === "cerrada" ? 0 : e.km_hechos;
       const line = `<path d="M${dot(built.lines[i])}" fill="none" stroke="${color}" stroke-width="${3 * k}" stroke-linecap="round"`
@@ -858,7 +860,7 @@ const MAPA_GRANDE = (() => {
       return `${line}<path d="M${dot(done)}" fill="none" stroke="${color}" stroke-width="${4.5 * k}" stroke-linecap="round"`
         + ` stroke-linejoin="round"/>`;
     }).join("");
-    const dots = trip.etapas.flatMap((e) => e.pueblos.slice(0, -1).map((town) => {
+    const dots = trip.etapas.filter(built.shown).flatMap((e) => e.pueblos.slice(0, -1).map((town) => {
       const [x, y] = geo.toXY(town.lon, town.lat);
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4 * k}" fill="${town.pasado ? "var(--accent)" : "var(--surface)"}"`
         + ` stroke="var(--ink)" stroke-width="1.5"/>`;
@@ -1024,7 +1026,10 @@ const MAPA_GRANDE = (() => {
     const camera = MAPA_CAMARA.create({ width: BOX_SIZE[0], height: BOX_SIZE[1] });
     ctl.camera = camera;
     const modeOf = (name) => {
-      if (!ctl.built[name]) ctl.built[name] = buildMode(ctl.trip, scene, name === "near" ? NEAR : FAR, frameSize(), proxy);
+      if (!ctl.built[name]) {
+        const mode = { ...(name === "near" ? NEAR : FAR), only: ctl.ops.onlyCurrent ? ctl.trip.ruta_actual : null };
+        ctl.built[name] = buildMode(ctl.trip, scene, mode, frameSize(), proxy);
+      }
       return ctl.built[name];
     };
 
@@ -1383,8 +1388,10 @@ const MAPA_GRANDE = (() => {
         const first = width === 0;
         width = next;
         height = nextHeight;
-        if (first) return;
-        if (ctl.ops.frame) {   // the room around the route is measured from the frame: both views are built again
+        const { frame } = ctl.ops;
+        const asBuilt = !frame || (Math.abs(next - frame[0]) < 2 && Math.abs(nextHeight - frame[1]) < 2);
+        if (first && asBuilt) return;
+        if (frame) {   // the room around the route is measured from the frame: both views are built again
           ctl.built = {};
           rebuild();
           return;
