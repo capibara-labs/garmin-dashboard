@@ -370,3 +370,18 @@ def test_in_the_apps_the_four_things_of_the_bottom_bar_have_the_same_room():
     css = (SITE / "componentes.css").read_text(encoding="utf-8")
     assert ".tabs.tabs-chats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }" in css
     assert ".flotante.en-barra.en-cuarta { left: 62.5%; }" in css   # the middle of the third of four
+
+
+def test_the_map_on_the_screen_keeps_the_trail_already_done_plain_and_not_the_one_ahead(web_ctx):
+    """Pedro, 2026-12-26: what is already behind must be seen; the stages not done yet, not."""
+    m, uid, cl = _montar(web_ctx, orden=True, pais="baja_california")
+    m.corre(uid, 25, 200.0, "largo")   # Ensenada (109 km) done, San Quintin under way
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(60);
+const map = MAPA_GRANDE.ultimo;
+const drawn = map.built.near.fixed.querySelector("g").innerHTML;
+const count = (what) => (drawn.match(what) || []).length;
+return { states: map.trip.etapas.map((e) => e.estado).slice(0, 3), done: count(/class="mg-hecho"/g), dotted: count(/stroke-dasharray/g) };
+""")
+    assert out["states"][:2] == ["hecha", "en_curso"], out
+    assert out["done"] == 1 and out["dotted"] == 1, out   # one plain trail behind, the dotted one of the stage under way, nothing ahead
