@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import auth, grupos, menciones, push, salidas, viaje_estado
+from . import auth, diseno_grupos, grupos, menciones, push, salidas, viaje_estado, viajes_en_orden
 from .deps import actual, formulario, get_db, render
 from .sources import store as sources_store
 from .modelos import (InvitacionPersona, Grupo, ActivityHeartRate, Bloqueo, RestingHeartRate, Noche, SourceDiagnostic, RutaSalida, ChatMensaje, ChatReaccion, ActividadManual, FotoPerfil, Logro, Ajustes, CacheData, Cambio, ClienteOAuth, CodigoOAuth, Coach, Consentimiento, DatoGarmin, InBody,
@@ -34,7 +34,7 @@ def datos_de(db: Session, u: Usuario) -> dict[str, object]:
     return {
         "cuenta.json": {"correo": u.correo, "correos_extra": [c.correo for c in db.scalars(select(CorreoCuenta).where(CorreoCuenta.usuario_id == u.id).order_by(CorreoCuenta.id))], "apodo": u.apodo, "usuario": u.usuario, "buscable_por_nombre": bool(u.buscable_por_nombre), "nombre": u.nombre, "apellido": u.apellido,
                         "foto": "foto_perfil.webp" if foto else None, "repo": u.repo, "sensor": u.sensor, "creado": _fecha(u.creado),
-                        "ve_sistema_de_diseno": bool(u.ve_diseno), "viajes_en_orden_prueba": bool(u.viajes_en_orden), "diseno_grupos_prueba": bool(u.diseno_grupos), "letra": u.letra, "unidades": u.unidades, "apple_ligada": bool(u.apple_sub),
+                        "ve_sistema_de_diseno": bool(u.ve_diseno), "viajes_en_orden_prueba": viajes_en_orden.persona_lo_tiene(u), "diseno_grupos_prueba": diseno_grupos.persona_lo_tiene(u), "letra": u.letra, "unidades": u.unidades, "apple_ligada": bool(u.apple_sub),
                         "reglas_aceptadas": _fecha(u.reglas_aceptadas), "reglas_version": u.reglas_version},
         "uniones_de_cuentas.json": [{"fecha": _fecha(f.creado), "metodo": f.metodo, "deshecha": _fecha(f.deshecha_en),
                                      "correo_de_la_otra_cuenta": f.movido.get("correo_principal", {}).get("original")}

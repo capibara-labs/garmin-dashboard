@@ -1,4 +1,4 @@
-"""O2 (docs/PLAN_VIAJES_EN_ORDEN.md): the «Viajes en orden (prueba)» switch. Off for everyone; nothing reads it yet."""
+"""O2 (docs/PLAN_VIAJES_EN_ORDEN.md): the «Viajes en orden» switch. Off for everyone; nothing reads it yet."""
 import io
 import json
 import zipfile
@@ -35,7 +35,7 @@ def test_admin_turns_person_and_group_on_and_off(web_ctx):
     b, cl_b = listo(web_ctx, "b@x.com")
     gid = crear(cl_b, "Los Fieras")
     html = cl.get("/admin").text
-    assert "Viajes en orden (prueba)" in html and "Nadie lo tiene prendido" in html
+    assert "Viajes en orden" in html and "Nadie lo tiene prendido" in html
     r = _post(cl, tipo="persona", id=str(b), acceso="1")
     assert r.status_code == 200 and "prendido para b@x.com" in r.text
     r = _post(cl, tipo="grupo", id=str(gid), acceso="1")

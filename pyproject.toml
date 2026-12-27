@@ -1,3 +1,4 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
-markers = ["con_aviso_entrada: keeps the real «entró al grupo» push (off by default in tests/conftest.py)"]
+markers = ["con_aviso_entrada: keeps the real «entró al grupo» push (off by default in tests/conftest.py)",
+           "para_todos: the new trips and group screens on for everybody, like production (off by default in tests/conftest.py)"]

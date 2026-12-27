@@ -1,6 +1,6 @@
 """The test switch «Diseño nuevo de grupos (prueba)», per person.
 
-Off (None or False) for everybody. Only the admin turns it on, from /admin. With it off nothing here runs: no key, no query and no
+On for everybody since 2026-12-26 (`viajes_en_orden.PARA_TODOS`); an explicit False, set by the admin from /admin, keeps the old screens. With it off nothing here runs: no key, no query and no
 text is added to any answer. With it on, Python decides what the redesigned group screens show:
 - `ui.diseno_grupos` = {chats: [group ids, newest message first]} (data.json) and `meta` (the goal line) in each group of `ui.sencillo`;
 - `aporte` in `GET /api/grupos/<id>/viaje`: who put how many km into the trip under way (the coloured bar and its sheet).
@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n, unidades
 
+from . import viajes_en_orden
 from .modelos import Usuario
 
 
 def persona_lo_tiene(usuario: Usuario | None) -> bool:
-    return usuario is not None and usuario.borrado is None and bool(usuario.diseno_grupos)
+    return usuario is not None and usuario.borrado is None and viajes_en_orden.encendido(usuario.diseno_grupos)
 
 
 def poner(db: Session, ident: int, encendido: bool) -> Usuario | None:

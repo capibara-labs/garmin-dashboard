@@ -1,6 +1,7 @@
 """O2: the test switch «Viajes en orden (prueba)», per person and per group (docs/PLAN_VIAJES_EN_ORDEN.md).
 
-Off (None or False) for everyone. Nothing else in the app reads it yet. Only the admin turns it on, from /admin.
+On for everybody since 2026-12-26 (`PARA_TODOS`, Pedro's decision): None = on; only an explicit False, set by the admin from /admin, keeps a person or a
+group in the old mode while the old code is still here. A route under way in an old zone moves by itself at the next read (web/viaje_mover.py).
 """
 from sqlalchemy.orm import Session
 
@@ -9,22 +10,30 @@ from viaje import orden
 from .modelos import Grupo, Usuario
 
 
+PARA_TODOS = True   # the default of both switches (this one and web/diseno_grupos.py); the tests of the old mode set it to False (tests/conftest.py)
+
+
+def encendido(valor: bool | None) -> bool:
+    """What a stored switch means: nobody touched it (None) = the default."""
+    return PARA_TODOS if valor is None else valor
+
+
 def persona_lo_tiene(usuario: Usuario | None) -> bool:
-    return usuario is not None and usuario.borrado is None and bool(usuario.viajes_en_orden)
+    return usuario is not None and usuario.borrado is None and encendido(usuario.viajes_en_orden)
 
 
 def grupo_lo_tiene(grupo: Grupo | None) -> bool:
-    return grupo is not None and bool(grupo.viajes_en_orden)
+    return grupo is not None and encendido(grupo.viajes_en_orden)
 
 
-def poner(db: Session, tipo: str, ident: int, encendido: bool) -> Usuario | Grupo | None:
+def poner(db: Session, tipo: str, ident: int, prendido: bool) -> Usuario | Grupo | None:
     """Sets the switch on a person (`tipo="persona"`) or a group (`"grupo"`). None if it does not exist. Commits."""
     fila = db.get(Usuario if tipo == "persona" else Grupo, ident)
     if fila is None or (tipo == "persona" and fila.borrado is not None):
         return None
-    fila.viajes_en_orden = encendido
+    fila.viajes_en_orden = prendido
     db.commit()
-    if encendido and tipo == "persona":
+    if prendido and tipo == "persona":
         from . import viaje_relleno   # lazy: it reads the models of the trip
         viaje_relleno.asegurar(db, ident)   # what they already had in the old Camino counts from the first moment
     return fila
@@ -35,10 +44,10 @@ def zonas_ocultas(db: Session, uid: int) -> tuple:
     return () if persona_lo_tiene(db.get(Usuario, uid)) else orden.TRIPS
 
 
-def zonas_reemplazadas(encendido: bool) -> set:
+def zonas_reemplazadas(prendido: bool) -> set:
     """The zones of `viaje.PAISES` an ordered trip takes the place of (the old Camino) when the switch is on: their routes are no longer offered to
     start, anywhere (the picker, the automatic next route, the recommendations). Off: none, the app of today."""
-    return {orden.replaced(z) for z in orden.TRIPS if orden.replaced(z)} if encendido else set()
+    return {orden.replaced(z) for z in orden.TRIPS if orden.replaced(z)} if prendido else set()
 
 
 def sin_reemplazadas(rutas_en, ocultas: set):

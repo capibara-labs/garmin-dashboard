@@ -1,3 +1,4 @@
+import os
 import sys
 import types
 from pathlib import Path
@@ -116,6 +117,16 @@ def _no_join_notice_unless_asked(request, monkeypatch):
         return
     from web import grupos
     monkeypatch.setattr(grupos, "_avisar_entrada", lambda *a, **k: None)
+
+
+@pytest.fixture(autouse=True)
+def _old_mode_unless_asked(request, monkeypatch):
+    """The new trips and the new group screens are on for everybody (web/viajes_en_orden.PARA_TODOS). The tests written for the old mode, which stays
+    until its code is removed, run with it off by default; the ones that mark `para_todos` run like production. PARA_TODOS=1 runs everything so."""
+    if request.node.get_closest_marker("para_todos") or os.environ.get("PARA_TODOS"):
+        return
+    from web import viajes_en_orden
+    monkeypatch.setattr(viajes_en_orden, "PARA_TODOS", False)
 
 
 @pytest.fixture(autouse=True)

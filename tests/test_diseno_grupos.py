@@ -59,7 +59,7 @@ def test_admin_card_turns_on_and_off_and_is_protected(web_ctx):
     _, cl = listo(web_ctx, "pedro@example.com")
     b, cl_b = listo(web_ctx, "b@x.com")
     html = cl.get("/admin").text
-    assert "Diseño nuevo de grupos (prueba)" in html and "Viajes en orden (prueba)" in html
+    assert "Diseño nuevo de grupos" in html and "Viajes en orden" in html
     assert "prendido para b@x.com" in _post(cl, id=str(b), acceso="1").text
     with web_ctx.sesiones() as db:
         assert diseno_grupos.persona_lo_tiene(db.get(Usuario, b)) and not viajes_en_orden.persona_lo_tiene(db.get(Usuario, b))   # independent
