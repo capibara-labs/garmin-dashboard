@@ -146,3 +146,40 @@ return { shown, whole, order };
     assert out["shown"] == [1, 0, "near", "Ver todo"] and out["whole"] == [1, "far", "Acercar"]
     order = out["order"]
     assert order.index("vo-leyenda") == next(i for i, c in enumerate(order) if "mg-caja" in c) + 1   # the map, what its marks mean, then the stages
+
+
+def test_tapping_a_city_on_the_whole_view_brings_the_map_close_to_it_and_then_its_sheet_opens(web_ctx):
+    """Pedro, 2026-12-26: two levels only; «Ver todo» is also the way to jump to a far city."""
+    m, cl = persona_en_baja(web_ctx, km=40.0)
+    out = abrir(m, cl, "#viaje/mio", """
+const map = MAPA_GRANDE.ultimo;
+const sheet = () => q("dialog.vo-hoja").filter((d) => d.open).length;
+const city = () => q('.mg-caja .vo-nodo[data-etapa="bc_loreto"]')[0];
+const home = [map.camera.state.cx, map.camera.state.cy];
+q("#mg-cerca")[0].click();
+const label = city().getAttribute("aria-label");
+city().toca("click"); await asentar(4);
+const node = map.built.near.built.nodes.find((n) => n.id === "bc_loreto");
+const at = [map.camera.state.cx - node.x, map.camera.state.cy - node.y].map(Math.abs);
+const jumped = [map.mode, q("#mg-cerca")[0].textContent, sheet(), at[0] < 1 && at[1] < 1];
+city().toca("click"); await asentar(4);
+const opened = [sheet(), map.mode];
+q("dialog.vo-hoja")[0].close(); await asentar(4);
+q("#mg-center")[0].click(); await asentar(60);
+const back = Math.hypot(map.camera.state.cx - home[0], map.camera.state.cy - home[1]) < 1;
+return { label, jumped, opened, back };
+""")
+    assert out["label"].startswith("Loreto") and out["label"].endswith("Acercar"), out
+    assert out["jumped"] == ["near", "Ver todo", 0, True] and out["opened"] == [1, "near"] and out["back"], out
+
+
+def test_a_trip_not_started_can_be_looked_at_close_by_tapping_a_city(web_ctx):
+    m, cl = persona_en_baja(web_ctx, km=40.0)
+    out = abrir(m, cl, "#viaje/mio", """
+q("#v-pais button").find((b) => b.textContent === "Camino de Santiago").click(); await asentar(10);
+const map = MAPA_GRANDE.ultimo;
+const before = [map.trip.pais, map.mode];
+q(".mg-caja .vo-nodo").slice(-1)[0].toca("click"); await asentar(4);
+return { before, after: map.mode, sheet: q("dialog.vo-hoja").filter((d) => d.open).length };
+""")
+    assert out == {"before": ["camino_santiago", "far"], "after": "near", "sheet": 0}, out

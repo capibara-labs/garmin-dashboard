@@ -907,6 +907,7 @@ const MAPA_GRANDE = (() => {
       const button = VIAJE_ORDEN.botonEtapa(n.stage, n.x, n.y, ops);
       button.dataset.x = String(Math.round(n.x));
       button.dataset.y = String(Math.round(n.y));
+      if (built.mode === "far") button.setAttribute("aria-label", `${button.getAttribute("aria-label")}. ${T("sitio.viaje.cerca_acercar")}`);
       return button;
     });
     svg.append(...buttons);
@@ -1061,7 +1062,9 @@ const MAPA_GRANDE = (() => {
     const box = h("div", { class: "mg-caja v-pan", role: "group", "aria-label": label }, world);
     ctl.box = box;
     ctl.world = world;
-    const proxy = { estado: { sel: null }, tocar: (...args) => ctl.ops.tocar(...args), corredor: ops.corredor };
+    // on the whole view a tap on a city brings the map close to it; close up it opens its sheet
+    const tocar = (...args) => (ctl.mode === "far" ? goTo(args[0]) : ctl.ops.tocar(...args));
+    const proxy = { estado: { sel: null }, tocar, corredor: ops.corredor };
     // `ops.frame` = [width, height] of the place it has to fill (the full screen); without it, the usual frame at the width of the box
     const frameSize = () => {
       const { frame } = ctl.ops;
@@ -1139,6 +1142,17 @@ const MAPA_GRANDE = (() => {
       ctl.setSel(ctl.ops.estado.sel);
     }
     ctl.show = show;
+
+    /** From the whole view to the close map, with the stage `id` in the middle of the window. */
+    function goTo(id) {
+      const node = modeOf("near").built.nodes.find((n) => n.id === id);
+      if (!node) return;
+      ctl.nearView = { x: node.x, y: node.y };
+      show("near");
+      refreshButtons();
+      const button = world.querySelector(`.vo-nodo[data-etapa="${id}"]`);
+      if (button) button.focus({ preventScroll: true });
+    }
 
     ctl.setSel = (id) => markSelected(ctl.built[ctl.mode], id);
 
