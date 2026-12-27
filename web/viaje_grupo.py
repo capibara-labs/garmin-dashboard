@@ -953,11 +953,17 @@ def _tarjeta_hoy_orden(db: Session, grupo_id: int, viaje: Viaje, yo: int, hoy: d
     tarjeta = item["hoy"]
     if tarjeta is None:
         return None
-    mi_km = next((x["km"] for x in item.get("miembros", []) if x["yo"]), 0.0)   # «Tu parte»: what the viewer put into the stage under way
+    # «Tu parte» and who runs first: by the milestone the card draws, as the bar under the map (a stage repeated by hand, on its own)
+    tramos = [t for t in d.tramos if orden.zone_of(t.ruta) == viaje.pais]
+    suyos = _de_la_ruta(tramos, viaje.ruta, "ida")
+    etapa = next(e for e in item["etapas"] if e["id"] == item["ruta_actual"])
+    if not etapa["hecha"]:
+        suyos = viaje_etapas_grupo.de_la_meta(item, d, tramos, suyos, etapa["pieza"])["tramos"]
+    mi_km = round(sum(d.km_vivo(t) for t in suyos if t.usuario_id == yo), 1)
     d.fotos = perfil.urls_foto(db, [u.id for m, u in d.miembros if not m.pausado])
     d.relojes = tubo.con_reloj(db, [u.id for m, u in d.miembros if not m.pausado])
     _viste_de(db, d, viaje.pais)   # an ordered trip too: its clothes come by number of stamps
-    return {**tarjeta, "corredores": _corredores_hoy(d, [t for t in d.tramos if not t.cerrado], yo), **({"mi_km": mi_km} if mi_km > 0 else {})}
+    return {**tarjeta, "corredores": _corredores_hoy(d, suyos, yo), **({"mi_km": mi_km} if mi_km > 0 else {})}
 
 
 def _recortado(db: Session, uid: int, tramos: list[ViajeTramo], llegada: date) -> float:
@@ -1153,23 +1159,28 @@ def _datos_de_miembros(db: Session, d: "_Datos") -> None:
 
 
 def _aporte_orden(db: Session, d: "_Datos", viaje: Viaje | None, en_orden: dict, usuario) -> dict | None:
-    """`aporte` of an ordered trip under way: what each member put into the STAGE under way (the colours and km of `_personas`, the rest as
-    «Otros»), measured against that stage's length. None with no stage under way (arrived, nothing chosen, or another zone). It also leaves in the
-    trip of `en_orden` its `peloton`: who runs on the map of that stage (the same people and rule as on a classic route)."""
+    """`aporte` of an ordered trip under way: what each member put into the MILESTONE under way, all the stages up to its goal (the colours and km of
+    `_personas`, the rest as «Otros»), measured against its length, with the name of the goal (`meta`). A stage repeated by hand is no part of the
+    way to a goal: it is measured alone. None with no stage under way (arrived, nothing chosen, or another zone). It also leaves in the trip of
+    `en_orden` its `peloton`: who runs on the map and in the arrival videos (the same people and rule as on a classic route)."""
     if viaje is None or viaje.ruta is None or not viaje_etapas_grupo.es_orden(viaje):
         return None
     item = next((x for x in en_orden["orden"]["viajes"] if x["pais"] == viaje.pais), None)
     etapa = next((e for e in item["etapas"] if e["id"] == item["ruta_actual"]), None) if item else None
     if etapa is None:
         return None
-    lap = _de_la_ruta([t for t in d.tramos if orden.zone_of(t.ruta) == viaje.pais], viaje.ruta, "ida")
+    tramos = [t for t in d.tramos if orden.zone_of(t.ruta) == viaje.pais]
+    lap = _de_la_ruta(tramos, viaje.ruta, "ida")
+    largo, meta = float(etapa["km"]), None
+    if not etapa["hecha"]:
+        camino = viaje_etapas_grupo.de_la_meta(item, d, tramos, lap, etapa["pieza"])
+        lap, largo, meta = camino["tramos"], round(camino["total"], 1), item["piezas"][etapa["pieza"]]["meta"]["nombre"]
     hecho = sum(d.km_vivo(t) for t in lap)
-    largo = float(etapa["km"])
     km = round(min(hecho, largo), 1)
     pct = round(min(100.0, hecho / largo * 100), 1) if largo else 0.0
     _viste_de(db, d, viaje.pais)
     personas, otros, item["peloton"] = _personas(d, lap, largo, usuario.id, km, pct)
-    return diseno_grupos.aporte(personas, otros, km, largo, pct, _joined_late(lap, usuario.id))
+    return {**diseno_grupos.aporte(personas, otros, km, largo, pct, _joined_late(lap, usuario.id)), **({"meta": meta} if meta else {})}
 
 
 def _aporte_de(diseno: bool, orden_aporte: dict | None, ruta: dict | None, av: dict | None, personas: list, otros: dict, tramos_ruta: list, usuario) -> dict:

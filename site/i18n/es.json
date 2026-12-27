@@ -233,6 +233,8 @@
 "sitio.dg.aporte_mas": "+{n}",
 "sitio.dg.aporte_t": "Quién puso cuánto",
 "sitio.dg.aporte_t_etapa": "Quién puso cuánto en esta etapa",
+"sitio.dg.aporte_t_meta": "Quién puso cuánto rumbo a {meta}",
+"sitio.dg.aporte_total_meta": "{km} {u} de {total} a {meta}",
 "sitio.dg.aporte_ver": "Ver quién puso cuánto",
 "sitio.dg.chat_de": "Chat de {grupo}",
 "sitio.dg.chats_aria": "Tus grupos",

@@ -1,9 +1,14 @@
 """The people on the new big map (site/mapa_grande.js): who runs, the advance with new km and where they stand when they stop."""
+import json
+import subprocess
+from datetime import date
+
 import pytest
 import sqlalchemy as sa
 
+from test_sitio_arte import DOM, SITE, con_node
 from test_web_viaje_grupo import Mundo
-from web import diseno_grupos, viajes_en_orden
+from web import diseno_grupos, viaje_grupo, viajes_en_orden
 from web.modelos import Bloqueo, MiembroGrupo
 
 
@@ -37,6 +42,35 @@ def test_the_stage_under_way_brings_who_runs_you_and_the_two_with_most_km(web_ct
     colores = {p["nombre"].split()[0]: p["color"] for p in m.ver("Ana").json()["aporte"]["personas"]}
     assert {q["color"] for q in en_mapa} == {colores[n] for n in ("Ana", "Beto", "Dani")}   # the same colours as the bar
     assert [q["yo"] for q in viaje_activo(m, "Dani")["peloton"]["corredores"] if q["mapa"]].count(True) == 1
+
+
+def test_the_bar_the_colours_and_the_runners_go_by_milestone_not_by_stage(web_ctx):
+    """Pedro: the milestone has several cities, so each one's km (and the colours of the trail) are those of the whole milestone."""
+    m = grupo_en_orden(web_ctx, {"Ana": 5.0, "Beto": 90.0, "Carla": 0})   # over the first stage: some km are already of the second
+    m.dia(22)
+    m.corre("Carla", 22, 30.0)
+    with web_ctx.sesiones() as db:
+        diseno_grupos.poner(db, m.ids["Ana"], True)
+    cuerpo = m.ver("Ana").json()
+    t = next(x for x in cuerpo["orden"]["viajes"] if x["activo"])
+    a, por = cuerpo["aporte"], {e["id"]: e for e in t["etapas"]}
+    actual = por[t["ruta_actual"]]
+    hechas = [e for e in t["etapas"] if e["hecha"]]
+    assert hechas and actual["pieza"] == hechas[0]["pieza"]   # the first stage is done and the same milestone goes on
+    km = {p["nombre"].split()[0]: p["km"] for p in a["personas"]}
+    assert abs(km["Ana"] - 5.0) < 0.2 and abs(km["Beto"] - 90.0) < 0.2 and abs(km["Carla"] - 30.0) < 0.2, km
+    assert a["meta"] == t["piezas"][actual["pieza"]]["meta"]["nombre"]
+    assert abs(a["total"] - t["piezas"][actual["pieza"]]["km"]) < 0.3 and abs(a["km"] - 125.0) < 0.3
+    # the trail: one line for the whole milestone, the biggest first, cut where the stages meet
+    color = {p["nombre"].split()[0]: p["color"] for p in a["personas"]}
+    linea = [x["color"] for e in [*hechas, actual] for x in e["reparto"]]
+    assert [c for i, c in enumerate(linea) if i == 0 or linea[i - 1] != c] == [color["Beto"], color["Carla"], color["Ana"]]
+    for e in hechas:
+        assert abs(sum(x["km"] for x in e["reparto"]) - e["km"]) < 0.3
+    assert abs(sum(x["km"] for x in actual["reparto"]) - actual["km_hechos"]) < 0.3
+    with web_ctx.sesiones() as db:   # the card of Hoy says the same share
+        tarjeta = viaje_grupo._tarjeta_hoy(db, m.gid, m.ids["Beto"], date(2026, 11, 22), "es")
+    assert abs(tarjeta["mi_km"] - 90.0) < 0.2
 
 
 def test_paused_and_blocked_people_do_not_run_and_a_trip_not_under_way_has_nobody(web_ctx):
@@ -295,3 +329,39 @@ return { bad, total, used };
 """)
     print(zona, out["used"], len(out["bad"]), "/", out["total"])
     assert out["bad"] == [], out["bad"][:10]
+
+
+@con_node
+def test_the_arrival_video_has_everybody_with_their_face_and_the_km_of_the_milestone():
+    """Before: one runner without a face, «Llegaste» in a group too, and the km of the last stage only."""
+    fuente = "".join((SITE / f).read_text(encoding="utf-8") for f in ("base.js", "viaje_dibujos.js", "viaje_orden.js"))
+    js = """
+let visto = null;
+globalThis.ESCENAS = { abrir(o) { visto = o.llegada; return true; } };
+const pueblo = (nombre) => [{ nombre, dibujo: "casa" }];
+const etapa = (id, pieza, km) => ({ id, pieza, km, escena: id, meta: false, pueblos: pueblo(id) });
+const etapas = [etapa("a", 0, 40), etapa("b", 0, 30), etapa("c", 1, 50), etapa("d", 1, 20)];
+const cara = (n) => ({ foto: `/f/${n}`, color: n, reloj: false, yo: n === 1, mapa: n <= 3 });
+const peloton = { corredores: [1, 2, 3, 4, 5, 6].map(cara), mas: 2, mas_mapa: 5 };
+const mira = (trip, e, ops) => { VIAJE_ORDEN.abrirLlegada(trip, e, null, ops);
+  return { fotos: visto.corredores.map((q) => q.foto), resto: visto.resto, grupo: visto.grupo, km: visto.km }; };
+console.log(JSON.stringify([mira({ pais: "x", etapas, peloton }, etapas[1], { grupo: true, corredor: {} }),
+  mira({ pais: "x", etapas, peloton }, etapas[2], { grupo: true, corredor: {} }),
+  mira({ pais: "x", etapas }, etapas[3], { grupo: false, corredor: { foto: "/f/yo" } })]));
+"""
+    out = json.loads(subprocess.run(["node"], input=DOM + fuente + js, capture_output=True, text=True, check=True).stdout)
+    seis = [f"/f/{n}" for n in range(1, 7)]
+    assert out == [{"fotos": seis, "resto": 2, "grupo": True, "km": 70}, {"fotos": seis, "resto": 2, "grupo": True, "km": 50},
+                   {"fotos": ["/f/yo"], "resto": 0, "grupo": False, "km": 70}]
+
+
+def test_a_stage_repeated_by_hand_is_measured_on_its_own(web_ctx):
+    m = grupo_en_orden(web_ctx, {"Ana": 70.0, "Beto": 0})
+    with web_ctx.sesiones() as db:
+        diseno_grupos.poner(db, m.ids["Ana"], True)
+    hecha = next(e for e in viaje_activo(m)["etapas"] if e["hecha"])
+    m.dia(23)
+    assert m.elegir(hecha["id"], pais="yucatan_orden").status_code == 200
+    m.corre("Beto", 23, 4.0)
+    a = m.ver("Ana").json()["aporte"]
+    assert "meta" not in a and a["total"] == hecha["km"] and a["km"] < 10

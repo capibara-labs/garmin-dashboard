@@ -273,18 +273,64 @@ def puede_elegir(admin: bool, viaje: Viaje | None, tramos: list[ViajeTramo], hoy
     return admin or viaje is None or viaje.ruta is None or any(auto_cambiable(t, hoy) for t in tramos if not t.cerrado)
 
 
+def _de_la_etapa(etapa: dict, actual: str | None, d, tramos: list[ViajeTramo], lap: list[ViajeTramo]) -> list[ViajeTramo]:
+    """The tramos with what each person put into a stage: the lap under way, the saved ones of a stage left half done, or the LAST time it was
+    finished (a stage repeated counts once in its milestone)."""
+    if etapa["id"] == actual:
+        return lap
+    if not etapa["hecha"]:
+        return [t for t in tramos if t.cerrado and not t.terminado and base_de(t.ruta) == etapa["id"]]
+    vuelta, suma = [], 0.0
+    for t in sorted((t for t in tramos if t.terminado and base_de(t.ruta) == etapa["id"]), key=lambda t: t.id, reverse=True):
+        largo = t.km_ruta or etapa["km"]
+        if suma >= largo - 0.05:
+            break
+        vuelta.append(t)
+        suma += max(0.0, d.km_vivo(t))
+    return vuelta[::-1]
+
+
+def de_la_meta(item: dict, d, tramos: list[ViajeTramo], lap: list[ViajeTramo], pieza: int) -> dict:
+    """What the group did towards one milestone (a piece of the trip: every stage up to its goal): {tramos, total, etapas: {id: its tramos}}. `total` =
+    its length: a finished stage counts what was really done in it. A finished stage nobody's km are known of (done on an old route) is left out."""
+    etapas, total = {}, 0.0
+    for e in (e for e in item["etapas"] if e["pieza"] == pieza):
+        suyos = _de_la_etapa(e, item["ruta_actual"], d, tramos, lap)
+        hecho = sum(max(0.0, d.km_vivo(t)) for t in suyos)
+        if e["hecha"] and e["id"] != item["ruta_actual"]:
+            if hecho < 0.05:
+                continue
+            total += hecho
+        else:
+            total += e["km"]
+        etapas[e["id"]] = suyos
+    return {"tramos": [t for ts in etapas.values() for t in ts], "total": total, "etapas": etapas}
+
+
 def _repartos(item: dict, d, color: dict[int, int], visibles: set[int], tramos: list[ViajeTramo], lap: list[ViajeTramo]) -> None:
-    """Leaves in the done stages and in the one under way (`lap`) of a trip its `reparto` = [{color, km}]: what each person put in, in the order of the
-    bar under the map (the biggest first; who left, is paused or is hidden, together, in gray (0), last). From the tramos already read."""
-    for etapa in item["etapas"]:
-        suyos = lap if etapa["id"] == item["ruta_actual"] else [t for t in tramos if t.terminado and base_de(t.ruta) == etapa["id"]] if etapa["hecha"] else []
+    """Leaves in every stage already walked its `reparto` = [{color, km}], the colours of its stretch of the trail. The colours go by MILESTONE: all
+    that is done towards a goal is one line, shared in the order of the bar under the map (the biggest first; who left, is paused or is hidden,
+    together, in gray (0), last), and each stage gets the part of that line that falls on it. From the tramos already read."""
+    for pieza in sorted({e["pieza"] for e in item["etapas"]}):
+        meta = de_la_meta(item, d, tramos, lap, pieza)
         por: dict[int, float] = {}
-        for t in suyos:
+        for t in meta["tramos"]:
             c = color.get(t.usuario_id, 0) if t.usuario_id in visibles else 0
             por[c] = por.get(c, 0.0) + max(0.0, d.km_vivo(t))
-        reparto = [{"color": c, "km": round(km, 2)} for c, km in sorted(por.items(), key=lambda x: (x[0] == 0, -x[1], x[0])) if km >= 0.05]
-        if reparto:
-            etapa["reparto"] = reparto
+        linea, fin = [], 0.0   # [(color, from, to)] of the whole milestone
+        for c, km in sorted(por.items(), key=lambda x: (x[0] == 0, -x[1], x[0])):
+            linea.append((c, fin, fin + km))
+            fin += km
+        desde = 0.0
+        for etapa in item["etapas"]:
+            if etapa["id"] not in meta["etapas"]:
+                continue
+            hasta = desde + sum(max(0.0, d.km_vivo(t)) for t in meta["etapas"][etapa["id"]])
+            trozos = [(c, min(b, hasta) - max(a, desde)) for c, a, b in linea]
+            reparto = [{"color": c, "km": round(km, 2)} for c, km in trozos if km >= 0.05]
+            if reparto:
+                etapa["reparto"] = reparto
+            desde = hasta
 
 
 def estado(db: Session, viaje: Viaje | None, d, usuario, admin: bool, hoy: date, idioma: str = "es", zonas: tuple = orden.TRIPS, avisos: bool = True) -> dict:

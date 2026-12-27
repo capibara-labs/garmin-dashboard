@@ -324,13 +324,26 @@ const VIAJE_ORDEN = (() => {
 
   /** The arrival scene of a stage that is done (`e.escena`): the place and the stamp (bigger, with a gold edge, when the stage is a goal).
    *  false if it cannot open. */
-  function abrirLlegada(trip, e, volver) {
+  /** Who runs in the videos of `trip`: in a group everybody Python chose (`trip.peloton`: up to 6 with their face, and «+N»), else the
+   *  person (`corredor`). -> {corredores, resto} */
+  function quienesLlegan(trip, grupo, corredor) {
+    const salen = grupo && trip.peloton ? trip.peloton.corredores : null;
+    if (!salen) return { corredores: [corredor || {}], resto: 0 };
+    return { corredores: salen.map((q) => ({ ...q, color: DIBUJOS.col(`g${q.color}`) })), resto: trip.peloton.mas };
+  }
+  /** The km a video says: from the start of the milestone to the stage `e` (all the stages up to a goal are one distance). */
+  const kmDeLaMeta = (trip, e) => trip.etapas.slice(0, trip.etapas.indexOf(e) + 1)
+    .filter((x) => x.pieza === e.pieza).reduce((suma, x) => suma + x.km, 0);
+
+  /** Opens the video of the arrival at the stage `e`. `ops`: {grupo, corredor}. */
+  function abrirLlegada(trip, e, volver, ops) {
     if (typeof ESCENAS === "undefined" || !e.escena) return false;
     const lugar = ultimo(e.pueblos);
     const dibujo = DIBUJOS.dib(lugar.dibujo);
-    const llegada = { tipo: "llegada", id: e.escena, nombre: lugar.nombre, km: e.km, arte: dibujo, sello: dibujo };
+    const llegada = { tipo: "llegada", id: e.escena, nombre: lugar.nombre, km: kmDeLaMeta(trip, e), arte: dibujo, sello: dibujo,
+      ...quienesLlegan(trip, ops.grupo, ops.corredor) };
     llegada.meta = !!e.meta;
-    llegada.grupo = false;
+    llegada.grupo = !!ops.grupo;
     const alVer = () => anotarLlegada(trip, e);
     return !!ESCENAS.abrir({ salida: null, llegada, desde: "llegada", destino: lugar.nombre, falta_km: null, volver, onVisto: alVer });
   }
@@ -356,12 +369,12 @@ const VIAJE_ORDEN = (() => {
     }
   }
   /** The arrival that just happened plays by itself once per phone (never on a phone that cannot remember: it would play every time). */
-  function llegadaSola(trip) {
+  function llegadaSola(trip, ops) {
     const llego = trip.ultima_llegada;
     const e = llego ? trip.etapas.find((x) => x.id === llego.id) : null;
     const vistas = llegadasVistas(trip);
     if (!e || vistas === null || vistas.includes(marcaLlegada(e))) return;
-    abrirLlegada(trip, e, null);
+    abrirLlegada(trip, e, null, ops);
   }
 
   /** Quien no puede elegir ve quién sí (un grupo: quien administra; la primera semana de una etapa, cualquiera). */
@@ -515,7 +528,7 @@ const VIAJE_ORDEN = (() => {
       const etiquetaVer = T("sitio.viaje.orden.ver_llegada", { lugar: nombreMeta(e) });
       const ver = e.escena && typeof ESCENAS !== "undefined"
         ? h("button", { type: "button", class: "vo-quitar vo-ver", "aria-label": etiquetaVer,
-          onclick: (ev) => abrirLlegada(trip, e, ev.currentTarget) }, `▶ ${etiquetaVer}`) : null;
+          onclick: (ev) => abrirLlegada(trip, e, ev.currentTarget, ops) }, `▶ ${etiquetaVer}`) : null;
       return [h("p", { class: "vo-detalle" }, detalle.join(" · ")), h("p", { class: "vo-dato" }, e.dato), ver,
         accionBoton(e, acc)].filter(Boolean);
     }
@@ -670,8 +683,8 @@ const VIAJE_ORDEN = (() => {
         ops.vida ? ops.vida() : null);
     }
     dibujar(null);
-    llegadaSola(trip);
+    llegadaSola(trip, ops);
   }
 
-  return { pintar, mapa, proyeccion, hastaKm, miraHacia, colocarLetreros, glifoDe, textoIbas, botonEtapa, lineaDe };
+  return { pintar, abrirLlegada, mapa, proyeccion, hastaKm, miraHacia, colocarLetreros, glifoDe, textoIbas, botonEtapa, lineaDe };
 })();

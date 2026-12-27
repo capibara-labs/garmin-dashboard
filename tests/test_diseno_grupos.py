@@ -146,7 +146,7 @@ def test_a_member_who_left_goes_to_others_and_a_paused_one_too(web_ctx):
     assert [p["nombre"] for p in a["personas"]] == ["Ana P", "Carla P"] and a["otros"]["km"] > 0   # Beto's 4 km stay in the total, in gray
 
 
-def test_ordered_group_trip_has_a_bar_per_stage_with_the_same_colours(web_ctx):
+def test_ordered_group_trip_has_a_bar_per_milestone_with_the_same_colours(web_ctx):
     m = Mundo(web_ctx, nombres=("Ana", "Beto"))
     with web_ctx.sesiones() as db:
         viajes_en_orden.poner(db, "grupo", m.gid, True)
@@ -159,8 +159,8 @@ def test_ordered_group_trip_has_a_bar_per_stage_with_the_same_colours(web_ctx):
     cuerpo = m.ver().json()
     a = cuerpo["aporte"]
     est = next(x for x in cuerpo["orden"]["viajes"] if x["pais"] == "yucatan_orden")
-    largo = next(e["km"] for e in est["etapas"] if e["id"] == est["ruta_actual"])
-    assert [p["nombre"] for p in a["personas"]] == ["Ana P", "Beto P"] and a["total"] == largo and a["personas"][0]["km"] > a["personas"][1]["km"] > 0
+    largo = est["piezas"][est["pieza_actual"]]["km"]
+    assert [p["nombre"] for p in a["personas"]] == ["Ana P", "Beto P"] and abs(a["total"] - largo) < 0.2 and a["personas"][0]["km"] > a["personas"][1]["km"] > 0
     assert a["personas"][0]["color"] != a["personas"][1]["color"] and abs(a["km"] - 8.0) < 0.2
     with web_ctx.sesiones() as db:   # off: nothing
         diseno_grupos.poner(db, m.ids["Ana"], False)

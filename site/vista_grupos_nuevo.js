@@ -205,7 +205,7 @@ function disenoHojaAporte(a, orden) {
   const cuanto = (f) => T("sitio.viaje.g_km_de", { km: kmDe(f.km), total: U.total(a.total) });
   const items = filas.map((f) => h("li", { class: "dg-aporte-fila" }, muestra(f), cara(f),
     h("span", { class: "dg-ln" }, f.nombre), h("span", { class: "dg-lk" }, cuanto(f))));
-  const titulo = T(orden ? "sitio.dg.aporte_t_etapa" : "sitio.dg.aporte_t");
+  const titulo = a.meta ? T("sitio.dg.aporte_t_meta", { meta: a.meta }) : T(orden ? "sitio.dg.aporte_t_etapa" : "sitio.dg.aporte_t");
   return grupoDialogo(titulo, [h("ul", { class: "dg-aporte-lista", "aria-label": T("sitio.viaje.g_leyenda") }, items),
     a.mi_tarde ? h("p", { class: "dg-nota" }, T("sitio.viaje.parte_desde_entrada")) : null]);
 }
@@ -216,7 +216,8 @@ function disenoBarra(a, orden, id) {
   const personas = [...a.personas].sort((x, y) => (x.puesto || 0) - (y.puesto || 0));
   const otros = a.otros && a.otros.km > 0 ? [{ km: a.otros.km, pct: a.otros.pct, color: 0, nombre: T("sitio.dg.otros_corto") }] : [];
   const todos = [...personas.map((p) => ({ ...p, nombre: p.yo ? T("sitio.viaje.g_tu") : p.nombre })), ...otros];
-  const total = T("sitio.viaje.g_km_de", { km: kmDe(a.km), total: U.total(a.total) });
+  const cifras = { km: kmDe(a.km), total: U.total(a.total), meta: a.meta };
+  const total = T(a.meta ? "sitio.dg.aporte_total_meta" : "sitio.viaje.g_km_de", cifras);
   return DS.barraAporte({
     segmentos: todos.map((p) => ({ pct: p.pct || (a.total ? (p.km / a.total) * 100 : 0), color: p.color })),
     nombres: todos.map((p) => ({ nombre: p.nombre, km: `${kmDe(p.km)} ${U.label()}`, color: p.color })), cuantos: 3,
@@ -234,17 +235,6 @@ function disenoTripActivo(d) {
   return typeof VIAJE_ORDEN === "undefined" ? null : viajes.find((x) => x.activo) || null;
 }
 
-/** Plays the arrival of a stage already won (the scene `e.escena` of its place), like the stage sheet of the page of the trip. */
-function disenoVerLlegada(e) {
-  if (typeof ESCENAS === "undefined" || typeof DIBUJOS === "undefined" || !e.escena) return false;
-  const lugar = e.pueblos[e.pueblos.length - 1];
-  const dibujo = DIBUJOS.dib(lugar.dibujo);
-  const llegada = { tipo: "llegada", id: e.escena, nombre: lugar.nombre, km: e.km, arte: dibujo, sello: dibujo,
-    meta: !!e.meta, grupo: false };
-  return !!ESCENAS.abrir({ salida: null, llegada, desde: "llegada", destino: lugar.nombre, falta_km: null, volver: null,
-    onVisto: () => {} });
-}
-
 /** The sheet of a stage tapped on the full screen map: its name, state and fact; if it is already won, a button to see its arrival
  *  again. */
 function disenoHojaEtapa(m, id, estado, mapa) {
@@ -254,7 +244,7 @@ function disenoHojaEtapa(m, id, estado, mapa) {
   const lugar = etapa.pueblos[etapa.pueblos.length - 1];
   const verLlegada = () => {
     hoja.close();
-    disenoVerLlegada(etapa);
+    VIAJE_ORDEN.abrirLlegada(trip, etapa, null, { grupo: m.grupo, corredor: disenoCorredor(m) });
   };
   const ver = etapa.escena && typeof ESCENAS !== "undefined"
     ? DS.boton(`▶ ${T("sitio.viaje.orden.ver_llegada", { lugar: lugar.nombre })}`, { variante: "sec", onclick: verLlegada }) : null;
@@ -266,10 +256,13 @@ function disenoHojaEtapa(m, id, estado, mapa) {
   });
 }
 
+/** Who runs on the person's own trip (a group's runners come in the trip: `peloton`). */
+const disenoCorredor = ({ grupo, datos: d }) => (grupo ? {} : { foto: d.foto, reloj: d.reloj, viste: d.viste, mascota: d.mascota });
+
 /** What the layered maps ask of the page: whose trip it is, who runs, and the tap on a stage. */
 function disenoOps(m, estado) {
   const d = m.datos;
-  const corredor = m.grupo ? {} : { foto: d.foto, reloj: d.reloj, viste: d.viste, mascota: d.mascota };
+  const corredor = disenoCorredor(m);
   return { grupo: m.grupo, corredor, quien: m.grupo ? `g${m.id}` : "p", copia: () => !!m.esCopia, personas: d.n_personas, estado,
     tocar: (id) => {
       const mapa = estado === m.estCerca ? m.cerca : m.grande;

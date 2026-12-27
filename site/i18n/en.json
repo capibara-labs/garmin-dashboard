@@ -233,6 +233,8 @@
 "sitio.dg.aporte_mas": "+{n}",
 "sitio.dg.aporte_t": "Who put in how much",
 "sitio.dg.aporte_t_etapa": "Who put in how much on this stage",
+"sitio.dg.aporte_t_meta": "Who put in how much towards {meta}",
+"sitio.dg.aporte_total_meta": "{km} of {total} {u} to {meta}",
 "sitio.dg.aporte_ver": "See who put in how much",
 "sitio.dg.chat_de": "{grupo} chat",
 "sitio.dg.chats_aria": "Your groups",
