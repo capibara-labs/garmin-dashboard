@@ -1,12 +1,15 @@
 """The redesigned group screens (switch `diseno_grupos`) painted in node with the real answers of the test app: the Chats tab and list,
 the group screen map-first, the full screen map, Tu viaje; and the switch off keeps today's screens. See tests/test_pantallas_node.py."""
 
+from pathlib import Path
+
 import pytest
 
 from ayudas import csrf_de, post_grupos
 from test_pantallas_node import GO, Mundo, pintar
 from web import diseno_grupos, viajes_en_orden
 
+SITE = Path(__file__).resolve().parent.parent / "site"
 pytestmark = pytest.mark.usefixtures("web_ctx")
 
 DUMP = """
@@ -360,3 +363,10 @@ return { pan: box.classList.contains("v-pan"), moved, stuck, here, squares, anot
     assert out["pan"] and out["moved"] and not out["stuck"], out
     assert out["here"] == [1, True, False, out["stages"]] and out["squares"] == 0, out   # one trail and its towns; every city keeps its dot
     assert out["another"] and out["all"] == out["stages"], out   # the full screen has all the trails
+
+
+def test_in_the_apps_the_four_things_of_the_bottom_bar_have_the_same_room():
+    """Pedro, 2026-12-26: Viajes, Chats, the play button and Entreno were not evenly spaced."""
+    css = (SITE / "componentes.css").read_text(encoding="utf-8")
+    assert ".tabs.tabs-chats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }" in css
+    assert ".flotante.en-barra.en-cuarta { left: 62.5%; }" in css   # the middle of the third of four
