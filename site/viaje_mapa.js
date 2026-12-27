@@ -764,7 +764,6 @@ const VIAJE_MAPA = (() => {
     const still = seen === undefined || sinMovimiento() || typeof IntersectionObserver === "undefined";
     let from = still ? km : desdeDe(seen, km);
     const animates = from < km;
-    const newSign = () => h("div", { class: "v-paso", role: "status" }, h("span", { hidden: true }));
     let sign = animates ? newSign() : null;
     const between = () => ruta.paradas.filter((s) => s.km > from && s.km <= km);
     let steps = between();
@@ -884,9 +883,13 @@ const VIAJE_MAPA = (() => {
     watcher.observe(mapa);
   }
 
+  /** The sign «You passed X» of a run, hidden until there is something to say (`sign.firstChild` = its text). */
+  const newSign = () => h("div", { class: "v-paso", role: "status" }, h("span", { hidden: true }));
+
   /** Your monito on the map (number `i` of the squad): it carries a «⋯» mark next to its head and, when tapped (a real tap: dragging
-   *  the map does not count), opens the small menu «See my monito» (#monito/<zona>) · «Dance». With the keyboard: Enter or space. The rest
-   *  of the squad stay without voice or touch. `e`: {bailando(), pinta(), marca(id)}. */
+   *  the map does not count), opens the small menu «See my monito» (#monito/<zona>) · «Dance». With the keyboard: Enter or space.
+   *  The rest of the squad stay without voice or touch. `e`: {bailando(), pinta(), marca(id), under(ev)?}
+   *  (`under`: true if what is below took the tap). */
   function monitoMio(svg, quienes, i, zona, e) {
     const mono = quienes.monos[i];
     if (!mono || typeof DS === "undefined" || !DS.menuChico) return;
@@ -943,7 +946,7 @@ const VIAJE_MAPA = (() => {
     nodo.addEventListener("click", (ev) => {
       const a = pressed;
       pressed = null;
-      if (a && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= 6) open();   // dragging the map opens nothing
+      if (a && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= 6 && !(e.under && e.under(ev))) open();   // dragging opens nothing
     });
     nodo.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter" && ev.key !== " ") return;
@@ -1204,7 +1207,8 @@ const VIAJE_MAPA = (() => {
   });
 
   // used by viaje_pasaporte.js and viaje.js
-  return { W, arrastre, handoffStep, camino, cat, cuerpoDe, deSentido, desdeDe, esc, holdGesture, leerKm, llaveKm, lugarLibre, mapaSVG,
+  return { LETRERO, W, arrastre, handoffStep, camino, cat, cuerpoDe, deSentido, desdeDe, esc, holdGesture, leerKm, llaveKm, lugarLibre,
+    mapaSVG, monitoMio, newSign,
     piesDe, ponerCorredor, ponerVB, recenter, rutaAlReves, soltarCorredor, suave, toqueNombre, zoomDe,
     glidePage, pageCanScroll, sinMovimiento, vibrateHandoff };
 })();

@@ -511,6 +511,14 @@
 .mg-sel { position: absolute; box-sizing: border-box; border: 2.5px solid var(--focus); border-radius: 50%; pointer-events: none; }
 .mg-sel[hidden] { display: none; }
 .mg-mono-box { pointer-events: none; }
+.mg-mono .v-yo, .mg-mono .v-yo * { pointer-events: all; }   /* only the viewer's monito is touched */
+.mg-caja > .mg-repeat { top: auto; left: auto; }
+.mg-caja > .mg-repeat[hidden] { display: none; }
+.mg-caja > .mg-repeat.mg-column { bottom: calc(88px + 3 * var(--space-8)); }   /* the third of the column, over «center» */
+.mg-caja > .mg-repeat.mg-left { bottom: var(--space-8); left: var(--space-8); right: auto; }
+.mg-caja > .mg-repeat.mg-top { bottom: auto; top: var(--space-8); }
+.mg-caja > .mg-repeat.mg-top-left { bottom: auto; top: var(--space-8); left: var(--space-8); right: auto; }
+.mg-caja > .mg-paso { top: var(--space-8); bottom: auto; left: 60px; right: 60px; }   /* the sides stay free for a button */
 .mg-mono-box > * { position: absolute; left: 0; top: 0; }
 .mg-todo .mg-c.mv-react { pointer-events: all; }
 

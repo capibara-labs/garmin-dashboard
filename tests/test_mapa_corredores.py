@@ -194,3 +194,104 @@ return { bad, total, above, noSpot };
     print(zona, {k: v for k, v in out.items() if k != "bad"}, len(out["bad"]))
     assert out["bad"] == [], out["bad"][:10]
     assert out["noSpot"] <= out["total"] * 0.25, out
+
+
+def test_the_button_runs_again_from_the_last_day_added_even_the_first_time_on_a_phone(web_ctx):
+    out = pantalla(web_ctx, """
+const button = (map) => map.box.querySelector("#mg-repeat");
+const trip = (km, before) => { const t = withKm(0, km); t.km_antes = before; return t; };
+const none = withKm(0, 14); delete none.km_antes;
+const nothing = button(openMap(none)).hidden;
+const map = openMap(trip(14, 9)); pass(100);
+const first = { run: !!map.run, hidden: button(map).hidden, name: button(map).getAttribute("aria-label") };
+button(map).click(); pass(1500);
+const half = { run: !!map.run, moved: moved(map), trail: trail(map, 0) };
+button(map).click();   // already running: nothing
+const same = map.run.ms > 0;
+pass(5000);
+const end = { run: map.run, moved: moved(map), trail: trail(map, 0), km: memory().km };
+map.box.querySelector("#mg-cerca").click();
+const far = button(map).hidden;
+map.show("near");
+return { nothing, first, half, same, end, far };
+""")
+    assert out["nothing"] is True and out["first"] == {"run": False, "hidden": False, "name": "Repetir la carrera de los monitos"}
+    assert out["half"]["run"] and out["half"]["moved"] and out["same"] and 0 < out["half"]["trail"] < out["end"]["trail"]
+    assert out["end"]["run"] is None and out["end"]["moved"] == "" and out["end"]["km"] == 14
+    assert out["far"] is True
+
+
+def test_the_sign_says_each_town_passed_and_they_celebrate_at_the_end_of_a_stage(web_ctx):
+    out = pantalla(web_ctx, """
+openMap(withKm(0, 1)); pass(100);
+const poses = []; const signs = [];
+const peloton = CORREDOR.peloton;
+CORREDOR.peloton = (...a) => { const p = peloton(...a); const pose = p.pose; p.pose = (m, f) => { poses.push(m); pose(m, f); }; return p; };
+const map = openMap(withKm(1, 3)); CORREDOR.peloton = peloton;
+const sign = map.box.querySelector(".mg-paso");
+poses.length = 0;
+for (let i = 0; i < 160; i++) { pass(50); const t = sign.firstChild; if (!t.hidden && signs[signs.length - 1] !== t.textContent) signs.push(t.textContent); }
+const order = poses.filter((p, i) => p !== poses[i - 1]);
+const names = old.trip.etapas[0].pueblos.filter((p) => p.km > 1).map((p) => p.nombre);
+return { signs, order, names, hidden: sign.firstChild.hidden, role: sign.getAttribute("role"), run: map.run,
+  clock: MAPA_GRANDE.runClock([{ e: { km: 10 }, from: 0, to: 10 }, { e: { km: 10 }, from: 0, to: 5 }]).end };
+""")
+    assert out["signs"] and out["signs"][-1] == f"Pasaste por {out['names'][-1]}" and out["hidden"] and out["role"] == "status"
+    assert all(s.removeprefix("Pasaste por ") in out["names"] for s in out["signs"])
+    assert out["order"] == ["quieto", "corre", "festeja", "corre", "quieto"] and out["run"] is None
+    assert out["clock"] == 600 + 2800 + 900
+
+
+def test_only_your_own_monito_opens_the_small_menu_and_a_city_under_it_keeps_its_tap(web_ctx):
+    out = pantalla(web_ctx, """
+const trip = withKm(0, 14);
+trip.peloton = { corredores: [false, true, false].map((yo, i) => ({ color: i + 1, mapa: true, yo })), mas_mapa: 0 };
+const tapped = []; ops.tocar = (id) => tapped.push(id);
+const map = openMap(trip); pass(100);
+const menus = []; const menu = DS.menuChico;
+DS.menuChico = (node, options) => { menus.push(options.map((o) => o.texto)); options[1].alElegir(); };
+const mine = [...map.box.querySelectorAll('.v-yo')];
+const hidden = mine[0].parentNode.children.filter((n) => n.getAttribute("aria-hidden") === "true").length;
+const tap = (from, to) => { mine[0].dispatchEvent(Object.assign(new Event("pointerdown"), { clientX: from, clientY: 0 }));
+  mine[0].dispatchEvent(Object.assign(new Event("click"), { clientX: to, clientY: 0 })); };
+document.elementsFromPoint = () => [];
+tap(0, 40); const dragged = menus.length;
+tap(0, 0); const opened = menus.length;
+document.elementsFromPoint = () => [map.box.querySelector(".vo-nodo")];
+tap(0, 0);
+const far = map.show("far") || [...map.box.querySelectorAll(".v-yo")].length;
+DS.menuChico = menu;
+return { mine: mine.length, hidden, dragged, opened, total: menus.length, menu: menus[0], tapped: tapped.length, far, role: mine[0].getAttribute("role") };
+""")
+    assert out["mine"] == 1 and out["role"] == "button" and out["dragged"] == 0 and out["opened"] == 1
+    assert out["menu"] == ["Ver mi monito", "Bailar"] and out["total"] == 1 and out["tapped"] == 1 and out["far"] == 0, out
+
+
+@pytest.mark.parametrize("zona", ["yucatan_orden", "baja_california", "camino_santiago", "holanda_orden"])
+def test_the_repeat_button_covers_no_name_nor_the_runners_as_the_map_opens(web_ctx, zona):
+    from test_mapa_grande import persona_en
+    from test_viaje_orden_pantalla import abrir
+    m, cl = persona_en(web_ctx, zona, 20.0)
+    out = abrir(m, cl, "#viaje/mio", """
+const base = MAPA_GRANDE.ultimo.trip, scene = MAPA_GRANDE.scenes[base.pais];
+const bad = []; let total = 0;
+const spots = { "mg-column": (w, h) => [w - 52, h - 156, w - 8, h - 112], "mg-left": (w, h) => [8, h - 52, 52, h - 8],
+  "mg-top": (w) => [w - 52, 8, w - 8, 52], "mg-top-left": () => [8, 8, 52, 52] };
+const used = {};
+[[288, 224], [360, 280], [390, 660]].forEach((frame) => base.etapas.forEach((stage) => [0.1, 0.5, 0.9].forEach((share) => {
+  const trip = JSON.parse(JSON.stringify(base));
+  trip.ruta_actual = stage.id;
+  trip.etapas.find((e) => e.id === stage.id).km_hechos = stage.km * share;
+  const built = MAPA_GRANDE.plan(trip, scene, { ...MAPA_GRANDE.NEAR, only: [stage.id] }, frame);
+  const middle = built.geo.reach.project(...MAPA_GRANDE.homeView(built, frame));
+  const name = MAPA_GRANDE.repeatSpot(built, middle, frame);
+  used[name] = (used[name] || 0) + 1; total += 1;
+  const [dx, dy] = [middle[0] - frame[0] / 2, middle[1] - frame[1] / 2];
+  const box = spots[name](...frame).map((v, i) => v + (i % 2 ? dy : dx));
+  built.planner.taken.filter((t) => ["label", "runner"].includes(t.kind) && MAPA_GRANDE.overlaps(t.box, box))
+    .forEach((t) => bad.push(`${frame} ${stage.id} ${share} ${t.kind}:${t.id}`));
+})));
+return { bad, total, used };
+""")
+    print(zona, out["used"], len(out["bad"]), "/", out["total"])
+    assert out["bad"] == [], out["bad"][:10]

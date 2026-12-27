@@ -65,8 +65,16 @@ const MAPA_GRANDE = (() => {
   const STAND_MARGIN = 4;   // px the still runners keep from the edge of the window
   // the buttons in the bottom right corner of the close map, [width, height] from it: «Ver todo» and, above it, «center»
   const NEAR_CORNERS = [[126, 60], [60, 112]];
+  // where the ↻ may go, the best first: over «center», the other corners. [class, its box in a window of w x h]
+  const REPEAT_SPOTS = [
+    ["mg-column", (w, h2) => [w - 52, h2 - 156, w - 8, h2 - 112]],
+    ["mg-left", (w, h2) => [8, h2 - 52, 52, h2 - 8]],
+    ["mg-top", (w) => [w - 52, 8, w - 8, 52]],
+    ["mg-top-left", () => [8, 8, 52, 52]],
+  ];
   const RUN_WAIT_MS = 600;
   const RUN_MS = 2800;
+  const PARTY_MS = 900;   // the runners celebrate this long at the end of each stage they finish in the run
   const RUN_SLIDE_MS = 450;   // the slide to the free spot at the end
   const RUN_LEAST_KM = 0.05;
   const COPY_RETRY_MS = 300;   // a run waits for the fresh answer while a saved copy is on screen
@@ -1068,8 +1076,8 @@ const MAPA_GRANDE = (() => {
   };
 
   /** The runners on the living layer: a box at their exact km with the dot, the tail that joins them with it and the squad.
-   *  `paint({ point, side, ms, running, slide })` moves the box (only a transform) and, with `slide` 0..1, the squad from above the
-   *  route to where they stand. */
+   *  `paint({ point, side, ms, running, party, slide })` moves the box (only a transform) and, with `slide` 0..1, the squad from above
+   *  the route to where they stand. `dance` = the frame of the dance of the viewer's monito (0 = still). */
   function createRunners({ lista, resto }, built) {
     const { stand, runner: home } = built;
     const svgOf = (cls) => sv("svg", { class: cls, width: 1, height: 1, viewBox: "0 0 1 1", overflow: "visible", "aria-hidden": "true",
@@ -1097,18 +1105,19 @@ const MAPA_GRANDE = (() => {
       tail.setAttribute("stroke-width", 2 * u);
       tail.setAttribute("stroke-linecap", "round");
     };
-    const paint = ({ point = home, side = 1, ms = 0, running = false, slide = 1 } = {}) => {
-      node.style.transform = running || point !== home
+    const paint = ({ point = home, side = 1, ms = 0, running = false, party = false, slide = 1 } = {}) => {
+      node.style.transform = running || party || point !== home
         ? `translate(${(point[0] - home[0]).toFixed(1)}px, ${(point[1] - home[1]).toFixed(1)}px)` : "";
       const x = stand.dx * slide;
       const y = -stand.raise + (stand.dy + stand.raise) * slide;
       const moved = Math.abs(x) > 0.5 || Math.abs(y + stand.raise) > 0.5;
       paintTail(x, y, moved);
       squad.coloca(x, y, stand.size, side);
-      squad.pose(running ? "corre" : "quieto", running ? ms / 95 : 0);
+      squad.pose(running ? "corre" : party ? "festeja" : "quieto", running || party ? ms / 95 : 0);
     };
-    paint({ side: built.facing });
-    return { node, paint };
+    const rest = () => paint({ side: built.facing });
+    rest();
+    return { node, figure, squad, paint, rest, mine: lista.findIndex((q) => q && q.yo), dance: 0 };
   }
 
   /** The living layer: one element per thing, positioned by left/top; the animation runs on the inner element. */
@@ -1244,6 +1253,37 @@ const MAPA_GRANDE = (() => {
     return stretches.length ? stretches : null;
   }
 
+  /** The clock of a run of `stretches`: `at(ms)` -> {share: 0..1 of the way, party: celebrating at the end of a stage}, `end` = when
+   *  the runners have stopped. The way takes RUN_MS however long it is, plus the party of each stage finished in it. */
+  function runClock(stretches) {
+    const whole = stretches.reduce((sum, x) => sum + x.to - x.from, 0);
+    const unease = (share) => (share < 0.5 ? Math.cbrt(share / 4) : 1 - Math.cbrt(2 * (1 - share)) / 2);   // the inverse of `suave`
+    let walked = 0;
+    const goals = stretches.map(({ e, from, to }) => {
+      walked += to - from;
+      return to >= e.km - 1e-6 ? { share: walked / whole, ms: unease(walked / whole) * RUN_MS } : null;
+    }).filter(Boolean);
+    const at = (ms) => {
+      let time = ms - RUN_WAIT_MS;
+      for (const goal of goals) {
+        if (time < goal.ms) break;
+        if (time < goal.ms + PARTY_MS) return { share: goal.share, party: true };
+        time -= PARTY_MS;
+      }
+      return { share: VIAJE_MAPA.suave(Math.max(0, Math.min(time / RUN_MS, 1))), party: false };
+    };
+    return { at, end: RUN_WAIT_MS + RUN_MS + PARTY_MS * goals.length };
+  }
+
+  /** The last town passed at `share` of the run, or null: {name, index} (its place among all the ones of the run). */
+  function townPassed(stretches, now) {
+    const passed = stretches.flatMap(({ e, from }, index) => {
+      const km = index < now.index ? stretches[index].to : index === now.index ? now.km : from;
+      return e.pueblos.filter((town) => town.km > from + 1e-6 && town.km <= km + 1e-6);
+    });
+    return passed.length ? { name: passed[passed.length - 1].nombre, index: passed.length } : null;
+  }
+
   /** The stretch and km at `share` (0..1) of all the stretches. */
   function alongStretches(stretches, share) {
     let left = share * stretches.reduce((sum, x) => sum + x.to - x.from, 0);
@@ -1255,12 +1295,30 @@ const MAPA_GRANDE = (() => {
     return { index: 0, km: stretches[0].from };
   }
 
+  // from where each trip was last run on this page ({[key]: {seen, e, km}}): the ↻ repeats the same run while nothing new is added
+  const lastRuns = {};
+  /** The stretches the ↻ runs again: the last run seen on this page or, without one, the last day added (`trip.km_antes`) or null. */
+  function repeatStretches(trip, ops) {
+    const here = stageUnderWay(trip);
+    if (!here) return null;
+    const last = lastRuns[seenKey(trip, ops)];
+    if (last && last.e === here.id && last.km === here.km_hechos) return newStretches(trip, last.seen);
+    return typeof trip.km_antes === "number" ? newStretches(trip, { e: here.id, km: trip.km_antes }) : null;
+  }
+
   /** The advance of one map: `ctl.run` is what is left to run (null = nothing). Only the close map runs, only in sight. */
   function wireRun(ctl, flush) {
     const { box, camera } = ctl;
     let frame = 0;
     let retry = 0;
     let inSight = false;
+    const sign = VIAJE_MAPA.newSign();
+    sign.classList.add("mg-paso");
+    box.append(sign);
+    const say = (name) => {
+      if (name) sign.firstChild.textContent = T(ctl.ops.grupo ? "sitio.viaje.g_paso" : "sitio.viaje.paso", { lugar: name });
+      sign.firstChild.hidden = !name;
+    };
     const still = () => reduced() || typeof IntersectionObserver === "undefined" || typeof requestAnimationFrame !== "function";
     const note = () => {
       const [key, here] = [seenKey(ctl.trip, ctl.ops), stageUnderWay(ctl.trip)];
@@ -1279,8 +1337,8 @@ const MAPA_GRANDE = (() => {
       const { run } = ctl;
       const { built, fixed, runner } = ctl.built.near;
       const { geo } = built;
-      const share = Math.max(0, Math.min((run.ms - RUN_WAIT_MS) / RUN_MS, 1));
-      const eased = VIAJE_MAPA.suave(share);
+      const { share: eased, party } = run.clock.at(run.ms);
+      const share = run.ms >= run.clock.end ? 1 : Math.min(eased, 1 - 1e-9);   // celebrating at the very end, they are not there yet
       const now = alongStretches(run.stretches, eased);
       let point = built.runner;
       run.stretches.forEach(({ e, from, to }, index) => {
@@ -1297,9 +1355,18 @@ const MAPA_GRANDE = (() => {
           point = geo.toXY(lon, lat);
         }
       });
-      const slide = share < 1 ? 0 : VIAJE_MAPA.suave(Math.min((run.ms - RUN_WAIT_MS - RUN_MS) / RUN_SLIDE_MS, 1));
-      runner.paint({ point: share < 1 ? point : built.runner, side: facingAt(geo, run.stretches[now.index].e, now.km), ms: run.ms,
-        running: share > 0 && share < 1, slide });
+      const slide = share < 1 ? 0 : VIAJE_MAPA.suave(Math.min((run.ms - run.clock.end) / RUN_SLIDE_MS, 1));
+      const side = share < 1 ? facingAt(geo, run.stretches[now.index].e, now.km) : built.facing;
+      runner.paint({ point: share < 1 ? point : built.runner, side, ms: run.ms, running: share > 0 && share < 1 && !party, party, slide });
+      const town = townPassed(run.stretches, now);
+      if (town && town.index !== run.told) {
+        run.told = town.index;
+        run.toldAt = run.ms;
+        say(town.name);
+      } else if (run.toldAt !== null && run.ms - run.toldAt >= VIAJE_MAPA.LETRERO) {
+        run.toldAt = null;
+        say(null);
+      }
       return { point, eased };
     };
     /** Where the window looks before the run starts: at where the runners start. */
@@ -1326,11 +1393,11 @@ const MAPA_GRANDE = (() => {
         camera.centerOn({ x: point[0] + lean[0], y: point[1] + lean[1] });
         flush();
       }
-      if (run.ms >= RUN_WAIT_MS + RUN_MS && !run.noted) {
+      if (run.ms >= run.clock.end && !run.noted) {
         run.noted = true;
         note();
       }
-      if (run.ms < RUN_WAIT_MS + RUN_MS + RUN_SLIDE_MS) frame = requestAnimationFrame(tick);
+      if (run.ms < run.clock.end + RUN_SLIDE_MS || run.toldAt !== null) frame = requestAnimationFrame(tick);
       else ctl.run = null;
     };
     /** Starts (or goes on with) what is left to run, if it can be seen; with nothing to run, what is on screen is noted as seen. */
@@ -1346,22 +1413,49 @@ const MAPA_GRANDE = (() => {
         return;
       }
       if (ctl.mode !== "near") return;
+      ctl.stopDance();
       ctl.run.previous = null;
       frame = requestAnimationFrame(tick);
     };
     /** What there is to run with the trip as it is now (when the map is built and when a new answer comes). */
+    const runOf = (stretches, noted) => (stretches && !still() ? { stretches, clock: runClock(stretches), ms: 0, previous: null,
+      follow: true, offset: null, noted, told: 0, toldAt: null } : null);
     ctl.setRun = () => {
       halt();
-      const stretches = still() ? null : newStretches(ctl.trip, readSeen(seenKey(ctl.trip, ctl.ops)));
-      ctl.run = stretches ? { stretches, ms: 0, previous: null, follow: true, offset: null, noted: false } : null;
+      say(null);
+      const [key, seen, here] = [seenKey(ctl.trip, ctl.ops), readSeen(seenKey(ctl.trip, ctl.ops)), stageUnderWay(ctl.trip)];
+      ctl.run = runOf(newStretches(ctl.trip, seen), false);
+      if (ctl.run) lastRuns[key] = { seen, e: here.id, km: here.km_hechos };
+    };
+    ctl.canRepeat = () => !still() && ctl.trip.activo !== false && !!repeatStretches(ctl.trip, ctl.ops);
+    /** The ↻: they run again from the km before the last ones added, with the window; nothing while they are running. */
+    ctl.repeat = () => {
+      if (ctl.run || ctl.mode !== "near") return;
+      ctl.run = runOf(repeatStretches(ctl.trip, ctl.ops), true);
+      if (!ctl.run) return;
+      cancelAnimationFrame(ctl.glide);
+      if (typeof MAPA_VIDA !== "undefined") MAPA_VIDA.close();
+      const [x, y] = ctl.runHome();
+      camera.centerOn({ x, y });
+      flush();
+      picture();
+      ctl.kick();
+    };
+    /** The dance of the viewer's monito stops where it is (a run starts, or the map goes away). */
+    ctl.stopDance = () => {
+      const { near } = ctl.built;
+      if (!near || !near.runner || !near.runner.dance) return;
+      cancelAnimationFrame(near.runner.dance);
+      near.runner.dance = 0;
     };
     /** The person looked at the whole trip in the middle of the run: it ends there. */
     ctl.endRun = () => {
       halt();
       if (!ctl.run || ctl.run.ms <= RUN_WAIT_MS) return;
       if (!ctl.run.noted) note();
-      ctl.run.ms = RUN_WAIT_MS + RUN_MS + RUN_SLIDE_MS;
+      ctl.run.ms = ctl.run.clock.end + RUN_SLIDE_MS;
       ctl.paintRun();
+      say(null);
       ctl.run = null;
     };
     ctl.haltRun = halt;
@@ -1413,6 +1507,36 @@ const MAPA_GRANDE = (() => {
     return runner;
   }
 
+  /** Where the ↻ goes: the first of its places that covers, in the window as it opens (its middle at `middle`), no name, city, drawing
+   *  of a city nor the runners; else the one that covers least. */
+  function repeatSpot({ planner }, middle, [w, h2]) {
+    const kinds = ["label", "node", "place", "town", "dot", "runner"];
+    const heavy = ["label", "runner"];
+    const things = planner.taken.filter((thing) => kinds.includes(thing.kind)).map(({ kind, box }) => ({
+      weight: heavy.includes(kind) ? 3 : 1, box: moveBox(box, w / 2 - middle[0], h2 / 2 - middle[1]) }));
+    const covered = REPEAT_SPOTS.map(([name, boxIn]) => ({ name,
+      cost: things.filter((thing) => overlaps(boxIn(w, h2), thing.box)).reduce((sum, thing) => sum + thing.weight, 0) }));
+    return covered.reduce((best, x) => (x.cost < best.cost ? x : best)).name;
+  }
+
+  /** The viewer's monito of the close map opens its small menu (the one of the classic map); a city under it keeps its own tap. */
+  function wireMine(ctl) {
+    const { runner } = ctl.built.near;
+    if (!runner || runner.mine < 0 || !ctl.trip.activo || (typeof deCoach === "function" && deCoach())) return;
+    runner.figure.removeAttribute("aria-hidden");
+    VIAJE_MAPA.monitoMio(runner.figure, runner.squad, runner.mine, ctl.trip.pais, {
+      bailando: () => !!ctl.run || !!runner.dance,
+      pinta: () => { if (!ctl.run) runner.rest(); },
+      marca: (id) => { runner.dance = id; },
+      under: (ev) => {
+        const below = document.elementsFromPoint ? document.elementsFromPoint(ev.clientX, ev.clientY) : [];
+        const city = below.map((node) => (node.closest ? node.closest(".vo-nodo") : null)).find(Boolean);
+        if (city) ctl.ops.tocar(city.getAttribute("data-etapa"));
+        return !!city;
+      },
+    });
+  }
+
   function create(trip, ops) {
     const scene = scenes[trip.pais];
     const ctl = { trip, scene, ops, mode: "near", built: {}, dragged: false, signature: signatureOf(trip, ops), frame: 0, glide: 0 };
@@ -1439,6 +1563,7 @@ const MAPA_GRANDE = (() => {
       if (!ctl.built[name]) {
         const mode = { ...(name === "near" ? NEAR : FAR), only: ctl.ops.onlyCurrent ? nearStages(ctl.trip) : null };
         ctl.built[name] = buildMode(ctl.trip, scene, mode, frameSize(), proxy);
+        if (name === "near") wireMine(ctl);
       }
       return ctl.built[name];
     };
@@ -1540,6 +1665,8 @@ const MAPA_GRANDE = (() => {
     center.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"'
       + ' stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>'
       + '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>';
+    const repeat = h("button", { type: "button", id: "mg-repeat", class: "v-center mg-repeat", hidden: "hidden",
+      "aria-label": T("sitio.viaje.repetir"), title: T("sitio.viaje.repetir"), onclick: () => ctl.repeat() }, icono("repetir", 22));
     function refreshButtons() {
       const near = ctl.mode === "near";
       toggle.textContent = T(near ? "sitio.viaje.cerca_todo" : "sitio.viaje.cerca_acercar");
@@ -1548,8 +1675,15 @@ const MAPA_GRANDE = (() => {
       center.setAttribute("aria-label", T(key));
       center.setAttribute("title", T(key));
       center.hidden = !near;
+      repeat.hidden = !near || !ctl.canRepeat();
+      if (!repeat.hidden) {
+        REPEAT_SPOTS.forEach(([name]) => repeat.classList.remove(name));
+        const { built } = ctl.built.near;
+        const middle = built.geo.reach ? built.geo.reach.project(...home()) : home();   // the window stays inside what can be reached
+        repeat.classList.add(repeatSpot(built, middle, frameSize()));
+      }
     }
-    box.append(center, toggle);
+    box.append(repeat, center, toggle);
 
     function glideTo(point) {
       cancelAnimationFrame(ctl.glide);
@@ -1604,6 +1738,7 @@ const MAPA_GRANDE = (() => {
       cancelAnimationFrame(ctl.frame);
       cancelAnimationFrame(ctl.glide);
       ctl.haltRun();
+      ctl.stopDance();
       if (ctl.runWatcher) ctl.runWatcher.disconnect();
       (ctl.observers || []).forEach((observer) => observer.disconnect());
     };
@@ -1876,6 +2011,7 @@ const MAPA_GRANDE = (() => {
   }
 
   return { registrar, tiene, obtener, pieza, plan, artOf, geometry, seeded, insidePolygon, landTest, overlaps, sampleLines, awakeIndexes,
-    createPlanner, homeView, newStretches, alongStretches, squadOf, ultimo: null, ultimoPieza: null, NEAR, FAR, PIECE, BOX_SIZE,
+    createPlanner, homeView, newStretches, alongStretches, squadOf, runClock, townPassed, repeatSpot,
+    ultimo: null, ultimoPieza: null, NEAR, FAR, PIECE, BOX_SIZE,
     WAKE_MARGIN, scenes };
 })();
