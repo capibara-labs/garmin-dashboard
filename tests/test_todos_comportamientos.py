@@ -148,3 +148,30 @@ def test_a_late_run_counts_once_a_deleted_one_goes_and_one_before_the_trip_never
     with web_ctx.sesiones() as db:
         assert [(s.ruta, s.idas) for s in db.scalars(sa.select(Sello).where(Sello.usuario_id == uid))] == [("bc_ensenada", 1)]
     assert km_hechos()[1] == "bc_san_quintin"
+
+
+# ---- the privacy white list ----
+def test_the_data_json_of_people_on_new_trips_passes_the_white_list_in_every_state(web_ctx):
+    from dashboard import validar
+    from test_pantallas_node import Mundo as MundoNode
+    from web.modelos import Premio
+    m = MundoNode(web_ctx)
+    uid, cl = m.persona("Ana", con_datos=True)
+    bid, cb = m.persona("Beto", con_datos=True)
+    m.grupo(uid, bid)
+    from ayudas import csrf_de
+    assert cl.post("/api/viaje/elegir", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "pais": "camino_santiago", "ruta": "", "version": "caminar"}).status_code == 200
+    assert cl.post(f"/api/grupos/{m.gid}/viaje/elegir", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "pais": ZONA, "ruta": ""}).status_code == 200
+    for estado in ("empezado", "con km y premio", "meta"):
+        if estado == "con km y premio":
+            m.corre(uid, 24, 30.0, "w1")
+            m.corre(bid, 24, 30.0, "w2")
+            with web_ctx.sesiones() as db:
+                db.add(Premio(usuario_id=uid, zona="camino_santiago", clave="baile1", fecha=date(2026, 11, 25), avisado=True))
+                db.commit()
+        if estado == "meta":
+            m.corre(uid, 25, 900.0, "w3")
+            m.corre(bid, 25, 900.0, "w4")
+        for quien in (cl, cb):
+            datos = quien.get("/data.json").json()
+            assert validar.problemas(datos) == [], (estado, validar.problemas(datos))
