@@ -31,7 +31,7 @@ from dashboard.ajustes import USER_DIR, cargar_config  # noqa: E402
 TOKENS = Path.home() / ".garminconnect"
 ESTADO = USER_DIR / "data" / "reloj.json"   # IDs de Garmin de lo que mandó el plan; gitignored, nunca se publica
 SIN_SESION = ("No hay sesión de Garmin (o caducó). En la Terminal de la Mac corre:\n"
-              "  cd ~/Desktop/garmin && .venv/bin/python reloj.py login")
+              "  cd ~/Development/apps/garmin && .venv/bin/python reloj.py login")
 
 
 def cliente() -> Garmin:

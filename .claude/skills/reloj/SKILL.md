@@ -18,5 +18,5 @@ Solo en este repo (motor de Pedro); no es de la plantilla. Nunca leas `~/.garmin
    el reloj los baja al sincronizar. En el reloj: START › Correr › menú › Entrenamiento › Entrenamientos.
 
 Si dice que no hay sesión de Garmin (o caducó): pídele que corra en la Terminal de la Mac (no con `!` dentro de Claude,
-porque pide contraseña): `cd ~/Desktop/garmin && .venv/bin/python reloj.py login`. Si Garmin falla de otra forma,
+porque pide contraseña): `cd ~/Development/apps/garmin && .venv/bin/python reloj.py login`. Si Garmin falla de otra forma,
 cuéntalo en una línea, no reintentes y sugiere `.venv/bin/python reloj.py lista` para revisar qué quedó.
