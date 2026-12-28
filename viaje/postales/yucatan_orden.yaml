@@ -1,0 +1,517 @@
+# Postcard content of the ordered trip yucatan_orden (docs/PLAN_POSTALES_Y_RESUMEN.md, phases 4 and 5). Keys are place ids.
+
+progreso:
+  nota: {es: "¡Corrí hasta donde se ve el muelle largo!", en: "I ran until I could see the long pier!"}
+  fotos:
+    - archivo: progreso-1.jpg
+      titulo: {es: "El muelle que no se acaba", en: "The pier that goes on and on"}
+      texto: {es: "Desde la playa se ve meterse en el mar. Mide unos 6.5 km, para que los barcos grandes puedan atracar.", en: "From the beach you can watch it run into the sea. It is about 6.5 km long, so big ships can dock."}
+      alt: {es: "Playa de arena blanca con una palapa y, al fondo, el muelle largo sobre el mar.", en: "White sand beach with a thatched shade and the long pier over the sea."}
+      autor: "J. Magno"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Puerto_Progreso,_Yucat%C3%A1n_Julio_2018.jpg"
+      recortada: false
+    - archivo: progreso-2.jpg
+      titulo: {es: "El malecón de noche", en: "The seafront at night"}
+      texto: {es: "Es un paseo junto a la playa, de más o menos un kilómetro. Desde ahí también se ve el muelle.", en: "It is a walk beside the beach, about a kilometre long. You can see the pier from there too."}
+      alt: {es: "Malecón iluminado de noche junto a la playa con palapas.", en: "Lit seafront promenade at night beside a beach with shades."}
+      autor: "lehnin78"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Progreso_Playa_at_night.jpg"
+      recortada: true
+    - archivo: progreso-3.jpg
+      titulo: {es: "Lanchas en la arena", en: "Boats on the sand"}
+      texto: {es: "Progreso vive en buena parte de la pesca. En verano muchas familias yucatecas vienen a su playa.", en: "Fishing is a big part of life in Progreso. In summer many families from Yucatán come to its beach."}
+      alt: {es: "Playa con lanchas, palmeras movidas por el viento y gente a lo lejos.", en: "Beach with small boats, palms bent by the wind and people in the distance."}
+      autor: "Jmagno1998"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Playas_Progreso.JPG"
+      recortada: false
+  historia:
+    es:
+      - "Progreso nació porque hacía falta un puerto más cerca de Mérida. En 1856 se dio permiso para pasar ahí la aduana, que estaba en Sisal. En 1875 ya era ciudad."
+      - "La costa aquí es muy bajita. Por eso el puerto se construyó mar adentro, sobre un viaducto de unos 6.5 km. En 2023 recibió un récord Guinness como el muelle más largo del mundo."
+    en:
+      - "Progreso was born because a port closer to Mérida was needed. In 1856 permission was given to move the customs house there from Sisal. By 1875 it was a city."
+      - "The sea is very shallow here. So the port was built far out, at the end of a causeway about 6.5 km long. In 2023 it got a Guinness World Record as the longest pier in the world."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Progreso_(Yucat%C3%A1n)"
+
+izamal:
+  nota: {es: "Aquí casi todo está pintado de amarillo.", en: "Almost everything here is painted yellow."}
+  fotos:
+    - archivo: izamal-1.jpg
+      titulo: {es: "Un convento sobre una pirámide", en: "A convent on a pyramid"}
+      texto: {es: "Los franciscanos lo construyeron en el siglo XVI encima de un templo maya, y usaron sus piedras.", en: "Franciscans built it in the 16th century on top of a Maya temple, and used its stones."}
+      alt: {es: "Convento amarillo con arcos al fondo de una explanada con pasto.", en: "Yellow convent with arches at the end of a grassy courtyard."}
+      autor: "ros k @ getfunky_paris"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Convento_de_Izamal,_June_28,_2012_n01.jpg"
+      recortada: false
+    - archivo: izamal-2.jpg
+      titulo: {es: "La ciudad amarilla", en: "The yellow city"}
+      texto: {es: "La mayoría de sus casas están pintadas de amarillo. El centro se puede recorrer a pie o en calesa.", en: "Most of its houses are painted yellow. You can see the centre on foot or by horse carriage."}
+      alt: {es: "Calle con casas amarillas de un piso bajo un cielo azul.", en: "Street of one-storey yellow houses under a blue sky."}
+      autor: "Oogstweg"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Izamal_(Mexico).jpg"
+      recortada: false
+    - archivo: izamal-3.jpg
+      titulo: {es: "Desde lo alto de Kinich Kakmó", en: "From the top of Kinich Kakmó"}
+      texto: {es: "Es una pirámide enorme en plena ciudad y se puede subir. Al fondo se asoma el convento.", en: "It is a huge pyramid right in town and you can climb it. The convent shows in the distance."}
+      alt: {es: "Vista desde la pirámide, con árboles y el convento a lo lejos.", en: "View from the pyramid, with trees and the convent far away."}
+      autor: "Sharon Hahn Darlin"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Pir%C3%A1mide_Kinich_Kakm%C3%B3,_Izamal,_Yucatan,_Mexico_-_51106408777.jpg"
+      recortada: false
+  historia:
+    es:
+      - "Mucho antes de que llegaran los españoles, Izamal ya era una ciudad maya importante. La gente viajaba hasta aquí para visitar sus templos, dedicados a Itzamná y a Kinich Kakmó, ligado al sol. Varias pirámides siguen de pie entre las casas."
+      - "En el siglo XVI, los franciscanos levantaron su convento encima de una de esas pirámides. Por eso queda en alto, y muchas piedras vienen de los templos mayas. Su atrio, rodeado de 75 arcos, es enorme. El papa Juan Pablo II estuvo ahí en 1993."
+      - "Si un día vas: sube a Kinich Kakmó cuando baja el sol y da una vuelta en calesa."
+    en:
+      - "Long before the Spaniards arrived, Izamal was already an important Maya city. People travelled here to visit its temples, dedicated to Itzamná and to Kinich Kakmó, linked to the sun. Several pyramids still stand among the houses."
+      - "In the 16th century the Franciscans raised their convent on top of one of those pyramids. That is why it sits up high, with many stones from the Maya temples. Its courtyard, ringed by 75 arches, is huge. Pope John Paul II visited in 1993."
+      - "If you go one day: climb Kinich Kakmó as the sun goes down and take a carriage ride."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Izamal"
+    - "https://en.wikipedia.org/wiki/Izamal"
+
+chichen_itza:
+  nota: {es: "¡Vi la pirámide de la serpiente!", en: "I saw the serpent's pyramid!"}
+  fotos:
+    - archivo: chichen_itza-1.jpg
+      titulo: {es: "El Castillo, templo de Kukulkán", en: "El Castillo, temple of Kukulcán"}
+      texto: {es: "Cerca de los equinoccios, la luz y la sombra dibujan una serpiente que baja por la escalinata hasta su cabeza de piedra.", en: "Around the equinoxes, light and shadow draw a serpent that slides down the stairway to its stone head."}
+      alt: {es: "La gran pirámide escalonada de Chichén Itzá bajo un cielo nublado.", en: "The great stepped pyramid of Chichén Itzá under a cloudy sky."}
+      autor: "Fcb981"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:El_Castillo_Stitch_2008_Edit_2.jpg"
+      recortada: false
+    - archivo: chichen_itza-2.jpg
+      titulo: {es: "El Caracol", en: "El Caracol, the snail"}
+      texto: {es: "Le dicen así por la escalera de caracol que tiene adentro. Se cree que los mayas observaban el cielo desde su torre redonda.", en: "It is named for the spiral stairs inside. The Maya are thought to have watched the sky from its round tower."}
+      alt: {es: "Torre redonda con cúpula sobre una plataforma de piedra.", en: "Round domed tower on a stone platform."}
+      autor: "Mariordo"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:El_Caracol_observatory_Chichen_Itza_03_2011_1491.jpg"
+      recortada: false
+    - archivo: chichen_itza-3.jpg
+      titulo: {es: "Templo de los Guerreros", en: "Temple of the Warriors"}
+      texto: {es: "Tiene hileras de columnas con guerreros tallados. Otras, a un lado, sostenían un gran techo.", en: "It has rows of columns carved with warriors. Others along one side once held up a large roof."}
+      alt: {es: "Pirámide baja con hileras de columnas de piedra al frente.", en: "Low pyramid with rows of stone columns in front."}
+      autor: "edenpictures"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Temple_of_the_Warriors_-_Chichen_Itza_2024.jpg"
+      recortada: false
+  historia:
+    es:
+      - "Chichén Itzá fue una de las ciudades más poderosas del mundo maya, hace unos mil años. Su nombre quiere decir «boca del pozo de los itzáes», por el Cenote Sagrado, un gran pozo natural."
+      - "La pirámide guarda un secreto: adentro hay otra más chica y más antigua. Los arqueólogos entraron en los años treinta del siglo pasado y encontraron un trono en forma de jaguar, pintado de rojo."
+      - "Si un día vas: ya no se puede subir a la pirámide, pero aplaude frente a la escalinata. El eco se parece al canto del quetzal."
+    en:
+      - "Chichén Itzá was one of the most powerful cities of the Maya world, about a thousand years ago. Its name means “mouth of the well of the Itzás”, after the Sacred Cenote, a large natural well."
+      - "The pyramid keeps a secret: inside there is a smaller, older one. Archaeologists got in during the 1930s and found a throne shaped like a jaguar, painted red."
+      - "If you go one day: you can no longer climb the pyramid, but clap in front of the stairway. The echo sounds like the call of a quetzal."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Chich%C3%A9n_Itz%C3%A1"
+    - "https://en.wikipedia.org/wiki/El_Castillo,_Chichen_Itza"
+    - "https://en.wikipedia.org/wiki/Chichen_Itza"
+
+holbox:
+  nota: {es: "¡Llegué a una isla de calles de arena!", en: "I made it to an island with sand streets!"}
+  fotos:
+    - archivo: holbox-1.jpg
+      titulo: {es: "Mar bajito y arena blanca", en: "Shallow sea and white sand"}
+      texto: {es: "La isla es larga y muy angosta. Mide unos 40 km y tiene playa hacia el norte.", en: "The island is long and very narrow. It runs about 40 km, with beaches facing north."}
+      alt: {es: "Playa de agua transparente y poco profunda con vegetación a la derecha.", en: "Beach with clear shallow water and green bushes on the right."}
+      autor: "Bruno Rijsman"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:A_beach_in_time_of_high_tide_on_Holbox_Island,_Mexico.jpg"
+      recortada: false
+    - archivo: holbox-2.jpg
+      titulo: {es: "Hamacas en el agua", en: "Hammocks in the water"}
+      texto: {es: "En la orilla hay hamacas colgadas de postes, con los pies casi tocando el mar.", en: "Along the shore, hammocks hang from poles, so low your feet almost touch the sea."}
+      alt: {es: "Hamacas entre postes con adornos de colores sobre el agua poco profunda.", en: "Hammocks between poles with colourful signs over shallow water."}
+      autor: "Bruno Rijsman"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:People_at_the_beach_of_Holbox_Island,_Mexico,_November_2018.jpg"
+      recortada: false
+    - archivo: holbox-3.jpg
+      titulo: {es: "Flamencos", en: "Flamingos"}
+      texto: {es: "La laguna que separa la isla del continente es casa de flamencos, pelícanos y muchas otras aves.", en: "The lagoon between the island and the mainland is home to flamingos, pelicans and many other birds."}
+      alt: {es: "Grupo de flamencos rosados parados en agua poco profunda.", en: "A group of pink flamingos standing in shallow water."}
+      autor: "Šarūnas Burdulis"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Flamingos_near_Isla_Morena_(5307777500).jpg"
+      recortada: true
+  historia:
+    es:
+      - "Holbox quiere decir «hoyo negro» en maya. Es una isla en la punta norte de la península, frente a Quintana Roo, y es parte de la reserva Yum Balam, que protege su fauna."
+      - "No tiene calles pavimentadas: son de arena blanca. La gente anda a pie, en bicicleta o en carritos de golf. Para llegar se cruza en lancha o transbordador desde Chiquilá."
+      - "Si un día vas: entre junio y septiembre andan cerca los tiburones ballena."
+    en:
+      - "Holbox means “black hole” in Maya. It is an island at the northern tip of the peninsula, off Quintana Roo, and part of the Yum Balam reserve, which protects its wildlife."
+      - "It has no paved streets, just white sand. People walk, cycle or ride golf carts. To get there you cross by boat or ferry from Chiquilá."
+      - "If you go one day: whale sharks swim nearby from June to September."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Holbox"
+    - "https://en.wikipedia.org/wiki/Holbox"
+
+cancun:
+  nota: {es: "¡Qué azul está el mar en Cancún!", en: "The sea in Cancún is so blue!"}
+  fotos:
+    - archivo: cancun-1.jpg
+      titulo: {es: "El Caribe", en: "The Caribbean"}
+      texto: {es: "Arena clara y agua turquesa. Desde la playa Gaviota Azul se ve la fila de hoteles a lo lejos.", en: "Pale sand and turquoise water. From Gaviota Azul beach you can see the line of hotels far off."}
+      alt: {es: "Vista aérea de la playa con una roca, mar turquesa y nubes oscuras.", en: "Aerial view of a beach with a rock, turquoise sea and dark clouds."}
+      autor: "ProtoplasmaKid"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Canc%C3%BAn_-_Playa_Gaviota_Azul_-_08.jpg"
+      recortada: true
+    - archivo: cancun-2.jpg
+      titulo: {es: "Entre el mar y la laguna", en: "Between sea and lagoon"}
+      texto: {es: "La zona de hoteles es una franja angosta: de un lado el mar y del otro la laguna Nichupté.", en: "The hotel zone is a thin strip: sea on one side and the Nichupté lagoon on the other."}
+      alt: {es: "Vista desde el aire de una franja con edificios entre el mar y la laguna.", en: "Aerial view of a strip of buildings between the sea and the lagoon."}
+      autor: "ProtoplasmaKid"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Canc%C3%BAn_-_Playa_Gaviota_Azul_-_01.jpg"
+      recortada: true
+    - archivo: cancun-3.jpg
+      titulo: {es: "La laguna Nichupté", en: "The Nichupté lagoon"}
+      texto: {es: "Es un sistema de varios cuerpos de agua unidos, con canales entre manglares.", en: "It is a system of several connected bodies of water, with channels through mangroves."}
+      alt: {es: "Canal de agua entre manglares y la laguna al fondo.", en: "A water channel through mangroves with the lagoon behind."}
+      autor: "ERVIN ESCOBAR"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:LAGUNA_NICHUPTE_DESDE_EL_HOTEL_ELAN_-_panoramio.jpg"
+      recortada: false
+  historia:
+    es:
+      - "El nombre de Cancún viene del maya y se traduce como «olla o nido de serpientes». Aquí ya vivían mayas antes de los españoles: en la zona de El Rey quedan sus ruinas."
+      - "En enero de 1970 se instaló el primer campamento para construir la ciudad. Era un lugar de pescadores rodeado de selva. En 1974 empezó a funcionar como un centro turístico planeado desde cero."
+    en:
+      - "The name Cancún comes from Maya and is read as “pot or nest of snakes”. Maya people lived here before the Spaniards came: their ruins remain at El Rey."
+      - "In January 1970 the first camp was set up to build the city. It was a fishing spot surrounded by jungle. In 1974 it opened as a resort planned from scratch."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Canc%C3%BAn"
+
+playa_del_carmen:
+  nota: {es: "Me quedé viendo los barcos a Cozumel.", en: "I stayed to watch the boats to Cozumel."}
+  fotos:
+    - archivo: playa_del_carmen-1.jpg
+      titulo: {es: "Agua clarita", en: "Clear water"}
+      texto: {es: "La playa da al mar Caribe. La ciudad es parte de la zona que llaman Riviera Maya.", en: "The beach faces the Caribbean. The city is part of the coast known as the Riviera Maya."}
+      alt: {es: "Olas suaves de agua clara sobre la arena, con lanchas al fondo.", en: "Gentle clear waves on the sand, with small boats behind."}
+      autor: "Sharon Hahn Darlin"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Playa_del_Carmen,_Mexico_-_la_Playa_-_Dic_202.jpg"
+      recortada: false
+    - archivo: playa_del_carmen-2.jpg
+      titulo: {es: "Barcos a Cozumel", en: "Boats to Cozumel"}
+      texto: {es: "Enfrente está la isla de Cozumel. De aquí salen barcos que cruzan en unos 45 minutos.", en: "The island of Cozumel lies across the water. Boats leave from here and cross in about 45 minutes."}
+      alt: {es: "Gente en la playa y dos barcos grandes en el mar turquesa.", en: "People on the beach and two large boats on the turquoise sea."}
+      autor: "fa4973"
+      licencia: "CC BY-SA 2.0 fr"
+      liga: "https://commons.wikimedia.org/wiki/File:Playa_del_carmen_plage.jpg"
+      recortada: false
+    - archivo: playa_del_carmen-3.jpg
+      titulo: {es: "Los voladores", en: "The voladores"}
+      texto: {es: "Junto a la playa se ve a los voladores en lo alto de su poste. Su rito es muy antiguo y lo reconoce la Unesco.", en: "By the beach you can see the voladores high up on their pole. Their ancient ritual is recognised by UNESCO."}
+      alt: {es: "Poste muy alto con voladores arriba, entre palmeras.", en: "A very tall pole with voladores on top, among palm trees."}
+      autor: "Sharon Hahn Darlin"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Look_up._Playa_del_Carmen,_Quintana_Roo,_Mexico.jpg"
+      recortada: true
+  historia:
+    es:
+      - "Antes se llamaba Xaman Há, «agua del norte» en maya. De aquí salían los peregrinos hacia Cozumel, donde estaba el santuario de la diosa Ixchel."
+      - "A principios del siglo XX era una comunidad pequeña de pescadores, que también sacaban coco y chicle. Hoy es una ciudad grande, y su Quinta Avenida es la calle que todos caminan."
+    en:
+      - "It used to be called Xaman Há, “water of the north” in Maya. Pilgrims set out from here for Cozumel, where the shrine of the goddess Ixchel stood."
+      - "In the early 20th century it was a small community of fishermen who also harvested coconut and chicle. Today it is a big city, and Quinta Avenida is the street everyone walks."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Playa_del_Carmen"
+    - "https://es.wikipedia.org/wiki/Danza_de_los_voladores"
+
+bacalar:
+  nota: {es: "¡La laguna se ve de puros azules!", en: "The lagoon is nothing but blues!"}
+  fotos:
+    - archivo: bacalar-1.jpg
+      titulo: {es: "La laguna de los siete colores", en: "The lagoon of seven colors"}
+      texto: {es: "Es larga y angosta, de agua dulce. Su fondo de piedra caliza blanca ayuda a que se vea tan azul.", en: "It is a long, narrow freshwater lagoon. Its white limestone bed helps make it look so blue."}
+      alt: {es: "Laguna en calma de color azul turquesa con unos postes en el agua.", en: "Calm turquoise lagoon with a few wooden posts in the water."}
+      autor: "Roberto Bolaños"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Bacalar_-_view_of_the_Lagoon_of_Colors_from_Akalki_Hotel.jpg"
+      recortada: true
+    - archivo: bacalar-2.jpg
+      titulo: {es: "El fuerte de San Felipe", en: "Fort San Felipe"}
+      texto: {es: "Está a la orilla y se terminó en 1729 para defender el pueblo. Hoy es un museo.", en: "It stands on the shore and was finished in 1729 to defend the town. Today it is a museum."}
+      alt: {es: "Muros de piedra del fuerte bajo un cielo nublado.", en: "Stone walls of the fort under a cloudy sky."}
+      autor: "Alejandro Hernández Osuna"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:Bacalar,_Quintana_Roo,_Mexico_-_Fort.jpg"
+      recortada: true
+    - archivo: bacalar-3.jpg
+      titulo: {es: "Velero en la laguna", en: "A sailboat on the lagoon"}
+      texto: {es: "La laguna mide unos 60 km de largo. Se alimenta de ríos que corren bajo la tierra.", en: "The lagoon is about 60 km long. It is fed by rivers that run underground."}
+      alt: {es: "Un velero sobre la laguna de Bacalar.", en: "A sailboat on Bacalar lagoon."}
+      autor: "Roberto Bolaños"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Bacalar_-_Sailboat_in_the_Lagoon.jpg"
+      recortada: true
+  historia:
+    es:
+      - "Los mayas fundaron aquí un pueblo en el siglo V. Su nombre, Bakhalal, quiere decir «rodeado de carrizos», las cañas que crecen junto al agua."
+      - "En la época colonial los piratas entraban a la laguna por los canales. En 1652 arrasaron el pueblo y casi toda la costa quedó abandonada. Más tarde se levantó el fuerte."
+      - "En el agua hay algo todavía más antiguo: los estromatolitos. Parecen piedras, pero los forman seres diminutos. Si vas, no los pises."
+    en:
+      - "The Maya founded a town here in the 5th century. Its name, Bakhalal, means “surrounded by reeds”, the canes that grow by the water."
+      - "In colonial times pirates sailed into the lagoon through the channels. In 1652 they razed the town and much of the coast was abandoned. Later the fort was built."
+      - "In the water there is something far older: stromatolites. They look like rocks, but tiny living things build them. If you go, do not step on them."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Bacalar"
+    - "https://en.wikipedia.org/wiki/Lake_Bacalar"
+
+campeche:
+  nota: {es: "¡Cada casa de un color distinto!", en: "Every house is a different colour!"}
+  fotos:
+    - archivo: campeche-1.jpg
+      titulo: {es: "Calles de colores", en: "Streets full of colour"}
+      texto: {es: "En el centro amurallado las fachadas van una tras otra, cada una con su color.", en: "Inside the walled centre the house fronts line up one after another, each with its own colour."}
+      alt: {es: "Calle empedrada con casas bajas de muchos colores.", en: "Paved street lined with low houses in many colours."}
+      autor: "Cesarloar"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Calle_campechana.jpg"
+      recortada: false
+    - archivo: campeche-2.jpg
+      titulo: {es: "Baluarte de Santa Rosa", en: "Santa Rosa bastion"}
+      texto: {es: "Los baluartes son las esquinas fuertes de la muralla. Desde ellos se vigilaba a quien llegaba.", en: "Bastions are the strong corners of the wall. From them, guards watched who was coming."}
+      alt: {es: "Baluarte de piedra oscura en una esquina, bajo nubes blancas.", en: "Dark stone bastion on a corner under white clouds."}
+      autor: "Montores"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:BaluarteSantaRosa3.JPG"
+      recortada: false
+    - archivo: campeche-3.jpg
+      titulo: {es: "El malecón", en: "The seafront"}
+      texto: {es: "Un paseo largo frente al golfo de México, con espacio para caminar y correr.", en: "A long promenade facing the Gulf of Mexico, with room to walk and run."}
+      alt: {es: "Malecón con pista rojiza y barda junto al mar.", en: "Seafront promenade with a red track and a low wall by the sea."}
+      autor: "Sharon Hahn Darlin"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Malec%C3%B3n_de_Campeche,_Campeche,_Mexico_-_51179903749.jpg"
+      recortada: false
+  historia:
+    es:
+      - "Campeche fue un puerto muy importante, y eso atrajo a los piratas, que lo atacaron muchas veces. Para defenderse, la ciudad empezó a levantar fortificaciones."
+      - "La muralla que rodea el centro se comenzó en 1686 y se terminó en 1704. Una parte todavía está en pie, con sus baluartes."
+      - "En 1999 la Unesco declaró Patrimonio de la Humanidad su ciudad histórica fortificada. Camínala despacio y mira las fachadas."
+    en:
+      - "Campeche was a very important port, and that drew pirates, who attacked it many times. To defend itself, the city began to build fortifications."
+      - "The wall around the centre was begun in 1686 and finished in 1704. Part of it still stands, with its bastions."
+      - "In 1999 UNESCO made its historic fortified town a World Heritage Site. Walk it slowly and look at the house fronts."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/San_Francisco_de_Campeche"
+
+merida:
+  nota: {es: "¡Di la vuelta completa y volví a Mérida!", en: "I went all the way round, back to Mérida!"}
+  fotos:
+    - archivo: merida-1.jpg
+      titulo: {es: "La catedral", en: "The cathedral"}
+      texto: {es: "Está frente a la Plaza Grande. Se construyó con piedras de edificios mayas que había ahí.", en: "It faces the Plaza Grande. It was built with stones from the Maya buildings that stood there."}
+      alt: {es: "Fachada de piedra clara de la catedral con sus dos torres.", en: "Pale stone front of the cathedral with its two towers."}
+      autor: "Intelec12"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Fachada_Frontal_de_San_Idelfonso.JPG"
+      recortada: false
+    - archivo: merida-2.jpg
+      titulo: {es: "Paseo de Montejo", en: "Paseo de Montejo"}
+      texto: {es: "Una avenida inspirada en los bulevares de París, con casonas de los tiempos del henequén.", en: "An avenue inspired by the boulevards of Paris, with mansions from the henequen days."}
+      alt: {es: "Casona blanca con columnas y una torre, tras una reja.", en: "White mansion with columns and a tower behind an iron fence."}
+      autor: "holachetumal"
+      licencia: "CC BY 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Casona_Pe%C3%B3n_de_Regil,_Paseo_de_Montejo,_M%C3%A9rida._-_panoramio.jpg"
+      recortada: true
+    - archivo: merida-3.jpg
+      titulo: {es: "La Casa de Montejo", en: "The Montejo house"}
+      texto: {es: "Aquí vivió en el siglo XVI la familia que fundó la ciudad. Fíjate en su portada tallada.", en: "The family that founded the city lived here in the 16th century. Look at the carved doorway."}
+      alt: {es: "Fachada rosada con una portada de piedra muy tallada.", en: "Pink house front with a richly carved stone doorway."}
+      autor: "pence"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Casa_de_Montejo_1.jpg"
+      recortada: false
+  historia:
+    es:
+      - "Antes de Mérida aquí estaba T'Hó, una ciudad maya. Cuando llegaron los españoles ya estaba casi vacía, con grandes construcciones en ruinas."
+      - "Francisco de Montejo, el Mozo, fundó Mérida el 6 de enero de 1542. Le puso ese nombre porque las ruinas le recordaron las construcciones romanas de la Mérida de España."
+      - "Siglos después, el dinero del henequén levantó las casonas del Paseo de Montejo. Si vas, recórrelo sin prisa."
+    en:
+      - "Before Mérida there was T'Hó, a Maya city. When the Spaniards arrived it was almost empty, with great buildings in ruins."
+      - "Francisco de Montejo the Younger founded Mérida on 6 January 1542. It got that name because the ruins recalled the Roman buildings of Mérida in Spain."
+      - "Centuries later, henequen money raised the mansions on Paseo de Montejo. If you go, take it slowly."
+  fuentes:
+    - "https://es.wikipedia.org/wiki/M%C3%A9rida_(M%C3%A9xico)"
+
+dzibilchaltun:
+  tipo: pueblo
+  nota: {es: "¡Me asomé a las Siete Muñecas!", en: "I peeked at the Seven Dolls!"}
+  fotos:
+    - archivo: dzibilchaltun-1.jpg
+      titulo: {es: "El Templo de las Siete Muñecas", en: "Temple of the Seven Dolls"}
+      texto: {es: "Le dicen así por siete figuritas que hallaron ahí. En el equinoccio, mucha gente va a ver salir el sol por sus puertas.", en: "It is named for seven little figures found there. At the spring equinox, crowds come to watch the sunrise through its doors."}
+      alt: {es: "Templo maya de piedra con una estela alta delante.", en: "Stone Maya temple with a tall standing stone in front."}
+      autor: "Bruno Rijsman"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Dzibilchalt%C3%BAn_(Mexico,_December,_2019)_-_36_(50184648642).jpg"
+      recortada: true
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Dzibilchaltun"
+
+chicxulub:
+  tipo: pueblo
+  nota: {es: "Aquí cayó el meteorito. ¡Qué cosa!", en: "The meteorite hit here. Wow!"}
+  fotos:
+    - archivo: chicxulub-1.jpg
+      titulo: {es: "Lanchas y un cráter", en: "Boats and a crater"}
+      texto: {es: "Este puerto de pescadores da nombre al cráter de unos 180 km que dejó un meteorito hace 66 millones de años, cuando se extinguieron los dinosaurios.", en: "This fishing port gives its name to the crater, about 180 km wide, left by a meteorite 66 million years ago, when the dinosaurs died out."}
+      alt: {es: "Playa con muchas lanchas de pescadores.", en: "Beach with many fishing boats."}
+      autor: "Josu Goñi Etxabe"
+      licencia: "Public domain"
+      liga: "https://commons.wikimedia.org/wiki/File:Chicxulub_Puerto_hondartza_2010.JPG"
+      recortada: false
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Chicxulub_Puerto"
+
+tixkokob:
+  tipo: pueblo
+  nota: {es: "A medio camino entre Mérida e Izamal.", en: "Halfway between Mérida and Izamal."}
+  fotos:
+    - archivo: tixkokob-1.jpg
+      titulo: {es: "El palacio municipal", en: "The town hall"}
+      texto: {es: "Tixkokob está en la zona del henequén, entre Mérida e Izamal. En maya su nombre habla de víboras venenosas.", en: "Tixkokob lies in henequen country, between Mérida and Izamal. In Maya its name speaks of venomous snakes."}
+      alt: {es: "Edificio verde con arcos y una torre con reloj.", en: "Green building with arches and a clock tower."}
+      autor: "Inri"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:Tixkokob,_Yucat%C3%A1n_(06).JPG"
+      recortada: false
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Tixkokob"
+
+hoctun:
+  tipo: pueblo
+  nota: {es: "Pasé por el pueblo de la piedra.", en: "I passed through the town of stone."}
+  fotos:
+    - archivo: hoctun-1.jpg
+      titulo: {es: "La iglesia del pueblo", en: "The town church"}
+      texto: {es: "Hoctún significa en maya «el lugar donde se arranca la piedra». En los alrededores todavía hay vestigios mayas.", en: "In Maya, Hoctún means “the place where stone is pulled out”. There are still Maya remains around it."}
+      alt: {es: "Iglesia amarilla con dos torres detrás de una reja.", en: "Yellow church with two towers behind a gate."}
+      autor: "Inri"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:Hoct%C3%BAn,_Yucat%C3%A1n_(02).jpg"
+      recortada: false
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Hoct%C3%BAn"
+
+valladolid:
+  tipo: pueblo
+  nota: {es: "Qué convento tan grande.", en: "What a big convent."}
+  fotos:
+    - archivo: valladolid-1.jpg
+      titulo: {es: "San Bernardino", en: "San Bernardino"}
+      texto: {es: "Este convento se construyó desde 1552 en el barrio de Sisal. Valladolid se fundó en 1543 y luego se mudó sobre la ciudad maya de Zací.", en: "This convent was built from 1552 in the Sisal neighbourhood. Valladolid was founded in 1543 and later moved onto the Maya city of Zací."}
+      alt: {es: "Convento de piedra al final de un andador entre pasto.", en: "Stone convent at the end of a path across a lawn."}
+      autor: "Haakon S. Krohn"
+      licencia: "CC BY 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Convento_de_San_Bernardino_de_Siena.jpg"
+      recortada: true
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Valladolid_(Yucat%C3%A1n)"
+
+ek_balam:
+  tipo: pueblo
+  nota: {es: "¡Qué escalinata en la selva!", en: "What a stairway in the jungle!"}
+  fotos:
+    - archivo: ek_balam-1.jpg
+      titulo: {es: "La Acrópolis", en: "The Acropolis"}
+      texto: {es: "Ek' Balam quiere decir «estrella jaguar». Su edificio más grande guarda la tumba del rey Ukit Kan Lek Tok' y está decorado con estuco.", en: "Ek' Balam means “star jaguar”. Its largest building holds the tomb of King Ukit Kan Lek Tok' and is decorated in stucco."}
+      alt: {es: "Gran edificio maya escalonado con techos de palma.", en: "Large stepped Maya building with palm roofs."}
+      autor: "Sharon Hahn Darlin"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Acropolis_pyramid,_Ek_Balam,_Yucatan,_Mexico.jpg"
+      recortada: true
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Ek_Balam"
+
+tulum:
+  tipo: pueblo
+  nota: {es: "Una ciudad maya frente al mar.", en: "A Maya city facing the sea."}
+  fotos:
+    - archivo: tulum-1.jpg
+      titulo: {es: "Sobre el mar Caribe", en: "Above the Caribbean"}
+      texto: {es: "Tulum fue una ciudad amurallada en la costa. Su nombre antiguo, Zamá, quiere decir «amanecer».", en: "Tulum was a walled city on the coast. Its older name, Zamá, means “dawn”."}
+      alt: {es: "Templo de piedra sobre una roca junto al mar.", en: "Stone temple on a rock beside the sea."}
+      autor: "Oleg Yunakov"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:2023_-_Tulum_-_026.jpg"
+      recortada: false
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Tulum"
+
+calakmul:
+  tipo: pueblo
+  nota: {es: "Pura selva hasta donde se ve.", en: "Jungle as far as you can see."}
+  fotos:
+    - archivo: calakmul-1.jpg
+      titulo: {es: "Pirámides en la selva", en: "Pyramids in the jungle"}
+      texto: {es: "Fue la capital del Reino de la Serpiente. Está dentro de una enorme reserva y es Patrimonio de la Humanidad.", en: "It was the capital of the Snake Kingdom. It sits inside a huge reserve and is a World Heritage Site."}
+      alt: {es: "Pirámide que asoma entre los árboles de la selva.", en: "A pyramid rising out of the jungle trees."}
+      autor: "PhilippN"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Calakmul_-_Structure_I.jpg"
+      recortada: false
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Calakmul"
+
+hopelchen:
+  tipo: pueblo
+  nota: {es: "El pueblo de los cinco pozos.", en: "The town of the five wells."}
+  fotos:
+    - archivo: hopelchen-1.jpg
+      titulo: {es: "La iglesia al atardecer", en: "The church at dusk"}
+      texto: {es: "Hopelchén quiere decir «lugar de los cinco pozos»: con esa agua vivían sus primeros habitantes. Está en la región de los Chenes.", en: "Hopelchén means “place of the five wells”: its first people lived on that water. It is in the Chenes region."}
+      alt: {es: "Iglesia amarilla y una palmera alta con el cielo del atardecer.", en: "Yellow church and a tall palm against the evening sky."}
+      autor: "Donna Yates"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:2015.04.23.8_Hopelch%C3%A9n_6.jpg"
+      recortada: true
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Hopelch%C3%A9n"
+
+uxmal:
+  tipo: pueblo
+  nota: {es: "Cuántos detalles en la piedra.", en: "So much detail in the stone."}
+  fotos:
+    - archivo: uxmal-1.jpg
+      titulo: {es: "Piedra labrada", en: "Carved stone"}
+      texto: {es: "Uxmal es la gran ciudad del estilo Puuc: muros lisos abajo y arriba frisos muy adornados. Aparece mucho Chaac, el dios de la lluvia.", en: "Uxmal is the great city of the Puuc style: plain walls below and richly carved friezes above. Chaac, the rain god, appears often."}
+      alt: {es: "Fachada maya con mosaicos de piedra bajo cielo azul.", en: "Maya facade with stone mosaics under a blue sky."}
+      autor: "Bruno Rijsman"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Uxmal_(Mexico,_December_2019)_-_24_(50096016878).jpg"
+      recortada: true
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Uxmal"
+
+celestun:
+  tipo: pueblo
+  nota: {es: "Lanchas, arena y el golfo.", en: "Boats, sand and the gulf."}
+  fotos:
+    - archivo: celestun-1.jpg
+      titulo: {es: "Pueblo junto a la ría", en: "A village by the estuary"}
+      texto: {es: "Celestún está entre el golfo de México y una ría con manglares, donde pasan el invierno miles de flamencos.", en: "Celestún sits between the Gulf of Mexico and an estuary with mangroves, where thousands of flamingos spend the winter."}
+      alt: {es: "Lanchas en una playa de arena clara.", en: "Boats on a pale sand beach."}
+      autor: "S. Rae"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Beach_-_Celest%C3%BAn_-_1999.jpg"
+      recortada: true
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Celest%C3%BAn"
