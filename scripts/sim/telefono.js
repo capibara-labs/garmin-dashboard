@@ -734,7 +734,8 @@ class Phone {
       const wanted = ${JSON.stringify(query)}.trim().toLowerCase();
       const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
       const matches = [...document.body.querySelectorAll("*")]
-        .filter((el) => !["SCRIPT", "STYLE"].includes(el.tagName) && shown(el) && el.textContent.toLowerCase().includes(wanted));
+        .filter((el) => !["SCRIPT", "STYLE"].includes(el.tagName) && shown(el)
+          && (el.textContent + " " + (el.getAttribute("aria-label") || "")).toLowerCase().includes(wanted));
       const el = matches[matches.length - 1];
       if (!el) { return null; }
       const inside = (box) => box.top >= 90 && box.bottom <= innerHeight - 110;
