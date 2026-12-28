@@ -280,8 +280,9 @@ class InvitacionPersona(Base):
 
 
 class Amistad(Base):
-    """Friendship between two people: ONE row per pair, always the same one (`a_id < b_id`). estado: pendiente|aceptada|rechazada|terminada.
-    `pidio_id` is who asked last; `rechazada` is a silent «not now» (the asker keeps seeing «sent»); `chat_id` is the direct conversation."""
+    """Friendship between two people: ONE row per pair, always the same one (`a_id < b_id`). estado: pendiente|aceptada|rechazada|retenida|terminada.
+    `pidio_id` is who asked last; `rechazada` is a silent «not now» (the asker keeps seeing «sent»); `retenida` is one the asker cancelled
+    (looks like nothing, but the 30 days of the original decline keep counting); `chat_id` is the direct conversation."""
     __tablename__ = "amistades"
     __table_args__ = (sa.UniqueConstraint("a_id", "b_id"), sa.CheckConstraint("a_id < b_id"))
     id: Mapped[int] = mapped_column(primary_key=True)

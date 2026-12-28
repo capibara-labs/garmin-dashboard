@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from . import avisos, grupos, invitaciones_persona, permisos, perfil
 from .deps import actual, formulario, get_db, settings as get_settings
 from .moderation.hidden import blocked_with, hidden_for
-from .modelos import Amistad, Grupo, MiembroGrupo, Usuario, ahora
+from .modelos import Amistad, ChatLeido, ChatMensaje, Grupo, MiembroGrupo, Usuario, ahora
 
 log = logging.getLogger("web.amigos")
 router = APIRouter()
@@ -38,10 +38,14 @@ def _viva(u: Usuario | None) -> bool:
     return u is not None and u.borrado is None and u.fusionada_en is None and u.suspendido is None
 
 
+def _en_plazo(fila: Amistad, yo_id: int, ahora_: datetime) -> bool:
+    """The asker's side of a silent «not now» whose 30 days (counted from the original decline) are still running."""
+    return fila.pidio_id == yo_id and fila.respondida is not None and fila.respondida > ahora_ - timedelta(days=DIAS_SIN_REPETIR)
+
+
 def _silenciada(fila: Amistad, yo_id: int, ahora_: datetime) -> bool:
     """A «not now» I received from the other person, seen from the asker's side: still counts as «sent» for 30 days."""
-    return (fila.estado == "rechazada" and fila.pidio_id == yo_id and fila.respondida is not None
-            and fila.respondida > ahora_ - timedelta(days=DIAS_SIN_REPETIR))
+    return fila.estado == "rechazada" and _en_plazo(fila, yo_id, ahora_)
 
 
 def relacion_de_fila(fila: Amistad | None, yo_id: int, ahora_: datetime | None = None) -> str:
@@ -150,6 +154,9 @@ def pedir(db: Session, yo: Usuario, uid: int) -> tuple[str, Amistad | None, str 
         return relacion_de_fila(fila, yo.id), fila, None
     if _silenciada(fila, yo.id, ahora_):
         return ENVIADA, fila, None   # silent «not now»: looks like any sent request and sends nothing
+    if fila.estado == "retenida" and _en_plazo(fila, yo.id, ahora_):
+        fila.estado = "rechazada"    # cancelled and asked again inside the 30 days: back to «sent», the original decline date keeps counting
+        return ENVIADA, fila, None
     if cuantos_amigos(db, yo.id) >= MAX_AMIGOS:
         raise Rechazo(409, "lleno")
     if _pedidos_hoy(db, yo.id, ahora_) >= MAX_PEDIDOS_DIA:
@@ -171,11 +178,15 @@ def _mi_fila(db: Session, yo: Usuario, uid: int) -> Amistad | None:
 
 
 def cancelar(db: Session, yo: Usuario, uid: int) -> str:
-    """Takes back my request (also the one that got a silent «not now»: from outside it ends the same way)."""
+    """Takes back my request. One that got a silent «not now» looks cancelled from outside but keeps the lock («retenida», same decline date),
+    so cancelling and asking again cannot skip the 30 days."""
     fila = _mi_fila(db, yo, uid)
     if fila is None or fila.pidio_id != yo.id or fila.estado not in ("pendiente", "rechazada"):
         raise Rechazo(404, "no_encontrado")
-    fila.estado, fila.respondida = "terminada", None
+    if fila.estado == "rechazada":
+        fila.estado = "retenida"
+    else:
+        fila.estado, fila.respondida = "terminada", None
     return NINGUNA
 
 
@@ -209,7 +220,7 @@ def quitar(db: Session, yo: Usuario, uid: int) -> str:
 def terminar_con(db: Session, yo_id: int, otro_id: int) -> None:
     """Blocking ends the friendship and cancels any request between the two (unblocking does not bring them back). Commits nothing."""
     a, b = par(yo_id, otro_id)
-    db.execute(sa.update(Amistad).where(Amistad.a_id == a, Amistad.b_id == b, Amistad.estado.in_(("aceptada", "pendiente", "rechazada")))
+    db.execute(sa.update(Amistad).where(Amistad.a_id == a, Amistad.b_id == b, Amistad.estado.in_(("aceptada", "pendiente", "rechazada", "retenida")))
                .values(estado="terminada", respondida=None))
 
 
@@ -278,7 +289,6 @@ def borrar_de_persona(db: Session, uid: int) -> None:
 def fusionar_cuentas(db: Session, queda_id: int, absorbida_id: int) -> None:
     """Merge: the friendships of the absorbed account pass to the one that stays, without duplicates and never with oneself.
     The accepted one wins; if both have a conversation with the same person, the messages go to one container. Commits nothing."""
-    from .modelos import ChatLeido, ChatMensaje
     filas = db.scalars(select(Amistad).where(or_(Amistad.a_id == absorbida_id, Amistad.b_id == absorbida_id)).order_by(Amistad.id)).all()
     for f in filas:
         otro = f.b_id if f.a_id == absorbida_id else f.a_id
@@ -292,6 +302,7 @@ def fusionar_cuentas(db: Session, queda_id: int, absorbida_id: int) -> None:
             f.a_id, f.b_id = a, b
             if f.pidio_id == absorbida_id:
                 f.pidio_id = queda_id
+            _pasar_leido(db, f.chat_id, absorbida_id, queda_id)
             db.flush()
             continue
         if f.estado == "aceptada" and existente.estado != "aceptada":
@@ -299,21 +310,67 @@ def fusionar_cuentas(db: Session, queda_id: int, absorbida_id: int) -> None:
         if f.chat_id is not None:
             if existente.chat_id is None:
                 existente.chat_id = f.chat_id
+                _pasar_leido(db, f.chat_id, absorbida_id, queda_id)
             elif existente.chat_id != f.chat_id:   # two conversations of the same pair: everything goes to the one that stays
-                db.execute(sa.update(ChatMensaje).where(ChatMensaje.grupo_id == f.chat_id).values(grupo_id=existente.chat_id))
-                db.execute(sa.delete(ChatLeido).where(ChatLeido.grupo_id == f.chat_id))
                 viejo = f.chat_id
                 f.chat_id = None
                 db.flush()
-                db.execute(sa.delete(Grupo).where(Grupo.id == viejo, Grupo.directo.is_(True)))
+                _juntar_chats(db, viejo, existente.chat_id, queda_id, absorbida_id, otro)
         db.delete(f)
     db.flush()
 
 
 def _soltar_chat(db: Session, f: Amistad) -> None:
-    """A friendship that disappears keeps no pointer to its container (the chat phase deletes the container itself)."""
-    f.chat_id = None
+    """A friendship that disappears (the two merged accounts were friends) takes its conversation with it: nobody could open it again."""
+    gid, f.chat_id = f.chat_id, None
     db.flush()
+    if gid is not None:
+        grupos._borrar_grupo(db, gid)
+
+
+def _pasar_leido(db: Session, chat_id: int | None, absorbida_id: int, queda_id: int) -> None:
+    """The read mark of the absorbed person in a conversation that stays passes to the account that stays."""
+    if chat_id is not None:
+        db.execute(sa.update(ChatLeido).where(ChatLeido.grupo_id == chat_id, ChatLeido.usuario_id == absorbida_id)
+                   .values(usuario_id=queda_id))
+
+
+def _primer_sin_leer(db: Session, gid: int, mios: set[int], marca: int) -> int | None:
+    """Id of the oldest message of others that the reader (any of `mios`) had not read in the container (None: nothing pending)."""
+    return db.scalar(select(sa.func.min(ChatMensaje.id)).where(
+        ChatMensaje.grupo_id == gid, ChatMensaje.tipo == "persona", ChatMensaje.borrado.is_(False), ChatMensaje.id > marca,
+        sa.or_(ChatMensaje.autor_id.is_(None), ChatMensaje.autor_id.not_in(mios))))
+
+
+def _juntar_chats(db: Session, viejo: int, nuevo: int, queda_id: int, absorbida_id: int, otro_id: int) -> None:
+    """Moves the messages of the container `viejo` into `nuevo` and deletes `viejo`. Ids do not change, so reactions and quoted replies stay
+    right; photos keep their stored folder (`foto_clave` becomes «<viejo>/<key>»); a pinned message passes if `nuevo` had none; each person's
+    read mark becomes «everything before the oldest message still unread in either container» and the mute stays if either had it."""
+    for uid_viejo, uid_nuevo, mios in ((absorbida_id, queda_id, {queda_id, absorbida_id}), (otro_id, otro_id, {otro_id})):
+        filas = {f.grupo_id: f for f in db.scalars(select(ChatLeido).where(
+            ChatLeido.grupo_id.in_((viejo, nuevo)), ChatLeido.usuario_id.in_((uid_viejo, uid_nuevo))))
+            if f.usuario_id == (uid_viejo if f.grupo_id == viejo else uid_nuevo)}
+        marcas = {g: (filas[g].ultimo_id if g in filas else 0) for g in (viejo, nuevo)}
+        pendientes = [i for i in (_primer_sin_leer(db, g, mios, marcas[g]) for g in (viejo, nuevo)) if i is not None]
+        ultimo = min(pendientes) - 1 if pendientes else max(marcas.values())
+        if not filas:
+            continue
+        silenciado = any(f.silenciado for f in filas.values())
+        visto = max((f.visto for f in filas.values() if f.visto is not None), default=None)
+        destino = filas.get(nuevo)
+        if destino is None:
+            destino = ChatLeido(grupo_id=nuevo, usuario_id=uid_nuevo)
+            db.add(destino)
+        destino.ultimo_id, destino.silenciado, destino.visto = ultimo, silenciado or None, visto
+    db.execute(sa.update(ChatMensaje).where(ChatMensaje.grupo_id == viejo, ChatMensaje.foto_clave.is_not(None), ~ChatMensaje.foto_clave.contains("/"))
+               .values(foto_clave=sa.literal(f"{viejo}/") + ChatMensaje.foto_clave))
+    db.execute(sa.update(ChatMensaje).where(ChatMensaje.grupo_id == viejo).values(grupo_id=nuevo))
+    pin = db.scalar(select(Grupo.chat_fijado).where(Grupo.id == viejo))
+    if pin is not None:
+        db.execute(sa.update(Grupo).where(Grupo.id == nuevo, Grupo.chat_fijado.is_(None)).values(chat_fijado=pin))
+    db.execute(sa.delete(ChatLeido).where(ChatLeido.grupo_id == viejo))
+    db.flush()
+    db.execute(sa.delete(Grupo).where(Grupo.id == viejo, Grupo.directo.is_(True)))
 
 
 # --- routes ---

@@ -149,7 +149,8 @@ def _amigos(db: Session, u: Usuario) -> dict:
         r = amigos.relacion_de_fila(f, u.id, ahora_)
         clave = {"amigo": "amigos", "pidio": "solicitudes_recibidas", "enviada": "solicitudes_enviadas"}.get(r)
         if clave:
-            out[clave].append({"persona": grupos.nombre_de(otro), "usuario": otro.usuario, "creada": _fecha(f.creada), "respondida": _fecha(f.respondida)})
+            out[clave].append({"persona": grupos.nombre_de(otro), "usuario": otro.usuario, "creada": _fecha(f.creada),
+                              **({"respondida": _fecha(f.respondida)} if r == "amigo" else {})})   # a declined request must not leak its date
     return out
 
 

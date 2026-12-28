@@ -11,8 +11,9 @@ import sqlalchemy as sa
 from ayudas import act, csrf_de, falso_calcular
 from test_web_avisos_grupo import suscribir
 from test_web_viaje_grupo import Mundo
-from web import amigos, cuenta, feed, fusion, permisos, push
-from web.modelos import Amistad, Bloqueo, FotoPerfil, MiembroGrupo, NotificacionApagada, Usuario, ahora
+from web import amigos, cuenta, feed, fusion, fotos_chat, permisos, push
+from web.modelos import (Amistad, Bloqueo, ChatLeido, ChatMensaje, ChatReaccion, FotoPerfil, Grupo, MiembroGrupo, NotificacionApagada,
+                         Usuario, ahora)
 
 
 @pytest.fixture
@@ -214,7 +215,7 @@ def test_friend_without_group_sees_what_a_group_mate_sees_and_a_stranger_gets_40
     assert quienes("Ana") == sorted([d, ids["Ana"], ids["Beto"]])
     # `feed?amigos=1`: only friends (and oneself)
     amigos_feed = sorted(x["usuario_id"] for x in m.cl["Ana"].get("/api/juntos/feed?amigos=1").json()["items"])
-    assert amigos_feed == sorted([ids["Ana"], d])
+    assert amigos_feed == [d]   # friends only: not even the viewer
 
 
 def test_friend_respects_both_switches_like_a_group_mate(m, monkeypatch):
@@ -419,3 +420,132 @@ def test_sequential_mutual_requests_become_friends_once(m):
     rel(m, "Dani", "pedir", "Ana")
     rel(m, "Ana", "pedir", "Dani")
     assert len(fila(m)) == 1 and fila(m)[0][2] == "aceptada"
+
+
+# --- phase 1 fixes ---
+
+def test_cancel_after_a_silent_decline_keeps_the_30_day_lock(m):
+    fuera(m, "Dani")
+    suscribir(m.ctx, m.ids["Ana"], "a")
+    rel(m, "Dani", "pedir", "Ana")
+    rel(m, "Ana", "rechazar", "Dani")
+    with m.ctx.sesiones() as db:
+        declinada = ahora() - timedelta(days=10)
+        db.execute(sa.update(Amistad).values(respondida=declinada))
+        db.commit()
+    m.ctx.push_enviados.clear()
+    assert rel(m, "Dani", "cancelar", "Ana") == "ninguna"
+    assert lista(m, "Dani")["enviadas"] == []
+    assert m.cl["Dani"].get("/api/personas/buscar", params={"q": "Ana"}).json()["personas"][0]["relacion"] == "ninguna"
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada"                  # looks like any request...
+    assert lista(m, "Ana")["solicitudes"] == [] and m.ctx.push_enviados == []   # ...but the other person gets nothing
+    assert [p["id"] for p in lista(m, "Dani")["enviadas"]] == [m.ids["Ana"]]
+    assert rel(m, "Dani", "cancelar", "Ana") == "ninguna"               # cancel and ask once more: still locked
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada" and lista(m, "Ana")["solicitudes"] == []
+    with m.ctx.sesiones() as db:                                        # the 30 days keep counting from the original decline
+        assert abs((db.scalar(sa.select(Amistad.respondida)) - declinada).total_seconds()) < 1
+        db.execute(sa.update(Amistad).values(respondida=ahora() - timedelta(days=31)))
+        db.commit()
+    rel(m, "Dani", "cancelar", "Ana")
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada"
+    assert len(lista(m, "Ana")["solicitudes"]) == 1   # a real request again (its push key is the day's, already used)
+
+
+def test_the_one_who_declined_can_ask_while_the_lock_holds(m):
+    fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    rel(m, "Ana", "rechazar", "Dani")
+    rel(m, "Dani", "cancelar", "Ana")
+    assert rel(m, "Ana", "pedir", "Dani") == "enviada"
+    assert [p["id"] for p in lista(m, "Dani")["solicitudes"]] == [m.ids["Ana"]]
+    assert rel(m, "Dani", "aceptar", "Ana") == "amigo"
+
+
+def test_blocking_clears_a_held_request_and_nothing_breaks_in_lists(m):
+    fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    rel(m, "Ana", "rechazar", "Dani")
+    rel(m, "Dani", "cancelar", "Ana")
+    with m.ctx.sesiones() as db:
+        amigos.terminar_con(db, m.ids["Ana"], m.ids["Dani"])
+        db.commit()
+    assert [e for _, _, e in fila(m)] == ["terminada"]
+
+
+def test_my_data_does_not_leak_the_date_of_a_declined_request(m):
+    fuera(m, "Dani")
+    fuera(m, "Elena")
+    hacer_amigos(m, "Dani", "Ana")
+    rel(m, "Dani", "pedir", "Elena")
+    rel(m, "Elena", "rechazar", "Dani")
+    with m.ctx.sesiones() as db:
+        datos = cuenta._amigos(db, db.get(Usuario, m.ids["Dani"]))
+    assert datos["amigos"][0]["respondida"] is not None
+    assert [p["persona"] for p in datos["solicitudes_enviadas"]] == ["Elena P"] and "respondida" not in datos["solicitudes_enviadas"][0]
+
+
+def _direct(db, a, b, textos):
+    """A direct container between two people with its messages (phase 2 creates them through the API; here by hand)."""
+    g = Grupo(nombre="", directo=True)
+    db.add(g)
+    db.flush()
+    x, y = amigos.par(a, b)
+    db.scalar(sa.select(Amistad).where(Amistad.a_id == x, Amistad.b_id == y)).chat_id = g.id
+    db.flush()
+    out = []
+    for autor, texto in textos:
+        mm = ChatMensaje(grupo_id=g.id, autor_id=autor, tipo="persona", texto=texto)
+        db.add(mm)
+        db.flush()
+        out.append(mm)
+    return g, out
+
+
+def test_merge_of_two_conversations_keeps_photos_reads_reactions_replies_and_pin(m, tmp_path):
+    m.ctx.settings.fotos_dir = str(tmp_path)
+    fuera(m, "Dani")
+    fuera(m, "Dani2")
+    fuera(m, "Elena")
+    hacer_amigos(m, "Dani", "Elena")
+    hacer_amigos(m, "Dani2", "Elena")
+    d, d2, e = m.ids["Dani"], m.ids["Dani2"], m.ids["Elena"]
+    jpeg = io.BytesIO()
+    from PIL import Image
+    Image.new("RGB", (30, 20), (9, 9, 9)).save(jpeg, "JPEG")
+    with m.ctx.sesiones() as db:
+        g1, (a1, a2) = _direct(db, d, e, [(e, "hola"), (d, "que tal")])
+        g2, (b1, b2) = _direct(db, d2, e, [(e, "foto"), (d2, "mira esa")])
+        b1.foto_clave, b1.foto_ancho, b1.foto_alto = fotos_chat.guardar(m.ctx.settings, g2.id, jpeg.getvalue()), 30, 20
+        b2.respuesta_a = b1.id
+        g2.chat_fijado = b1.id
+        db.add_all([ChatReaccion(mensaje_id=b1.id, usuario_id=d2, emoji="👍"), ChatLeido(grupo_id=g1.id, usuario_id=e, ultimo_id=a2.id),
+                    ChatLeido(grupo_id=g2.id, usuario_id=e, ultimo_id=b1.id, silenciado=True),
+                    ChatLeido(grupo_id=g2.id, usuario_id=d2, ultimo_id=b2.id)])
+        db.commit()
+        ids = (g1.id, g2.id, b1.id, b2.id, a2.id)
+        clave = b1.foto_clave
+        queda, absorbida = db.get(Usuario, d), db.get(Usuario, d2)
+        fusion.fusionar(db, queda, absorbida, "admin", por_admin=True)
+    g1, g2, b1, b2, a2 = ids
+    with m.ctx.sesiones() as db:
+        assert db.get(Grupo, g2) is None and db.get(Grupo, g1).chat_fijado == b1       # one container, the pin passed
+        assert [x.grupo_id for x in db.scalars(sa.select(ChatMensaje))] == [g1] * 4
+        moved = db.get(ChatMensaje, b1)
+        assert moved.foto_clave == f"{g2}/{clave}" and db.get(ChatMensaje, b2).respuesta_a == b1
+        assert fotos_chat.leer(m.ctx.settings, g1, moved.foto_clave) is not None       # the photo still opens
+        assert db.scalar(sa.select(sa.func.count()).select_from(ChatReaccion).where(ChatReaccion.mensaje_id == b1)) == 1
+        marca = db.scalar(sa.select(ChatLeido).where(ChatLeido.grupo_id == g1, ChatLeido.usuario_id == e))
+        assert marca.ultimo_id == b2 - 1 and marca.silenciado is True                  # Elena had not read the last message of the second one
+        assert db.scalar(sa.select(ChatLeido).where(ChatLeido.grupo_id == g1, ChatLeido.usuario_id == d)) is not None
+        from web import chat
+        chat.borrar_mensaje(db, moved)                                                 # deleting it removes the object from its real folder
+        db.commit()
+    assert fotos_chat.leer(m.ctx.settings, g1, f"{g2}/{clave}") is None
+
+
+def test_photo_keys_with_a_folder_are_validated_strictly():
+    assert fotos_chat._nombre(5, "abc_-9") == "chat/5/abc_-9.jpg"
+    assert fotos_chat._nombre(5, "12/abc_-9") == "chat/12/abc_-9.jpg"
+    for malo in ("../x", "1/../x", "a/b/c", "1//x", "x y", "", "1/", "/x", "..", "12/ab.c"):
+        with pytest.raises(ValueError):
+            fotos_chat._nombre(5, malo)

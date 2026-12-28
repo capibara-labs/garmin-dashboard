@@ -68,7 +68,7 @@ def _visibles(db: Session, viewer: Usuario, ocultos: set[int] | None = None, sol
     if solo_ids is None:
         ids = ids[:MAX_PERSONAS]
     por_id, coach = permisos.ve_social(db, viewer, ids), permisos.atletas_de(db, viewer, ids)
-    out = [viewer] + [por_id[uid] for uid in ids if uid in por_id and (uid in coach or por_id[uid].compartir_actividades)]
+    out = ([] if solo_amigos else [viewer]) + [por_id[uid] for uid in ids if uid in por_id and (uid in coach or por_id[uid].compartir_actividades)]
     return out, coach
 
 

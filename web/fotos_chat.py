@@ -4,6 +4,7 @@ carpeta local (`FOTOS_DIR`, por defecto `web/fotos_dev/`; en pruebas, una tempor
 Los borrados que dependen de un `commit` (grupo, cuenta, mensaje) se anotan con `pedir_borrar` y salen después del commit."""
 import io
 import logging
+import re
 import secrets
 from pathlib import Path
 
@@ -71,7 +72,18 @@ def recodificar(datos: bytes) -> tuple[bytes, int, int]:
     return salida.getvalue(), im.width, im.height
 
 
+_CLAVE_CON_CARPETA = re.compile(r"([0-9]{1,12})/([A-Za-z0-9_-]{1,40})")
+_CLAVE_PROPIA = re.compile(r"[A-Za-z0-9_-]{1,60}")
+
+
 def _nombre(grupo_id: int, clave: str) -> str:
+    """Object name of a photo. A key may carry its own folder («<old chat id>/<key>»): messages moved between chats (merging two accounts)
+    keep their photo where it was stored. Anything else than digits and urlsafe characters is refused."""
+    con_carpeta = _CLAVE_CON_CARPETA.fullmatch(clave)
+    if con_carpeta:
+        return f"chat/{int(con_carpeta.group(1))}/{con_carpeta.group(2)}.jpg"
+    if not _CLAVE_PROPIA.fullmatch(clave):
+        raise ValueError("clave de foto invalida")
     return f"chat/{int(grupo_id)}/{clave}.jpg"
 
 
@@ -102,8 +114,8 @@ def guardar(settings, grupo_id: int, jpeg: bytes) -> str:
 
 
 def leer(settings, grupo_id: int, clave: str) -> bytes | None:
-    nombre = _nombre(grupo_id, clave)
     try:
+        nombre = _nombre(grupo_id, clave)
         if settings.fotos_bucket:
             return _bucket(settings).blob(nombre).download_as_bytes()
         ruta = _ruta(settings, nombre)
@@ -115,8 +127,8 @@ def leer(settings, grupo_id: int, clave: str) -> bytes | None:
 
 def borrar(settings, grupo_id: int, clave: str) -> None:
     """Nunca lanza: una foto que no se pudo borrar solo queda en el log."""
-    nombre = _nombre(grupo_id, clave)
     try:
+        nombre = _nombre(grupo_id, clave)
         if settings.fotos_bucket:
             _bucket(settings).blob(nombre).delete()
         else:
