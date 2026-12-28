@@ -429,3 +429,25 @@ def test_impossible_pace_is_stored_hidden_and_not_notified(web_ctx, monkeypatch)
     assert {x.source_id: x.oculta for x in rows(web_ctx)} == {"fast": True, "ok": False, "sprint": False}
     assert send(cl, body({**fast, "distancia_m": 400})).json()["actualizadas"] == 1
     assert {x.source_id: x.oculta for x in rows(web_ctx)}["fast"] is False
+
+
+def test_made_up_long_uploads_are_stored_hidden_and_not_notified(web_ctx, monkeypatch):
+    """Security sweep (2026-12-27): one invented 299 km run finished the whole route of a group."""
+    from web import avisos
+    sent = []
+    monkeypatch.setattr(avisos, "avisar_actividad", lambda db, request, u, acts: sent.append(acts))
+    uid, cl = listo(web_ctx)
+    long = dict(inicio="2026-11-25T01:00:00-06:00", fin="2026-11-25T20:00:00-06:00", duracion_s=60_000)
+    r = send(cl, body(act("fake", distancia_m=299_000, fc_prom=None, fc_max=None, **long)))
+    assert r.status_code == 200 and r.json()["avisar"] == [] and sent == []
+    assert [(x.source_id, x.oculta) for x in rows(web_ctx)] == [("fake", True)]
+    # a real ultra brings its heart rate; 60 km without it is believed
+    assert send(cl, body(act("fake", distancia_m=161_000, fc_prom=135, **long))).status_code == 200
+    assert rows(web_ctx)[0].oculta is False
+    # typed by hand in Apple Health: the same 10 km as in the web form
+    typed = {"HKWasUserEntered": True}
+    a = act("t1", distancia_m=12_000, duracion_s=4800, inicio="2026-11-24T07:00:00-06:00", fin="2026-11-24T08:20:00-06:00", extras=typed)
+    b = act("t2", distancia_m=9_000, duracion_s=3600, inicio="2026-11-23T07:00:00-06:00", fin="2026-11-23T08:00:00-06:00", extras=typed)
+    c = act("t3", fc_prom=None, fc_max=None, distancia_m=60_000, duracion_s=25_000, inicio="2026-11-22T07:00:00-06:00", fin="2026-11-22T14:00:00-06:00")
+    assert send(cl, body(a, b, c)).status_code == 200
+    assert {x.source_id: x.oculta for x in rows(web_ctx)} == {"fake": False, "t1": True, "t2": False, "t3": False}

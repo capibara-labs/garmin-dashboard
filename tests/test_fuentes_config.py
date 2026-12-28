@@ -13,9 +13,9 @@ def test_config_shape_and_values():
     assert c["activa"] is True
     assert c["releer"] == {"id": config.RESCAN_ID, "dias": config.RESCAN_DAYS} == {"id": 1, "dias": 30}
     assert c["diagnostico"] == {"id": 0}
-    assert c["extras"] == []
+    assert c["extras"] == ["HKWasUserEntered"]
     c["extras"].append("x")   # a caller changing its copy never changes the next answer
-    assert config.fuentes()["extras"] == []
+    assert config.fuentes()["extras"] == ["HKWasUserEntered"]
 
 
 def test_config_inside_the_app_clamp_ranges():

@@ -85,7 +85,8 @@ def guardar(request, form, usuario, db, atleta_id, actividad_id=None):
     if campos.get("tipo") == "otra":   # «Otra» abre la lista con los demás tipos
         campos["tipo"] = campos.get("otro") or "otra"
     hoy = hora.hoy_de(request.app.state.reloj, crudo_de(db, atleta))
-    datos, errores = manual.validar(campos, hoy, opciones_de(db, atleta, hoy), unidades_mod.normalize(atleta.unidades))
+    datos, errores = manual.validar(campos, hoy, opciones_de(db, atleta, hoy), unidades_mod.normalize(atleta.unidades),
+                                    ya_m=fila.distancia_m if fila is not None else None)
     if errores:
         return pantalla(request, db, usuario, atleta, campos, errores, fila, status=400)
     unidades = unidades_mod.normalize(atleta.unidades)

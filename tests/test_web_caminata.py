@@ -62,7 +62,7 @@ def test_punto_decimal_y_solo_minutos(web_ctx):
 
 @pytest.mark.parametrize("campos,clave,donde", [
     ({"km": ""}, "Escribe la distancia", "km"), ({"km": "0"}, "La distancia no es válida", "km"),
-    ({"km": "101"}, "máximo 100", "km"), ({"min": "0", "h": "0"}, "mayor a cero", "tiempo"),
+    ({"km": "10.1"}, "máximo 10 km", "km"), ({"min": "0", "h": "0"}, "mayor a cero", "tiempo"),
     ({"min": "", "h": ""}, "Escribe el tiempo", "tiempo"), ({"h": "25"}, "24 horas", "tiempo"),
     ({"dia": "otro", "fecha": "2026-11-26"}, "no puede ser futura", "fecha"),
     ({"dia": "otro", "fecha": "ayer"}, "fecha válida", "fecha")])
@@ -83,18 +83,18 @@ def test_csrf_falla(web_ctx):
 
 
 def test_impossible_walk_is_refused_naming_the_pace_and_unusual_asks_once(web_ctx):
-    """J: 52 km in 62 min (1:12 per km) is a hard stop with the pace named, values kept, no confirm; 10 km in 37:30 (3:45/km) asks once."""
+    """J: 9 km in 11 min (1:13 per km) is a hard stop with the pace named, values kept, no confirm; 10 km in 37:30 (3:45/km) asks once."""
     uid, cl = listo(web_ctx)
-    r = enviar(cl, dia="hoy", km="52", h="1", min="2")
-    assert r.status_code == 400 and "52 km en 1 h 02 min: ese ritmo parece un error de dedo. Revisa los km o el tiempo." in r.text
-    assert 'name="confirmar"' not in r.text and 'value="52"' in r.text and filas(web_ctx, uid) == []
+    r = enviar(cl, dia="hoy", km="9", h="0", min="11")
+    assert r.status_code == 400 and "9 km en 11 min: ese ritmo parece un error de dedo. Revisa los km o el tiempo." in r.text
+    assert 'name="confirmar"' not in r.text and 'value="9"' in r.text and filas(web_ctx, uid) == []
     assert "serían" not in r.text   # plain words, no pace per km
     r = enviar(cl, dia="hoy", km="10", h="0", min="38")   # 3:48/km: unusual
     assert r.status_code == 200 and "Eso sería 3:48 por km caminando. ¿Seguro?" in r.text and "Sí, guardar así" in r.text
     assert filas(web_ctx, uid) == []
     firma = re.search(r'name="confirmar" value="([^"]+)"', r.text).group(1)
     assert enviar(cl, dia="hoy", km="10", h="0", min="38", confirmar=firma).status_code == 303 and len(filas(web_ctx, uid)) == 1
-    r = enviar(cl, dia="hoy", km="11", h="0", min="42", confirmar=firma)   # the confirmation is tied to the values
+    r = enviar(cl, dia="hoy", km="9", h="0", min="34", confirmar=firma)   # the confirmation is tied to the values
     assert r.status_code == 200 and "¿Seguro?" in r.text
     assert enviar(cl, dia="hoy", km="3.2", h="0", min="40").status_code == 303   # a normal walk is not asked
 
@@ -107,7 +107,7 @@ def test_editing_a_walk_corrects_it_in_place_without_a_duplicate(web_ctx):
         fila_id = manual.de_persona(db, uid)[0].id
     r = cl.get(f"/actividad/{fila_id}")
     assert r.status_code == 200
-    r = cl.post(f"/actividad/{fila_id}", data={"csrf": csrf_de(r.text), "tipo": "caminar", "fecha": "2026-11-25", "distancia": "52", "tiempo": "1:02:00"})
+    r = cl.post(f"/actividad/{fila_id}", data={"csrf": csrf_de(r.text), "tipo": "caminar", "fecha": "2026-11-25", "distancia": "9", "tiempo": "11:00"})
     assert r.status_code == 400 and "ese ritmo parece un error de dedo" in r.text
     r = cl.post(f"/actividad/{fila_id}", data={"csrf": csrf_de(r.text), "tipo": "caminar", "fecha": "2026-11-25", "distancia": "5.2", "tiempo": "1:02:00"})
     assert r.status_code == 303

@@ -256,29 +256,27 @@ def test_s2_json_permisos(web_ctx):
 
 
 def test_editing_the_typo_walk_updates_that_row_and_never_adds_one(web_ctx):
-    """Simulation round 3: she had logged 5.2 km and then, by typo, 52 km in 62 min; the typo is refused (hard stop), so only the honest
+    """Simulation round 3: she had logged 5.2 km and then, by typo, 52 km in 62 min; the typo is refused (over the 10 km allowed by hand), so only the honest
     walk exists; a possible-but-unusual edit of the honest row updates it in place, with the same id."""
     uid, cl = listo(web_ctx)
     enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="5.2", tiempo="1:02:00"))
     r = enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="52", tiempo="1:02:00"))
-    assert r.status_code == 400 and "52 km en 1 h 02 min: ese ritmo parece un error de dedo" in r.text and 'name="confirmar"' not in r.text
+    assert r.status_code == 400 and "A mano, máximo 10 km" in r.text and 'name="confirmar"' not in r.text
     antes = filas(web_ctx, uid)
     assert [f[2] for f in antes] == [5200]
     r = enviar(cl, f"/actividad/{antes[0][0]}", datos(tipo="caminar", distancia="52", tiempo="1:02:00"))   # same rule on edit
-    assert r.status_code == 400 and "ese ritmo parece un error de dedo" in r.text and filas(web_ctx, uid) == antes
+    assert r.status_code == 400 and "A mano, máximo 10 km" in r.text and filas(web_ctx, uid) == antes
     r = enviar(cl, f"/actividad/{antes[0][0]}", datos(tipo="caminar", distancia="5.3", tiempo="1:02:00"))
     assert r.status_code == 303
     assert [(f[0], f[2]) for f in filas(web_ctx, uid)] == [(antes[0][0], 5300)]
 
 
 def test_impossible_values_are_a_hard_stop_and_unusual_ones_ask_with_the_pace(web_ctx):
-    """J: two levels. Impossible (walk < 3:30/km, run < 2:30/km, > 300 km) is refused with the pace named and the values kept, with no
+    """J: two levels. Impossible (walk < 3:30/km, run < 2:30/km) is refused with the pace named and the values kept, with no
     confirm step; unusual-but-possible (walk 3:30–4:00/km) asks «¿Seguro?» naming the pace; normal paces pass."""
     uid, cl = listo(web_ctx)
     r = enviar(cl, "/actividad/nueva", datos(tipo="correr", distancia="10", tiempo="20:00"))
     assert r.status_code == 400 and "10 km en 20 min: ese ritmo parece un error de dedo" in r.text and 'value="10"' in r.text and 'name="confirmar"' not in r.text
-    r = enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="350", tiempo="24:00:00"))
-    assert r.status_code == 400 and "350 km" in r.text
     assert filas(web_ctx, uid) == []
     r = enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="10", tiempo="37:30"))   # 3:45/km: unusual
     assert r.status_code == 200 and "Eso sería 3:45 por km caminando. ¿Seguro?" in r.text and filas(web_ctx, uid) == []
@@ -303,7 +301,7 @@ def test_unusual_pace_asks_once_for_new_and_edited(web_ctx):
     firma = re.search(r'name="confirmar" value="([^"]+)"', r.text).group(1)
     assert enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="10", tiempo="37:30", confirmar=firma)).status_code == 303
     aid = filas(web_ctx, uid)[0][0]
-    r = enviar(cl, f"/actividad/{aid}", datos(tipo="caminar", distancia="11", tiempo="41:00", confirmar=firma))   # other values: asks again
+    r = enviar(cl, f"/actividad/{aid}", datos(tipo="caminar", distancia="9", tiempo="34:00", confirmar=firma))   # other values: asks again
     assert r.status_code == 200 and "¿Seguro?" in r.text and filas(web_ctx, uid)[0][2] == 10000
     assert enviar(cl, f"/actividad/{aid}", datos(tipo="caminar", distancia="5", tiempo="1:00:00")).status_code == 303
     assert len(filas(web_ctx, uid)) == 1
@@ -340,21 +338,27 @@ def test_same_activity_twice_asks_once_on_the_general_form_and_edits_do_not_ask(
     assert enviar(cl, f"/actividad/{primera}", datos(tipo="correr", distancia="5", tiempo="30:00")).status_code == 303   # editing never asks
 
 
-def test_far_above_usual_manual_entry_asks_before_saving(web_ctx):
-    """Sim6 B2 #6: «90 km en 12:00:00» is possible (8 min/km) but far above what the person logs: ask once. No history: over 60 km;
-    with history: over 30 km and over 3x the longest of the last 8 weeks."""
+def test_by_hand_at_most_10_km_in_every_type_and_an_old_longer_one_can_still_be_edited(web_ctx):
+    """Decided 2026-12-27: anything longer has to come from the watch or the phone."""
     uid, cl = listo(web_ctx)
-    assert enviar(cl, "/actividad/nueva", datos(tipo="correr", distancia="20", tiempo="2:40:00")).status_code == 303   # no history, under 60: fine
-    r = enviar(cl, "/actividad/nueva", datos(tipo="correr", distancia="90", tiempo="12:00:00", fecha="2026-11-23"))
-    assert r.status_code == 200 and "mucho más de lo que sueles anotar" in r.text and len(filas(web_ctx, uid)) == 1   # 90 > 30 and 90 > 3 x 20
-    firma = re.search(r'name="confirmar" value="([^"]+)"', r.text).group(1)
-    assert enviar(cl, "/actividad/nueva", datos(tipo="correr", distancia="90", tiempo="12:00:00", fecha="2026-11-23", confirmar=firma)).status_code == 303
-    uid2, cl2 = listo(web_ctx, "b@x.com")
-    assert enviar(cl2, "/actividad/nueva", datos(tipo="correr", distancia="90", tiempo="12:00:00")).status_code == 200   # no history: over 60 asks
-    assert enviar(cl2, "/actividad/nueva", datos(tipo="correr", distancia="10", tiempo="1:00:00")).status_code == 303
-    r = enviar(cl2, "/actividad/nueva", datos(tipo="correr", distancia="35", tiempo="4:30:00", fecha="2026-11-23"))
-    assert r.status_code == 200 and "mucho más" in r.text   # 35 > 30 and 35 > 3 x 10
-    assert enviar(cl2, "/actividad/nueva", datos(tipo="correr", distancia="29", tiempo="3:30:00", fecha="2026-11-23")).status_code == 303   # under 30
+    for tipo, dist in (("correr", "10.1"), ("bicicleta", "30"), ("senderismo", "12"), ("natacion", "10100")):
+        r = enviar(cl, "/actividad/nueva", datos(tipo=tipo, distancia=dist, tiempo="3:00:00"))
+        assert r.status_code == 400 and "A mano, máximo 10 km" in r.text, tipo
+    assert filas(web_ctx, uid) == []
+    assert enviar(cl, "/actividad/nueva", datos(tipo="correr", distancia="10", tiempo="1:10:00")).status_code == 303
+    aid = filas(web_ctx, uid)[0][0]
+    with web_ctx.sesiones() as db:   # saved before the limit existed
+        db.get(ActividadManual, aid).distancia_m = 21_097
+        db.commit()
+    assert enviar(cl, f"/actividad/{aid}", datos(tipo="correr", distancia="21.1", tiempo="2:10:00")).status_code == 303
+    assert enviar(cl, f"/actividad/{aid}", datos(tipo="correr", distancia="25", tiempo="2:40:00")).status_code == 400
+    assert filas(web_ctx, uid)[0][2] == 21_100
+
+
+def test_far_above_the_usual_is_unusual():
+    """Sim6 B2 #6. No history: over 60 km; with history: over 30 km and over 3x the longest of the last 8 weeks."""
+    asks = lambda km, usual: bool((manual.sospechosa({"tipo": "correr", "distancia_m": km * 1000, "duracion_s": km * 480}, "km", usual) or {}).get("mucho"))   # noqa: E731
+    assert not asks(20, 0) and asks(90, 0) and asks(90, 20) and asks(35, 10) and not asks(29, 5)
 
 
 def test_form_opens_on_the_type_of_the_last_manual_activity(web_ctx):

@@ -2,7 +2,8 @@
 Two activities are the same one when they overlap more than half of the shorter. Garmin always wins; among phone rows the one with
 heart rate wins, then hc/apple beat the ▶ button, then the earliest id. Rows of the same origin count too (two apps writing the same
 run to Apple Health / Health Connect, e.g. the Workout app and adidas Running); hand-typed rows are never touched. Losers get `oculta`; nothing is ever deleted.
-A run/walk with an impossible pace (the manual form's hard stop) is hidden the same way: accepted, never counted."""
+What cannot be believed (`not_credible`: impossible pace, over 10 km typed by hand, over 100 km with no heart rate) is hidden the same way: accepted,
+never counted."""
 from datetime import datetime, timedelta
 
 from sqlalchemy import select
@@ -15,6 +16,8 @@ from ..modelos import ActividadManual, DatoGarmin, RutaSalida, ahora
 
 OVERLAP = 0.5   # more than half of the shorter activity inside the other = the same activity
 PHONE_ORIGINS = ("app", "hc", "apple")
+TYPED = "HKWasUserEntered"   # Apple Health: the person typed the workout (asked for in `config.extras`)
+ON_FOOT = ("correr", "caminar", "senderismo")
 MIN_KM_PACE_CHECK = 1.0   # a short sprint can be legitimately fast: the pace rule only looks at 1 km or more
 
 
@@ -24,6 +27,19 @@ def impossible_pace(row: ActividadManual) -> bool:
         return False
     datos = {"tipo": row.tipo, "distancia_m": row.distancia_m, "duracion_s": row.duracion_s}
     return manual.imposible(datos) is not None
+
+
+def not_credible(row: ActividadManual) -> bool:
+    """True when a phone-source activity must not count: a made-up upload could finish a whole group route with one run (security sweep, 2026-12-27).
+    The pace rule; the limit of the manual form when Apple Health says a person typed it; and an ultra-long run/walk without a single heartbeat.
+    The app's own GPS outings (`app`) carry their route, so only the pace rule applies to them."""
+    if impossible_pace(row):
+        return True
+    if row.origen not in ("hc", "apple") or not row.distancia_m:
+        return False
+    if (row.extras or {}).get(TYPED) and row.distancia_m > manual.MAX_KM_A_MANO * 1000:
+        return True
+    return row.tipo in ON_FOOT and row.fc_prom is None and row.distancia_m > manual.MAX_KM_SOSPECHOSO * 1000
 
 
 def _same(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime) -> bool:
@@ -66,8 +82,8 @@ def hide_duplicates(db: Session, user_id: int) -> None:
         zone = r.zona or (outing_zone.get(r.id) or {}).get("zona") or "UTC"
         local_start = hora.local(r.inicio, zone).replace(tzinfo=None)
         local_end = hora.local(r.fin, zone).replace(tzinfo=None)
-        duplicate = impossible_pace(r) or any(_same(local_start, local_end, a, b) for a, b in garmin) or any(
-            o.id != r.id and not impossible_pace(o) and _same(r.inicio, r.fin, o.inicio, o.fin) and _priority(o) < _priority(r) for o in rows)
+        duplicate = not_credible(r) or any(_same(local_start, local_end, a, b) for a, b in garmin) or any(
+            o.id != r.id and not not_credible(o) and _same(r.inicio, r.fin, o.inicio, o.fin) and _priority(o) < _priority(r) for o in rows)
         if duplicate != r.oculta:
             r.oculta, r.actualizada, changed = duplicate, ahora(), True   # `actualizada` changes the data.json fingerprint
     if changed:

@@ -14,7 +14,6 @@ from .deps import actual, formulario, get_db, render
 from .modelos import ActividadManual, MiembroGrupo
 
 router = APIRouter()
-MAX_KM = 100
 DIAS = ("hoy", "ayer", "otro")
 
 
@@ -41,12 +40,6 @@ def validar(campos, hoy: date, unidades="km") -> tuple[dict | None, dict]:
     """(datos de ActividadManual, errores {campo: clave i18n}). Campos: dia, fecha, km, h, min."""
     errores: dict = {}
     km = str(campos.get("km") or "").strip()
-    try:
-        n = manual._num(km)
-        if n is not None and unidades_mod.to_meters(n, unidades) > MAX_KM * 1000:
-            errores["km"] = "web.caminata.err.mi_mucho" if unidades_mod.normalize(unidades) == "mi" else "web.caminata.err.km_mucho"
-    except ValueError:
-        pass   # lo dice manual.validar
     total = None
     try:
         h, m = _entero(campos.get("h")), _entero(campos.get("min"))

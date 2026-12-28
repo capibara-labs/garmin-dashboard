@@ -31,6 +31,7 @@ TIPOS = {
 MAX_NOTA = 280
 MAX_DURACION_S = 24 * 3600
 MAX_DISTANCIA_M = 1_000_000
+MAX_KM_A_MANO = 10   # typed by a person (decided 2026-12-27): anything longer has to come from the watch or the phone
 
 
 def _num(texto) -> float | None:
@@ -152,10 +153,11 @@ def opciones_sesion(plan: dict, cfg: dict, fecha: date, minutos: float | None) -
     return [(s["id"], plan_i18n.nombre(s["name"]), s["minutes"]) for s in semana["sessions"] if minutos + tol >= s["minutes"]]
 
 
-def validar(form, hoy: date, opciones=None, unidades="km") -> tuple[dict | None, dict]:
+def validar(form, hoy: date, opciones=None, unidades="km", ya_m: int | None = None) -> tuple[dict | None, dict]:
     """(datos, errores). `datos` = columnas de ActividadManual (sin usuario) o None si hay errores; `errores` = {campo: clave i18n}.
     `hoy` es la fecha de hoy en la zona de la persona (no se aceptan fechas futuras). `opciones` = función (fecha, minutos) -> [(id, nombre,
     minutos)] de las sesiones que se pueden elegir; sin ella, cualquier `sesion` no vacía es error.
+    `ya_m`: the distance already stored when an old activity is edited: one over MAX_KM_A_MANO may stay as it was (or go down), never up.
     `unidades` («km» o «mi»): la unidad en que se escribe la distancia de los tipos en km; se guarda en metros (la natación siempre escribe metros)."""
     g = lambda k: (form.get(k) or "") if hasattr(form, "get") else ""   # noqa: E731
     errores: dict = {}
@@ -185,6 +187,8 @@ def validar(form, hoy: date, opciones=None, unidades="km") -> tuple[dict | None,
                 errores["distancia"] = "web.manual.err.distancia"
             else:
                 distancia_m = round(d if info["unidad"] == "m" else unidades_mod.to_meters(d, unidades))
+                if distancia_m > max(MAX_KM_A_MANO * 1000, (ya_m or 0) + 100):   # 100 m: the form shows the stored distance rounded
+                    errores["distancia"] = "web.manual.err.mucho_mi" if unidades_mod.normalize(unidades) == "mi" else "web.manual.err.mucho_km"
         except ValueError:
             errores["distancia"] = "web.manual.err.distancia"
     duracion_s = None
