@@ -12,6 +12,7 @@
 {% call tarjeta(t("mod.adm.tipo." ~ r.tipo) ~ " · " ~ t("mod.motivo." ~ r.motivo)) %}
 <p>{{ t("mod.adm.de", quien=r.reportante.correo if r.reportante else "—", fecha=r.creado) }}</p>
 {% if r.nota %}<p>{{ t("mod.adm.nota") }}: {{ r.nota }}</p>{% endif %}
+{% if r.directo %}<p><i>{{ t("mod.adm.directo") }}</i></p>{% endif %}
 {% if r.reportado %}<p>{{ t("mod.adm.sobre", quien=r.reportado.nombre, correo=r.reportado.correo) }}{% if r.reportado.suspendido %} · <b>{{ t("mod.adm.suspendida") }}</b>{% endif %}</p>{% endif %}
 {% if r.tipo != "persona" %}
   {% if r.contenido.borrado %}<p><i>{{ t("mod.adm.ya_borrado") }}</i></p>

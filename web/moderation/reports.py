@@ -36,7 +36,7 @@ def _resolver(db: Session, usuario: Usuario, settings, tipo: str, objetivo: int)
     """(reported_id, group_id) of something the reporter may see, or an error key ("no_encontrado" 404 | "propio" 400)."""
     if tipo in ("chat_mensaje", "chat_foto"):
         m = db.get(ChatMensaje, objetivo)
-        if m is None or m.tipo != "persona" or m.borrado or m.autor_id is None or chat._miembro(db, usuario, m.grupo_id) is None:
+        if m is None or m.tipo != "persona" or m.borrado or m.autor_id is None or chat._entrada(db, usuario, m.grupo_id)[0] is not None:
             return "no_encontrado"
         if tipo == "chat_foto" and not m.foto_clave:
             return "no_encontrado"

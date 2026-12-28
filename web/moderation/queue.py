@@ -43,7 +43,7 @@ def _grupos_de(db: Session, r: Reporte) -> list[dict]:
     """Groups the admin can remove the reported person from: the message's group, or those the reporter and the person share."""
     if r.reportado_id is None:
         return []
-    q = select(Grupo).join(MiembroGrupo, MiembroGrupo.grupo_id == Grupo.id).where(MiembroGrupo.usuario_id == r.reportado_id)
+    q = select(Grupo).join(MiembroGrupo, MiembroGrupo.grupo_id == Grupo.id).where(MiembroGrupo.usuario_id == r.reportado_id, Grupo.directo.is_(False))
     if r.grupo_id is not None:
         q = q.where(Grupo.id == r.grupo_id)
     else:
@@ -51,12 +51,17 @@ def _grupos_de(db: Session, r: Reporte) -> list[dict]:
     return [{"id": g.id, "nombre": g.nombre} for g in db.scalars(q.order_by(Grupo.nombre).limit(NOMBRE_GRUPOS_MAX))]
 
 
+def _es_directo(db: Session, r: Reporte) -> bool:
+    """True when the reported message is in a direct conversation (no group name, no member to remove)."""
+    return r.grupo_id is not None and bool(db.scalar(select(Grupo.directo).where(Grupo.id == r.grupo_id)))
+
+
 def filas(db: Session, idioma: str) -> list[dict]:
     out = []
     for r in db.scalars(select(Reporte).where(Reporte.estado == "abierto").order_by(Reporte.id)):
         out.append({"id": r.id, "tipo": r.tipo, "motivo": r.motivo, "nota": r.nota, "creado": r.creado.strftime("%Y-%m-%d %H:%M"),
                     "reportante": _persona(db, r.reportante_id), "reportado": _persona(db, r.reportado_id),
-                    "contenido": _contenido(db, r, idioma), "grupos": _grupos_de(db, r)})
+                    "contenido": _contenido(db, r, idioma), "grupos": _grupos_de(db, r), "directo": _es_directo(db, r)})
     return out
 
 

@@ -49,7 +49,7 @@ def feature_use(db: Session, today: date, ids: set[int]) -> list[dict]:
     since_dt = datetime.combine(since, datetime.min.time())
     sources = (
         ("plans", Cambio.atleta_id, (Cambio.fecha >= since_dt, Cambio.descripcion.like("Plan nuevo%"))),
-        ("groups", Grupo.creado_por, (Grupo.creado >= since_dt,)),
+        ("groups", Grupo.creado_por, (Grupo.creado >= since_dt, Grupo.directo.is_(False))),
         ("chat", ChatMensaje.autor_id, (ChatMensaje.creado >= since_dt, ChatMensaje.tipo == "persona", ChatMensaje.borrado.is_(False))),
         ("trips", Viaje.usuario_id, (Viaje.creado >= since_dt, Viaje.usuario_id.is_not(None))),
         ("inbody", InBody.usuario_id, (InBody.fecha >= since.isoformat(),)),

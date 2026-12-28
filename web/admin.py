@@ -42,7 +42,7 @@ def diseno_de(db: Session, settings) -> dict:
 def viajes_de(db: Session, settings) -> dict:
     """The «Viajes en orden (prueba)» card: who has the switch on, and who can be given it (people and groups)."""
     personas = [u for u in db.scalars(select(Usuario).where(Usuario.borrado.is_(None)).order_by(Usuario.correo))]
-    grupos = list(db.scalars(select(Grupo).order_by(Grupo.nombre, Grupo.id)))
+    grupos = list(db.scalars(select(Grupo).where(Grupo.directo.is_(False)).order_by(Grupo.nombre, Grupo.id)))
     return {"con": [{"tipo": "persona", "id": u.id, "nombre": u.correo} for u in personas if viajes_en_orden.persona_lo_tiene(u)]
                    + [{"tipo": "grupo", "id": g.id, "nombre": g.nombre} for g in grupos if viajes_en_orden.grupo_lo_tiene(g)],
             "personas": [(str(u.id), u.correo) for u in personas if not viajes_en_orden.persona_lo_tiene(u)],

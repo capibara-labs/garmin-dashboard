@@ -19,7 +19,7 @@ import viaje as datos_viaje
 from dashboard import i18n
 from dashboard import premios as premios_motor
 
-from . import avisos, fotos_chat, grupos, hora, menciones, premios
+from . import amigos, avisos, fotos_chat, grupos, hora, menciones, premios
 from .atleta import crudo_de
 from .moderation.hidden import Hidden, hidden_for
 from .db import deshacer
@@ -497,13 +497,34 @@ def ultimo_por_grupo(db: Session, grupo_ids: list[int]) -> dict[int, datetime]:
                                         .where(ChatMensaje.grupo_id.in_(grupo_ids)).group_by(ChatMensaje.grupo_id))}
 
 
+class Directo:
+    """Stands in for `MiembroGrupo` in a direct conversation (there are no member rows): nobody is admin, and the mute lives in `chat_leido`."""
+    rol = "miembro"
+
+    def __init__(self, db: Session, usuario_id: int, chat_id: int, persona: Usuario):
+        self._db, self.usuario_id, self.grupo_id, self.persona = db, usuario_id, chat_id, persona
+
+    @property
+    def chat_silenciado(self) -> bool:
+        fila = self._db.scalar(select(ChatLeido).where(ChatLeido.grupo_id == self.grupo_id, ChatLeido.usuario_id == self.usuario_id))
+        return bool(fila is not None and fila.silenciado)
+
+    @chat_silenciado.setter
+    def chat_silenciado(self, valor: bool) -> None:
+        _leido(self._db, self.grupo_id, self.usuario_id).silenciado = bool(valor)
+
+
 def _entrada(db: Session, usuario, gid: int):
-    """(None, miembro) o (respuesta de error, None)."""
+    """(None, miembro) o (respuesta de error, None). The single door of every chat route: a member of the group or, for a direct conversation,
+    one of the two people of an accepted friendship (`Directo`); everyone else gets 404."""
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401), None
     m = _miembro(db, usuario, gid)
     if m is None:
-        return JSONResponse({"error": "No encontrado."}, status_code=404), None
+        otro = amigos.otra_persona_del_chat(db, usuario, gid)
+        if otro is None:
+            return JSONResponse({"error": "No encontrado."}, status_code=404), None
+        m = Directo(db, usuario.id, gid, otro)
     return None, m
 
 
@@ -557,18 +578,24 @@ def api_chat(gid: int, request: Request, despues: int | None = None, antes: int 
         if fila.visto is None or fila.visto < ahora() - timedelta(seconds=VISTO_CADA_S):   # presencia sin escribir en cada sondeo
             fila.visto = ahora()
     db.commit()
-    otros = db.scalars(select(Usuario).join(MiembroGrupo, MiembroGrupo.usuario_id == Usuario.id).where(
-        MiembroGrupo.grupo_id == gid, Usuario.id != usuario.id, Usuario.borrado.is_(None), Usuario.id.not_in(ocultos.blocked)).order_by(Usuario.id)).all()   # the mention picker never offers a blocked person
+    directo = isinstance(miembro, Directo)
+    otros = [] if directo else db.scalars(select(Usuario).join(MiembroGrupo, MiembroGrupo.usuario_id == Usuario.id).where(
+        MiembroGrupo.grupo_id == gid, Usuario.id != usuario.id, Usuario.borrado.is_(None), Usuario.id.not_in(ocultos.blocked)).order_by(Usuario.id)).all()   # the mention picker never offers a blocked person (a direct chat has no mentions)
     con_foto = grupos.con_foto(db, [u.id for u in otros]) if otros else {}
     miembros = [{"id": u.id, "nombre": _pila(u), "foto": grupos.url_foto(u.id, con_foto[u.id]) if u.id in con_foto else None} for u in otros]
     escriben = [u for u in _typing(request).quienes(gid) if u != usuario.id and u not in ocultos.people]
-    nombres_escriben = {u.id: _pila(u) for u in db.scalars(select(Usuario).join(MiembroGrupo, MiembroGrupo.usuario_id == Usuario.id).where(
-        MiembroGrupo.grupo_id == gid, Usuario.id.in_(escriben), Usuario.borrado.is_(None)))} if escriben else {}
+    if directo:
+        nombres_escriben = {miembro.persona.id: _pila(miembro.persona)} if miembro.persona.id in escriben else {}
+    else:
+        nombres_escriben = {u.id: _pila(u) for u in db.scalars(select(Usuario).join(MiembroGrupo, MiembroGrupo.usuario_id == Usuario.id).where(
+            MiembroGrupo.grupo_id == gid, Usuario.id.in_(escriben), Usuario.borrado.is_(None)))} if escriben else {}
     salida = {"mensajes": mensajes, "miembros": miembros, "anteriores": anteriores, "silenciado": bool(miembro.chat_silenciado), "yo": usuario.id,
               "emojis": list(EMOJIS), "max": MAX_TEXTO, "leido": leido, "reloj": reloj.isoformat(),
               "fijado": _fijado(db, request, usuario, gid, ocultos), "escribiendo": [nombres_escriben[u] for u in escriben if u in nombres_escriben]}
     if cambiados is not None:
         salida["cambios"] = cambiados
+    if directo:   # who is on the other side (the screen paints it in the header)
+        salida["directo"] = {"persona": amigos._persona(miembro.persona, amigos._fotos_visibles(db, usuario, [miembro.persona.id]))}
     return salida
 
 

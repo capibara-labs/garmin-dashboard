@@ -16,7 +16,7 @@ from .atleta import crudo_de
 from .db import deshacer
 from . import grupos, hora, menciones, permisos, premios, push
 from .moderation.hidden import blocked_with
-from .modelos import Cambio, ChatLeido, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, NotificacionEnviada, Usuario, ahora
+from .modelos import Amistad, Cambio, ChatLeido, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, NotificacionEnviada, Usuario, ahora
 
 log = logging.getLogger("web.avisos")
 
@@ -88,6 +88,8 @@ def chat_mensaje(db, settings, autor: Usuario, grupo_id: int, texto: str, *, con
             return 0
         presente = ahora() - timedelta(seconds=CHAT_PRESENTE_S)
         marca = mensaje_id if mensaje_id is not None else ahora().strftime("%Y%m%d%H%M%S%f")
+        if g.directo:
+            return _chat_directo(db, settings, autor, grupo_id, texto, con_foto, mandar, marca, presente)
         noms = menciones.nombres(db, grupo_id, menciones.ids_de(texto))
         quieren = set(mencionados or ())
         cortos: dict[str, str] = {}
@@ -122,6 +124,31 @@ def chat_mensaje(db, settings, autor: Usuario, grupo_id: int, texto: str, *, con
         log.warning("avisos: chat (%s)", type(e).__name__)
         deshacer(db, "")
         return 0
+
+
+def _chat_directo(db, settings, autor: Usuario, chat_id: int, texto: str, con_foto: bool, mandar, marca, presente) -> int:
+    """A message of a direct conversation notifies the OTHER person of the accepted friendship (type `chat`, the author's name, no group):
+    not if they muted it, had the chat open less than 30 s ago, blocked or were blocked by the author, or are gone. Mentions do not exist here."""
+    fila = db.execute(select(Amistad.a_id, Amistad.b_id).where(Amistad.chat_id == chat_id, Amistad.estado == "aceptada")).first()
+    if fila is None or autor.id not in fila:
+        return 0
+    u = db.get(Usuario, fila[1] if fila[0] == autor.id else fila[0])
+    if u is None or u.borrado is not None or u.fusionada_en is not None or u.suspendido is not None or u.id in blocked_with(db, autor.id):
+        return 0
+    leido = db.scalar(select(ChatLeido).where(ChatLeido.grupo_id == chat_id, ChatLeido.usuario_id == u.id))
+    if leido is not None and (leido.silenciado or (leido.visto is not None and leido.visto >= presente)):
+        return 0
+    cortos: dict[str, str] = {}
+
+    def corto_en(idioma: str) -> str:
+        if idioma not in cortos:
+            c = " ".join((menciones.armar(texto, {}, idioma)[0] or "").split())
+            cortos[idioma] = c if len(c) <= CHAT_TEXTO else c[:CHAT_TEXTO - 1].rstrip() + "…"
+        return cortos[idioma]
+    t = lambda idioma: (i18n.t("notif.prueba_t", idioma), i18n.t("notif.chat_directo_x", idioma, nombre=_de_pila(autor, idioma),   # noqa: E731
+                                                                  texto=(_texto_foto(idioma, corto_en(idioma)) if con_foto else corto_en(idioma))))
+    aviso = push.Aviso(u, "chat", t, _url_grupo(u, chat_id, "/chat"), f"chat-{chat_id}", f"chat:{chat_id}:{marca}", urgente=True)
+    return push.notificar_varios(db, settings, [aviso], mandar)
 
 
 def _amigo(db, settings, para: Usuario, de: Usuario, clave_i18n: str, marca: str, mandar=None) -> int:

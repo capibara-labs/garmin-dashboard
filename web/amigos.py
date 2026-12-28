@@ -267,11 +267,47 @@ def lista(db: Session, yo: Usuario) -> dict:
     sugeridas = _sugeridas(db, yo, tratadas | ocultos)
     fotos = _fotos_visibles(db, yo, [u.id for _, u in amigos] + [u.id for u, _ in sugeridas])
     por_nombre = lambda par_: grupos.nombre_de(par_[1]).lower()   # noqa: E731
-    return {"amigos": [{**_persona(u, fotos), "chat": None, "rumbo": None} for _, u in sorted(amigos, key=por_nombre)],
+    return {"amigos": [{**_persona(u, fotos), "chat": f.chat_id, "rumbo": None} for f, u in sorted(amigos, key=por_nombre)],
             "solicitudes": [_persona(u, {}) for _, u in sorted(recibidas, key=lambda x: x[0].creada, reverse=True)],
             "enviadas": [_persona(u, {}) for _, u in sorted(enviadas, key=lambda x: x[0].creada, reverse=True)],
             "sugeridas": [{**_persona(u, fotos), "grupo": g} for u, g in sugeridas],
             "max": MAX_AMIGOS}
+
+
+# --- direct conversations (the messages themselves are web/chat.py's) ---
+
+def otra_persona_del_chat(db: Session, yo: Usuario, chat_id: int) -> Usuario | None:
+    """The other person of the direct conversation `chat_id`, or None when `yo` may not enter it: the container must be a direct one, be the
+    `chat_id` of an ACCEPTED friendship that includes `yo`, and both accounts must be alive with no block in either direction."""
+    if not _viva(yo):
+        return None
+    fila = db.scalar(select(Amistad).join(Grupo, Grupo.id == Amistad.chat_id)
+                     .where(Amistad.chat_id == chat_id, Amistad.estado == "aceptada", Grupo.directo.is_(True),
+                            or_(Amistad.a_id == yo.id, Amistad.b_id == yo.id)))
+    if fila is None:
+        return None
+    otro = db.get(Usuario, fila.b_id if fila.a_id == yo.id else fila.a_id)
+    if not _viva(otro) or otro.id in blocked_with(db, yo.id):
+        return None
+    return otro
+
+
+def abrir_chat(db: Session, yo: Usuario, uid: int) -> int:
+    """The container id of my conversation with the friend `uid`; created the first time (one per pair, even if both open it at once).
+    Raises Rechazo(404) unless they are accepted friends, alive and with no block. Commits nothing."""
+    otro = db.get(Usuario, uid)
+    fila = _fila(db, *par(yo.id, uid), bloquear=True) if uid != yo.id else None
+    if fila is None or fila.estado != "aceptada" or not _viva(otro) or not _viva(yo) or uid in blocked_with(db, yo.id):
+        raise Rechazo(404, "no_encontrado")
+    if fila.chat_id is None:
+        g = Grupo(nombre="", directo=True)
+        db.add(g)
+        db.flush()
+        puesto = db.execute(sa.update(Amistad).where(Amistad.id == fila.id, Amistad.chat_id.is_(None)).values(chat_id=g.id))
+        if puesto.rowcount != 1:   # the other person opened it first: theirs stays, mine goes
+            db.execute(sa.delete(Grupo).where(Grupo.id == g.id))
+        db.refresh(fila)
+    return fila.chat_id
 
 
 # --- account deletion and merge ---

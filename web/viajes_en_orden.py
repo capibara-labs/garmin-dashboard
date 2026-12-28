@@ -34,7 +34,7 @@ def ve_la_zona(usuario: Usuario | None, zona: str | None) -> bool:
 def poner(db: Session, tipo: str, ident: int, prendido: bool) -> Usuario | Grupo | None:
     """Sets the switch on a person (`tipo="persona"`) or a group (`"grupo"`). None if it does not exist. Commits."""
     fila = db.get(Usuario if tipo == "persona" else Grupo, ident)
-    if fila is None or (tipo == "persona" and fila.borrado is not None):
+    if fila is None or (tipo == "persona" and fila.borrado is not None) or (tipo != "persona" and fila.directo):   # a direct chat is not a group
         return None
     fila.viajes_en_orden = prendido
     db.commit()
