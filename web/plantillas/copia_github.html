@@ -16,5 +16,11 @@
   <p class="pag-s">{{ t("copia.correos") }}</p>
   </div>
 {% endcall %}
+{% if repo %}
+<form class="acciones" method="post" action="/copia-github/listo">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {{ boton(t("copia.listo"), tipo="submit") }}
+</form>
+{% endif %}
 <div class="acciones">{{ boton(t("comun.volver"), "sec", href="/") }}</div>
 {% endblock %}
