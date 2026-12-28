@@ -54,7 +54,8 @@ const VIAJE_HOY = (() => {
     : llaveRuta(v) + (llegadaDe(v) ? `-${llegadaDe(v)}` : ""));
   /** El título mientras se mueve (quieto manda el de la tarjeta). El de un grupo lleva su nombre. */
   const nombreDe = (v) => v.version || v.ruta;   // walking: «<ruta> · versión caminata»
-  const llegadaNombre = (v) => v.lugar || nombreDe(v);   // an ordered trip's stage reached: the place («Progreso»), not the stage («Mérida a Progreso»)
+  // an ordered trip's stage reached: the place («Progreso»), not the stage («Mérida a Progreso»)
+  const llegadaNombre = (v) => v.lugar || nombreDe(v);
   const tituloDe = (v, llego) => {
     const regreso = v.sentido === "regreso";
     const nombre = llego ? llegadaNombre(v) : nombreDe(v);
