@@ -556,3 +556,26 @@ def test_photo_keys_with_a_folder_are_validated_strictly():
     for malo in ("../x", "1/../x", "a/b/c", "1//x", "x y", "", "1/", "/x", "..", "12/ab.c"):
         with pytest.raises(ValueError):
             fotos_chat._nombre(5, malo)
+
+
+def test_a_group_mate_keeps_their_photo_while_a_request_waits(m):
+    """The row turned into initials the moment the request was sent. A stranger still shows none: their photo is not visible yet."""
+    from web.modelos import FotoPerfil
+    dani = fuera(m, "Dani")
+    with m.ctx.sesiones() as db:
+        db.add_all([FotoPerfil(usuario_id=u, tipo="image/png", contenido=b"x", huella=f"h{u}") for u in (*m.ids.values(),) if u is not None])
+        db.commit()
+    rel(m, "Ana", "pedir", "Beto")
+    rel(m, "Ana", "pedir", "Dani")
+    enviadas = {p["id"]: p["foto"] for p in m.cl["Ana"].get("/api/amigos").json()["enviadas"]}
+    assert enviadas[m.ids["Beto"]] and enviadas[dani] is None
+    assert m.cl["Ana"].get(enviadas[m.ids["Beto"]]).status_code == 200
+    recibidas = m.cl["Beto"].get("/api/amigos").json()["solicitudes"]
+    assert recibidas[0]["foto"] and m.cl["Beto"].get(recibidas[0]["foto"]).status_code == 200
+
+
+def test_the_spinner_wins_over_the_touch_area():
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "site" / "componentes.css").read_text()
+    area, giro = css.index(".boton.chico::after"), css.index(".en-espera.en-espera::after { inset: calc(50% - 8px)")
+    assert giro > area   # same pseudo-element: without this the small buttons drew it in the corner

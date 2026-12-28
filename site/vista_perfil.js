@@ -91,11 +91,12 @@ function perfilEscena(p) {
   cargarViaje().then(() => {
     if (!caja.isConnected || typeof CORREDOR === "undefined") return;
     const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "-90 -90 180 102");
-    svg.setAttribute("preserveAspectRatio", "xMidYMax slice");
+    svg.setAttribute("viewBox", "-90 -96 180 108");
+    // `meet`: the whole monito always fits in the box, whatever its width; the stage paints past the edges
+    svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
     CORREDOR.horizonte(svg, "");
     const mono = CORREDOR.monito(svg, { foto: p.foto || null, viste: p.viste || [] });
-    mono.coloca(32, 0, 1.15, 1);
+    mono.coloca(52, 0, 1.15, 1);
     mono.pose("quieto");
     caja.replaceChildren(svg);
   }).catch(() => {});
@@ -263,8 +264,14 @@ function perfilEditar(p) {
 
 // ---------- the cards ----------
 
-function perfilViaje(p) {
-  const v = p.viaje;
+/** The trips under way (the person's own and their groups'), the one that moved last first: one card, a row for each. */
+function perfilViajes(p, viajes) {
+  const solo = p.mia && !p.comparte.actividades ? perfilSoloTu() : null;
+  const titulo = T(viajes.length > 1 ? "sitio.pf.viajes_t" : "sitio.pf.viaje_t");
+  return perfilTarjeta(titulo, solo, h("div", { class: "pf-viajes" }, ...viajes.map((v) => perfilViaje(p, v))));
+}
+
+function perfilViaje(p, v) {
   const avance = v.de > 0 ? Math.max(0, Math.min(100, (v.km / v.de) * 100)) : 0;
   const pista = h("div", { class: "pf-pista", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100",
     "aria-valuenow": String(Math.round(avance)),
@@ -272,8 +279,10 @@ function perfilViaje(p) {
   pista.firstChild.style.width = `${avance}%`;
   const faltan = Math.max(0, v.de - v.km);
   const faltanTxt = T("sitio.pf.faltan_km", { km: fmt(U.dist(faltan), 0), u: U.label() });
-  const linea = v.grupo ? T("sitio.pf.con_grupo", { grupo: v.grupo }) : faltanTxt;
-  return perfilTarjeta(T("sitio.pf.viaje_t"), p.mia && !p.comparte.actividades ? perfilSoloTu() : h("span", { class: "pf-lado" }, v.zona),
+  const quien = v.grupo ? T("sitio.pf.con_grupo", { grupo: v.grupo }) : p.mia ? T("sitio.pf.por_tu_cuenta") : "";
+  const linea = [quien, faltanTxt].filter(Boolean).join(" · ");
+  return h("div", { class: "pf-un-viaje" },
+    h("p", { class: "pf-zona" }, v.zona),
     h("div", { class: "pf-viaje" }, h("b", {}, T("sitio.pf.rumbo", { lugar: v.rumbo })),
       h("span", {}, T("sitio.pf.viaje_km", { km: fmt(U.dist(v.km), 0), de: fmt(U.dist(v.de), 0), u: U.label() }))),
     pista, h("p", { class: "pers-faltan" }, linea));
@@ -458,7 +467,9 @@ function perfilPintar(p, ref) {
   else if (p.pausa && !p.mia) partes.push(perfilTarjeta(T("sitio.gr.p.semana_t"), null, perfilOculto("sitio.gr.p.pausa")));
   else {
     if (p.pausa) partes.push(perfilOculto("sitio.gr.p.pausa_mia"));   // one's own comes whole; the note says what the groups see
-    const tarjetas = [p.viaje ? perfilViaje(p) : null, p.sellos ? perfilPasaporte(p) : null, perfilSemana(p), perfilLogros(p)];
+    const viajes = p.viajes || (p.viaje ? [p.viaje] : []);
+    const tarjetas = [viajes.length ? perfilViajes(p, viajes) : null, p.sellos ? perfilPasaporte(p) : null,
+      perfilSemana(p), perfilLogros(p)];
     partes.push(h("div", { class: "pf-cuerpo" }, ...tarjetas.filter(Boolean),
       p.actividades ? perfilActividades(p) : perfilTarjeta(T("sitio.pf.act_t"), null, perfilOculto("sitio.gr.p.no_act"))));
   }
