@@ -250,7 +250,7 @@ const hoja = [...document.querySelectorAll("dialog")].pop();
 return { filas: hoja ? [...hoja.querySelectorAll(".dg-hoja-fila")].map((a) => a.textContent) : null };
 """
     out = _correr(m, cl, guion)
-    assert out["filas"] == ["Integrantes", "Invitar", "Cambiar de ruta", "Pausar o salir del grupo", "Ajustes del grupo"], out
+    assert out["filas"] == ["Integrantes", "Invitar", "Cambiar de ruta", "Agregar amigos", "Pausar o salir del grupo", "Ajustes del grupo"], out
 
 
 def test_contribution_sheet_lists_the_same_people_as_the_bar(web_ctx):

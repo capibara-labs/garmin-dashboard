@@ -293,8 +293,9 @@ def problemas(datos: dict) -> list:
     if de_grupo is not None and not (isinstance(de_grupo, list) and all(_viaje_grupo_vale(x) for x in de_grupo)):
         out.append("ui.viajes_grupo no vale")
     diseno = (datos.get("ui") or {}).get("diseno_grupos")   # redesigned group screens (test switch): the chat list order, ids only
-    if diseno is not None and not (isinstance(diseno, dict) and set(diseno) == {"chats"} and isinstance(diseno["chats"], list) and len(diseno["chats"]) <= 200
-                                   and all(type(g) is int for g in diseno["chats"])):
+    if diseno is not None and not (isinstance(diseno, dict) and set(diseno) in ({"chats"}, {"chats", "amigos", "pedidos"})
+                                   and isinstance(diseno["chats"], list) and len(diseno["chats"]) <= 200 and all(type(g) is int for g in diseno["chats"])
+                                   and all(type(diseno.get(k, 0)) is int and 0 <= diseno.get(k, 0) <= 100000 for k in ("amigos", "pedidos"))):
         out.append("ui.diseno_grupos no vale")
     sencillo = (datos.get("ui") or {}).get("sencillo")   # modo sencillo: orden y estado de los viajes, solo ids y textos fijos
     if sencillo is not None and not _sencillo_vale(sencillo):

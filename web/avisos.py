@@ -21,6 +21,7 @@ from .modelos import Amistad, Cambio, ChatLeido, ChatMensaje, ChatReaccion, Come
 log = logging.getLogger("web.avisos")
 
 URL_JUNTOS = "/#juntos"
+URL_AMIGOS = "/#chats/amigos"   # the friends part of Chats: requests and the people one can add
 CHAT_PRESENTE_S = 30                    # quien tuvo el chat abierto hace menos que esto no recibe la push
 CHAT_TEXTO = 80                         # caracteres del mensaje que caben en la notificación
 ESPERA_COACH = timedelta(minutes=10)    # máximo un aviso de cambios por atleta en este lapso
@@ -157,7 +158,7 @@ def _amigo(db, settings, para: Usuario, de: Usuario, clave_i18n: str, marca: str
         if para.id in blocked_with(db, de.id):
             return 0
         t = lambda idioma: (i18n.t("notif.prueba_t", idioma), i18n.t(clave_i18n, idioma, nombre=_de_pila(de, idioma)))   # noqa: E731
-        return push.notificar(db, settings, para, "amigos", t, URL_JUNTOS, f"amigos-{de.id}", f"amigo:{marca}:{de.id}:{para.id}", mandar)
+        return push.notificar(db, settings, para, "amigos", t, URL_AMIGOS, f"amigos-{de.id}", f"amigo:{marca}:{de.id}:{para.id}", mandar)
     except Exception as e:   # noqa: BLE001
         log.warning("avisos: amigos (%s)", type(e).__name__)
         deshacer(db, "")

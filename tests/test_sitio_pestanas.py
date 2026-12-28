@@ -53,6 +53,7 @@ const grupoGet=(u)=>{pedidos.push(u);return Promise.resolve({})}; const grupoBaj
 const caja={hijos:null,replaceChildren(...x){this.hijos=x}}; const $=()=>caja;
 const ui=()=>({vacios:{grupos:{crear:"/grupos/nuevo",invitar:"/grupos"}}});
 const DS={tarjeta:(o,...x)=>({o,x}),estadoVacio:(o)=>o}; const ARTE={personas:(o)=>o};
+const disenoGrupos=()=>false; const grupoPanelDeHash=()=>"grupo";
 %s
 precargarGrupo(); cargarGrupo(null).then(()=>cargarGrupo("3")).then(()=>console.log(JSON.stringify({pedidos,vacio:caja.hijos[0].x[0]})));
 """ % fuente

@@ -12,7 +12,10 @@ const planEntreno = () => !conViajes() || !(datos && datos.ui) || !!datos.ui.ent
 /** A dónde manda una ruta (con Viajes): Juntos (la lista) y Progreso › Tu viaje son de Viajes; sin Entreno, Hoy, Plan y Progreso también. */
 function rutaViajes(ruta) {
   const [a, b, c] = ruta.replace(/^grupo(?=\/|$)/, "juntos").split("/");
-  if (a === "chats") return disenoGrupos() ? disenoRutaChats() : "viaje";   // only the redesign has the Chats tab
+  if (a === "chats") {   // only the redesign has the Chats tab; before data.json arrives nothing is known, so the address stays as it is
+    if (!datos) return ruta;
+    return disenoGrupos() ? disenoRutaChats(b) : "viaje";
+  }
   if (a === "juntos" && !b) return "viaje";
   if (a === "juntos" && /^\d+$/.test(b) && !c) return `viaje/g/${b}`;   // la página del grupo ya no existe: todo está en su tarjeta (ligas viejas y avisos caen ahí)
   if (a === "progreso" && b === "viaje") return "viaje/mio";

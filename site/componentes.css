@@ -1591,6 +1591,37 @@ body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats a:nth-child(4) { gr
 .pf-interruptor { display: flex; align-items: center; justify-content: space-between; gap: var(--space-14); min-height: 48px; font: 400 var(--text-m)/1.4 var(--font-sans); }
 .pf-casilla { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
 
+/* Chats: Mensajes | Actividad | Amigos, the people part, and the head of a direct chat */
+.ch-seg { margin-bottom: var(--space-12); }
+.ch-seg button { position: relative; }
+.ch-seg-n { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.6em; height: 1.6em; margin-left: var(--space-6); padding: 0 .35em;
+  border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 700 var(--text-xs)/1 var(--font-sans); font-style: normal;
+  font-variant-numeric: tabular-nums; vertical-align: middle; }
+.ch-seg-n[data-n="0"] { visibility: hidden; }   /* its place is always there: a request arriving moves nothing */
+.ch-cuerpo { display: grid; gap: var(--space-12); align-content: start; }
+.ch-nota { margin: 0; color: var(--ink-2); font: 400 var(--text-s)/1.4 var(--font-sans); }
+.ch-sec { margin: var(--space-8) 0 0; font: 700 var(--text-m)/1.3 var(--font-sans); }
+.ch-campo { min-height: 44px; }
+.am-secciones, .am-resultados { display: grid; gap: var(--space-8); align-content: start; }
+.am-resultados[hidden], .am-secciones[hidden] { display: none; }
+.am-lista { display: grid; gap: var(--space-4); padding-block: var(--space-6); }
+.am-fila { display: flex; align-items: center; gap: var(--space-8); min-height: 3.6rem; }
+.am-quien { display: flex; align-items: center; flex: 1 1 auto; gap: var(--space-12); min-width: 0; color: inherit; text-decoration: none; }
+.am-quien:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.am-quien .avatar { flex: none; }
+.am-txt { display: grid; min-width: 0; gap: 2px; }
+.am-txt b, .am-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-txt b { font: 700 var(--text-m)/1.25 var(--font-sans); }
+.am-txt small { color: var(--ink-2); font: 400 var(--text-s)/1.25 var(--font-sans); min-height: 1.25em; }
+.am-fin { display: flex; flex: none; gap: var(--space-6); }
+.am-fin .boton { min-width: 5.2em; }
+.am-vacio { margin: 0; padding: var(--space-8); }
+.ch-invitar { justify-self: start; }
+.dm-atras .dm-quien { display: flex; align-items: center; flex: 1 1 auto; gap: var(--space-8); min-width: 0; color: inherit; text-decoration: none; }
+.dm-atras .dm-quien .avatar { flex: none; }
+.cb-lado-boton { padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--radius-pill); }
+.cb-lado-boton:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 /* Motion (P3): changing screens without jumps. The screen you arrive at fades in over --dur-normal (opacity only: the content is there
    and tappable from the first frame). The active tab and the active segment change colour and background with a transition; sizes and
    font weight never change. The pressed-state transforms stay in the same lists. */

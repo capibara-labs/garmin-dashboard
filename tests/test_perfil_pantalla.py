@@ -306,7 +306,7 @@ return { botones: botones(), titulo: raiz().querySelector(".pf-titulo").textCont
 """)
     out = res["guion"]
     assert out["botones"] == ["Editar perfil", "Compartir"] and out["titulo"] == "Tu perfil" and out["ajustes"] == "/ajustes"
-    assert out["via"] is False and out["amigos"] == "#chats"
+    assert out["via"] is False and out["amigos"] == "#chats/amigos"
     assert any("Esta semana" in x for x in out["marcas"]) and any("Racha" in x for x in out["marcas"]) and not any("Viaje" in x for x in out["marcas"])
 
 

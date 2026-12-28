@@ -190,16 +190,21 @@
    *  texto, color, onClick, etiqueta} (el mensaje al que responde), reacciones [{emoji, n, mia}], etiquetaChip(r), etiquetaMenu,
    *  etiqueta (aria-label de la burbuja), onChip(emoji), onMenu(), onResponder() (deslizar a la derecha), alGesto(activo), album
    *  ({ fotos, etiqueta, alAbrir(i) }: de 2 fotos en adelante van en una cuadrícula, DS.chatAlbum, en lugar de `imagen`), chico (el
-   *  chat chiquito: cita en un renglón, sin deslizar, sin piquito ni emojis grandes) }. Mantener presionado (o clic derecho), Enter y
+   *  chat chiquito: cita en un renglón, sin deslizar, sin piquito ni emojis grandes), alPersona (tocar la carita abre su perfil) y
+   *  etiquetaPersona (lo que dice el botón de la carita) }. Mantener presionado (o clic derecho), Enter y
    *  el botón ⋯ llaman a onMenu: el menú lo arma quien llama. De 1 a 3 emojis solos salen grandes, sin burbuja. */
   const burbujaChat = ({
     yo = false, borrado = false, textoBorrado = "", nombre = "", foto, iniciales = "?", color = 0, mostrarAutor = true, conFoto, autor = "",
     texto = "", hora = "", imagen = null, altImagen = "", menciones = null, reacciones = [], etiquetaChip, etiquetaMenu = "", onChip,
     onMenu, cita = null, ultimo = false, id = null, etiqueta = "", onResponder = null, alGesto = null, chico = false, album = null,
+    alPersona = null, etiquetaPersona = "",
   } = {}) => {
     const verFotoLado = conFoto === undefined ? mostrarAutor : conFoto;
-    const lado = yo ? null : h("span", { class: "cb-lado", "aria-hidden": "true" },
-      verFotoLado && !borrado ? avatar({ iniciales, color, foto }) : null);
+    const cara = verFotoLado && !borrado ? avatar({ iniciales, color, foto }) : null;
+    const tocable = !!cara && !chico && !!alPersona;   // the face opens the person's profile (a real button: reachable by keyboard)
+    const lado = yo ? null : tocable
+      ? h("button", { type: "button", class: "cb-lado cb-lado-boton", "aria-label": etiquetaPersona, onclick: alPersona }, cara)
+      : h("span", { class: "cb-lado", "aria-hidden": "true" }, cara);
     if (lado && lado.firstChild) lado.firstChild.classList.add("xs");
     let gestures = null;
     // a long press opens the menu: on release the photo must not open too

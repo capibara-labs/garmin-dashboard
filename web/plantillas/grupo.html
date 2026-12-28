@@ -92,10 +92,15 @@
 </div>
 {% endif %}
 <h2 class="pag-h">{{ t("grupos.salir") }}</h2>
-<form class="acciones" method="post" action="/grupos/{{ grupo.id }}/salir" data-confirmar="{{ t('grupos.salir_conf', nombre=grupo.nombre) }}">
+<form class="acciones" method="post" action="/grupos/{{ grupo.id }}/salir" data-confirmar="{{ t('grupos.salir_conf', nombre=grupo.nombre) }}"
+      {%- if por_agregar %} id="salir-form" data-csrf="{{ csrf }}" data-titulo="{{ t('grupos.salir_t', nombre=grupo.nombre) }}" data-pregunta="{{ t('grupos.salir_agregar') }}"
+      data-salir="{{ t('grupos.salir') }}" data-quedarme="{{ t('grupos.salir_quedarme') }}" data-agregar="{{ t('grupos.salir_agregar_btn') }}"
+      data-enviada="{{ t('grupos.inv_enviada') }}" data-aceptar="{{ t('grupos.salir_aceptar') }}" data-error="{{ t('grupos.salir_agregar_error') }}"{% endif %}>
   <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for u, rel in por_agregar %}<span hidden class="salir-persona" data-id="{{ u.id }}" data-nombre="{{ ((u.nombre or '') ~ ' ' ~ (u.apellido or ''))|trim }}" data-usuario="{{ u.usuario or '' }}" data-rel="{{ rel }}"></span>{% endfor %}
   {{ boton(t("grupos.salir"), "peligro", tipo="submit") }}
 </form>
+{% if por_agregar %}<script src="{{ '/estaticos/salir_agregar.js'|est }}"></script>{% endif %}
 <script src="{{ '/estaticos/confirmar.js'|est }}" data-si="{{ t('comun.confirmar_si') }}" data-no="{{ t('comun.cancelar') }}" data-titulo="{{ t('comun.confirmar_titulo') }}"></script>
 <script src="{{ '/estaticos/copiar_liga.js'|est }}"></script>
 <script src="{{ '/estaticos/invitar_persona.js'|est }}"></script>

@@ -478,7 +478,7 @@ function mostrarVista() {
   if (/^grupo(\/|$)/.test(ruta)) history.replaceState(null, "", `#${ruta.replace(/^grupo/, "juntos")}`);
   const inicio = conViaje ? "viaje" : "hoy";
   const v = nombre === "chats" && !(conViaje && disenoGrupos()) ? inicio
-    : nombre === "grupo" && !(conViaje && nGrupos() > 0) ? inicio
+    : nombre === "grupo" && !(conViaje && (nGrupos() > 0 || grupoRutaDirecta(sub, sub2))) ? inicio
     : nombre === "viaje" && !conViaje ? "hoy"
       : nombre === "monito" && !hayViaje() ? inicio   // Mi monito no existe en el sitio del coach
         : VISTAS.includes(nombre) ? nombre : inicio;
@@ -492,9 +492,12 @@ function mostrarVista() {
   // de donde vienes (cambiar de zona no cuenta)
   if (v === "monito" && !/^#monito(\/|$)/.test(rutaPrevia)) monitoVolver = rutaPrevia;
   // el «←» del chat completo
-  if (v === "grupo" && sub2 === "chat" && !/^#juntos\/\d+\/chat$/.test(rutaPrevia)) {
+  // coming back from the profile of somebody in this chat: its «←» keeps where it came from
+  const deUnPerfil = /^#(persona\/|perfil$)/.test(rutaPrevia) && chatVolverDe === sub;
+  if (v === "grupo" && sub2 === "chat" && !/^#juntos\/\d+\/chat$/.test(rutaPrevia) && !deUnPerfil) {
     chatVolver = disenoGrupos() ? disenoChatVolver(rutaPrevia, sub)
       : rutaPrevia === `#juntos/${sub}` || rutaPrevia === `#viaje/g/${sub}` ? rutaPrevia : "#viaje";
+    chatVolverDe = sub;
   }
   if (v !== "ayuda") rutaPrevia = `#${ruta.replace(/^grupo(?=\/|$)/, "juntos") || inicio}`;
   const vistaAntes = vistaActual;
@@ -517,7 +520,7 @@ function mostrarVista() {
   mostrarSubvista();
   mostrarEntreno(v);
   if (v !== "viaje") quitarSelector();
-  if (v === "chats" && datos) renderChats();
+  if (v === "chats" && datos) renderChats(sub);
   if (v === "viaje" && datos) {
     if (sub === "mio") renderSencilloMio(sub2 === "pasaporte");
     else renderSencillo();
@@ -535,7 +538,7 @@ function mostrarVista() {
   if (v === "grupo") {
     if (nGrupos() > 0 && /^\d+$/.test(sub || "") && sub2 === "viaje" && hayViaje()) cargarViajeGrupo(sub);
     else if (nGrupos() > 0 && /^\d+$/.test(sub || "") && sub2 === "corridas") cargarCorridasGrupo(sub);
-    else if (nGrupos() > 0 && /^\d+$/.test(sub || "")) cargarGrupo(sub);
+    else if ((nGrupos() > 0 || grupoRutaDirecta(sub, sub2)) && /^\d+$/.test(sub || "")) cargarGrupo(sub);
   }
   DS.animar.unaVez();
   // cambiar de pestaña dentro del mismo grupo no sube la página
@@ -626,6 +629,7 @@ async function iniciar() {
     pintarTabs();
     repintarVistas();
     precargarGrupo();
+    if (amigosHay() && disenoGrupos()) amigosChatsPedir();   // the direct messages' unread number, with the groups'
     seguirZonaDelTelefono();
     sincronizarNotificaciones();   // R5: con las notificaciones encendidas, este navegador queda suscrito sin tocar nada
   } finally {
@@ -724,6 +728,8 @@ async function refrescarTodo() {
   const nuevos = await resp.json();
   const hayGrupos = Number((nuevos.ui || {}).grupos || 0) > 0 || nGrupos() > 0;
   const lista = hayGrupos ? await (pedidoLista || grupoGet("/api/grupos").catch(() => null)) : null;
+  amigosOlvidar();   // the people lists are old now; the direct chats are asked again beside the groups (only with friends)
+  const pedidoDirectos = amigosHay() ? amigosChatsPedir() : null;
   const listaAntes = JSON.stringify(grupoCache.lista);
   if (lista) grupoCache.lista = lista;
   refrescoCambio = huellaDatos(datos) !== huellaDatos(nuevos) || (!!lista && JSON.stringify(lista) !== listaAntes);
@@ -733,6 +739,7 @@ async function refrescarTodo() {
   repintarVistas();
   repintarChats();
   refrescarGruposAtras();
+  if (pedidoDirectos) pedidoDirectos.then(() => pintarPuntoViajes());
   return true;
 }
 function repintarChats() {

@@ -413,3 +413,12 @@ form:has(input[name="objetivo"][value="carrera"]:checked) .pn-carrera { display:
 .aj-fila:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .aj-ir { color: var(--muted); }
 .notif-guardado { min-width: 8em; color: var(--ok, var(--muted)); }   /* reserved next to the button: «Guardado.» never moves anything */
+/* the sheet that opens when leaving a group: the group mates who are not friends, with a fixed row height (the button keeps its width) */
+.dialogo.salir-hoja { width: min(92vw, 420px); max-height: calc(100% - 1em); box-sizing: border-box; overflow-y: auto; }
+.salir-lista { list-style: none; margin: 0 0 var(--space-12); padding: 0; display: grid; gap: var(--space-4); max-height: 14em; overflow-y: auto; }
+.salir-fila { display: flex; align-items: center; gap: var(--space-12); min-height: 3em; }
+.salir-quien { flex: 1; min-width: 0; display: grid; }
+.salir-quien b, .salir-quien small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.salir-quien small { font-size: var(--text-xs); color: var(--muted); }
+.salir-accion .boton { min-width: 6.5em; }
+.salir-estado { margin: 0; min-height: 1lh; font-size: var(--text-xs); line-height: 17px; color: var(--bad, var(--muted)); }

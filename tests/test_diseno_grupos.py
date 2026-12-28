@@ -125,7 +125,7 @@ def test_on_gives_chat_order_goal_line_and_the_bar_of_a_classic_route(web_ctx):
     ana = m.cl["Ana"]
     assert post_grupos(m.cl["Beto"], f"/api/grupos/{m.gid}/chat", texto="Hola").status_code == 200
     ui = ana.get("/data.json").json()["ui"]
-    assert ui["diseno_grupos"] == {"chats": [m.gid]} and "chats" not in ui["sencillo"]
+    assert ui["diseno_grupos"] == {"chats": [m.gid], "amigos": 0, "pedidos": 0} and "chats" not in ui["sencillo"]
     grupo = next(x for x in ui["sencillo"]["viajes"] if x.get("grupo_id") == m.gid)
     assert grupo["meta"].startswith("Meta: ") and grupo["meta"].endswith(" km")
     a = m.ver().json()["aporte"]

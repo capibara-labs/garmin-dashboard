@@ -600,6 +600,9 @@ function grupoNombreConocido(id) {
 }
 
 let chatVolver = "#viaje";   // de dónde se abrió el chat completo (lo fija mostrarVista): Viajes o el grupo
+let chatVolverDe = "";   // el id de ese chat: volver de un perfil a él no cambia de dónde venía
+/** ¿La ruta puede ser una conversación directa (#juntos/<id>/chat de alguien sin grupos)? Solo con el diseño nuevo, que las tiene. */
+const grupoRutaDirecta = (id, panel) => disenoGrupos() && panel === "chat" && /^\d+$/.test(id || "");
 /** El renglón «←» de arriba: «← Viajes» en el grupo y «← <grupo>» (o «← Viajes») en el chat completo. */
 function grupoPonerAtras(M, panel) {
   if (panel === "chat" && disenoGrupos()) {   // the redesign: «← Chats» (or where it came from) and the group's «Mapa» button
@@ -616,18 +619,19 @@ function grupoPonerAtras(M, panel) {
 
 /** Monta (o devuelve, si ya está a la vista) la página de ese grupo: encabezado, «Todos», pestañas y los dos paneles;
  *  pide el chat en segundo plano. */
-function grupoMontar(id) {
-  if (grupoMontadoVivo(id)) return grupoMontado;
+function grupoMontar(id, persona) {
+  if (grupoMontadoVivo(id) && (grupoMontado.directo !== undefined) === (persona !== undefined)) return grupoMontado;
   const raiz = $("vista-grupo");
   chatParar();
   const M = { id, panel: "grupo", huella: "", S: null };
+  if (persona !== undefined) M.directo = persona;   // a direct conversation: the person on the other side (null until known), no group page
   M.titulo = h("h2", {}, grupoNombreConocido(id));
   M.adm = h("a", { href: "#juntos" }, T("sitio.gr.administrar"));
   M.cab = h("div", { class: "grupo-cab grupo-cab-fija ancha" }, M.titulo, M.adm);
   M.panelGrupo = h("div", { class: "grupo-panel" });
   M.panelChat = deCoach() ? null : h("div", { class: "grupo-panel chat", hidden: "" });
   M.atras = h("div", { class: "ancha grupo-todos" });
-  grupoPonerAtras(M, "grupo");
+  grupoPonerAtras(M, M.directo !== undefined ? "chat" : "grupo");
   raiz.replaceChildren(...[M.cab, M.atras, M.panelGrupo, M.panelChat].filter(Boolean));
   grupoMontado = M;
   if (M.panelChat) { M.S = chatCrear(M); chatPrevia(M.S); }
@@ -637,6 +641,7 @@ function grupoMontar(id) {
 /** Muestra un panel (sin pedir ni reconstruir nada): alterna `hidden`, marca la pestaña y arranca o detiene el sondeo del chat. */
 function grupoVerPanel(M, panel) {
   if (!M.panelChat) panel = "grupo";
+  if (M.directo !== undefined) panel = "chat";
   const S = M.S;
   // se recuerda dónde iba
   if (S && M.panel === "chat" && panel !== "chat") {
@@ -697,8 +702,21 @@ function pintarSinGrupos() {
 /** Entrar a la página de un grupo (#juntos/<id>, #juntos/<id>/chat). Con 0 grupos no se pide nada. */
 async function cargarGrupo(id) {
   const turno = ++grupoTurno;
+  if (id && grupoPanelDeHash() === "chat" && disenoGrupos() && await amigosEsDirecto(id)) {
+    if (turno === grupoTurno) cargarDirecto(id);
+    return;
+  }
+  if (turno !== grupoTurno) return;
   if (!(nGrupos() > 0)) { pintarSinGrupos(); return; }
   if (id) await cargarGrupoUno(id, turno);
+}
+
+/** A direct conversation (#juntos/<chat>/chat with a friend): the chat screen alone. It has no group page, no map and no group request:
+ *  the other person comes with the first answer of the chat (`directo`) and, before it, from the list of direct chats. */
+function cargarDirecto(id) {
+  const entrada = amigosChatDe(id);
+  const M = grupoMontar(id, entrada ? entrada.persona : null);
+  grupoVerPanel(M, "chat");
 }
 
 /** La página de un grupo (#juntos/<id> y #juntos/<id>/chat): si ya está montada solo cambia de panel; si no, la monta (con el chat

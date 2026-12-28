@@ -247,6 +247,18 @@ def _rumbo(request, usuario, db, grupo) -> str | None:
     return request.state.t("grupos.rumbo", ruta=tarjeta.get("version") or tarjeta["ruta"], cifra=cifra["cifra"], unidad=cifra["unidad"], post=cifra["post"])
 
 
+MAX_POR_AGREGAR = 20   # people offered in the «add friends before leaving» sheet
+
+
+def _por_agregar(db: Session, usuario: Usuario, miembros) -> list[tuple[Usuario, str]]:
+    """The group mates who are not friends yet, with the relation (`ninguna|enviada|pidio`): what the leave sheet offers. Blocked or reported ones never."""
+    from . import amigos   # inside: amigos imports this module
+    ocultos = hidden_for(db, usuario.id).people
+    otros = [u for _, u in miembros if u.id != usuario.id and u.id not in ocultos]
+    relacion = amigos.relaciones(db, usuario.id, [u.id for u in otros])
+    return [(u, relacion[u.id]) for u in otros if relacion[u.id] != amigos.AMIGO][:MAX_POR_AGREGAR]
+
+
 def pagina(request, usuario, db, grupo, settings, status=200, liga=None, error=None):
     miembros = miembros_de(db, grupo.id)
     yo = next((m for m, u in miembros if u.id == usuario.id), None)
@@ -255,7 +267,8 @@ def pagina(request, usuario, db, grupo, settings, status=200, liga=None, error=N
     return render(request, "grupo.html", status=status, atleta=usuario, pref="", grupo=grupo, miembros=miembros, rumbo=_rumbo(request, usuario, db, grupo),
                   yo=yo, fotos=fotos, por_id={u.id: u for _, u in miembros}, tarjetas=res["tarjetas"], total=res["total"], insignias=res["insignias"], novedades=res["novedades"], liga=(f"{settings.base_url.rstrip('/')}/grupos/unirse/{liga}" if liga else None),
                   error=error, lleno=len(miembros) >= MAX_MIEMBROS, max_miembros=MAX_MIEMBROS, entro=request.query_params.get("entro") == "1", guardado=request.query_params.get("guardado") == "1",
-                  soy_admin=admin_de(grupo, yo), acciones=acciones_de(grupo, yo, miembros))
+                  soy_admin=admin_de(grupo, yo), acciones=acciones_de(grupo, yo, miembros),
+                  por_agregar=_por_agregar(db, usuario, miembros))
 
 def propio(request, usuario, db, gid):
     """(grupo, mi membresía) o None si no soy miembro (404 igual que si no existe)."""

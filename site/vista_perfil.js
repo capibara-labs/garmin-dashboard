@@ -16,8 +16,8 @@ const perfilPrimerNombre = (nombre) => String(nombre || "").split(/\s+/).filter(
 const perfilId = (p) => p.usuario_id || p.id;
 const perfilMiId = () => ($("app") && $("app").dataset.yo) || "";
 
-/** Where «my friends» goes (the friends part of Chats lives in phase 5: today it is the list of chats, only with the redesign). */
-const perfilAmigosHref = () => "#chats";
+/** Where «my friends» goes: the friends part of Chats. */
+const perfilAmigosHref = () => "#chats/amigos";
 
 /** What the address names: "yo" (#perfil), a number (#persona/12) or "@usuario" (#persona/@usuario); null if it is none of them. */
 function perfilRef(sub) {

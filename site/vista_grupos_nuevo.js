@@ -18,19 +18,23 @@ function disenoChatIds() {
   return [...base].sort((a, b) => ultimo(b) - ultimo(a) || base.indexOf(a) - base.indexOf(b));
 }
 
-/** The unread messages of all the groups (what `/api/grupos` says per group; reading a chat clears its own). */
-const disenoSinLeer = () => (grupoCache.lista || []).reduce((suma, x) => suma + (x.sin_leer > 0 ? x.sin_leer : 0), 0);
+/** The unread number of the Chats tab: the groups' messages, the direct messages and the friend requests waiting. */
+const disenoSinLeer = () => (grupoCache.lista || []).reduce((suma, x) => suma + (x.sin_leer > 0 ? x.sin_leer : 0), 0)
+  + amigosSinLeer() + amigosPedidosN();
 
-/** Where the Chats tab goes: the chat itself with one group, the list otherwise (also with none: create or join). */
+/** Where the Chats tab goes: the chat itself only with one group and nobody to talk to (no friends, no requests); the list otherwise
+ *  (also with none: create or join). */
 function disenoChatsHref() {
   const ids = disenoChatIds();
-  return ids.length === 1 ? `#juntos/${ids[0]}/chat` : "#chats";
+  return ids.length === 1 && !amigosHay() ? `#juntos/${ids[0]}/chat` : "#chats";
 }
 
-/** Where a typed or old «#chats» goes: the chat itself with exactly one group, the list otherwise. */
-function disenoRutaChats() {
+/** Where a typed or old «#chats» goes: the chat itself with exactly one group and nobody to talk to; the list otherwise. A part of the
+ *  list (#chats/actividad, #chats/amigos: a push, a link, the profile) always opens where it says. */
+function disenoRutaChats(parte) {
+  if (parte === "actividad" || parte === "amigos") return `chats/${parte}`;
   const ids = disenoChatIds();
-  return ids.length === 1 ? `juntos/${ids[0]}/chat` : "chats";
+  return ids.length === 1 && !amigosHay() ? `juntos/${ids[0]}/chat` : "chats";
 }
 
 /** The bottom bar of the redesign: Viajes, Chats (with the unread number), Entreno when the person has it, and Perfil. The play button of
@@ -55,7 +59,10 @@ function disenoRefrescar() {
   if (nodo) DS.tabs.cuenta(nodo, n, T("sitio.dg.tab_chats_n", { n }));
   const tab = document.querySelector('#tabs [data-tab="chats"]');
   if (tab) tab.setAttribute("href", disenoChatsHref());
-  if (chatsRaiz() && !chatsRaiz().hidden) disenoChatsLlenar();
+  if (chatsRaiz() && !chatsRaiz().hidden) {
+    disenoChatsCuenta();
+    if (chatsRaiz().dataset.parte === "mensajes") disenoChatsLlenar();
+  }
 }
 
 /** Which tab is lit: the chat itself and the list are Chats; one's own profile is Perfil and somebody else's (one gets there from a chat,
@@ -69,8 +76,9 @@ function disenoTabDe(vista, sub2, sub) {
 /** Where the «←» of a chat goes (decided once when it opens): the group screen it came from, the list of chats, or Viajes with one
  *  group. */
 function disenoChatVolver(previa, id) {
+  if (amigosChatDe(id)) return /^#persona\//.test(previa) ? previa : "#chats";   // a direct chat comes from the list or a profile
   if (previa === `#viaje/g/${id}` || previa === `#juntos/${id}`) return `#viaje/g/${id}`;
-  return disenoChatIds().length > 1 ? "#chats" : "#viaje";
+  return disenoChatIds().length > 1 || amigosHay() ? "#chats" : "#viaje";
 }
 
 // ---------- #chats: the list of groups ----------
@@ -116,32 +124,78 @@ function disenoFilaDe(id, filas) {
 
 const chatsFilas = {};   // {groupId: row}: kept between paints, so the list never rebuilds while it changes
 
+/** Fills the list of Mensajes: the groups and the direct conversations together, newest message first. */
 function disenoChatsLlenar() {
   const raiz = chatsRaiz();
   const lista = raiz && raiz.querySelector(".fc-lista");
   if (!lista) return;
-  lista.replaceChildren(...disenoChatIds().map((id) => disenoFilaDe(id, chatsFilas)));
+  lista.replaceChildren(...amigosFilasMezcladas(chatsFilas, disenoFilaDe));
 }
 
-/** #chats: with no group, the way in (create or join); with several, the list, newest message first. (With one group the route already
- *  went to its chat: `rutaViajes`.) The groups list is asked again once, quietly: it carries the unread numbers and the last messages. */
-function renderChats() {
+const CHATS_PARTES = { mensajes: "#chats", actividad: "#chats/actividad", amigos: "#chats/amigos" };
+
+/** The number of requests on «Amigos» (reserved room: with none the badge is empty and invisible, so the segment never changes width). */
+function disenoChatsCuenta() {
+  const nodo = document.querySelector("#vista-chats .ch-seg-n");
+  if (!nodo) return;
+  const n = amigosPedidosN();
+  nodo.textContent = n > 9 ? "9+" : n > 0 ? String(n) : "";
+  nodo.dataset.n = String(n);
+  const boton = nodo.parentNode;
+  boton.setAttribute("aria-label", n > 0 ? `${T("sitio.ch.amigos")}. ${Tn("sitio.ch.pedidos_n", n)}` : T("sitio.ch.amigos"));
+}
+
+/** «Mensajes | Actividad | Amigos»: three places of one screen, each its own address (a tap changes the hash). */
+function disenoChatsSegmento(parte) {
+  const opciones = Object.keys(CHATS_PARTES).map((id) => ({ id, texto: T(`sitio.ch.${id}`) }));
+  const segmento = DS.segmento({ etiqueta: T("sitio.ch.que_ver"), modo: "grupo", clase: "ch-seg", activo: parte, opciones,
+    onCambio: (id) => { location.hash = CHATS_PARTES[id]; } });
+  segmento.querySelector('[data-id="amigos"]').append(h("em", { class: "ch-seg-n", "aria-hidden": "true" }));
+  return segmento;
+}
+
+/** Mensajes: with nothing at all, the way in (create or join); otherwise the list. The groups list and the direct list are asked again
+ *  once, quietly: they carry the unread numbers and the last messages. */
+function disenoChatsMensajes(cuerpo) {
+  const sinNada = !disenoChatIds().length && !amigosHay();
+  if (sinNada) {
+    cuerpo.replaceChildren(tarjetaSinGrupo());
+    return;
+  }
+  cuerpo.replaceChildren(h("nav", { class: "fc-lista ancha", "aria-label": T("sitio.ch.lista_aria") }),
+    h("p", { class: "ch-nota" }, T("sitio.ch.nota_directos")));
+  disenoChatsLlenar();
+  if (nGrupos() > 0) {
+    grupoGet("/api/grupos").then((lista) => {
+      grupoCache.lista = lista;
+      lista.forEach((x) => { if (grupoLeidos.delete(String(x.id))) x.sin_leer = 0; });
+      chatPonerGlobitos();
+      if (!chatsRaiz().hidden) disenoChatsLlenar();
+    }).catch(() => {});
+  }
+  if (amigosHay()) amigosChatsPedir(AMIGOS_FRESCO_MS).then(() => { if (!chatsRaiz().hidden && cuerpo.isConnected) disenoChatsLlenar(); });
+}
+
+/** #chats, #chats/actividad and #chats/amigos. The same part painted again (a data refresh) is only refilled: what was typed stays. */
+function renderChats(sub) {
   const raiz = chatsRaiz();
   if (!raiz) return;
   quitarSelector();
-  const titulo = h("h2", { class: "titular ancha dg-titulo" }, T("sitio.dg.chats_t"));
-  if (!disenoChatIds().length) {
-    raiz.replaceChildren(titulo, tarjetaSinGrupo());
+  const parte = sub === "actividad" || sub === "amigos" ? sub : "mensajes";
+  const sinLista = parte === "mensajes" && !raiz.querySelector(".fc-lista") && (disenoChatIds().length || amigosHay());
+  if (raiz.dataset.parte === parte && raiz.querySelector(".ch-cuerpo") && !sinLista) {
+    disenoChatsCuenta();
+    if (parte === "mensajes") disenoChatsLlenar();
     return;
   }
-  raiz.replaceChildren(titulo, h("nav", { class: "fc-lista ancha", "aria-label": T("sitio.dg.chats_aria") }));
-  disenoChatsLlenar();
-  grupoGet("/api/grupos").then((lista) => {
-    grupoCache.lista = lista;
-    lista.forEach((x) => { if (grupoLeidos.delete(String(x.id))) x.sin_leer = 0; });
-    chatPonerGlobitos();
-    if (!chatsRaiz().hidden) disenoChatsLlenar();
-  }).catch(() => {});
+  raiz.dataset.parte = parte;
+  const titulo = h("h2", { class: "titular ancha dg-titulo" }, T("sitio.dg.chats_t"));
+  const cuerpo = h("div", { class: "ch-cuerpo ancha" });
+  raiz.replaceChildren(titulo, disenoChatsSegmento(parte), cuerpo);
+  disenoChatsCuenta();
+  if (parte === "actividad") amigosActividad(cuerpo);
+  else if (parte === "amigos") amigosParte(cuerpo);
+  else disenoChatsMensajes(cuerpo);
 }
 
 // ---------- the back row of a chat: «← Chats» and the «Mapa» button of that group ----------
@@ -149,6 +203,10 @@ function renderChats() {
 /** The one compact row above a full chat (design on): «←», the group's name (cut with «…»), the mute bell and the «Mapa» pill.
  *  `destino` = chatVolver. The group's own header and the mute link are hidden there (the bell takes the link's place). */
 function disenoAtrasChat(M, destino) {
+  if (M.directo !== undefined) {
+    amigosAtrasDirecto(M, destino);
+    return;
+  }
   const nombre = grupoNombreConocido(M.id) || T("sitio.tab.grupo");
   const aLaLista = destino === "#chats";
   const aGrupo = destino === `#viaje/g/${M.id}`;
@@ -193,7 +251,7 @@ function disenoCampana(M) {
 /** «⋯» of a group: everything the old group screen had, in one list (each row is a link to where it already lives). */
 function disenoHojaMas(id, nombre, admin) {
   const filas = [["sitio.dg.mas_integrantes", `#juntos/${id}`], ["sitio.dg.mas_invitar", `/grupos/${id}`],
-    ["sitio.dg.mas_ruta", `#juntos/${id}/viaje`],
+    ["sitio.dg.mas_ruta", `#juntos/${id}/viaje`], ["sitio.dg.mas_amigos", "#chats/amigos"],
     ["sitio.dg.mas_pausa", `/grupos/${id}`], ...(admin ? [["sitio.dg.mas_ajustes", `/grupos/${id}`]] : [])];
   const d = grupoDialogo(nombre, [h("ul", { class: "dg-hoja-lista" }, ...filas.map(([clave, href]) =>
     h("li", {}, h("a", { class: "dg-hoja-fila", href, onclick: () => d.close() }, T(clave)))))]);

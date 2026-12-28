@@ -180,6 +180,7 @@ function chatSubtituloTexto(S) {
   if (nombres.length === 1) return T("sitio.chat.escribe_uno", { a: nombres[0] });
   if (nombres.length === 2) return T("sitio.chat.escribe_dos", { a: nombres[0], b: nombres[1] });
   if (nombres.length > 2) return T("sitio.chat.escribe_varias");
+  if (S.M.directo !== undefined) return "";   // a talk of two has no list of people to say
   const miembros = (S.miembros || []).map((x) => x.nombre);
   return miembros.length ? T("sitio.chat.integrantes", { nombres: miembros.join(", ") }) : T("sitio.chat.solo_tu");
 }

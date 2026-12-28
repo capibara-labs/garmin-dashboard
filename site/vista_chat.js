@@ -1,6 +1,8 @@
 // Chat del grupo (#juntos/<id>/chat): la API (web/chat.py) decide todo; aquí solo se pinta y se pregunta por mensajes nuevos. Va después de vista_grupo.js.
 // ---- Chat del grupo (#juntos/<id>/chat): la API (web/chat.py) decide todo; aquí solo se pinta y se pregunta por mensajes nuevos ----
-const chatSinLeer = (id) => { const x = (grupoCache.lista || []).find((y) => String(y.id) === String(id)); return x ? x.sin_leer || 0 : 0; };
+/** The entry that carries the unread number of chat `id`: a group of the list of groups or a direct conversation (their ids never repeat). */
+const chatListaDe = (id) => (grupoCache.lista || []).find((y) => String(y.id) === String(id)) || amigosChatDe(id);
+const chatSinLeer = (id) => { const x = chatListaDe(id); return x ? x.sin_leer || 0 : 0; };
 const chatChicoNuevos = (n) => (n > 0 ? T("sitio.chico.nuevos", { n }) : "");
 /** Las iniciales (hasta dos) de un nombre, para el avatar de una burbuja. */
 const chatIniciales = (nombre) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
@@ -105,6 +107,8 @@ function chatBurbuja(S, m, mismo, ultimo) {
     onChip: () => chatQuienReacciono(S, m), onMenu: (ancla) => chatMenu(S, m, ancla),
     onResponder: () => chatResponder(S, m), alGesto: (activo) => chatGesto(S, activo),
     album: m.grupo ? chatAlbumDatos(S, m.grupo) : null,
+    alPersona: m.autor && !m.yo ? () => { location.hash = `#persona/${m.autor.id}`; } : null,
+    etiquetaPersona: T("sitio.ch.ver_perfil", { nombre }),
   });
   chatAlbumMarcar(S, nodo, m.grupo || null);
   return nodo;
@@ -184,11 +188,21 @@ function chatBajar(S) {
 }
 
 /** Repinta la lista. `abajo`: baja al final; `delta`: se agregaron anteriores arriba (el scroll no salta); si no, se queda donde estaba. */
+/** The empty chat: «Escribe el primero» in a direct one (the other person is named), the group's own text otherwise. */
+function chatVacio(S) {
+  const persona = S.M.directo;
+  if (S.M.directo !== undefined) {
+    return DS.estadoVacio({ arte: ARTE.personas({ libres: true }), titulo: T("sitio.dm.vacio_t"),
+      texto: T("sitio.dm.vacio_x", { nombre: persona ? perfilPrimerNombre(persona.nombre) : "" }) });
+  }
+  return DS.estadoVacio({ arte: ARTE.personas({ libres: true }), titulo: T("sitio.chat.vacio_t"), texto: T("sitio.chat.vacio_x") });
+}
+
 function chatPintar(S, { abajo = false, delta = false } = {}) {
   const oculto = S.panel.hidden, alto = S.lista.scrollHeight, top = S.lista.scrollTop;
   S.sinAnimar = delta;   // older messages added on top do not rise
   S.items.replaceChildren(...(S.msgs.length || S.pend.length ? chatNodos(S)
-    : [DS.estadoVacio({ arte: ARTE.personas({ libres: true }), titulo: T("sitio.chat.vacio_t"), texto: T("sitio.chat.vacio_x") })]));
+    : [chatVacio(S)]));
   chatResaltar(S);
   S.anteriores.hidden = !S.hayAnteriores;
   if (oculto) { if (abajo) S.alFondo = true; }   // sin medidas: al mostrar el panel se baja o se vuelve a donde iba (`chatMostrar`)
@@ -209,7 +223,7 @@ function chatMarcar(S) {
   S.leido = hasta;
   chatPost(`/api/grupos/${encodeURIComponent(S.id)}/chat/leido`, { ultimo_id: String(hasta) }).catch(() => { if (S.leido === hasta) S.leido = 0; });
   if (hasta >= S.ultimo) {
-    const x = (grupoCache.lista || []).find((y) => String(y.id) === String(S.id));
+    const x = chatListaDe(S.id);
     if (x) x.sin_leer = 0;
     grupoLeidos.add(String(S.id));   // la lista que viene en camino no debe prender otra vez el puntito
     chatPonerGlobitos();
@@ -484,8 +498,9 @@ async function chatPreguntar(S) {
     if (!nuevos && !cambiado) return;
     if (!cerca) S.nuevosN += (r.mensajes || []).filter((x) => !x.yo && x.tipo !== "auto").length;
     chatPintar(S, { abajo: cerca });
-  } catch (e) { /* sin red: se vuelve a intentar en el siguiente turno */ }
-  finally {
+  } catch (e) {   // sin red: se vuelve a intentar en el siguiente turno; si ya no es una conversación permitida, se sale
+    if (S.M.directo !== undefined && /: 404$/.test((e && e.message) || "") && chatVivo(S)) amigosYaNo(S.M);
+  } finally {
     S.vuelo = false;
     if (S.marcaPendiente) {   // the first key came while this poll was out without the mark: one more, right after it
       S.marcaPendiente = false;
@@ -554,6 +569,10 @@ async function chatPrevia(S) {
   } catch (e) {
     if (!chatVivo(S)) return;
     const fuera = e && /: 404$/.test(e.message || "");
+    if (fuera && S.M.directo !== undefined) {
+      amigosYaNo(S.M);
+      return;
+    }
     S.panel.replaceChildren(DS.errorCarga(fuera
       ? { titulo: T("sitio.viaje.g_fuera_t"), texto: T("sitio.viaje.g_fuera_x"), onReintentar: () => { location.hash = "#juntos"; } }
       : { titulo: T("sitio.gr.err_t"), texto: T("sitio.gr.err"), detalle: e && e.message ? e.message : String(e),
@@ -566,6 +585,10 @@ function chatLleno(S, r) {
   const url = `/api/grupos/${encodeURIComponent(S.id)}/chat`;
   S.miembros = r.miembros || []; S.hayAnteriores = !!r.anteriores; S.silenciado = !!r.silenciado; S.emojis = r.emojis || [];
   S.yo = r.yo || 0;
+  if (r.directo && S.M.directo !== undefined) {   // a direct chat: who is on the other side comes with the answer
+    S.M.directo = r.directo.persona;
+    grupoPonerAtras(S.M, "chat");
+  }
   S.reloj = r.reloj || null;
   S.fijado = r.fijado || null;
   S.items = h("div", { class: "chat-items" });
@@ -656,7 +679,7 @@ function chatLleno(S, r) {
   // el globito de la pestaña: lo no leído que trae la previa (mensajes de persona ajenos tras lo leído); sin ese dato, lo que dice la lista en caché
   if (typeof r.leido === "number") {
     const n = S.msgs.filter((m) => m.tipo !== "auto" && !m.yo && !m.borrado && m.id > r.leido).length;
-    const x = (grupoCache.lista || []).find((y) => String(y.id) === String(S.id));
+    const x = chatListaDe(S.id);
     if (x && !chatALaVista(S)) { x.sin_leer = n; grupoLeidos.delete(String(S.id)); chatPonerGlobitos(); }
   }
   if (S.M.panel === "chat") chatMostrar(S);
