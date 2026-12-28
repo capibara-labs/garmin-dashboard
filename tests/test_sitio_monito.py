@@ -124,3 +124,14 @@ def test_sim6_b4_a_festejo_closes_the_open_menu_before_it_shows():
     fuente = (SITE / "celebraciones.js").read_text(encoding="utf-8")
     cuerpo = fuente.split("const tarjeta = (")[1].split("const quieto")[1][:400]
     assert "ponerMenu(false, false)" in cuerpo and "menuAbierto" in cuerpo
+
+
+def test_mi_monito_no_content_widens_the_page_and_the_chips_scroll_on_their_own():
+    css = (SITE / "styles.css").read_text(encoding="utf-8")
+    regla = lambda sel: next(l for l in css.splitlines() if l.startswith(sel + " {"))   # noqa: E731
+    for sel in (".mm-arriba", ".mm-frase", ".mm-lista", ".mm-premios"):
+        assert "grid-template-columns: minmax(0, 1fr)" in regla(sel), sel   # an `auto` column grows with its widest child
+    assert "overflow-x: auto" in regla(".mm-chips") and "height: 36px" in regla(".mm-chips")
+    boton = regla(".mm-chips button")
+    assert "flex: 1 0 auto" in boton and "ellipsis" not in boton   # natural width, readable, filling the row when there are few
+    assert "scrollLeft" in (SITE / "vista_monito.js").read_text(encoding="utf-8")   # the chosen one is scrolled into view

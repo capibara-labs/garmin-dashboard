@@ -6,8 +6,8 @@ import shutil
 
 import pytest
 
-from test_pantallas_node import Mundo, pintar
-from test_perfil_pantalla import RED, _correr, _mundo
+from test_pantallas_node import Mundo
+from test_perfil_pantalla import _correr, _mundo
 from web import diseno_grupos
 
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="sin node")

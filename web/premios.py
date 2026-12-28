@@ -235,9 +235,14 @@ def mascotas_de(db: Session, uids, zona: str | None) -> dict[int, str]:
     uids = sorted(set(uids))
     if zona is None or not uids:
         return {}
-    filas = [(uid, eleccion) for uid, premios in lecturas.premios_de(db, uids).items() for z, clave, eleccion in premios
-             if z == zona and clave == "mascota" and eleccion is not None]
-    return {uid: pet for uid, pet in filas if zona in motor.MASCOTAS and pet in motor.MASCOTAS[zona]}
+    vieja = viajes_orden.replaced(zona)   # an ordered trip also counts the pet chosen in its old zone (the choice in the new zone wins)
+    out: dict[int, str] = {}
+    for z in (vieja, zona) if vieja else (zona,):
+        for uid, premios in lecturas.premios_de(db, uids).items():
+            for zz, clave, eleccion in premios:
+                if zz == z and clave == "mascota" and eleccion is not None and zona in motor.MASCOTAS and eleccion in motor.MASCOTAS[zona]:
+                    out[uid] = eleccion
+    return out
 
 
 def bailes_de(db: Session, uids, zona: str | None) -> dict[int, int]:
@@ -246,12 +251,17 @@ def bailes_de(db: Session, uids, zona: str | None) -> dict[int, int]:
     uids = sorted(set(uids))
     if zona is None or not uids:
         return {}
+    zonas = [zona, *([viejas] if (viejas := viajes_orden.replaced(zona)) else [])]   # an ordered trip also counts what was won in its old zone
     ganados: dict[int, set[int]] = {}
-    for uid, clave in db.execute(sa.select(Premio.usuario_id, Premio.clave).where(Premio.usuario_id.in_(uids), Premio.zona == zona,
+    for uid, clave in db.execute(sa.select(Premio.usuario_id, Premio.clave).where(Premio.usuario_id.in_(uids), Premio.zona.in_(zonas),
                                                                                   Premio.clave.in_(("baile1", "baile2", "baile3")))):
         ganados.setdefault(uid, set()).add(int(clave[-1]))
-    puestos = {uid: cosa for uid, cosa in db.execute(sa.select(VestuarioPuesto.usuario_id, VestuarioPuesto.cosa).where(
-        VestuarioPuesto.usuario_id.in_(list(ganados)), VestuarioPuesto.zona == zona, VestuarioPuesto.ranura == RANURA_BAILE))} if ganados else {}
+    puestos: dict[int, str] = {}
+    if ganados:   # the choice made in the new zone wins over the one made in the old zone
+        for uid, z, cosa in db.execute(sa.select(VestuarioPuesto.usuario_id, VestuarioPuesto.zona, VestuarioPuesto.cosa).where(
+                VestuarioPuesto.usuario_id.in_(list(ganados)), VestuarioPuesto.zona.in_(zonas), VestuarioPuesto.ranura == RANURA_BAILE)):
+            if z == zona or uid not in puestos:
+                puestos[uid] = cosa
     out = {}
     for uid, niveles in ganados.items():
         elegido = int(puestos[uid][-1]) if puestos.get(uid) in ("baile1", "baile2", "baile3") else None

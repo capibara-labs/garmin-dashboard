@@ -20,10 +20,11 @@ from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
 from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden
+from . import memoria
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
 log = logging.getLogger("web.calculo")
-MINUTOS_CACHE = 30
+MINUTOS_CACHE = 6 * 60   # only a safety net: the result depends on the day and on what `huella` watches, and every recompute reads the person's whole history
 
 
 AJUSTES_URL = "/ajustes/inicio"   # the single Ajustes screen (profile, notifications, training, advanced)
@@ -546,8 +547,13 @@ def precargar(db: Session, ids) -> None:
     (a group page reads the base data of every member: one pair of queries per person became one pair in all)."""
     ids = sorted(set(ids))
     if ids:
-        db.scalars(select(Ajustes).where(Ajustes.usuario_id.in_(ids))).all()
-        db.scalars(select(CacheData).where(CacheData.usuario_id.in_(ids))).all()
+        # The session keeps loaded rows only weakly: hold them (until the session closes) or each later `db.get` reads its row again.
+        retenidos = db.info.setdefault("precargados", [])
+        retenidos.append(db.scalars(select(Ajustes).where(Ajustes.usuario_id.in_(ids))).all())
+        store = memoria.de(db)
+        sin_copia = [u for u in ids if not store.has(u)]   # a person held in memory needs no cache row (the huella decides, later)
+        if sin_copia:
+            retenidos.append(db.scalars(select(CacheData).where(CacheData.usuario_id.in_(sin_copia))).all())
         faltan = [u for u in ids if ("huella_fila", u) not in db.info.get(lecturas.CLAVE, {})]
         if len(faltan) > 1:   # the hash of each person: one query for all of them
             filas = db.execute(select(Usuario.id, *_columnas_huella(Usuario.id)).where(Usuario.id.in_(faltan))).all()
@@ -652,7 +658,7 @@ def _ui_pausa(cfg: dict, hoy: date, pref: str, editable: bool, idioma: str) -> d
 
 def _calcular_cacheado(db: Session, usuario: Usuario, ahora_utc: datetime | None = None, idioma: str | None = None,
                        aj=_CARGAR, cfg: dict | None = None) -> dict:
-    """De la caché si la huella no cambió y tiene menos de 30 min; si no, recalcula.
+    """De la caché si la huella no cambió y tiene menos de `MINUTOS_CACHE`; si no, recalcula.
     Con AHI_SIN_CACHE (la web local, `./run_web.sh`) ni la lee ni la escribe: la huella no cubre web/, así que verías datos
     viejos y producción podría servir los calculados con código a medias. `aj` y `cfg`: los ajustes y la config ya leídos por `calcular`."""
     if aj is _CARGAR:
@@ -663,9 +669,15 @@ def _calcular_cacheado(db: Session, usuario: Usuario, ahora_utc: datetime | None
     if os.environ.get("AHI_SIN_CACHE"):
         return _armar(db, usuario, aj.config if aj else {}, cfg, local, bool(aj))
     h = huella(db, usuario, local.date().isoformat(), idioma, aj)
+    store = memoria.de(db)
+    copia = store.get(usuario.id, h)
+    if copia is not None and ahora() - copia[1] < timedelta(minutes=MINUTOS_CACHE):
+        return copia[0]
     cache = db.get(CacheData, usuario.id)
     if cache and cache.huella == h and ahora() - cache.calculado < timedelta(minutes=MINUTOS_CACHE):
+        store.put(usuario.id, h, cache.calculado, cache.contenido)
         return cache.contenido
+    store.drop(usuario.id)
     salida = _armar(db, usuario, aj.config if aj else {}, cfg, local, bool(aj))
     try:
         with db.begin_nested():   # dos peticiones a la vez: si la otra ya guardó (o borró) la fila, esta sirve lo suyo sin guardarlo
@@ -675,7 +687,10 @@ def _calcular_cacheado(db: Session, usuario: Usuario, ahora_utc: datetime | None
                 cache.contenido, cache.huella, cache.calculado = salida, h, ahora()
     except (IntegrityError, StaleDataError):
         log.info("caché de usuario %s: otra petición la guardó primero", usuario.id)
+        db.commit()
+        return salida
     db.commit()
+    store.put(usuario.id, h, cache.calculado if cache else ahora(), salida)
     return salida
 
 

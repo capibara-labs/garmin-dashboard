@@ -12,7 +12,6 @@ from fastapi import Request
 from sqlalchemy.orm import Session
 
 import viaje as datos_viaje
-from dashboard import viaje as v
 from viaje import orden
 
 from . import lecturas, viaje as viaje_web, viaje_estado, viaje_grupo, viaje_largo, viajes_en_orden
@@ -79,14 +78,15 @@ def trip_of(db: Session, request: Request, viewer: Usuario, owner: Usuario) -> d
     return _result(request, viaje, route, sum(data.km_vivo(t) for t in lap), grupo.nombre if inside else None)
 
 
-def _rows(db: Session, owner: Usuario) -> list:
-    """The stamps of the person the passport lists (same filters as `viaje.pasaporte`), newest first."""
+def _rows(db: Session, owner: Usuario) -> tuple[list, dict[int, int]]:
+    """(the stamps of the person the passport lists, newest first, {stamp id: return trips it takes over from the old one}): same rules as
+    `viaje.pasaporte`."""
     filas = list(lecturas.sellos_de(db, owner.id))
     visibles = viaje_web.zonas_del_pasaporte(owner, filas)
-    repetidos = viaje_web._repetidos_del_viejo(filas, visibles) if viajes_en_orden.persona_lo_tiene(owner) else set()
+    repetidos, heredados = viaje_web._repetidos_del_viejo(filas, visibles) if viajes_en_orden.persona_lo_tiene(owner) else (set(), {})
     solo_ganados = set(visibles) - set(viaje_web.zonas_del_pasaporte(owner))
     filas = [f for f in filas if f.id not in repetidos and f.pais in visibles and (f.pais not in solo_ganados or f.clave != "p")]
-    return sorted(filas, key=lambda f: (f.fecha, f.id), reverse=True)
+    return sorted(filas, key=lambda f: (f.fecha, f.id), reverse=True), heredados
 
 
 def stamps_of(db: Session, request: Request, viewer: Usuario, owner: Usuario, today: date | None = None) -> tuple[list[dict], int]:
@@ -94,7 +94,7 @@ def stamps_of(db: Session, request: Request, viewer: Usuario, owner: Usuario, to
     with the keys `selloSVG` paints, and how many there are in all. A group stamp is just «group» (the octagon): no faces, no group id, and its name only for who is in that group."""
     today = today or date.today()
     idioma = request.state.idioma
-    todas = _rows(db, owner)
+    todas, heredados = _rows(db, owner)
     filas = todas[:MAX_STAMPS]
     if not filas:
         return [], 0
@@ -109,7 +109,7 @@ def stamps_of(db: Session, request: Request, viewer: Usuario, owner: Usuario, to
         group = f.clave != "p"
         route = (datos_viaje.ruta_de(f.pais, f.ruta, grupo=True, idioma=idioma) if group else None) or datos_viaje.ruta_de(f.pais, f.ruta, idioma=idioma)
         gid = int(f.clave[1:]) if group and f.clave[1:].isdigit() else None
-        x = viaje_web._sello(request, pais, route, f.ruta, f, today, grupo=group, nombre_grupo=names.get(gid))
+        x = viaje_web._sello(request, pais, route, f.ruta, f, today, grupo=group, nombre_grupo=names.get(gid), regresos_heredados=heredados.get(f.id, 0))
         item = {k: x[k] for k in STAMP_KEYS if k in x}
         item["id"] = f"{f.pais}/{f.ruta}/{n}"   # unique in the list; no group id
         if group and gid in viewers:

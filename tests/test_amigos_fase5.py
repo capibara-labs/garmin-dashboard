@@ -2,9 +2,15 @@
 import pytest
 
 from ayudas import csrf_de
-from test_web_amigos import fuera, hacer_amigos, m, rel   # noqa: F401 - `m` is the fixture of that file
+from test_web_amigos import fuera, hacer_amigos, rel
+from test_web_viaje_grupo import Mundo
 from web import diseno_grupos, push
 from web.modelos import Usuario
+
+
+@pytest.fixture
+def m(web_ctx):
+    return Mundo(web_ctx)
 
 
 def test_the_tab_numbers_count_friends_and_requests_waiting_not_the_ones_sent_or_declined(m):

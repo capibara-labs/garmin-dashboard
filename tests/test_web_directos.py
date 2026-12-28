@@ -1,7 +1,6 @@
 """Friends, phase 2: direct messages on the server. A conversation is a hidden `grupos` row (`directo`) opened only by the two people of an
 accepted friendship; every chat route works in it (nobody is admin, no mentions, no automatic lines) and nothing else treats it as a group."""
 import io
-import threading
 from datetime import timedelta
 
 import pytest
@@ -10,11 +9,11 @@ from PIL import Image
 from sqlalchemy import event
 
 from ayudas import csrf_de
-from test_web_amigos import accion, fuera, hacer_amigos, rel
+from test_web_amigos import fuera, hacer_amigos, rel
 from test_web_avisos_grupo import suscribir
 from test_web_viaje_grupo import Mundo
-from web import admin, admin_panel_health, amigos, chat, cuenta, fusion, grupos, push, viaje_grupo
-from web.modelos import (Amistad, ChatLeido, ChatMensaje, ChatReaccion, Grupo, MiembroGrupo, NotificacionApagada, Reporte, Usuario, ahora)
+from web import admin, admin_panel_health, amigos, cuenta, fusion, grupos, push, viaje_grupo
+from web.modelos import (Amistad, ChatLeido, ChatMensaje, Grupo, MiembroGrupo, NotificacionApagada, Reporte, Usuario, ahora)
 
 
 @pytest.fixture
@@ -93,28 +92,25 @@ def test_open_is_idempotent_and_listed_in_friends(m):
     assert m.ctx.cliente().post(f"/api/amigos/{m.ids['Ana']}/chat", data={}).status_code in (401, 403)
 
 
-def test_two_simultaneous_openings_make_one_container(m):
+def test_two_simultaneous_openings_make_one_container(m, monkeypatch):
+    """The second one read the friendship before the first saved its container: the conditional update keeps the first, the extra one goes."""
     fuera(m, "Dani")
     hacer_amigos(m, "Dani", "Ana")
-    ids, out = m.ids, []
-
-    def abre(quien, otro):
-        with m.ctx.sesiones() as db:
-            try:
-                out.append(amigos.abrir_chat(db, db.get(Usuario, ids[quien]), ids[otro]))
-                db.commit()
-            except Exception as e:   # noqa: BLE001
-                db.rollback()
-                out.append(repr(e))
-    hilos = [threading.Thread(target=abre, args=("Dani", "Ana")), threading.Thread(target=abre, args=("Ana", "Dani"))]
-    for h in hilos:
-        h.start()
-    for h in hilos:
-        h.join()
+    ids = m.ids
     with m.ctx.sesiones() as db:
+        primero = amigos.abrir_chat(db, db.get(Usuario, ids["Dani"]), ids["Ana"])
+        db.commit()
+    real = amigos._fila
+
+    def leida_antes(db, a, b, bloquear=False):
+        f = real(db, a, b, bloquear)
+        sa.orm.attributes.set_committed_value(f, "chat_id", None)
+        return f
+    monkeypatch.setattr(amigos, "_fila", leida_antes)
+    with m.ctx.sesiones() as db:
+        assert amigos.abrir_chat(db, db.get(Usuario, ids["Ana"]), ids["Dani"]) == primero
+        db.commit()
         assert db.scalar(sa.select(sa.func.count()).select_from(Grupo).where(Grupo.directo.is_(True))) == 1
-        chat_id = db.scalar(sa.select(Amistad.chat_id))
-    assert out and all(o == chat_id for o in out), out
 
 
 # --- every chat function works in a direct chat ---

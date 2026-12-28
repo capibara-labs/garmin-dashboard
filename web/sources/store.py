@@ -53,8 +53,10 @@ def upsert_activity(db: Session, user_id: int, source: str, a: dict) -> str:
         hr = db.scalar(select(ActivityHeartRate).where(ActivityHeartRate.actividad_id == row.id))
         if hr is None:
             db.add(ActivityHeartRate(actividad_id=row.id, samples=a["fc"]))
+            row.actualizada = ahora()   # the samples are not in `calculo.huella`: the activity's own date tells the computed data to be redone
         elif hr.samples != a["fc"]:
             hr.samples = a["fc"]
+            row.actualizada = ahora()
     return result
 
 

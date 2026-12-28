@@ -40,8 +40,8 @@ Afinado tras la simulación del 2026-12-26 (viajes en orden, interruptor prendid
 - **El letrero «¡Terminaste/Terminaron {viaje}!»** se quita con los primeros km de la vuelta siguiente o a los 7 días de la llegada, lo que pase primero;
   el festejo en sí no se pierde si no se abrió la app (queda en `ultima_llegada`).
 - **Pasaporte con el interruptor prendido: una hoja por viaje y un sello por lugar.** Un sello viejo cuyo lugar ya tiene su sello en el viaje en orden (mismo
-  origen, misma versión) no se lista ni se cuenta otra vez; la hoja de la zona vieja que el viaje reemplaza se quita si no queda nada que mostrar. Se siguen
-  viendo, en la hoja vieja, los sellos sin equivalente y los viajes de regreso («⇄»); el sello de oro viejo se ve en la hoja del viaje en orden. Los
+  origen, misma versión) no se lista ni se cuenta otra vez, y el nuevo se queda con sus viajes de regreso («⇄» y las veces). La zona vieja que el viaje
+  reemplaza nunca tiene hoja propia (decidido por Pedro el 2026-12-27): lo que no tenga equivalente se ve en la hoja del viaje en orden; el sello de oro viejo se ve en la hoja del viaje en orden. Los
   sellos de grupo y de correr y caminar pasan con sus caras. Solo cambia lo que se muestra, nunca lo guardado; apagado, el pasaporte es el de siempre.
 - **El borde del sello crece con la etapa** (el adorno del sello crece según la etapa del viaje).
 

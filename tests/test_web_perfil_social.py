@@ -415,3 +415,15 @@ def test_signed_out_visitors_do_not_share_one_limit(web_ctx):
         assert cl.get("/@alguien", headers={"x-forwarded-for": "203.0.113.7"}).status_code == 303
     assert cl.get("/@alguien", headers={"x-forwarded-for": "203.0.113.7"}).status_code == 429
     assert cl.get("/@alguien", headers={"x-forwarded-for": "203.0.113.8"}).status_code == 303
+
+
+@pytest.mark.para_todos
+def test_an_old_stamp_is_the_new_one_in_the_profile_too(web_ctx):
+    """One stamp per place, like the passport: the new one, with the return trips («⇄») of the old one."""
+    m = Mundo(web_ctx, ("Ana", "Beto"))
+    with web_ctx.sesiones() as db:
+        db.add(Sello(usuario_id=m.ids["Beto"], pais="yucatan", ruta="izamal", clave="p", fecha=date(2026, 11, 1), idas=1, regresos=1, ultima=date(2026, 11, 1)))
+        db.commit()
+    m.cl["Beto"].get("/api/viaje")   # their own screen delivers the stamp of the new trip
+    p = m.cl["Ana"].get(f"/api/juntos/persona/{m.ids['Beto']}").json()
+    assert p["sellos_n"] == 1 and [(s["nombre"], s["dorado"]) for s in p["sellos"]] == [("Izamal", True)]

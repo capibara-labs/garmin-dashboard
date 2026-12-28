@@ -193,9 +193,10 @@ def _veces(request: Request, ruta: dict | None, pais: dict, idas: int, regresos:
 
 def _sello(request: Request, pais: dict, ruta: dict | None, ruta_id: str, fila: Sello | None, hoy: date, *, grupo: bool = False,
            inscrita: bool = False, con_regreso: bool = False, viste: dict | None = None, km_hecho: float | None = None,
-           nombre_grupo: str | None = None, colecciones: dict | None = None) -> dict:
+           nombre_grupo: str | None = None, colecciones: dict | None = None, regresos_heredados: int = 0) -> dict:
     """Un hueco del pasaporte. `ruta` es None si la ruta ya no está en el yaml (el sello se conserva igual, sin dibujo). Sin `fila`
-    es un hueco pendiente: `candado` o, si ya se inscribió a la ruta, `en_camino`. La fecha sale formateada: solo la ve la propia persona."""
+    es un hueco pendiente: `candado` o, si ya se inscribió a la ruta, `en_camino`. La fecha sale formateada: solo la ve la propia persona.
+    `regresos_heredados`: the return trips of the old-zone stamp this one replaces (the «⇄» and the count; the ordered trip has no return scenes)."""
     nombre = ruta["nombre"] if ruta else ruta_id
     km = ruta["km"] if ruta else 0
     hecho = fila is not None
@@ -213,11 +214,11 @@ def _sello(request: Request, pais: dict, ruta: dict | None, ruta_id: str, fila: 
         sufijo = "_grupo" if grupo else ""
         detalle = (_t(request, f"viaje.sello_hecho{sufijo}", ruta=nombre, km=_num(km), fecha=fecha, grupo=grupo_nombre) if km
                    else _t(request, f"viaje.sello_viejo{sufijo}", ruta=nombre, fecha=fecha, grupo=grupo_nombre))
-    veces = (_veces(request, ruta, pais, fila.idas, fila.regresos) if fila is not None
+    veces = (_veces(request, ruta, pais, fila.idas, fila.regresos + regresos_heredados) if fila is not None
              else {"idas": 0, "regresos": 0, "dorado": False, "numero": None, "cuentas": ""})
     return {"id": f"{pais['pais']}/{ruta_id}/{fila.clave if fila is not None else 'p'}", "ruta": ruta_id, "nombre": nombre,
             "estado": v.estado_hueco(inscrita, hecho), "escenas": _escenas(pais, ruta, inscrita, hecho),
-            "escenas_regreso": _escenas(pais, ruta, con_regreso, veces["regresos"] >= 1, "regreso"),
+            "escenas_regreso": _escenas(pais, ruta, con_regreso, veces["regresos"] > regresos_heredados, "regreso"),
             "inicio": {k: pais["inicio"][k] for k in ("nombre", "dibujo")},   # a dónde se llega en el regreso (para sus escenas)
             "dibujo": ruta["paradas"][-1]["dibujo"] if ruta else "", "km": km, "hecho": hecho, "fecha": fecha,
             "grupo": bool(grupo and hecho), "grupo_nombre": grupo_nombre, "detalle": detalle, **veces,
@@ -366,21 +367,26 @@ def zonas_del_pasaporte(usuario: Usuario, sellos: list | None = None) -> tuple:
     return (*datos_viaje.PAISES, *(z for z in orden.TRIPS if z in con_grupo))
 
 
-def _repetidos_del_viejo(filas: list, zonas: tuple) -> set:
-    """Ids of the old-zone stamps the passport does not list again once an ordered trip replaces their zone (switch on): the stamp whose place
-    already has its stamp in the ordered trip, from the same origin (alone or the same group) and in the same version (running or walking), and
-    that has no return («⇄») of its own. What has no equivalent, and every return trip, stays where it was: only what is shown changes."""
-    ocultos = set()
+def _repetidos_del_viejo(filas: list, zonas: tuple) -> tuple[set, dict[int, int]]:
+    """(ids of the old-zone stamps that already ARE a stamp of the ordered trip that replaces their zone, {id of that new stamp: return trips it takes
+    over}). They match by place, origin (alone or the same group) and version (running or walking); the return trips («⇄») of the old one are shown on
+    the new one. Only what is shown changes, never what is stored."""
+    ocultos: set = set()
+    regresos: dict[int, int] = {}
     for destino in (z for z in zonas if orden.replaced(z)):
         fines = orden.old_route_ends(destino)
         etapa_de = {e["towns"][-1]["id"]: e["id"] for e in orden.load(destino)["stages"]}
-        nuevos = {(datos_viaje.ruta_base(f.ruta), f.clave, datos_viaje.es_caminata(f.ruta)) for f in filas if f.pais == destino and f.idas >= 1}
+        nuevos = {(datos_viaje.ruta_base(f.ruta), f.clave, datos_viaje.es_caminata(f.ruta)): f for f in filas if f.pais == destino and f.idas >= 1}
         for f in filas:
+            if f.pais != orden.replaced(destino) or f.idas < 1:
+                continue
             etapa = etapa_de.get(fines.get(datos_viaje.ruta_base(f.ruta)))
-            if f.pais == orden.replaced(destino) and f.idas >= 1 and not f.regresos and etapa is not None \
-                    and (etapa, f.clave, datos_viaje.es_caminata(f.ruta)) in nuevos:
+            nuevo = nuevos.get((etapa, f.clave, datos_viaje.es_caminata(f.ruta)))
+            if nuevo is not None:
                 ocultos.add(f.id)
-    return ocultos
+                if f.regresos:
+                    regresos[nuevo.id] = regresos.get(nuevo.id, 0) + f.regresos
+    return ocultos, regresos
 
 
 def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, inscritas: set, de_regreso: set, viste: dict | None = None, completas: set | None = None) -> dict:
@@ -410,29 +416,33 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
             continue
         km_de_grupo[(f"g{gid}", ruta_id)] = km_ruta
     visibles = zonas_del_pasaporte(usuario, filas)
-    # switch on: one sheet per trip and one stamp per place. The old stamps the ordered trip already shows are not listed again, and the sheet of
-    # a zone the trip replaces stays only for what is left (an old stamp with no equivalent, a return trip, a route still under way)
+    # switch on: one sheet per place and one stamp per destination. The old stamps the ordered trip already shows are not listed again, and what is
+    # left of a zone the trip replaces (a stamp with no equivalent, a route still under way) goes to the trip's own sheet: there is no old sheet
     encendido = viajes_en_orden.persona_lo_tiene(usuario)
-    repetidos = _repetidos_del_viejo(filas, visibles) if encendido else set()
+    repetidos, heredados = _repetidos_del_viejo(filas, visibles) if encendido else (set(), {})
     reemplazadas = {orden.replaced(z) for z in visibles if orden.replaced(z)} if encendido else set()
     filas = [f for f in filas if f.id not in repetidos]
+    del_viejo: dict[str, list] = {}   # {ordered trip: slots left from the zone it replaces}
     solo_ganados = set(visibles) - set(zonas_del_pasaporte(usuario))   # switch off: of an ordered trip only what they won with a group
     filas = [f for f in filas if f.pais not in solo_ganados or f.clave != "p"]
-    for pid in visibles:
+
+    def _heredados(fila: Sello | None) -> int:
+        return heredados.get(fila.id, 0) if fila is not None else 0
+    for pid in visibles:   # `PAISES` first: what is left of an old zone is known when its trip's turn comes
         pais = datos_viaje.cargar(pid, idioma)
         propios = {f.ruta: f for f in filas if f.pais == pid and f.clave == "p"}
         slots = [_sello(request, pais, r, r["id"], propios.get(r["id"]), hoy, inscrita=r["id"] in inscritas,
-                        con_regreso=r["id"] in de_regreso, viste=viste, colecciones=colecciones) for r in pais["rutas"]]
+                        con_regreso=r["id"] in de_regreso, viste=viste, colecciones=colecciones, regresos_heredados=_heredados(propios.get(r["id"]))) for r in pais["rutas"]]
         for f in filas:
             if f.pais == pid and f.clave != "p":
                 r = datos_viaje.ruta_de(pid, f.ruta, grupo=True, idioma=idioma) or datos_viaje.ruta_de(pid, f.ruta, idioma=idioma)
                 slots.append(_sello(request, pais, r, f.ruta, f, hoy, grupo=True, viste=viste, colecciones=colecciones, km_hecho=km_de_grupo.get((f.clave, f.ruta)),
-                                    nombre_grupo=nombres_grupo.get(f.clave)))
+                                    nombre_grupo=nombres_grupo.get(f.clave), regresos_heredados=_heredados(f)))
         # the walking version has its own stamps (earned) and its holes only while the person walks it; never a locked hole
         for r in pais["rutas_caminata"]:
             if r["id"] in propios or r["id"] in inscritas:
                 slots.append(_sello(request, pais, r, r["id"], propios.get(r["id"]), hoy, inscrita=r["id"] in inscritas,
-                                    con_regreso=r["id"] in de_regreso, viste=viste, colecciones=colecciones))
+                                    con_regreso=r["id"] in de_regreso, viste=viste, colecciones=colecciones, regresos_heredados=_heredados(propios.get(r["id"]))))
         # un sello personal de una ruta que ya no existe también se conserva
         conocidas = {r["id"] for r in pais["rutas"] + pais["rutas_caminata"]}
         for f in filas:
@@ -460,15 +470,16 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
         slots = [x for x in slots if not (x["estado"] == "candado" and x["ruta"] in con_grupo)] + camino
         if pid in solo_ganados:   # nothing pending, no holes
             slots = [x for x in slots if x["hecho"]]
-        if pid in reemplazadas:   # the old zone an ordered trip replaces: no holes to win there, and no sheet when nothing is left to show
-            slots = [x for x in slots if x["estado"] != "candado"]
-            if not any(x["hecho"] or x["estado"] == "en_camino" for x in slots):
-                continue
+        if pid not in reemplazadas:
+            slots += del_viejo.get(pid, [])
         for x in slots:   # the faces of the people who did a group trip (only for a stamp already earned)
             if x["hecho"] and x.get("grupo") and re.fullmatch(r"[a-z_]+/[a-z_0-9]+/g\d+", x["id"]):
                 x.update(sello_marca.caras_de_grupo(db, usuario.id, int(x["id"].rsplit("/g", 1)[1]), ocultos))
         for x in slots:   # V5: los huecos de rutas que van en camino (tuyas inscritas o de un grupo tuyo); el resto, plegado en el sitio
             x["por_ganar"] = x["estado"] == "en_camino" and not x["hecho"]
+        if pid in reemplazadas:   # the old zone an ordered trip replaces: no holes to win there and no sheet of its own
+            del_viejo[orden.replacement(pid)] = [x for x in slots if x["hecho"] or x["estado"] == "en_camino"]
+            continue
         extra = {}
         if datos_viaje.con_credencial(pid):   # el Camino: su credencial y, si ya llegó, su Compostela (y su Fisterrana)
             cred, desde = _credencial(db, request, usuario, pid, pais, fechas)

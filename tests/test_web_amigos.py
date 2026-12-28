@@ -1,7 +1,6 @@
 """Friends, phase 1: requests, rules, visibility (a friend sees what a group mate sees), blocks, silent decline, deletion, merge."""
 import io
 import json
-import threading
 import zipfile
 from datetime import timedelta
 
@@ -12,7 +11,7 @@ from ayudas import act, csrf_de, falso_calcular
 from test_web_avisos_grupo import suscribir
 from test_web_viaje_grupo import Mundo
 from web import amigos, cuenta, feed, fusion, fotos_chat, permisos, push
-from web.modelos import (Amistad, Bloqueo, ChatLeido, ChatMensaje, ChatReaccion, FotoPerfil, Grupo, MiembroGrupo, NotificacionApagada,
+from web.modelos import (Amistad, ChatLeido, ChatMensaje, ChatReaccion, FotoPerfil, Grupo, MiembroGrupo, NotificacionApagada,
                          Usuario, ahora)
 
 
@@ -219,7 +218,7 @@ def test_friend_without_group_sees_what_a_group_mate_sees_and_a_stranger_gets_40
 
 
 def test_friend_respects_both_switches_like_a_group_mate(m, monkeypatch):
-    d = fuera(m, "Dani")
+    fuera(m, "Dani")
     ids = m.ids
     monkeypatch.setattr(feed.calculo, "calcular_base", falso_calcular({ids["Ana"]: [(1, act())], ids["Beto"]: [(1, act())]}))
     hacer_amigos(m, "Dani", "Ana")
@@ -250,7 +249,6 @@ def test_group_pause_does_not_silence_a_friend(m, monkeypatch):
 
 def test_react_and_comment_check_that_person_alone_beyond_the_cap(m, monkeypatch):
     d = fuera(m, "Dani")
-    ids = m.ids
     monkeypatch.setattr(feed, "MAX_PERSONAS", 1)
     monkeypatch.setattr(feed.calculo, "calcular_base", falso_calcular({d: [(1, act())]}))
     hacer_amigos(m, "Ana", "Dani")
@@ -405,26 +403,23 @@ def test_merge_joins_friendships_without_duplicates_or_self_friend(m):
     assert ids_de(lista(m, "Dani")["amigos"]) == sorted([m.ids["Elena"], m.ids["Fer"]])
 
 
-def test_two_simultaneous_requests_make_one_row(m):
+def test_two_simultaneous_requests_make_one_row(m, monkeypatch):
+    """The second one looked before the first was saved: its insert hits the unique pair, it reads the winner and becomes an acceptance."""
     fuera(m, "Dani")
     ids = m.ids
-    out = []
+    with m.ctx.sesiones() as db:
+        assert amigos.pedir(db, db.get(Usuario, ids["Dani"]), ids["Ana"])[0] == "enviada"
+        db.commit()
+    real, vistas = amigos._fila, []
 
-    def pedir(quien, otro):
-        with m.ctx.sesiones() as db:
-            try:
-                out.append(amigos.pedir(db, db.get(Usuario, ids[quien]), ids[otro])[0])
-                db.commit()
-            except Exception as e:   # noqa: BLE001
-                db.rollback()
-                out.append(repr(e))
-    hilos = [threading.Thread(target=pedir, args=("Dani", "Ana")), threading.Thread(target=pedir, args=("Ana", "Dani"))]
-    for h in hilos:
-        h.start()
-    for h in hilos:
-        h.join()
-    assert len(fila(m)) == 1 and not [o for o in out if o not in ("enviada", "amigo")], out
-    assert fila(m)[0][2] in ("pendiente", "aceptada")
+    def no_la_vio(db, a, b, bloquear=False):
+        vistas.append(1)
+        return None if len(vistas) == 1 else real(db, a, b, bloquear)
+    monkeypatch.setattr(amigos, "_fila", no_la_vio)
+    with m.ctx.sesiones() as db:
+        assert amigos.pedir(db, db.get(Usuario, ids["Ana"]), ids["Dani"])[0] == "amigo"
+        db.commit()
+    assert len(vistas) == 2 and len(fila(m)) == 1 and fila(m)[0][2] == "aceptada"
 
 
 def test_sequential_mutual_requests_become_friends_once(m):
