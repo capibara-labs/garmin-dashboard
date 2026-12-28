@@ -503,17 +503,19 @@ function avisoKeyRechazada() {
 function avisoCopiaGithub() {
   const farewell = ui().tube_farewell, app = $("app");
   if (!farewell) return null;
-  const notNow = async () => {
-    const send = () => fetchRed("/avisos/copia-github/luego", { method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrf: app.dataset.csrf }) });
-    const res = await accion(null, send, { clave: "copia-github-luego" });
+  const dismiss = (url, key) => async () => {
+    const send = () => fetchRed(url, { method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ csrf: app.dataset.csrf }) });
+    const res = await accion(null, send, { clave: key });
     if (!res.ok) return;
     delete ui().tube_farewell;
     repintarVistas();
   };
+  const mine = Boolean(app.dataset.csrf);
   return DS.aviso({ clase: "warn", simbolo: "!", extra: "ancha", texto: farewell.texto,
     accion: { texto: farewell.guia.texto, onclick: () => { location.href = farewell.guia.url; } },
-    onEntendido: app.dataset.csrf ? notNow : undefined, textoEntendido: farewell.luego });
+    accion2: mine && farewell.borrada ? { texto: farewell.borrada, onclick: dismiss("/copia-github/listo", "copia-github-listo") } : undefined,
+    onEntendido: mine ? dismiss("/avisos/copia-github/luego", "copia-github-luego") : undefined, textoEntendido: farewell.luego });
 }
 
 /** Cuántas barras encendidas vio ya este teléfono de esa cuenta (null: nunca, o sin almacenamiento). */

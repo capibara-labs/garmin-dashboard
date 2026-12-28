@@ -171,13 +171,14 @@ def test_already_deleted_ends_the_reminder_at_once(ctx):
     assert 'action="/copia-github/listo"' in cl.get("/copia-github").text
     csrf = csrf_de(cl.get("/ajustes").text)
     assert cl.post("/copia-github/listo", data={"csrf": "bad"}).status_code == 403
-    assert reminder(cl)
+    assert reminder(cl)["borrada"] == "Ya la borré"
     r = cl.post("/copia-github/listo", data={"csrf": csrf}, follow_redirects=False)
     assert (r.status_code, r.headers["location"]) == (303, "/")
     assert reminder(cl) is None and row(ctx, uid) is None
     assert 'href="/copia-github"' not in cl.get("/ajustes").text
     assert 'action="/copia-github/listo"' not in cl.get("/copia-github").text   # nothing left to confirm
-    assert cl.post("/copia-github/listo", data={"csrf": csrf}, follow_redirects=False).status_code == 303
+    r = cl.post("/copia-github/listo", data={"csrf": csrf}, headers={"accept": "application/json"})   # the notice's own button
+    assert r.status_code == 200 and r.json() == {"ok": True}
 
 
 def test_guide_and_settings_link(ctx):

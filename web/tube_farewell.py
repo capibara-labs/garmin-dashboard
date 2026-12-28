@@ -111,7 +111,7 @@ def reminder(db: Session, user: Usuario, now: datetime, language: str) -> dict |
         return None
     key = "copia.aviso_sigue" if user.tube_retry_at else "copia.aviso_nuevo"
     return {"texto": i18n.t(key, language), "guia": {"texto": i18n.t("copia.como", language), "url": GUIDE_URL},
-            "luego": i18n.t("copia.luego", language)}
+            "borrada": i18n.t("copia.listo", language), "luego": i18n.t("copia.luego", language)}
 
 
 def count_still_running(db: Session, now: datetime) -> int:
@@ -151,4 +151,6 @@ def deleted(request: Request, form=Depends(formulario), usuario=Depends(actual),
     if usuario.tube_released_at is not None:
         forget(db, usuario.id)
         db.commit()
+    if "application/json" in request.headers.get("accept", ""):   # the notice in Hoy; the guide page posts a plain form
+        return {"ok": True}
     return RedirectResponse("/", 303)

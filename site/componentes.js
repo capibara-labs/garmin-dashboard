@@ -197,14 +197,15 @@ const DS = (() => {
 
   /** Aviso con fondo. Recibe { clase: "warn"|"ok"|"bad"|"suave" (neutral),
    *  simbolo (insignia al inicio: el color no va solo), titulo, texto,
-   *  onEntendido (agrega el botón «Entendido»), textoEntendido (otro texto para ese botón), accion {texto, onclick} (botón al lado) }. */
-  const aviso = ({ clase = "warn", simbolo, titulo, texto, extra, onEntendido, accion, textoEntendido } = {}) => {
+   *  onEntendido (agrega el botón «Entendido»), textoEntendido (otro texto para ese botón), accion {texto, onclick} (botón al lado), accion2 (same shape, a second one) }. */
+  const aviso = ({ clase = "warn", simbolo, titulo, texto, extra, onEntendido, accion, accion2, textoEntendido } = {}) => {
     const titleNode = titulo ? h("div", { class: "b-t" }, titulo) : null;
     const body = simbolo ? h("div", { class: "estado" }, insignia(clase, simbolo), h("span", {}, texto)) : texto;
     let buttons = null;
     if (onEntendido || accion) {
       buttons = h("div", { class: "aviso-acc" },
         accion ? boton(accion.texto, { variante: "sec", chico: true, onclick: accion.onclick }) : null,
+        accion2 ? boton(accion2.texto, { variante: "sec", chico: true, onclick: accion2.onclick }) : null,
         onEntendido
           ? boton(textoEntendido || T("sitio.aviso.entendido"), { variante: "texto", chico: true, onclick: onEntendido })
           : null);
