@@ -424,6 +424,13 @@ def test_tarjeta_respeta_los_interruptores(web_ctx):
     assert t3 == t
 
 
+def test_sin_compartir_actividades_la_tarjeta_libre_no_dice_cuantas(web_ctx):
+    from web import grupos_resumen as gr
+    u = Usuario(correo="z@x.com", compartir_actividades=False, compartir_plan=True)
+    t = {"usuario_id": 1, "estado": "libre", "dias": [], "ultima": None, "libre": {"actividades": 3, "minutos": 43, "racha": 2}, "semana": None}
+    assert gr.aplicar_privacidad(u, t, {})[0]["libre"]["actividades"] is None   # not even «0»: only the minutes are told
+
+
 def test_invitar_es_un_boton_que_copia_la_liga(web_ctx):
     a = sesion(web_ctx, "a@x.com")
     gid = crear(a)

@@ -141,7 +141,7 @@ def aplicar_privacidad(usuario: Usuario, t: dict, hitos: dict) -> tuple[dict, di
         if t.get("semana"):
             t["semana"] = {**t["semana"], "otras": {}, "corridas": 0}   # ni cuántos días corrió: solo km y minutos
         if t.get("libre"):
-            t["libre"] = {**t["libre"], "actividades": 0}
+            t["libre"] = {**t["libre"], "actividades": None}   # not even «0»: the card tells only the minutes
         hitos.update({k: v for k, v in (("larga", 0), ("record", None)) if k in hitos})
     if not usuario.compartir_plan:
         t.update(meta=None, etapa_n=None, adherencia=None, plan=None, progreso=None, racha=None, carrera=None)

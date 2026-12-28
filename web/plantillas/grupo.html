@@ -37,7 +37,7 @@
     {% elif c.estado == "plan_pausa" %}<p class="pag-s">{{ t("grupos.plan_pausa") }}</p>
     {% elif c.estado == "sin_plan" %}<p class="pag-s">{{ t("grupos.sin_plan") }}</p>
     {% elif c.estado == "libre" %}
-    <p class="pag-s">{{ tn("grupos.libre", c.libre.actividades, min=c.libre.minutos) }}</p>
+    <p class="pag-s">{{ tn("grupos.libre", c.libre.actividades, min=c.libre.minutos) if c.libre.actividades is not none else t("grupos.libre_min", min=c.libre.minutos) }}</p>
     {% if c.libre.racha %}<p class="pag-s">{{ tn("grupos.racha", c.libre.racha) }}</p>{% endif %}
     <div class="acciones" aria-label="{{ t('grupos.semana') }}">{% for d in c.dias %}<span class="badge {{ 'ok' if d == 'hecha' else 'nd' }}">{{ '✓' if d == 'hecha' else '·' }}</span>{% endfor %}</div>
     {% else %}
