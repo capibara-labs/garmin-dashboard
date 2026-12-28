@@ -380,10 +380,11 @@ struct ConnectView: View {
             body2(String(format: tr("watch.seen.text"), names(apps)))
         } else {
             stepLabel(WatchSetup.testPosition(brand))
-            title("watch.test.title")
+            title("watch.connected.title")
+            body2(tr("watch.connected.text"))
             card { steps(brand == .apple ? "watch.test.steps.apple" : "watch.test.steps") }
-            if case .otherApps(let apps) = verdict { warning(String(format: tr("watch.otherapps"), names(apps))) } else {
-                warning(tr(model.checked && !model.checking ? "watch.checked" : "connect.apps.none"))
+            if case .otherApps(let apps) = verdict { warning(String(format: tr("watch.otherapps"), names(apps))) } else if model.checked && !model.checking {
+                warning(tr("watch.checked"))
             }
             checkButton
             body2(tr("watch.test.later"))

@@ -404,12 +404,11 @@ class ConnectActivity : ComponentActivity() {
             Body(stringResource(R.string.reloj_seen_text, appNames(v.apps)))
         } else {
             StepLabel(WatchSetup.testPosition)
-            Title(R.string.reloj_test_title)
+            Title(R.string.reloj_connected_title)
+            Body(stringResource(R.string.reloj_connected_text))
             Card { Steps(R.string.reloj_test_steps) }
-            Warning(
-                if (v is WatchVerdict.OtherApps) stringResource(R.string.reloj_otherapps, appNames(v.apps))
-                else stringResource(if (checked && !checking) R.string.reloj_checked else R.string.fuentes_apps_ninguna),
-            )
+            if (v is WatchVerdict.OtherApps) Warning(stringResource(R.string.reloj_otherapps, appNames(v.apps)))
+            else if (checked && !checking) Warning(stringResource(R.string.reloj_checked))
             CheckButton()
             Body(stringResource(R.string.reloj_test_later))
             brand?.let { b ->

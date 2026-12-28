@@ -145,9 +145,9 @@
     <string name="fuentes_no_tengo">I don\'t have one</string>
     <string name="fuentes_seguir">Continue</string>
     <string name="fuentes_conectando">Connecting…</string>
-    <string name="fuentes_err_conectar">We couldn\'t connect right now. Check your internet and try again.</string>
+    <string name="fuentes_err_conectar">The connection to Health Connect did not go through. Check your internet and try again.</string>
     <string name="fuentes_ahora_no">Not now</string>
-    <string name="fuentes_permiso_falta">We need at least the workouts, sleep or HRV permission. It is best to give them all. You can try again.</string>
+    <string name="fuentes_permiso_falta">The connection to Health Connect did not go through: at least the workouts, sleep or HRV permission is needed. Giving all is best. You can try again.</string>
     <string name="fuentes_sin_soporte">This phone does not have Health Connect, so a watch cannot be connected here.</string>
     <string name="fuentes_instalar_texto">To connect your watch you need Health Connect, from Google. Install or update it from Google Play.</string>
     <string name="fuentes_instalar">Open Google Play</string>
@@ -228,12 +228,14 @@
     <string name="reloj_xiaomi_steps">1. Open Mi Fitness and tap Profile.\n2. Tap Third-party data &gt; Health Connect.\n3. Allow everything.\n\nHeads up: Mi Fitness does not always send workouts; sometimes only steps. The test at the end tells you.</string>
     <string name="reloj_suunto_name">Suunto</string>
     <string name="reloj_suunto_steps">1. Open the Suunto app and look for Health Connect in its settings.\n2. Turn it on and allow everything.\n\nIf it is not there, your Suunto watch cannot be connected on Android. You can record your outings with this app.</string>
-    <string name="reloj_seen_title">Done! Your watch is connected</string>
+    <string name="reloj_seen_title">Done! We can see your workouts</string>
     <string name="reloj_seen_text">Health Connect already has workouts from %1$s and we can read them. The ones from before connecting are not brought in: the next one you save arrives by itself.</string>
     <string name="reloj_otherapps">Health Connect has workouts from %1$s, but none from your watch\'s app. Its app step is missing: tap “See the steps again”.</string>
     <string name="reloj_otherapps_settings">Health Connect has workouts from %1$s, but none from your watch\'s app. Tap “See my watch\'s steps”.</string>
-    <string name="reloj_nothing">We see no workout from the last 30 days in Health Connect. If you have trained with your watch, its app is not saving them there: tap “See my watch\'s steps”.</string>
+    <string name="reloj_nothing">It connected to Health Connect, but we do not see workouts from your watch yet. It is not always a failure: only new ones arrive, a few minutes after you save them. If you already trained and nothing arrives, tap “See my watch\'s steps”.</string>
     <string name="reloj_check">Check now</string>
     <string name="reloj_checking">Checking…</string>
-    <string name="reloj_checked">We just checked: there are no workouts from your watch in Health Connect yet.</string>
+    <string name="reloj_checked">We just checked and there are no workouts from your watch yet. If you already recorded the walk, wait a few minutes with your watch\'s app open and check again. If it still does not arrive, repeat the steps in your watch\'s app.</string>
+    <string name="reloj_connected_title">Connected to Health Connect</string>
+    <string name="reloj_connected_text">We do not see workouts from your watch there yet. That does not mean it failed: only new workouts arrive, and they take a few minutes. To check it, do this test:</string>
 </resources>

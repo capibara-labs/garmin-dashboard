@@ -165,17 +165,18 @@
       }
     },
     "connect.fail" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We couldn't connect right now. Check your internet and the Health permissions and try again."
+            "value" : "The connection to Apple Health did not go through. Check your internet and the Health permissions and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No pudimos conectar ahora. Revisa tu internet y los permisos de Salud e inténtalo de nuevo."
+            "value" : "No se logró la conexión a Apple Salud. Revisa tu internet y los permisos de Salud e inténtalo de nuevo."
           }
         }
       }
@@ -2898,13 +2899,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done! Your watch is connected"
+            "value" : "Done! We can see your workouts"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¡Listo! Tu reloj ya está conectado"
+            "value" : "¡Listo! Ya vemos tus entrenos"
           }
         }
       }
@@ -2966,13 +2967,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We see no workout from the last 30 days in Apple Health. If you have trained with your watch, a permission is missing: tap “See my watch's steps”."
+            "value" : "It connected to Apple Health, but we do not see workouts from your watch yet. It is not always a failure: only new ones arrive, a few minutes after you save them. If you already trained and nothing arrives, tap “See my watch's steps”."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No vemos ningún entreno de los últimos 30 días en Apple Salud. Si ya entrenaste con tu reloj, falta un permiso: toca «Ver los pasos de mi reloj»."
+            "value" : "Sí se conectó a Apple Salud, pero todavía no vemos entrenos de tu reloj. No siempre es una falla: solo llegan los nuevos, unos minutos después de guardarlos. Si ya entrenaste y no llega, toca «Ver los pasos de mi reloj»."
           }
         }
       }
@@ -3000,13 +3001,47 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We just checked: there are no workouts from your watch in Apple Health yet."
+            "value" : "We just checked and there are no workouts from your watch yet. If you already recorded the walk, wait a few minutes with your watch's app open and check again. If it still does not arrive, repeat the steps in your watch's app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acabamos de revisar: todavía no hay entrenos de tu reloj en Apple Salud."
+            "value" : "Acabamos de revisar y todavía no hay entrenos de tu reloj. Si ya grabaste la caminata, espera unos minutos con la app de tu reloj abierta y revisa otra vez. Si sigue sin llegar, repite los pasos de la app de tu reloj."
+          }
+        }
+      }
+    },
+    "watch.connected.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí se conectó a Apple Salud"
+          }
+        }
+      }
+    },
+    "watch.connected.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We do not see workouts from your watch there yet. That does not mean it failed: only new workouts arrive, and they take a few minutes. To check it, do this test:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no vemos entrenos de tu reloj ahí. No quiere decir que falló: solo llegan los entrenos nuevos, y tardan unos minutos. Para comprobarlo, haz esta prueba:"
           }
         }
       }
