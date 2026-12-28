@@ -1,0 +1,177 @@
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex">
+<script src="tema.js"></script>
+<title>Ahí la Llevas landing</title>
+<meta name="description" content="Gratis: viaja por el mundo con tus kilómetros, un plan de carrera a tu medida y tus amigos corriendo contigo.">
+<link rel="icon" href="icono-512.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="componentes.css">
+<link rel="stylesheet" href="viaje.css">
+<link rel="stylesheet" href="landing.css">
+<a class="ld-skip" href="#viajes">Saltar al contenido</a>
+
+<header class="ld-top">
+  <div class="ld-ancho">
+    <a class="ld-marca" href="#" aria-label="Ahí la Llevas"><img src="icono-512.png" alt="" width="32" height="32"><span>Ahí la Llevas</span></a>
+    <span id="ld-tema"></span>
+    <a class="entrar" href="/entrar">Iniciar sesión</a>
+  </div>
+</header>
+
+<main>
+<!-- 1. Hero -->
+<section class="ld-hero" aria-labelledby="ld-h1">
+  <div class="ld-ancho">
+    <img class="ld-logo" src="icono-512.png" alt="Logo de Ahí la Llevas: un aro dorado con cinco barras" width="220" height="220">
+    <div class="ld-texto">
+      <span class="chip ld-gratis">GRATIS</span>
+      <h1 id="ld-h1">Ahí la Llevas</h1>
+      <p class="ld-prom">Correr, pero divertido: viaja por el mundo con tus kilómetros, sigue un plan hecho a tu medida y llega más lejos con tus amigos.</p>
+      <div class="ld-botones">
+        <a class="boton" href="/entrar">Crear cuenta</a>
+        <a class="boton sec" href="/entrar">Iniciar sesión</a>
+      </div>
+      <p class="ld-sub">Sin tarjeta. Funciona en tu navegador y con el reloj que ya tienes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Tus viajes -->
+<section class="ld-sec" id="viajes" aria-labelledby="ld-h-viajes">
+  <div class="ld-ancho">
+    <div class="ld-cab">
+      <span class="ld-kicker">Tus viajes</span>
+      <h2 id="ld-h-viajes">Cada kilómetro te lleva más lejos</h2>
+      <p>Elige una ruta de verdad, como la Península de Yucatán, Holanda o el Camino Primitivo. Corres, caminas, y tu monito avanza por el mapa.</p>
+      <ul class="ld-lista">
+        <li>Junta sellos en tu pasaporte al terminar cada ruta.</li>
+        <li>Gana ropa en cada lugar por el que pasas.</li>
+        <li>Desbloquea bailes de cada zona.</li>
+      </ul>
+    </div>
+    <div class="ld-vis">
+      <div class="ld-mapa"><div class="v-mapa" id="ld-mapa" role="img" aria-label="Mapa de la Península de Yucatán con un monito corriendo de Mérida a Chichén Itzá"></div></div>
+      <div class="ld-pie-mapa"><span id="ld-ruta-t"></span><b id="ld-ruta-km"></b></div>
+      <div class="ld-fila2">
+        <div class="ld-caja"><h3>Tu pasaporte</h3><div class="ld-sellos" id="ld-sellos"></div></div>
+        <div class="ld-caja"><h3>Tu baile de Yucatán</h3><svg class="ld-baile" id="ld-baile" viewBox="-50 -90 100 96" role="img" aria-label="Tu monito bailando la jarana"></svg></div>
+      </div>
+      <div class="ld-caja"><h3>Ropa que ganas en el camino</h3><div class="ld-piezas" id="ld-piezas"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Tu plan -->
+<section class="ld-sec inv" id="plan" aria-labelledby="ld-h-plan">
+  <div class="ld-ancho">
+    <div class="ld-cab">
+      <span class="ld-kicker">Tu plan</span>
+      <h2 id="ld-h-plan">Un plan hecho para ti</h2>
+      <p>Para tu primer 5K, un 10K, un medio maratón o solo para correr más. Las sesiones son por minutos, con trote y caminata, y suben poco a poco.</p>
+      <ul class="ld-lista">
+        <li>¿Se te atravesó una semana? Repítela y el plan se acomoda.</li>
+        <li>Ves cada sesión antes de salir: cuánto trotar y cuánto caminar.</li>
+        <li>Tu semana, de un vistazo, con lo que ya hiciste.</li>
+      </ul>
+    </div>
+    <div class="ld-vis"><div class="ld-plan" id="ld-plan"></div></div>
+  </div>
+</section>
+
+<!-- 4. Tu cuerpo -->
+<section class="ld-sec" id="cuerpo" aria-labelledby="ld-h-cuerpo">
+  <div class="ld-ancho">
+    <div class="ld-cab">
+      <span class="ld-kicker">Tu cuerpo</span>
+      <h2 id="ld-h-cuerpo">Mira cómo cambia con el tiempo</h2>
+      <p>Sube la foto de tu báscula de bioimpedancia y la leemos por ti. Tu peso, tu músculo y tu grasa quedan en una gráfica, sin teclear ni un número.</p>
+      <ul class="ld-lista">
+        <li>Una foto, y listo.</li>
+        <li>Tendencias semana a semana, no solo el dato de hoy.</li>
+        <li>Es tuyo: tú decides qué se comparte.</li>
+      </ul>
+    </div>
+    <div class="ld-vis"><div id="ld-cuerpo"></div></div>
+  </div>
+</section>
+
+<!-- 5. Grupos y chat -->
+<section class="ld-sec inv" id="grupos" aria-labelledby="ld-h-grupos">
+  <div class="ld-ancho">
+    <div class="ld-cab">
+      <span class="ld-kicker">Grupos y chat</span>
+      <h2 id="ld-h-grupos">Corran juntos, aunque estén lejos</h2>
+      <p>Armen un grupo y hagan un viaje entre todos: los kilómetros de cada quien cuentan para la misma ruta. Y para animarse, un chat con reacciones.</p>
+      <ul class="ld-lista">
+        <li>Todos sus monitos en el mismo mapa.</li>
+        <li>Ven las corridas de los demás y reaccionan.</li>
+        <li>Solo los miembros ven el grupo.</li>
+      </ul>
+    </div>
+    <div class="ld-vis">
+      <div class="ld-mapa"><div class="v-mapa" id="ld-mapa-g" role="img" aria-label="Mapa de Holanda con tres monitos de un grupo corriendo juntos"></div></div>
+      <div class="ld-pie-mapa"><span id="ld-g-t"></span><b id="ld-g-km"></b></div>
+      <div class="ld-chat" id="ld-chat"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Relojes -->
+<section class="ld-sec" id="relojes" aria-labelledby="ld-h-relojes">
+  <div class="ld-ancho" style="grid-template-columns: minmax(0, 1fr);">
+    <div class="ld-cab">
+      <span class="ld-kicker">Relojes y celulares</span>
+      <h2 id="ld-h-relojes">Con lo que ya usas para correr</h2>
+      <p>Tus corridas llegan solas. Y si no tienes reloj, tu celular basta.</p>
+    </div>
+    <ul class="ld-relojes">
+      <li class="ld-reloj"><b>Garmin</b><span>Tus corridas y tu sueño llegan solos.</span></li>
+      <li class="ld-reloj"><b>Apple Watch</b><span>Por Apple Salud, en tu iPhone.</span></li>
+      <li class="ld-reloj"><b>Android</b><span>Con Health Connect, el reloj que tengas.</span></li>
+      <li class="ld-reloj"><b>Solo el celular</b><span>Sal con el GPS de tu teléfono.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7. App -->
+<section class="ld-sec" id="app" aria-labelledby="ld-h-app">
+  <div class="ld-ancho" style="grid-template-columns: minmax(0, 1fr);">
+    <div class="ld-cab">
+      <span class="ld-kicker">Descarga la app</span>
+      <h2 id="ld-h-app">Pronto en tu bolsillo</h2>
+      <p>Las apps para iPhone y Android ya vienen en camino.</p>
+    </div>
+    <div class="ld-tiendas">
+      <button class="ld-tienda" type="button" disabled aria-disabled="true"><small>Descárgala en el</small>App Store<span class="chip neutro">MUY PRONTO</span></button>
+      <button class="ld-tienda" type="button" disabled aria-disabled="true"><small>Disponible en</small>Google Play<span class="chip neutro">MUY PRONTO</span></button>
+    </div>
+    <div class="ld-web">
+      <a class="boton" href="/entrar">Úsala ya en el navegador</a>
+      <span class="mu" style="color: var(--muted); font-size: 13px;">Sin instalar nada: ábrela y empieza.</span>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="ld-pie">
+  <div class="ld-ancho">
+    <p>Gratis por ahora.</p>
+    <nav aria-label="Pie"><a href="/privacidad">Privacidad</a><a href="/entrar">Iniciar sesión</a></nav>
+  </div>
+</footer>
+
+<!-- the sample reuses the site's real code (same order as site/catalogo.html), then landing.js -->
+<script src="base.js"></script>
+<script src="datos.js"></script>
+<script src="iconos.js"></script>
+<script src="charts.js"></script>
+<script src="componentes.js"></script>
+<script src="arte.js"></script>
+<script src="celebraciones.js"></script>
+<script src="vestuario.js"></script>
+<script src="corredor.js"></script>
+<script src="viaje_dibujos.js"></script>
+<script src="viaje_mapa.js"></script>
+<script src="viaje_pasaporte.js"></script>
+<script src="bailes.js"></script>
+<script src="landing.js"></script>

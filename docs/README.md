@@ -11,6 +11,7 @@ Vigentes:
 - `PLAN_AMIGOS_PERFIL.md` y `PLAN_CHAT_WHATSAPP.md`: amigos, perfil y chat como WhatsApp (recién construidos).
 - `PLAN_COBRO.md`: lluvia de ideas de gratis/premium, sin construir (padrino, línea dorada, 2 grupos gratis).
 - `PLAN_JS_LEGIBLE.md`: la regla de JS legible (renglones de 140, base en `tests/js_estilo_base.json`).
+- `PLAN_REDISENO.md`: diseño cerrado, sin construir (tema Arena, monito con carita, logo nuevo, primer inicio sin pulso, pantalla de Viajes; fases R1–R6).
 - `PLAN_POSTALES_Y_RESUMEN.md`: plan en curso (lo ya visto por cuenta, postales de todos los lugares y resumen animado del viaje).
 - `REQUISITOS_V5.md` y `PLAN_V5.md`: la web Ahí la Llevas (cuentas, repos-tubo, coach).
 - `DUDAS.md`: decisiones y hallazgos por versión.

@@ -1,0 +1,252 @@
+/* Tu viaje (Progreso › Tu viaje). Se pide solo al abrir el segmento. Colores y espacios solo con variables de tokens.css.
+   Altura fija: mirar una ruta no cambia lo alto de nada (el mapa tiene proporción fija y los datos de todas las rutas van encimados). */
+.v-raiz { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
+.v-card { position: relative; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.v-cuerpo { padding: var(--space-16); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+.v-cuerpo h2 { margin: 0; font-size: 15px; }
+.v-cuerpo h2:focus-visible, .v-llego h2:focus-visible, .v-paneles:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.v-variante { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-8); margin: 0; padding: var(--space-6) var(--space-16) 0; min-height: calc(1lh + var(--space-6)); font-size: 12.5px; color: var(--muted); }
+.v-monito { position: relative; flex: none; margin-left: auto; color: var(--accent); font: 600 13px/1 var(--font-sans); text-decoration: none; }   /* como «Ver mapa ›» */
+.v-monito:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.v-monito::after { content: ""; position: absolute; inset: -12px -8px; }
+.p-pais small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.v-mapa { position: relative; background: var(--viaje-mar); aspect-ratio: 400 / 390; }
+.v-mapa svg { display: block; width: 100%; height: 100%; }
+.v-chips { position: absolute; top: var(--space-8); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; gap: var(--space-8); pointer-events: none; }
+.v-chips > * { pointer-events: auto; background: var(--surface); color: var(--ink); border-radius: var(--radius-pill); min-height: 44px; padding: 0 var(--space-12); box-shadow: var(--shadow-card); font: 600 12.5px/44px var(--font-sans); border: 0; }
+.v-chips > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.v-chips button { cursor: pointer; }
+.v-chips > .vr-rep { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; color: var(--muted); }
+.v-chips > .vr-rep svg { width: 18px; height: 18px; }   /* .v-mapa svg stretches every svg to the map size: keep the icon at its own size */   /* el ↻ de repetir la carrera: otra pastilla de la fila de arriba, a la derecha */
+.v-chips > :empty { visibility: hidden; }   /* sin botón de zoom queda solo el hueco, sin pastilla */
+.v-chips button:focus-visible, .v-ruta:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* El botón de elegir o, con el regreso abierto, «Hacer la ida» y «Hacer el regreso»: siempre un renglón del mismo alto. */
+.v-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+.v-acciones > .boton { min-width: 0; padding-inline: var(--space-4); white-space: nowrap; }
+.v-acciones > #v-accion { grid-column: 1 / -1; }
+.v-acciones > [hidden] { display: none; }
+.v-lbl { font: 600 11px var(--font-sans); fill: var(--ink); paint-order: stroke; stroke: var(--viaje-tierra); stroke-width: 4px; stroke-linejoin: round; text-anchor: middle; }
+.v-lbl.v-no { fill: var(--ink-2); font-weight: 600; }
+/* Mapa con muchos pueblos: el nombre de un lugar sin nombre a la vista sale al tocarlo (un momento); acercado se arrastra con el dedo. */
+.v-lbl.v-tap { display: none; pointer-events: none; }
+.v-lbl.v-tap.v-ver { display: inline; }
+.v-mapa.v-pan svg { cursor: grab; touch-action: none; user-select: none; }
+.v-mapa.v-pan-x svg { touch-action: pan-y; }   /* solo de lado: el scroll vertical de la página sigue */
+.v-mapa > .v-cerca { position: absolute; bottom: var(--space-8); right: var(--space-8); min-width: 7.5em; min-height: 44px; padding: 0 var(--space-12);
+  background: var(--surface); color: var(--ink); border: 0; border-radius: var(--radius-pill); box-shadow: var(--shadow-card); font: 600 12.5px/44px var(--font-sans); cursor: pointer; }
+.v-mapa > .v-cerca:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* El corredor: el dibujo del lugar que queda debajo se esconde (su etiqueta se acomoda aparte). El letrero flota sobre el mapa. */
+.v-dibujo.v-tapado, .v-deco.v-tapado { opacity: 0; }
+.v-paso { position: absolute; left: var(--space-8); right: var(--space-8); bottom: var(--space-8); display: flex; justify-content: center; pointer-events: none; }
+.v-paso span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface); color: var(--ink); border-radius: var(--radius-pill);
+  padding: var(--space-8) var(--space-12); box-shadow: var(--shadow-card); font: 700 13px/1.4 var(--font-sans); }
+.v-paso span[hidden] { display: none; }
+
+.v-llego { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: var(--space-8); padding: var(--space-16); text-align: center;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); }
+.v-llego h2 { margin: 0; font-size: 20px; }
+.v-llego p { margin: 0; color: var(--ink-2); }
+.v-llego .v-dib { width: 96px; height: 96px; }
+.v-llego-fila { display: flex; align-items: center; justify-content: center; gap: var(--space-12); }
+.v-llego-fila > span:not(.v-dib) { width: 44px; }
+
+/* Repetir una escena, junto al mapa: en el lugar libre de las etiquetas (con ruta en curso), en la esquina que no estorbe o, recién
+   llegado, a los lados del dibujo. */
+.v-chips > .v-rep { flex: none; background: none; box-shadow: none; padding: 0; border-radius: 0; }
+.v-rep { display: flex; gap: var(--space-4); }
+.v-rep-b { display: grid; grid-template-rows: 18px 13px; place-content: center; justify-items: center; flex: none; min-width: 44px; height: 44px; padding: 0 var(--space-2); border: 0;
+  border-radius: var(--radius-inner); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-card); font: 600 10px/13px var(--font-sans); cursor: pointer; }
+.v-rep-b span { display: block; width: 18px; height: 18px; }
+.v-rep-b svg { display: block; width: 100%; height: 100%; }
+.v-rep-b small { font: inherit; }
+.v-rep-b:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.v-llego .v-rep-b { box-shadow: inset 0 0 0 1px var(--grid); }
+.v-mapa > .v-rep { position: absolute; }
+.v-rep.en-ai { left: var(--space-8); bottom: var(--space-8); }
+.v-rep.en-ad { right: var(--space-8); bottom: var(--space-8); }
+.v-rep.en-si { left: var(--space-8); top: calc(44px + 2 * var(--space-8)); }
+.v-rep.en-sd { right: var(--space-8); top: calc(44px + 2 * var(--space-8)); }
+.v-mapa:has(> .en-ai) .v-paso, .v-mapa:has(> .en-ad) .v-paso { bottom: calc(44px + 2 * var(--space-8)); }
+
+.v-dib { display: block; width: 46px; height: 46px; }
+.v-dib svg { display: block; width: 100%; height: 100%; }
+
+.v-num { font: 600 30px/1.1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.v-barra { height: 10px; border-radius: var(--radius-pill); background: var(--grid); overflow: hidden; }
+.v-barra i { display: block; height: 100%; background: var(--accent); border-radius: var(--radius-pill); }
+.v-sec, .v-mini { margin: 0; }
+.v-sec { color: var(--ink-2); min-height: 2.9em; }
+.v-mini { color: var(--muted); font-size: 12.5px; min-height: 2.9em; }
+.v-aviso { margin: 0; min-height: 1.5em; color: var(--bad); font-size: 13px; }
+
+/* La fila de rutas, pegada bajo el mapa: se desliza de lado y todos los botones miden lo mismo. Mostrada = aro. */
+.v-fila-rutas { display: flex; gap: var(--space-8); min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: var(--space-12) var(--space-16) var(--space-4); }
+.v-ruta { flex: 0 0 8.75rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(2.5em, auto) auto auto; justify-items: center; align-content: start; gap: var(--space-4);
+  min-width: 0; min-height: 44px; padding: var(--space-8); text-align: center; cursor: pointer; color: var(--ink); background: var(--surface); border: 0; border-radius: var(--radius-inner);
+  box-shadow: inset 0 0 0 1px var(--grid); font: 600 13px/1.25 var(--font-sans); }
+.v-ruta[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.v-rn { display: block; max-width: 100%; align-self: center; overflow-wrap: anywhere; }
+.v-ruta small { font-weight: 400; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.v-slot { display: block; min-height: 22px; }
+/* Los datos de todas las rutas en la misma casilla (se ve solo la mostrada): la tarjeta no cambia de alto al mirar otra. */
+.v-paneles { display: grid; grid-template-columns: minmax(0, 1fr); }
+.v-panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-content: start; min-width: 0; visibility: hidden; }
+.v-panel.on { visibility: visible; }
+.v-ins { display: inline-block; font: 700 10.5px var(--font-sans); font-style: normal; color: var(--accent); background: var(--accent-bg); border-radius: var(--radius-pill); padding: 5px 9px; white-space: nowrap; }
+.v-ins.suave { color: var(--ink-2); background: var(--page); }
+.v-ins.ok { color: var(--ok); background: var(--ok-bg); }
+
+/* Con una ruta en curso: el ⋯ en la esquina de abajo. Su menú flota hacia arriba, encima de la tarjeta. */
+.v-pie { position: relative; justify-self: end; margin: 0 calc(-1 * var(--space-8)) calc(-1 * var(--space-8)) 0; }
+.v-mas { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 20px/1 var(--font-sans); cursor: pointer; }
+.v-mas:hover, .v-mas[aria-expanded="true"] { background: var(--ring); color: var(--ink); }
+.v-menu { position: absolute; right: 0; bottom: 100%; z-index: 2; display: grid; padding: var(--space-6); background: var(--surface); border-radius: var(--radius-inner); box-shadow: var(--shadow-card), 0 0 0 1px var(--grid); }
+.v-menu[hidden] { display: none; }
+.v-menu button { min-height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink); font: 400 14px/1.3 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.v-menu button:hover { background: var(--ring); }
+.v-mas:focus-visible, .v-menu button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Con una sola ruta (en curso) no hay nada que mirar aparte: sin renglones reservados, y el ⋯ comparte la última línea en vez de ocupar otra. */
+.v-cuerpo:has(> .v-paneles[role="group"]) :is(.v-sec, .v-mini) { min-height: 0; }
+.v-cuerpo:has(> .v-paneles[role="group"]) :is(.v-mini, .v-aviso):empty { display: none; }
+.v-cuerpo:has(> .v-pie):has(> .v-paneles[role="group"]) { position: relative; }
+.v-cuerpo:has(> .v-paneles[role="group"]) > .v-pie { position: absolute; right: var(--space-8); bottom: var(--space-6); margin: 0; }
+.v-cuerpo:has(> .v-pie):has(> .v-paneles[role="group"]) :is(.v-sec, .v-mini, .v-aviso) { padding-right: 44px; }
+
+/* Tu viaje de grupo (V5b): la leyenda va en el mismo orden que los trozos del mapa; renglones de altura fija y nombres con puntos suspensivos. */
+.v-leyenda { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.v-leyenda li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: var(--space-8); min-height: 28px; font: 400 13px/1.3 var(--font-sans); }
+.v-muestra { display: block; width: 14px; height: 14px; border-radius: var(--radius-pill); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--grid); }
+.v-ln { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-lk { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v-c0 { background: var(--viaje-g0); }
+.v-c1 { background: var(--viaje-g1); }
+.v-c2 { background: var(--viaje-g2); }
+.v-c3 { background: var(--viaje-g3); }
+.v-c4 { background: var(--viaje-g4); }
+.v-c5 { background: var(--viaje-g5); }
+.v-c6 { background: var(--viaje-g6); }
+.v-c7 { background: var(--viaje-g7); }
+.v-c8 { background: var(--viaje-g8); }
+.v-c9 { background: var(--viaje-g9); }
+.v-c10 { background: var(--viaje-g10); }
+.v-c11 { background: var(--viaje-g11); }
+.v-c12 { background: var(--viaje-g12); }
+.v-raiz { transition: opacity 0.15s; }
+.ocupado .v-raiz { opacity: 0.6; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .v-ola { animation: v-ola 4s ease-in-out infinite alternate; }
+  .v-flota { animation: v-flota 2.6s ease-in-out infinite alternate; }
+  .v-dibujo { transition: opacity 0.2s; }
+  .v-brinca { transform-box: fill-box; transform-origin: center; animation: v-brinca 0.65s ease-out; }
+}
+@keyframes v-ola { to { transform: translateX(7px); } }
+@keyframes v-flota { to { transform: translateY(-4px); } }
+@keyframes v-brinca { 40% { transform: scale(2); } }
+@media (prefers-reduced-motion: reduce) { .v-raiz { transition: none; } }
+
+/* Pasaporte (V3, A2). Tocar un sello abre su panel debajo y la hoja crece (expandir y colapsar); la página se desplaza. */
+.p-card { padding: var(--space-12); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+.p-sellos:focus-visible, .p-slot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.p-hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); padding: var(--space-12);
+  background: var(--viaje-tierra); color: var(--ink); border-radius: var(--radius-inner); box-shadow: inset 0 0 0 2px var(--viaje-orilla); overflow: hidden; }
+.p-cab { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-8); }
+.p-cab h3 { margin: 0; font-size: 15px; }
+.p-pais { grid-column: 1 / -1; align-self: end; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.p-cab span { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.p-sellos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-content: start; }
+.p-slot { display: grid; grid-template-rows: 118px 22px; justify-items: center; align-content: start; min-width: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+  border-radius: var(--radius-inner); font: 400 12px/1.5 var(--font-sans); }
+.p-arte { display: block; width: 118px; height: 118px; }
+.p-sello { display: block; width: 100%; height: 100%; font-family: var(--font-sans); }
+.p-grupo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--morado); font-weight: 600; font-size: 11.5px; }
+.p-det { margin: 0; font-size: 12.5px; line-height: 17px; color: var(--ink-2); }
+/* Lo que dice el sello tocado: el nombre y la fecha (hasta 3 renglones) y, siempre a la vista, cuántas veces. */
+.p-dice { display: block; }
+.p-cuentas { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+.p-centro { display: grid; place-content: center; justify-items: center; text-align: center; }
+.p-centro p { margin: 0; max-width: 24ch; color: var(--ink-2); }
+.p-estado { display: flex; align-items: center; height: 22px; color: var(--accent); font-weight: 600; font-size: 11.5px; }
+.p-estado svg { width: 16px; height: 16px; color: var(--muted); }
+/* El panel de lo tocado: a todo lo ancho, debajo de su fila. */
+.p-panel { grid-column: 1 / -1; display: grid; justify-items: center; gap: var(--space-8); padding: var(--space-12); text-align: center; background: var(--surface); border-radius: var(--radius-inner); }
+.p-panel[hidden] { display: none; }
+.p-panel .v-rep { display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-6); }   /* ida arriba; el regreso, abajo */
+.p-panel .v-rep:empty { display: none; }
+/* El monito de arriba del panel de un sello: lugar fijo (92 × 106 px) con el texto a la derecha. */
+.p-mono { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-8); align-items: center; width: 100%; min-height: 106px; text-align: left; }
+.p-mono svg { display: block; width: 92px; height: 106px; }
+.p-mono p { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.p-mono b { color: var(--ink); }
+.p-completo { color: var(--viaje-dorado); font-weight: 600; }
+.p-pais small.p-completo { font-weight: 600; }
+.p-grande { display: inline-block; margin: var(--space-4) 0; padding: var(--space-6) 0; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; }
+@media (prefers-reduced-motion: no-preference) { .p-hoja { animation: p-pasa .35s ease-out; } }
+@keyframes p-pasa { from { opacity: .4; transform: translateX(-10px); } }
+
+/* Las escenas (escenas.js): un diálogo a pantalla. El cuadro, el texto y los botones guardan su lugar: nada se mueve al terminar. */
+.v-esc { position: fixed; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; padding: var(--space-16); border: 0; box-sizing: border-box; background: var(--page); color: var(--ink); overflow: auto; }
+.v-esc[open] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center; justify-items: center; }
+.v-esc::backdrop { background: var(--page); }
+.v-esc-caja { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); width: 100%; max-width: min(480px, max(200px, calc((100vh - 198px) * 1.025))); max-width: min(480px, max(200px, calc((100dvh - 198px) * 1.025))); }
+.v-esc-caja.con-abajo { max-width: min(480px, max(200px, calc((100vh - 310px) * 1.025))); max-width: min(480px, max(200px, calc((100dvh - 310px) * 1.025))); }
+.v-esc-cab { display: flex; justify-content: flex-end; min-height: 44px; }
+.v-esc-cab .boton-ico { min-width: 44px; min-height: 44px; }
+.v-esc-cuadro { position: relative; aspect-ratio: 400 / 390; background: var(--viaje-mar); border-radius: var(--radius-card); overflow: hidden; }
+.v-esc-svg { display: block; width: 100%; height: 100%; }
+.v-esc-letrero { position: absolute; left: var(--space-8); right: var(--space-8); top: var(--space-8); margin: 0; display: flex; justify-content: center; pointer-events: none; }
+.v-esc-letrero span { background: var(--surface); color: var(--ink); border-radius: var(--radius-inner); padding: var(--space-8) var(--space-12); box-shadow: var(--shadow-card); font: 700 15px/1.35 var(--font-sans); text-align: center; }
+.v-esc-letrero span:empty { display: none; }
+.v-esc-pie { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.v-esc-b { min-height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--grid); font: 600 14px var(--font-sans); cursor: pointer; }
+.v-esc-b[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.v-esc-b[aria-disabled="true"] { color: var(--muted); cursor: default; opacity: 0.5; }
+.v-esc-b { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-4); }
+.v-esc-candado { display: none; width: 14px; height: 14px; flex: none; }
+.v-esc-candado.on { display: block; }
+.v-esc-ayuda { height: 2lh; margin: 0; color: var(--ink-2); font: 400 12.5px/17px var(--font-sans); text-align: center; overflow: hidden; }
+.v-esc-fin { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; padding: var(--space-16); background: color-mix(in srgb, var(--ink) 45%, transparent); text-align: center; }
+.v-esc-fin[hidden] { display: none; }
+.v-esc-fin-c { display: grid; gap: var(--space-8); justify-items: center; width: 100%; padding: var(--space-16); box-sizing: border-box; background: var(--surface); border-radius: var(--radius-card); }
+.v-esc-fin h4 { margin: 0; font: 600 18px/24px var(--font-sans); color: var(--ink); }
+.v-esc-fin p { margin: 0; color: var(--ink-2); font: 400 13px/18px var(--font-sans); }
+.v-esc-gran { position: relative; overflow: hidden; width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-pill); background: var(--accent-bg); color: var(--accent); font: 600 15px var(--font-sans); cursor: pointer; display: grid; place-items: center; }
+.v-esc-gran:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.v-esc-gran span { position: relative; }
+.v-esc-barra { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--accent); }
+.v-esc-barra.corre { animation: v-esc-llena 8s linear forwards; }
+@keyframes v-esc-llena { from { width: 0; } to { width: 100%; } }
+.v-esc-b:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* «Ver otras rutas» / «Volver a mi ruta»: un botón en el mismo renglón, abra o cierre */
+.v-mirar { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* Credencial del peregrino y Compostela (el Camino): papel en los dos temas */
+.cred { background: var(--viaje-cred-papel); color: var(--viaje-cred-tinta); border-radius: var(--radius-card); padding: var(--space-12); display: grid; gap: var(--space-8); box-shadow: inset 0 0 0 1px var(--viaje-cred-borde); width: 100%; box-sizing: border-box; font-family: Georgia, "Times New Roman", serif; }
+.cred header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-8); }
+.cred header b { font-size: 17px; font-weight: 400; }
+.cred header span { font-size: 13px; color: var(--viaje-cred-tenue); font-style: italic; font-variant-numeric: tabular-nums; }
+.cred-rejilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--viaje-cred-borde); border-left: 1px solid var(--viaje-cred-borde); }
+.cred-caja { aspect-ratio: 1; max-width: 100%; border: 0; border-right: 1px solid var(--viaje-cred-borde); border-bottom: 1px solid var(--viaje-cred-borde); background: none; padding: var(--space-2); display: grid; place-items: center; cursor: pointer; color: var(--viaje-cred-tinta); }
+.cred-caja svg { width: 100%; height: 100%; display: block; }
+.cred-caja:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cred-dice { margin: 0; height: 1.5em; line-height: 1.5em; font: 12.5px/1.5em var(--font-sans); color: var(--viaje-cred-tenue); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-compos { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); }
+.boton.oro { background: var(--viaje-dorado); color: var(--viaje-dorado-fondo); }
+.compo { background: var(--viaje-cred-papel); color: var(--viaje-cred-tinta); border-radius: var(--radius-card); padding: var(--space-24) var(--space-16) var(--space-16); display: grid; gap: var(--space-8); justify-items: center; text-align: center; box-shadow: inset 0 0 0 1px var(--viaje-cred-borde), inset 0 0 0 6px var(--viaje-cred-papel), inset 0 0 0 7px var(--viaje-cred-borde); font-family: Georgia, "Times New Roman", serif; }
+.compo .t { font-size: 30px; letter-spacing: .06em; line-height: 1; }
+.compo .s { font-size: 13px; font-style: italic; color: var(--viaje-cred-tenue); }
+.compo .n { font-size: 24px; font-style: italic; }
+.dl-cuerpo .compo p { font-size: 15px; line-height: 1.45; max-width: 32ch; color: var(--viaje-cred-tinta); }
+.compo-concha, .compo-concha svg { display: block; width: 64px; height: 64px; }
+.compo small { font: 400 11px/1.4 var(--font-sans); color: var(--viaje-cred-tenue); max-width: 36ch; }
+.v-mapa:has(> .v-cerca) .v-paso { right: calc(7.5em + 3 * var(--space-8) + 2 * var(--space-12)); }   /* el letrero no queda bajo «Ver todo» (abajo a la derecha) */
+/* Tu monito en el mapa: la marca «⋯» (círculo de acento con borde blanco, como una notificación) junto a su cabeza invita a tocarlo; pulsa una vez por teléfono hasta el primer toque */
+.v-yo-mas circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+.v-yo-mas text { fill: var(--on-accent); font: 700 12px var(--font-sans); text-anchor: middle; pointer-events: none; }
+.v-yo-mas.v-pulso circle { animation: v-yo-pulso 1.2s ease-in-out 3; }
+@keyframes v-yo-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.45); } }
+.v-yo { cursor: pointer; outline: none; }
+.v-yo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
