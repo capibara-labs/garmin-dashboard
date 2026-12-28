@@ -16,7 +16,7 @@ from .atleta import crudo_de
 from .db import deshacer
 from . import grupos, hora, menciones, permisos, premios, push
 from .moderation.hidden import blocked_with
-from .modelos import Amistad, Cambio, ChatLeido, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, NotificacionEnviada, PasoLugar, Sello, Usuario, ahora
+from .modelos import Amistad, Cambio, ChatLeido, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, NotificacionEnviada, PasoLugar, Sello, Usuario, Visto, ahora
 
 log = logging.getLogger("web.avisos")
 
@@ -623,6 +623,16 @@ def _apartar_postales(db, uid: int) -> list:
     return filas
 
 
+def _sin_vistas(db, uid: int, ganadas: list) -> list:
+    """`ganadas` without the ones the person already opened or dismissed in the app: that notice would be old news."""
+    if not ganadas:
+        return []
+    claves = [f"p:{f[1]}" for f in ganadas]
+    vistas = set(db.scalars(select(Visto.clave).where(Visto.usuario_id == uid, Visto.clave.in_(claves),
+                                                      or_(Visto.cerrada.is_not(None), Visto.valor.is_not(None)))))
+    return [f for f in ganadas if f"p:{f[1]}" not in vistas]
+
+
 def _lista(nombres: list, idioma: str) -> str:
     """«A y B», «A, B y C», «A, B, C y 2 más»; in Spanish «e» before a name that sounds like «i»."""
     if len(nombres) > NOMBRES_POSTAL:
@@ -670,7 +680,7 @@ def postales(db, settings, uids: list, hoy: date, mandar=None) -> set:
             filas = _apartar_postales(db, uid)
             if filas:
                 u = db.get(Usuario, uid)
-                ganadas = pantalla.announceable(db, u, [f for f in filas if f[5] >= desde])
+                ganadas = _sin_vistas(db, uid, pantalla.announceable(db, u, [f for f in filas if f[5] >= desde]))
             aviso = _aviso_postales(db, u, ganadas, hoy) if ganadas and push.puede_recibir(db, u, "postal", settings) else None
             db.commit()
         except Exception as e:   # noqa: BLE001

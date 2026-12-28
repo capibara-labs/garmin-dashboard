@@ -13,7 +13,7 @@ from test_web_avisos_grupo import m  # noqa: F401  (m: three people with subscri
 from dashboard.etapas import stage_km
 from viaje import orden
 from web import avisos, push, uso, viaje_estado, viaje_etapas, viajes_en_orden
-from web.modelos import ActividadManual, ChatMensaje, MiembroGrupo, NotificacionApagada, PasoLugar, Sello, Usuario
+from web.modelos import ActividadManual, ChatMensaje, MiembroGrupo, NotificacionApagada, PasoLugar, Sello, Usuario, Visto
 
 ZONE = "yucatan_orden"
 STAGE = orden.stage_ids(ZONE)[0]   # to Progreso
@@ -214,3 +214,12 @@ def test_the_type_is_in_the_settings_and_in_the_usage_counter(web_ctx):
     assert "postal" in push.TIPOS and uso.evento_valido("push:postal")
     html = sesion_grupos(web_ctx, "a@x.com").get("/notificaciones").text
     assert 'name="postal"' in html and "Tus postales" in html
+
+
+@pytest.mark.parametrize("seen", [{"valor": "abierta"}, {"cerrada": TODAY}])
+def test_a_postcard_already_opened_or_dismissed_in_the_app_is_not_announced(m, seen):
+    stamp(m)
+    with m.ctx.sesiones() as db:
+        db.add(Visto(usuario_id=m.ids["Ana"], clave=f"p:{ZONE}/{STAGE}/p", primera=TODAY, **seen))
+        db.commit()
+    assert run(m) == set() and sent(m) == [] and flags(m) == [True]
