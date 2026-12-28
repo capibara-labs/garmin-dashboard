@@ -20,8 +20,9 @@ final class PolishChecks: XCTestCase {
 
     // MARK: helpers
 
-    @MainActor private func launch(path: String = "/#hoy", probe: String? = nil) -> XCUIApplication {
+    @MainActor private func launch(path: String = "/#hoy", probe: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += extra
         app.launchArguments += ["-AHI_BASE_URL", base, "-AHI_START_PATH", path, "-AppleLanguages", "(en-US)", "-AppleLocale", "en_US"]
         if let probe { app.launchArguments += ["-AHI_PROBE_JS", Data(probe.utf8).base64EncodedString()] }
         app.launch()
@@ -41,25 +42,60 @@ final class PolishChecks: XCTestCase {
     /// Signs in once (the session stays in the simulator's keychain) so later launches go straight to the web.
     @MainActor private func signInIfNeeded() throws {
         let app = launch()
-        let emailButton = app.buttons["entry.email"]
-        if emailButton.waitForExistence(timeout: 8) {
-            emailButton.tap()
-            let field = app.textFields["entry.email.field"]
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap()
-            field.typeText(email)
-            app.buttons["entry.send_code"].tap()
-            let codeField = app.textFields["entry.code.field"]
-            XCTAssertTrue(codeField.waitForExistence(timeout: 10))
-            Thread.sleep(forTimeInterval: 1)
-            codeField.tap()
-            codeField.typeText(try XCTUnwrap(lastCode(), "no sign-in code in AHI_LOG"))
-            app.buttons["entry.enter"].tap()
+        if app.buttons["entry.email"].waitForExistence(timeout: 8) {
+            try signIn(app)
             let noWatch = app.buttons["connect.no"]
             if noWatch.waitForExistence(timeout: 10) { noWatch.tap() }
         }
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20), "the web never showed")
         app.terminate()
+    }
+
+    /// From the entry screen, with the e-mail code.
+    @MainActor private func signIn(_ app: XCUIApplication) throws {
+        let emailButton = app.buttons["entry.email"]
+        XCTAssertTrue(emailButton.waitForExistence(timeout: 20), "the entry screen never showed")
+        emailButton.tap()
+        let field = app.textFields["entry.email.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(email)
+        app.buttons["entry.send_code"].tap()
+        let codeField = app.textFields["entry.code.field"]
+        XCTAssertTrue(codeField.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        codeField.tap()
+        codeField.typeText(try XCTUnwrap(lastCode(), "no sign-in code in AHI_LOG"))
+        app.buttons["entry.enter"].tap()
+    }
+
+    /// Every sign-in with nothing connected offers the watch again, and the diagnosis shows without a connection.
+    @MainActor func testWatchIsOfferedAfterEverySignInAndDiagnosisAlwaysShows() throws {
+        for round in 1...2 {
+            let out = launch(path: "/salir")   // signed in: the page with the sign-out button; not signed in: the entry screen
+            let leave = out.webViews.buttons.matching(NSPredicate(format: "label == 'Sign out'")).firstMatch
+            if leave.waitForExistence(timeout: 10) { leave.tap() }
+            XCTAssertTrue(out.buttons["entry.email"].waitForExistence(timeout: 20))
+            out.terminate()
+            let app = launch(extra: ["-sources.was_connected", "YES"])
+            try signIn(app)
+            // First sign-in of a fresh install: the offer waits until the system alerts dialog is answered.
+            let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
+            if deny.waitForExistence(timeout: 6) { deny.tap() }
+            XCTAssertTrue(app.buttons["connect.yes"].waitForExistence(timeout: 15), "no watch offer after sign-in \(round)")
+            XCTAssertTrue(app.staticTexts["Connect your watch again"].exists)
+            attach("watch-offer-\(round)")
+            app.buttons["connect.no"].tap()
+            app.terminate()
+        }
+        let app = launch(path: "/ajustes/inicio")
+        let row = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'diagnosis'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "no watch row on the first settings screen")
+        attach("settings-row")
+        row.tap()
+        XCTAssertTrue(app.buttons["watch.check"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your watch is not connected: your workouts are not arriving."].exists)
+        attach("diagnosis-not-connected")
     }
 
     private func probeElement(_ app: XCUIApplication) -> XCUIElement {
