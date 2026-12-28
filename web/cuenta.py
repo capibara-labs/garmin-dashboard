@@ -14,7 +14,7 @@ from .deps import actual, formulario, get_db, render
 from .sources import store as sources_store
 from .modelos import (Amistad, ahora, InvitacionPersona, Grupo, ActivityHeartRate, Bloqueo, RestingHeartRate, Noche, SourceDiagnostic, RutaSalida, ChatMensaje, ChatReaccion, ActividadManual, FotoPerfil, Logro, Ajustes, CacheData, Cambio, ClienteOAuth, CodigoOAuth, Coach, Consentimiento, DatoGarmin, InBody,
                       CodigoLogin, CorreoCuenta, PruebaCorreo, Invitacion, LigaLogin, Plan, Sesion, CuentaBorrada, Subida, TokenOAuth, Usuario, Fusion, AvisoOculto, SalidaGrupo, Sincronizacion,
-                      NotificacionApagada, NotificacionEnviada, SuscripcionPush, Dispositivo, ConexionFuente, Lectura, LecturaInbody, FormatoVisto, PasoLugar, Premio, PremioKm, Reporte, Sello, UsoDiario, VestuarioPuesto, Viaje, ViajeTramo)
+                      NotificacionApagada, NotificacionEnviada, SuscripcionPush, Dispositivo, ConexionFuente, Lectura, LecturaInbody, FormatoVisto, PasoLugar, Premio, PremioKm, Reporte, Sello, UsoDiario, VestuarioPuesto, Viaje, ViajeTramo, Visto)
 
 PALABRA = "BORRAR"
 
@@ -101,6 +101,8 @@ def datos_de(db: Session, u: Usuario) -> dict[str, object]:
         "invitaciones.json": _invitaciones(db, u),
         "amigos.json": _amigos(db, u),
         "viaje.json": _viaje_json(db, u),
+        "vistos.json": [{"clave": x.clave, "primera": x.primera.isoformat(), "cerrada": x.cerrada.isoformat() if x.cerrada else None, "valor": x.valor}
+                        for x in db.scalars(select(Visto).where(Visto.usuario_id == u.id).order_by(Visto.id))],
         "uso.json": _uso(db, u),
         "conexiones_ia.json": [{"nombre": n, "creada": _fecha(t.creado), "ultimo_uso": _fecha(t.ultimo_uso)} for t, n in conex],
     }
@@ -116,9 +118,11 @@ def _viaje_json(db: Session, u: Usuario) -> dict:
                         "km_fijo": t.km_fijo, "km_ruta": t.km_ruta,
                         "cerrado": t.cerrado, "sentido": viaje_estado.sentido_de(t)} for t in tramos],
             "sellos": [{"pais": x.pais, "ruta": x.ruta, "origen": x.clave, "grupo": x.grupo_nombre, "fecha": x.fecha.isoformat(),
-                        "idas": x.idas, "regresos": x.regresos, "de_paso": bool(x.de_paso)}
+                        "idas": x.idas, "regresos": x.regresos, "de_paso": bool(x.de_paso),
+                        "postal_desde": x.postal_desde.isoformat() if x.postal_desde else None}
                        for x in db.scalars(select(Sello).where(Sello.usuario_id == u.id).order_by(Sello.fecha, Sello.id))],
-            "lugares": [{"pais": x.pais, "ruta": x.ruta, "origen": x.clave, "lugar": x.lugar, "fecha": x.fecha.isoformat()}
+            "lugares": [{"pais": x.pais, "ruta": x.ruta, "origen": x.clave, "lugar": x.lugar, "fecha": x.fecha.isoformat(),
+                         "postal_desde": x.postal_desde.isoformat() if x.postal_desde else None}
                         for x in db.scalars(select(PasoLugar).where(PasoLugar.usuario_id == u.id).order_by(PasoLugar.fecha, PasoLugar.id))],
             "vestuario_puesto": [{"zona": x.zona, "ranura": x.ranura, "cosa": x.cosa, "ultima": x.ultima}
                                  for x in db.scalars(select(VestuarioPuesto).where(VestuarioPuesto.usuario_id == u.id).order_by(VestuarioPuesto.id))],
@@ -193,7 +197,7 @@ def borrar_cuenta(db: Session, u: Usuario, registrar: bool = True) -> None:
     db.execute(sa.delete(Reporte).where(sa.or_(Reporte.reportante_id == uid, Reporte.reportado_id == uid)))   # made by the person, or about them
     salidas.borrar_rutas_de(db, uid)
     for modelo in (CorreoCuenta, PruebaCorreo, CacheData, LigaLogin, CodigoLogin, Sesion, Consentimiento, DatoGarmin, FotoPerfil, Subida, Ajustes, Plan, InBody, ActividadManual,
-                   AvisoOculto, SalidaGrupo, Sincronizacion, Logro, SuscripcionPush, Dispositivo, ConexionFuente, NotificacionApagada, NotificacionEnviada, Lectura, LecturaInbody, FormatoVisto, VestuarioPuesto, Premio, PremioKm, UsoDiario, RestingHeartRate, Noche, SourceDiagnostic):
+                   AvisoOculto, SalidaGrupo, Sincronizacion, Logro, SuscripcionPush, Dispositivo, ConexionFuente, NotificacionApagada, NotificacionEnviada, Lectura, LecturaInbody, FormatoVisto, VestuarioPuesto, Premio, PremioKm, UsoDiario, RestingHeartRate, Noche, SourceDiagnostic, Visto):
         db.execute(sa.delete(modelo).where(modelo.usuario_id == uid))
     db.delete(u)
     memoria.olvidar(db, uid)

@@ -246,7 +246,7 @@ import re
 from ayudas import listo
 
 CLAVES_API = {"pasaporte", "estado", "pais", "paises", "mapa", "ruta", "km", "pct", "faltan", "sobrante", "parada", "siguiente", "textos", "rutas", "recomendada", "previa", "foto", "reloj",
-              "version", "puede_version"}
+              "version", "puede_version", "encontradas"}
 CLAVES_RUTA = {"id", "nombre", "km", "nivel", "dato", "dibujo", "paradas", "base", "caminata"}
 CLAVES_FILA = CLAVES_RUTA | {"avance_km", "pct", "hecha", "recomendada", "en_curso", "detalle", "vista", "escenas", "escenas_regreso",
                             "regreso_km", "regreso_pct", "sentido", "puede_regreso", "sentidos", "version", "versiones", "locked"}

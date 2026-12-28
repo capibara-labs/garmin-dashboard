@@ -19,7 +19,7 @@ from .atleta import crudo_de
 from . import hora
 from dashboard import premios as motor_premios
 from viaje import orden
-from . import km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden
+from . import km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden, vistos
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import AvisoOculto, Grupo, MiembroGrupo, Sello, Usuario, Viaje
@@ -805,7 +805,8 @@ def armar(db: Session, request: Request, usuario: Usuario, pais_id: str | None =
                  "sobrante": sobrante, "parada": parada, "siguiente": siguiente, "recomendada": recomendada,
                  **({"ruta_en_curso": viaje_real.ruta} if mirando and pais_id == viaje_real.pais else {}),   # the picker opens on it
                  "pasaporte": pasaporte(db, request, usuario, hoy=hoy, inscritas=inscritas, de_regreso=de_regreso, viste=viste, completas=completas), "foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id),
-                 "reloj": usuario.id in tubo.con_reloj(db, [usuario.id])}
+                 "reloj": usuario.id in tubo.con_reloj(db, [usuario.id]),
+                 "encontradas": vistos.encontradas(db, usuario.id)}
     puesto = viste.get(pais_id, []) if estado in ("en_camino", "llego") else []   # la zona del viaje (sin viaje, sin nada)
     pet = premios.mascotas_de(db, [usuario.id], pais_id).get(usuario.id) if estado in ("en_camino", "llego") else None
     en_orden = {"orden": viaje_etapas.estado(db, usuario, viaje_completo, hoy, idioma)} if viaje_etapas.tiene(usuario) else {}   # only with the switch on

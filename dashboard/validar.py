@@ -151,6 +151,16 @@ def _trae_vale(x) -> bool:
             and all(not isinstance(x[k], bool) and isinstance(x[k], (int, float)) and 0 <= x[k] <= 100000 for k in x))
 
 
+def _vistos_vale(x) -> bool:
+    """`ui.vistos`: {subido, marcas: {key: [first day, closed day|null, value|null]}}; the `v:` keys go in GET /api/viaje, not here."""
+    def day(d):
+        return isinstance(d, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) is not None
+    return (isinstance(x, dict) and set(x) == {"subido", "marcas"} and type(x["subido"]) is bool and isinstance(x["marcas"], dict) and len(x["marcas"]) <= 800
+            and all(re.match(r"[cpmhi]:", str(k)) and len(str(k)) <= 100 and isinstance(v, list) and len(v) == 3 and day(v[0])
+                    and (v[1] is None or day(v[1])) and (v[2] is None or (isinstance(v[2], str) and len(v[2]) <= 60))
+                    for k, v in x["marcas"].items()))
+
+
 def _viaje_grupo_vale(x) -> bool:
     """Una tarjeta de `ui.viajes_grupo`: dos formas exactas, sin fechas."""
     tarjeta = {"estado", "grupo_id", "grupo", "ruta_id", "ruta", "sentido", "km", "total", "lugares", "corredores"}
@@ -270,6 +280,9 @@ def problemas(datos: dict) -> list:
     if farewell is not None and not (isinstance(farewell, dict) and set(farewell) == {"texto", "guia", "luego"}
                                      and isinstance(farewell["guia"], dict) and farewell["guia"].get("url") == "/copia-github"):
         out.append("ui.tube_farewell no vale")
+    vistos = (datos.get("ui") or {}).get("vistos")   # what the person already saw: their own keys and dates
+    if vistos is not None and not _vistos_vale(vistos):
+        out.append("ui.vistos no vale")
     viaje = (datos.get("ui") or {}).get("viaje")   # Tu viaje en Hoy: tres formas exactas, sin fechas
     if viaje is not None:
         tarjeta = {"estado", "ruta_id", "ruta", "sentido", "km", "total", "lugares", "foto"}

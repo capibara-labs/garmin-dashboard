@@ -685,6 +685,8 @@ class Sello(Base):
     ultima: Mapped[date | None] = mapped_column(sa.Date)   # the day of the latest real arrival (never «de paso»); null in old rows: `fecha` stands in
     ultimo_sentido: Mapped[str | None] = mapped_column(sa.String(8))   # «ida» | «regreso» of that arrival; null: «ida»
     relleno: Mapped[bool | None] = mapped_column()   # delivered by the backfill of an ordered trip (the person had the stamp of that place in the old zone): True = notice pending, False = shown, null = ordinary
+    postal_desde: Mapped[date | None] = mapped_column(sa.Date)   # the day the postcard was won; null = stamp from before or from a backfill: no notice, no card
+    postal_avisada: Mapped[bool | None] = mapped_column()   # the phone notice of its postcard was already handled
 
 
 class VestuarioPuesto(Base):
@@ -744,6 +746,22 @@ class PasoLugar(Base):
     clave: Mapped[str] = mapped_column(sa.String(20))
     lugar: Mapped[str] = mapped_column(sa.String(30))
     fecha: Mapped[date] = mapped_column(sa.Date)
+    postal_desde: Mapped[date | None] = mapped_column(sa.Date)   # as in `Sello`, for the postcard of a town
+    postal_avisada: Mapped[bool | None] = mapped_column()
+
+
+class Visto(Base):
+    """Something the person already saw, remembered on the account (not on the phone): `clave` starts with its family (see `web/vistos.py`).
+    `primera` never changes and `cerrada` is never removed."""
+    __tablename__ = "vistos"
+    __table_args__ = (sa.UniqueConstraint("usuario_id", "clave"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(sa.ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    clave: Mapped[str] = mapped_column(sa.String(100))
+    primera: Mapped[date] = mapped_column(sa.Date)
+    cerrada: Mapped[date | None] = mapped_column(sa.Date)
+    valor: Mapped[str | None] = mapped_column(sa.String(60))
+    actualizado: Mapped[datetime] = mapped_column(sa.DateTime, default=ahora)
 
 
 class UsoDiario(Base):

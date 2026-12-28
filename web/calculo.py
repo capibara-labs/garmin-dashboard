@@ -19,7 +19,7 @@ from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
-from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden
+from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
 from . import memoria
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
@@ -457,6 +457,7 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
         salida["ui"]["zona"] = cfg["timezone"]   # el JS la compara con la del teléfono (`POST /api/zona`); al coach no se le manda
     if viaje and not pref:
         _ui_viaje(db, usuario, salida, base, cfg, hechos, n_grupos, ahora_naive)
+        salida["ui"]["vistos"] = vistos.de(db, uid)   # out of the cache: what was seen on one phone counts on the next
     salida["ui"]["logros"] = logros.resumen(db, uid, base, conteo=conteo)   # fuera de la caché: los contadores no quedan viejos
     salida["ui"].update(_ui_saltos(cfg, salida["ui"], ahora_naive, editable))
     hoy_local = hora.hoy_de(ahora_naive, cfg)

@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import amigos, auth, invitaciones_persona, memoria
+from . import amigos, auth, invitaciones_persona, memoria, vistos
 from .modelos import (Base, ChatMensaje, InvitacionPersona, CorreoCuenta, Dispositivo, Fusion, MiembroGrupo, Plan, PruebaCorreo, Sesion, SuscripcionPush,
                       Usuario, ViajeTramo, Premio, PremioKm, ahora)
 
@@ -40,7 +40,7 @@ CLASIFICACION: dict[str, str] = {
     # usage, consents, preferences, read markers, derived caches, logs of changes
     "uso_diario": VACIA, "consentimientos": VACIA, "avisos_ocultos": VACIA, "salidas_grupo": VACIA, "notificaciones_apagadas": VACIA,
     "notificaciones_enviadas": VACIA, "lecturas": VACIA, "lecturas_inbody": VACIA, "formatos_vistos": VACIA, "cache_data": VACIA,
-    "cambios": VACIA, "source_diagnostics": VACIA, "bloqueos": VACIA, "reportes": VACIA, "fotos_perfil": VACIA,
+    "vistos": VACIA, "cambios": VACIA, "source_diagnostics": VACIA, "bloqueos": VACIA, "reportes": VACIA, "fotos_perfil": VACIA,
     # settings alone never count (sign-up writes the time zone and the FC profile); what matters is the plan and the activity
     "ajustes": VACIA,
     # groups: membership and its marks
@@ -315,6 +315,7 @@ def fusionar(db: Session, queda: Usuario, absorbida: Usuario, metodo: str, por_a
             invitaciones_persona.cancelar(db, de_id=aid)
             invitaciones_persona.cancelar(db, para_id=aid)
             amigos.fusionar_cuentas(db, qid, aid)   # friendships pass to the account that stays (the undo does not bring them back)
+            vistos.fusionar(db, qid, aid)   # what either one saw counts as seen (the absorbed account keeps its own, so the undo needs nothing)
             # sessions of the absorbed account close (devices were moved above and keep their own session id)
             movido["sesiones_cerradas"] = db.execute(sa.delete(Sesion).where(Sesion.usuario_id == aid)).rowcount
             absorbida.fusionada_en = qid
