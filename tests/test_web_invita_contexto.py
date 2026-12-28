@@ -44,3 +44,58 @@ def test_privacy_leads_with_two_plain_sentences_and_keeps_the_consent(web_ctx):
     page = cl.get("/perfil").text
     assert page.index("solo lo ve quien tú decidas") < page.index("Leer el detalle") < page.index("datos personales sensibles")
     assert 'name="acepto"' in page and "acepto expresamente" in page
+
+
+def _lleno(ctx, gid, n=6):
+    from web.modelos import MiembroGrupo
+    with ctx.sesiones() as db:
+        for i in range(n - db.query(MiembroGrupo).filter_by(grupo_id=gid).count()):
+            u = Usuario(correo=f"rel{i}@x.com", nombre=f"Rel{i}", apellido="P")
+            db.add(u)
+            db.flush()
+            db.add(MiembroGrupo(grupo_id=gid, usuario_id=u.id))
+        db.commit()
+
+
+def test_a_full_group_says_so_from_the_first_screen_and_still_lets_you_sign_up(web_ctx):
+    a = sesion_grupos(web_ctx, "dueno@x.com")
+    gid = crear(a, "Los Ancona")
+    token = liga(a, gid)
+    cl = web_ctx.cliente()
+    assert cl.get(f"/grupos/unirse/{token}").status_code == 303
+    assert "ya está lleno" not in cl.get("/entrar").text   # room for one more: nothing to warn about
+    _lleno(web_ctx, gid)
+    page = cl.get("/entrar").text
+    assert "te invita al grupo «Los Ancona»" in page and "ya está lleno" in page and "6 personas" in page
+    assert "puedes registrarte" in page.lower() and "crear el tuyo" in page.lower()   # still signs up; the way out is to make their own
+    assert "Los Ancona" in page and "Rel0" not in page and "dueno" not in page   # nothing more about the group than its name
+    url = con_correo(web_ctx, cl, "invitado@x.com")
+    assert "ya está lleno" in cl.get(url).text
+    responder(cl, url, "crear")
+    perfil = cl.get("/perfil").text
+    assert "ya está lleno" in perfil and "Al terminar entras" not in perfil   # no promise of entering a group that has no room
+
+
+def test_the_invitation_page_of_a_full_group_has_no_join_button(web_ctx):
+    a, b = sesion_grupos(web_ctx, "dueno@x.com"), sesion_grupos(web_ctx, "otra@x.com")
+    gid = crear(a, "Los Ancona")
+    token = liga(a, gid)
+    _lleno(web_ctx, gid)
+    r = b.get(f"/grupos/unirse/{token}")
+    assert r.status_code == 200 and "ya está lleno" in r.text and "/grupos/nuevo" in r.text and f'action="/grupos/unirse/{token}"' not in r.text
+    r = b.get(f"/grupos/unirse/{token}?auto=1")   # the arrival of a new account: no silent attempt, the same honest page
+    assert r.status_code == 200 and "ya está lleno" in r.text
+
+
+def test_the_sign_up_says_where_you_will_land_and_what_the_group_will_see(web_ctx):
+    a = sesion_grupos(web_ctx, "dueno@x.com")
+    token = liga(a, crear(a, "Los Ancona"))
+    cl = web_ctx.cliente()
+    assert cl.get(f"/grupos/unirse/{token}").status_code == 303
+    page = cl.get("/entrar").text
+    assert "Al terminar entras a «Los Ancona»" in page
+    assert "verán tu nombre, tu foto, tus actividades y tu plan" in page and "Ajustes" in page
+    url = con_correo(web_ctx, cl, "invitado@x.com")
+    responder(cl, url, "crear")
+    assert "Al terminar entras a «Los Ancona»" in cl.get("/perfil").text
+    assert "Al terminar entras" not in web_ctx.cliente().get("/entrar").text   # no invitation, no line

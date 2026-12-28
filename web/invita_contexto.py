@@ -13,7 +13,8 @@ def primer_nombre(u: Usuario | None) -> str:
 
 
 def de_cookie(db, valor: str) -> dict | None:
-    """`{"quien", "grupo"}` for the invitation link kept in the return cookie, or None (no link, expired, unknown)."""
+    """`{"quien", "grupo", "lleno", "max"}` for the invitation link kept in the return cookie, or None (no link, expired, unknown). `lleno`: the group
+    has no room (the sign-up still goes on; the page says so up front instead of after «Unirme»). Nothing else about the group leaves here."""
     m = LIGA.fullmatch(valor or "")
     if m is None:
         return None
@@ -23,4 +24,6 @@ def de_cookie(db, valor: str) -> dict | None:
     grupo = db.get(Grupo, inv.grupo_id)
     if grupo is None:
         return None
-    return {"quien": primer_nombre(db.get(Usuario, inv.creada_por)) if inv.creada_por else "", "grupo": grupo.nombre}
+    from . import grupos   # inside: grupos imports this module
+    return {"quien": primer_nombre(db.get(Usuario, inv.creada_por)) if inv.creada_por else "", "grupo": grupo.nombre,
+            "lleno": len(grupos.miembros_de(db, grupo.id)) >= grupos.MAX_MIEMBROS, "max": grupos.MAX_MIEMBROS}

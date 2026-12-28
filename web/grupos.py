@@ -477,6 +477,11 @@ def unirse_get(token: str, request: Request, usuario=Depends(actual), db: Sessio
         return resp
     if _cerrado_a(db, usuario, grupo):
         return _liga_muerta(request, usuario, token)
+    if len(miembros_de(db, grupo.id)) >= MAX_MIEMBROS:   # no room: say so now (and offer the group of their own), not after «Unirme»
+        resp = render(request, "grupo_unirse.html", atleta=usuario, pref="", estado="lleno", grupo=grupo, token=token, max_miembros=MAX_MIEMBROS,
+                      quien=invita_contexto.primer_nombre(db.get(Usuario, inv.creada_por)) if inv.creada_por else "")
+        resp.delete_cookie(oauth.COOKIE_VOLVER, path="/")
+        return resp
     # a person who just signed up through THIS invitation (the cookie of the link, handed back by Inicio with `auto=1`) joins without a second
     # tap; people already signed in keep the «Unirme» page. The page of the group then says what is shared and how to stop it.
     if request.query_params.get("auto") == "1" and request.cookies.get(oauth.COOKIE_VOLVER) == f"/grupos/unirse/{token}":
