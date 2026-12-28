@@ -130,7 +130,8 @@ def armar(db: Session, usuario, hoy: date, viaje: dict | None, de_grupo: list[di
     ult = max((f for f, _ in km.get(yo, [])), default=NUNCA) if personal == "en_camino" else NUNCA
     estado_personal = personal or "sin_ruta"
     items.append((1, -ult.toordinal(), "", {"tipo": "personal", "estado": estado_personal, "linea": linea_grupo(estado_personal, viaje, idioma, True),
-                                                       "titular": titular(estado_personal, viaje, idioma, unidades, True)}))
+                                                       "titular": titular(estado_personal, viaje, idioma, unidades, True),
+                                                       **({"meta": diseno_grupos.meta_linea(viaje, idioma, unidades)} if diseno and viaje else {})}))
     items.sort(key=lambda i: i[:3])
     puede_empezar = personal != "en_camino"
     salida = {"viajes": [i[3] for i in items], "puede_empezar": puede_empezar,

@@ -102,7 +102,9 @@ const POSTAL = (() => {
     const extra = mas ? mas() : [];
     const caja = () => h("div", { class: "postal-mas-caja" }, ...extra);
     const panel = extra.length ? DS.desplegable({ titulo: T("sitio.postal.mas_sello"), liga: true, clase: "postal-mas" }, caja()) : null;
-    return h("div", { class: "postal-hoja" },
+    // a postcard with nothing to open below its message (a village) sits in the middle of the card instead of leaving its lower half empty;
+    // one with «Más de este sello» keeps the picture at the top so opening the panel never moves it
+    return h("div", { class: panel ? "postal-hoja" : "postal-hoja postal-hoja-centrada" },
       h("div", { class: "postal-marco" }, lienzo, h("p", { class: "postal-lugar" }, d.lugar)),
       h("div", { class: "postal-txt" }, carta, panel));
   };

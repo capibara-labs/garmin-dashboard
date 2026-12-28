@@ -162,3 +162,18 @@ return { far, same, report, bigger: report.some((r) => r.points > r.places * 4) 
         assert stage["through"] and stage["kmUp"] and stage["walk"], stage   # exactly through every place; the km runs along the curve
         assert stage["selfCross"] == 0 and stage["water"], stage
         assert stage["worstBend"] <= 0.14, stage   # a leg bends sideways at most about 12 % of its length
+
+
+@pytest.mark.parametrize("zona", list(ZONES))
+def test_no_name_stands_under_the_buttons_of_the_corner_of_the_window_as_it_opens(web_ctx, zona):
+    """«Ver completo» (and «center» above it) sit over the bottom right corner: the planner keeps every name out of it."""
+    m, cl = persona_en(web_ctx, zona, ZONES[zona])
+    out = abrir(m, cl, "#viaje/mio", BAND + """
+const [cx, cy] = [ctl.camera.state.cx, ctl.camera.state.cy];
+const right = cx + frame[0] / 2;
+const bottom = cy + frame[1] / 2;
+const buttons = [[126, 60], [60, 112]].map(([w, h]) => [right - w, bottom - h, right, bottom]);
+const under = near.labels.filter(({ box }) => buttons.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]));
+return { names: near.labels.length, under: under.map((l) => l.text) };
+""")
+    assert out["names"] > 0 and out["under"] == [], out

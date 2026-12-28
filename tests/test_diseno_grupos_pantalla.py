@@ -1,13 +1,14 @@
 """The redesigned group screens (switch `diseno_grupos`) painted in node with the real answers of the test app: the Chats tab and list,
 the group screen map-first, the full screen map, Tu viaje; and the switch off keeps today's screens. See tests/test_pantallas_node.py."""
 
+import re
 from pathlib import Path
 
 import pytest
 
 from ayudas import csrf_de, post_grupos
 from test_pantallas_node import GO, Mundo, pintar
-from web import diseno_grupos, viajes_en_orden
+from web import diseno_grupos, modelos, viajes_en_orden
 
 SITE = Path(__file__).resolve().parent.parent / "site"
 pytestmark = pytest.mark.usefixtures("web_ctx")
@@ -447,3 +448,49 @@ return out;
     out = res["guion"]
     assert out["small"] == [["Ver resumen", ""]] and out["full"] == [["Ver resumen", "Ver resumen"]], out
     assert out["open"] == [1, 1] and out["after"] == [0, 1] and out["end"] == 0 and out["hoy"] == [], out
+
+
+def test_a_chat_opened_by_a_direct_link_gets_the_group_name_once_the_list_arrives(web_ctx):
+    """`#juntos/<id>/chat` as the first screen (as from a notice): the row is built before the list of groups, then corrected in place."""
+    m, uid, cl = _montar(web_ctx)
+    with web_ctx.sesiones() as db:
+        nombre = db.get(modelos.Grupo, m.gid).nombre
+    out = _correr(m, cl, f"""
+await go("#viaje"); await asentar(40);
+grupoCache.lista = null; grupoCache.grupos = {{}}; grupoMontado = null;   // a cold start: nothing known yet
+location.hash = "#juntos/{m.gid}/chat"; window.dispatchEvent(new window.Event("hashchange"));
+const antes = txt(".dg-atras-n");
+await asentar(80);
+return {{ antes, titulo: txt(".dg-atras-n"), mapa: q(".dg-atras a").map((a) => a.getAttribute("aria-label")) }};
+""")
+    assert out["antes"] in ([], [""]), out   # never the placeholder word «Grupos» while the name is unknown
+    assert out["titulo"] == [nombre] and all(nombre in a for a in out["mapa"]), (out, nombre)
+
+
+def test_the_bottom_card_line_keeps_the_percentage_in_a_node_of_its_own_so_only_the_place_is_cut(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(40);
+return { pct: txt(".sg-tarjeta .sg-l-pct"), lugar: txt(".sg-tarjeta .sg-l-lugar"), linea: txt(".sg-tarjeta .sg-l") };
+""")
+    assert out["pct"] and re.fullmatch(r"· \d+ ?%", out["pct"][0]), out
+    assert out["lugar"] and out["linea"][0] == out["lugar"][0] + " " + out["pct"][0], out
+
+
+def test_tu_viaje_shows_the_goal_line_under_its_headline_like_a_group(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    assert cl.post("/api/viaje/elegir", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "pais": "yucatan", "ruta": "izamal"}).status_code == 200
+    out = _correr(m, cl, """
+await go("#viaje/tu"); await asentar(60);
+return { meta: txt(".dg-meta"), titular: txt(".dg-titular") };
+""")
+    assert out["meta"] and out["meta"][0].startswith("Meta: "), out
+
+
+def test_the_faces_of_a_chat_leave_no_hole_when_empty_and_never_cover_the_initials():
+    css = (SITE / "componentes.css").read_text(encoding="utf-8")
+    assert ".fc-caras:empty { display: none; }" in css and ".dg-atras-caras:empty { display: none; }" in css
+    solapa = re.search(r"\.fc-caras \.sg-cara \+ \.sg-cara \{ margin-left: calc\(-1 \* var\(--space-(\d+)\) / 2\); \}", css)
+    assert solapa and int(solapa.group(1)) <= 4   # the overlap stays smaller than the margin around two letters in a 1.5rem circle
+    assert "dg-atras-caras .sg-cara + .sg-cara" not in css   # the narrow phones used to hide most of the letters
+    assert re.search(r"\.fc-caras \{[^}]*width: 4\.25rem", css)   # three faces still fit: 3 × 1.5rem less two slivers

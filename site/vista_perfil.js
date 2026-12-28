@@ -275,16 +275,16 @@ function perfilViaje(p, v) {
   const avance = v.de > 0 ? Math.max(0, Math.min(100, (v.km / v.de) * 100)) : 0;
   const pista = h("div", { class: "pf-pista", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100",
     "aria-valuenow": String(Math.round(avance)),
-    "aria-label": T("sitio.pf.viaje_aria", { km: fmt(U.dist(v.km), 0), de: fmt(U.dist(v.de), 0), u: U.label() }) }, h("i", {}));
+    "aria-label": T("sitio.pf.viaje_aria", { km: fmt(U.dist(v.km)), de: fmt(U.dist(v.de)), u: U.label() }) }, h("i", {}));
   pista.firstChild.style.width = `${avance}%`;
   const faltan = Math.max(0, v.de - v.km);
-  const faltanTxt = T("sitio.pf.faltan_km", { km: fmt(U.dist(faltan), 0), u: U.label() });
+  const faltanTxt = T("sitio.pf.faltan_km", { km: fmt(U.dist(faltan)), u: U.label() });
   const quien = v.grupo ? T("sitio.pf.con_grupo", { grupo: v.grupo }) : p.mia ? T("sitio.pf.por_tu_cuenta") : "";
   const linea = [quien, faltanTxt].filter(Boolean).join(" · ");
   return h("div", { class: "pf-un-viaje" },
     h("p", { class: "pf-zona" }, v.zona),
     h("div", { class: "pf-viaje" }, h("b", {}, T("sitio.pf.rumbo", { lugar: v.rumbo })),
-      h("span", {}, T("sitio.pf.viaje_km", { km: fmt(U.dist(v.km), 0), de: fmt(U.dist(v.de), 0), u: U.label() }))),
+      h("span", {}, T("sitio.pf.viaje_km", { km: fmt(U.dist(v.km)), de: fmt(U.dist(v.de)), u: U.label() }))),
     pista, h("p", { class: "pers-faltan" }, linea));
 }
 

@@ -28,9 +28,22 @@ def test_name_replaces_email_handle_the_first_time(web_ctx):
         uid = u.id
     cl = entrar(web_ctx, web_ctx.cliente(), "juan.perez@x.com")
     tk = csrf_de(cl.get("/perfil").text)
-    r = cl.post("/perfil", data={"csrf": tk, "nombre": "Luis", "apellido": "Pérez", "acepto": "on", "usuario": "juan.perez"})
+    r = cl.post("/perfil", data={"csrf": tk, "nombre": "Luis", "apellido": "Pérez", "acepto": "on", "usuario": ""})
     assert r.status_code == 303
     assert handle(web_ctx, uid) == "luis.perez"
+
+
+def test_a_handle_typed_equal_to_the_email_one_is_kept_and_an_error_does_not_refill_it(web_ctx):
+    with web_ctx.sesiones() as db:
+        uid = auth.crear_o_buscar(db, "santi@x.com").id
+    cl = entrar(web_ctx, web_ctx.cliente(), "santi@x.com")
+    tk = csrf_de(cl.get("/perfil").text)
+    r = cl.post("/perfil", data={"csrf": tk, "nombre": "Santiago", "apellido": "Lara", "usuario": ""})   # no notice accepted: 400
+    assert r.status_code == 400
+    assert 'value="santi"' not in r.text
+    r = cl.post("/perfil", data={"csrf": tk, "nombre": "Santiago", "apellido": "Lara", "acepto": "on", "usuario": "santi"})
+    assert r.status_code == 303
+    assert handle(web_ctx, uid) == "santi"
 
 
 def test_edit_in_perfil_and_errors(web_ctx):

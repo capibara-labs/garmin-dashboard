@@ -722,8 +722,20 @@ const MAPA_GRANDE = (() => {
     }
     out.dropped = [];
     out.scratch = sv("svg", {});
+    // the buttons over the corner of the window as it opens («Ver completo», «center») hide a name under them: no name goes there
+    const buttonCorners = () => {
+      if (mode.name !== "near" || !out.runner || !geo.reach) return [];
+      const middle = geo.reach.project(...homeView(out, frame));
+      const view = [middle[0] - frame[0] / 2, middle[1] - frame[1] / 2, middle[0] + frame[0] / 2, middle[1] + frame[1] / 2];
+      return NEAR_CORNERS.map(([w, h2]) => [view[2] - w, view[3] - h2, view[2], view[3]]);
+    };
+    let cornersOfButtons = null;
+    const outsideButtons = (box) => {
+      cornersOfButtons = cornersOfButtons || buttonCorners();
+      return inWorld(box) && !cornersOfButtons.some((corner) => overlaps(box, corner));
+    };
     const nameThem = (wanted) => {
-      const placed = placeAllNames(planner, namePoints, inWorld, wanted);
+      const placed = placeAllNames(planner, namePoints, outsideButtons, wanted);
       out.dropped.push(...placed.dropped);
       placed.names.filter((name) => name.leader).forEach(({ leader }) => out.scratch.append(leaderPath(leader)));
       out.scratch.append(...placed.names.map(nameText));

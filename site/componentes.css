@@ -1148,6 +1148,9 @@ button.cb-quien { cursor: pointer; }
 .sg-mas-ico { color: var(--accent); font: 500 26px/1 var(--font-sans); }
 .sg-tarjeta:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sg-t, .sg-l { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-l:has(.sg-l-pct) { display: flex; }   /* the place gives way («…»), the percentage never */
+.sg-l-lugar { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-l-pct { flex: none; white-space: pre; }
 .sg-t { font: 600 var(--text-s)/1.25rem var(--font-sans); }
 .sg-l { color: var(--ink-2); font-size: var(--text-xs); line-height: 1.1rem; }
 .sg-caras { display: flex; align-items: center; height: 1.5rem; max-width: 100%; color: var(--ink-2); }
@@ -1329,8 +1332,9 @@ body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats a:nth-child(4) { gr
 .fila-chat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); min-height: 3.6rem;
   padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); text-decoration: none; }
 /* up to three faces, one over the other: the same width in every row, with one face or three */
-.fc-caras { --sg-fondo: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 3.5rem; }
-.fc-caras .sg-cara + .sg-cara { margin-left: calc(-1 * var(--space-8)); }
+.fc-caras { --sg-fondo: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 4.25rem; }
+.fc-caras:empty { display: none; }   /* nobody else in the group yet: no hole where the faces would be */
+.fc-caras .sg-cara + .sg-cara { margin-left: calc(-1 * var(--space-4) / 2); }   /* a sliver only: both initials of each face stay readable */
 .fila-chat .fc-txt { display: grid; min-width: 0; gap: 2px; }
 .fila-chat .fc-n { font: 700 var(--text-m)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-chat .fc-r { color: var(--ink-2); font: 400 var(--text-s)/1.25 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.25em; }
@@ -1347,9 +1351,9 @@ body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats a:nth-child(4) { gr
 .dg-atras-n { flex: 1 1 auto; min-width: 0; max-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow-wrap: anywhere; font: 700 var(--text-m)/1.2 var(--font-sans); }
 .dg-atras-caras { --sg-fondo: var(--page); width: auto; }
+.dg-atras-caras:empty { display: none; }
 @media (max-width: 379px) {
   .dg-atras { gap: var(--space-4); }
-  .dg-atras-caras .sg-cara + .sg-cara { margin-left: calc(-1 * var(--space-14)); }
   .dg-atras .boton.sec:not(.dg-campana) { padding-inline: var(--space-10); }
 }
 

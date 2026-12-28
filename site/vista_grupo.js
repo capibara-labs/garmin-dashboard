@@ -726,6 +726,9 @@ async function cargarGrupoUno(id, turno) {
     grupoCache.lista = l;
     chatPonerGlobitos();
     document.querySelectorAll("#vista-grupo .chat-chico").forEach((el) => el.llenar && el.llenar());
+    if (grupoMontado && String(grupoMontado.id) === String(id) && typeof disenoAtrasNombreCorregir === "function") {
+      disenoAtrasNombreCorregir(grupoMontado);
+    }
   }).catch(() => {});
   const M = grupoMontar(id);
   grupoVerPanel(M, grupoPanelDeHash());
@@ -743,6 +746,7 @@ async function cargarGrupoUno(id, turno) {
     const r = await grupoBajar(id);
     if (turno !== grupoTurno) return;
     if (r.g) DS.conFundido(M.panelGrupo, () => pintarGrupo(r.g));
+    if (typeof disenoAtrasNombreCorregir === "function") disenoAtrasNombreCorregir(M);
   } catch (e) {
     if (turno !== grupoTurno || M.huella) return;   // con algo ya pintado, un fallo del refresco no tumba la vista
     const fuera = e && /: 404$/.test(e.message || "");

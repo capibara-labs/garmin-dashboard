@@ -218,6 +218,17 @@
    *  Tres renglones de una línea (nombre, destino y %, caritas con «+N») con altura reservada: la elegida
    *  solo cambia borde y fondo, nunca tamaño ni grosor. `globo` pone el ícono de globo en vez de caritas. `caja.llenar(items)` cambia
    *  lo de cada tarjetita sin repintar; `caja.poner(id, inline)` cambia la elegida (`inline`: «center» al pintar, «nearest» al tocar). */
+  /** The second row of a card: «Chichén Itzá · 15 %» keeps its percentage whole and only the place is cut with «…» when it does not fit.
+   *  The text is the same either way (`textContent`), only the last « · » gets a node of its own. */
+  const selectorLinea = (nodo, linea) => {
+    const corte = linea.lastIndexOf(" · ");
+    if (corte <= 0) {
+      nodo.textContent = linea;
+      return;
+    }
+    nodo.replaceChildren(h("span", { class: "sg-l-lugar" }, linea.slice(0, corte)), h("span", { class: "sg-l-pct" }, linea.slice(corte)));
+  };
+
   const selectorGrupos = ({ items = [], actual, etiqueta, textoMas = (n) => `+${n}`, onCambio, nuevo } = {}) => {
     const caja = h("div", { class: "selector-grupos", role: "tablist", "aria-label": etiqueta });
     const tarjetas = items.map((it) => {
@@ -234,7 +245,7 @@
         titleNode, lineNode, caras, h("span", { class: "tab-punto", "aria-hidden": "true" }));
       card.llenar = (x) => {
         titleNode.textContent = x.titulo || "";
-        lineNode.textContent = x.linea || "";
+        selectorLinea(lineNode, x.linea || "");
         card.dataset.nuevo = String(!!x.nuevo);
         const quienes = x.caras || [], visibles = quienes.slice(0, 2);   // two side by side + «+N» (the third face on becomes part of N)
         const mas = (x.mas || 0) + quienes.length - visibles.length;

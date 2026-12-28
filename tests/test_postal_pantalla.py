@@ -1,5 +1,7 @@
 """The postcard screen (site/postal.js, docs/PLAN_POSTALES_Y_RESUMEN.md, phase 7): opened from the passport with the real answers of the test app,
 its leaves, going back to the same stamp, what it says without a postcard or without network, and the drawing's animation (node, tests/dom_sitio.js)."""
+import re
+
 import pytest
 
 from postales_ayudas import content
@@ -60,7 +62,7 @@ const stamp = await open("{STAMP}");
 track();
 const out = {{ leaves: all(".postal-hoja").length, dots: all(".postal-puntos i").length, message: q(".postal-mano").textContent,
   stamp: !!q(".postal-timbre"), more: !!q(".postal-mas"), trip: q(".postal-viaje").textContent, labels: [label()], inert: !!q("#app").inert,
-  scene: !!q(".postal-dibujo").children.length }};
+  scene: !!q(".postal-dibujo").children.length, centered: all(".postal-hoja-centrada").length }};
 for (let i = 0; i < 4; i++) {{ q(".postal-sig").click(); out.labels.push(label()); }}
 q(".postal-sig").click(); out.labels.push(label());
 q(".postal-cerrar").click();
@@ -68,6 +70,7 @@ out.closed = !q(".postal-capa"); out.focus = document.activeElement === stamp; o
 return out;
 """)
     assert r["leaves"] == r["dots"] == 5 and r["stamp"] and r["more"] and r["trip"] == "Ver el viaje" and r["inert"] and r["scene"]
+    assert r["centered"] == 0   # with «Más de este sello» the picture stays on top: opening the panel never moves it
     assert "¡Ya llegué a Progreso!" in r["message"] and r["message"].endswith("Ana")
     assert r["labels"] == ["Ver fotos reales ›", "Siguiente ›", "Siguiente ›", "Leer su historia ›", "Volver al dibujo", "Ver fotos reales ›"]
     assert r["closed"] and r["focus"] and r["free"]
@@ -81,9 +84,11 @@ await open("{TOWN}");
 track();
 out.leaves = all(".postal-hoja").length; out.stamp = !!q(".postal-timbre"); out.story = !!q(".postal-cuento"); out.more = !!q(".postal-mas");
 out.message = q(".postal-mano").textContent; out.labels = [label()];
+out.centered = all(".postal-hoja-centrada").length;
 q(".postal-sig").click(); out.labels.push(label());
 return out;
 """)
+    assert r["centered"] == 1   # the drawing leaf of a town sits in the middle; the photo leaf keeps its own layout
     assert "Postales de los pueblos · 1 de " in r["row"]
     assert r["leaves"] == 2 and not r["stamp"] and not r["story"] and not r["more"] and r["message"].startswith("¡Pasé por Dzibilchaltún!")
     assert r["labels"] == ["Ver la foto real ›", "Volver al dibujo"]
@@ -225,3 +230,10 @@ return out;
 """)
     assert r["back"] == [False, True] and r["postcards"] == 1 and r["log"] == ["postal", "resumen", "back"]
     assert r["gone"] == [False, False] and r["free"]
+
+
+def test_a_centered_leaf_keeps_to_the_top_when_it_is_taller_than_the_card():
+    css = (SITE / "postal.css").read_text(encoding="utf-8")
+    assert re.search(r"\.postal-hoja-centrada > \.postal-marco \{ margin-top: auto; \}", css)
+    assert re.search(r"\.postal-hoja-centrada > \.postal-txt \{ flex: 0 1 auto; margin-bottom: auto; \}", css)
+    assert "justify-content: center" not in css[css.index(".postal-hoja-centrada"):css.index(".postal-marco {")]
