@@ -135,9 +135,10 @@ final class EntryFlowTests: XCTestCase {
         _ = s.begin(); XCTAssertNil(s.signedIn(.limit, bad: .code)); XCTAssertEqual(s.failure, .limit)
         _ = s.begin(); XCTAssertEqual(s.signedIn(.ok(.session(Session(value: "v", isNew: false))), bad: .code), .session(Session(value: "v", isNew: false)))
     }
-    func testGoogleCancelIsSilentAndFailureShowsMessage() {
+    func testGoogleCancelAndFailureShowTheirMessages() {
         var s = EntryState(); _ = s.begin(); s.googleEnded(cancelled: true)
-        XCTAssertNil(s.failure); XCTAssertFalse(s.busy)
+        XCTAssertEqual(s.failure, .googleCancelled); XCTAssertFalse(s.busy)
+        XCTAssertTrue(s.begin()); XCTAssertNil(s.failure); s.busy = false
         _ = s.begin(); s.googleEnded(cancelled: false); XCTAssertEqual(s.failure, .google)
     }
     func testBackAndChangeEmailClearFailure() {
@@ -173,9 +174,10 @@ final class EntryFailureMappingTests: XCTestCase {
             XCTAssertNil(s.signedIn(result, bad: .code)); XCTAssertEqual(s.failure, want); XCTAssertFalse(s.busy)
         }
     }
-    func testAppleCancelIsSilentAndFailureShowsMessage() {
+    func testAppleCancelAndFailureShowTheirMessages() {
         var s = EntryState(); _ = s.begin(); s.appleEnded(cancelled: true)
-        XCTAssertNil(s.failure); XCTAssertFalse(s.busy)
+        XCTAssertEqual(s.failure, .appleCancelled); XCTAssertFalse(s.busy)
+        XCTAssertTrue(s.begin()); XCTAssertNil(s.failure); s.busy = false
         _ = s.begin(); s.appleEnded(cancelled: false); XCTAssertEqual(s.failure, .apple)
         _ = s.begin(); XCTAssertNil(s.signedIn(.invalid, bad: .apple)); XCTAssertEqual(s.failure, .apple)
     }

@@ -24,6 +24,7 @@
     <string name="entrada_error_limite">Demasiados intentos. Espera unos minutos y vuelve a intentar.</string>
     <string name="entrada_error_correo">Escribe un correo válido.</string>
     <string name="entrada_error_google">No pudimos entrar con Google. Intenta de nuevo o usa tu correo.</string>
+    <string name="entrada_google_cancelado">No se completó la entrada con Google. Intenta de nuevo o usa tu correo.</string>
     <string name="salida_permisos_titulo">Antes de salir</string>
     <string name="salida_permisos_ubicacion">Usamos tu ubicación precisa solo mientras sales, para medir la distancia y dibujar tu caminito. No la usamos en segundo plano ni cuando no hay una salida en curso.</string>
     <string name="salida_permisos_notif">También te pedimos permiso de notificaciones para mostrar tu avance con la pantalla apagada.</string>

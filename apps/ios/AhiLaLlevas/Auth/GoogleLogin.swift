@@ -1,7 +1,8 @@
 import UIKit
 import GoogleSignIn
+import AhiCore
 
-enum GoogleOutcome { case token(String), cancelled, failed }
+enum GoogleOutcome { case token(String), ended(SignInProblem) }
 
 /// Google Sign-In. The iOS client ID signs in; `serverClientID` (the web client the server verifies) becomes the
 /// ID token's audience, so the server needs no change (same as Android's `serverClientId`).
@@ -17,15 +18,15 @@ enum GoogleLogin {
 
     @MainActor
     static func requestToken(nonce: String) async -> GoogleOutcome {
-        guard isAvailable, let presenter = topController() else { return .failed }
+        guard isAvailable, let presenter = topController() else { return .ended(SignInProblem(cause: "no_presenter")) }
         GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: iosClientID, serverClientID: webClientID)
         do {
             let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter, hint: nil,
                                                                   additionalScopes: nil, nonce: nonce)
             if let token = result.user.idToken?.tokenString { return .token(token) }
-            return .failed
+            return .ended(SignInProblem(cause: "no_token"))
         } catch let error as NSError {
-            return error.code == GIDSignInError.canceled.rawValue ? .cancelled : .failed
+            return .ended(.google(code: error.code, cancelled: error.code == GIDSignInError.canceled.rawValue))
         }
     }
 

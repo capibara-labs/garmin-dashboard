@@ -124,6 +124,7 @@ struct EntryView: View {
         Task {
             let r = await api.requestCode(email: email, language: settings.language)
             resendingFlag = false
+            send(state.trackEmail(r, app: AppConfig.version))
             state.codeRequested(r, fromCodeStep: resend)
         }
     }
@@ -133,6 +134,7 @@ struct EntryView: View {
         let (email, code) = (state.trimmedEmail, state.code)
         Task {
             let r = await api.enter(email: email, code: code)
+            send(state.trackEmail(r, app: AppConfig.version))
             handle(state.signedIn(r, bad: .code))
         }
     }
@@ -144,11 +146,15 @@ struct EntryView: View {
             case .ok(let nonce):
                 switch await GoogleLogin.requestToken(nonce: nonce) {
                 case .token(let t):
-                    handle(state.signedIn(await api.google(idToken: t, nonce: nonce), bad: .google))
-                case .cancelled: state.googleEnded(cancelled: true)
-                case .failed: state.googleEnded(cancelled: false)
+                    let r = await api.google(idToken: t, nonce: nonce)
+                    send(state.track(.google, step: .server, r, app: AppConfig.version))
+                    handle(state.signedIn(r, bad: .google))
+                case .ended(let problem):
+                    send(state.providerEnded(.google, problem, app: AppConfig.version))
                 }
-            case let r: state.failed(r, bad: .google)
+            case let r:
+                send(state.track(.google, step: .nonce, r, app: AppConfig.version))
+                state.failed(r, bad: .google)
             }
         }
     }
@@ -160,13 +166,24 @@ struct EntryView: View {
             case .ok(let nonce):
                 switch await AppleLogin.requestToken(hashedNonce: AppAPI.sha256Hex(nonce)) {
                 case .token(let t):
-                    handle(state.signedIn(await api.apple(identityToken: t, nonce: nonce), bad: .apple))
-                case .cancelled: state.appleEnded(cancelled: true)
-                case .failed: state.appleEnded(cancelled: false)
+                    let r = await api.apple(identityToken: t, nonce: nonce)
+                    send(state.track(.apple, step: .server, r, app: AppConfig.version))
+                    handle(state.signedIn(r, bad: .apple))
+                case .ended(let problem):
+                    send(state.providerEnded(.apple, problem, app: AppConfig.version))
                 }
-            case let r: state.failed(r, bad: .apple)
+            case let r:
+                send(state.track(.apple, step: .nonce, r, app: AppConfig.version))
+                state.failed(r, bad: .apple)
             }
         }
+    }
+
+    /// Fire and forget: never blocks or changes the screen.
+    private func send(_ report: SignInReport?) {
+        guard let report else { return }
+        let api = api
+        Task { await api.reportFailure(report) }
     }
 
     /// A session signs in; «would create an account» opens the question page (nothing is created before the person answers).
@@ -190,6 +207,8 @@ struct EntryView: View {
         case .email: return tr("entry.error.email")
         case .google: return tr("entry.error.google")
         case .apple: return tr("entry.error.apple")
+        case .googleCancelled: return tr("entry.error.google_cancelled")
+        case .appleCancelled: return tr("entry.error.apple_cancelled")
         }
     }
 

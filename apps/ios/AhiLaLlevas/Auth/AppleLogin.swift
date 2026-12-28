@@ -3,7 +3,7 @@ import UIKit
 import AuthenticationServices
 import AhiCore
 
-enum AppleOutcome { case token(String), cancelled, failed }
+enum AppleOutcome { case token(String), ended(SignInProblem) }
 
 /// Sign in with Apple. The caller passes the SHA-256 (hex) of the server's nonce; Apple copies it into the identity
 /// token and the server compares it (`AppAPI.sha256Hex`, web/apple.py).
@@ -46,12 +46,13 @@ final class AppleLogin: NSObject, ASAuthorizationControllerDelegate, ASAuthoriza
            let data = credential.identityToken, let token = String(data: data, encoding: .utf8), !token.isEmpty {
             finish(.token(token))
         } else {
-            finish(.failed)
+            finish(.ended(SignInProblem(cause: "no_token")))
         }
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-        finish((error as? ASAuthorizationError)?.code == .canceled ? .cancelled : .failed)
+        let e = error as NSError
+        finish(.ended(.apple(domain: e.domain, code: e.code)))
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {

@@ -40,7 +40,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -54,7 +56,14 @@ private val Error get() = Paleta.error
 
 private enum class Paso { INICIO, CORREO, CODIGO }
 
-private enum class Falla { RED, TIEMPO, SERVIDOR, CODIGO, LIMITE, CORREO, GOOGLE }
+/** Reports outlive the screen: a later success must not cancel them. */
+private val reportScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+/** How a Google attempt ended: without a token from the phone, or with the answer of our server. */
+private sealed class FinGoogle {
+    data class SinToken(val falla: Falla) : FinGoogle()
+    data class Servidor(val resultado: Resultado<Entrada>) : FinGoogle()
+}
 
 /** Which action is waiting for the server: its button shows the spinner. */
 private enum class Accion { NINGUNA, GOOGLE, MANDAR, ENTRAR, REENVIAR }
@@ -80,6 +89,18 @@ fun Entrada(acc: EntradaAcciones) {
     var ocupado by remember { mutableStateOf(false) }
     var enCurso by remember { mutableStateOf(Accion.NINGUNA) }
     var reenviado by remember { mutableStateOf(false) }
+    val attempts = remember { SignInAttempts() }
+
+    fun report(method: SignInMethod, step: SignInStep, cause: String, code: Int? = null) {
+        val report = SignInReport(method, step, cause, code, attempts.fail(method), BuildConfig.VERSION_NAME)
+        reportScope.launch { acc.api.reportFailure(report) }
+    }
+
+    /** E-mail code flow: a success ends the streak; only timeouts and server failures are reported. */
+    fun track(r: Resultado<*>) {
+        if (r is Resultado.Ok) attempts.succeed(SignInMethod.EMAIL)
+        else SignInReport.emailCauseOf(r)?.let { report(SignInMethod.EMAIL, SignInStep.SERVER, it) }
+    }
 
     fun <T> trabajar(accion: Accion, bloque: suspend () -> T, fin: (T) -> Unit) {
         if (ocupado) return
@@ -113,16 +134,38 @@ fun Entrada(acc: EntradaAcciones) {
     fun entrarConGoogle() = trabajar(Accion.GOOGLE, {
         when (val n = enIo { acc.api.nonce() }) {
             is Resultado.Ok -> when (val g = acc.pedirGoogle(n.valor)) {
-                is GoogleResultado.Token -> enIo { acc.api.google(g.idToken, n.valor) }
-                GoogleResultado.Cancelado -> null
-                GoogleResultado.Falla -> Resultado.Invalido
+                is GoogleResultado.Token -> {
+                    val r = enIo { acc.api.google(g.idToken, n.valor) }
+                    val cause = SignInReport.causeOf(r)
+                    if (cause == null) attempts.succeed(SignInMethod.GOOGLE)
+                    else report(SignInMethod.GOOGLE, SignInStep.SERVER, cause)
+                    FinGoogle.Servidor(r)
+                }
+                is GoogleResultado.Cancelado -> {
+                    report(SignInMethod.GOOGLE, SignInStep.PROVIDER, g.cause, g.code)
+                    FinGoogle.SinToken(fallaDeProveedor(g)!!)
+                }
+                is GoogleResultado.Falla -> {
+                    report(SignInMethod.GOOGLE, SignInStep.PROVIDER, g.cause, g.code)
+                    FinGoogle.SinToken(fallaDeProveedor(g)!!)
+                }
             }
-            Resultado.Limite -> Resultado.Limite
-            Resultado.Tiempo -> Resultado.Tiempo
-            Resultado.Servidor -> Resultado.Servidor
-            else -> Resultado.Red
+            else -> {
+                report(SignInMethod.GOOGLE, SignInStep.NONCE, SignInReport.causeOf(n)!!)
+                FinGoogle.Servidor(when (n) {
+                    Resultado.Limite -> Resultado.Limite
+                    Resultado.Tiempo -> Resultado.Tiempo
+                    Resultado.Servidor -> Resultado.Servidor
+                    else -> Resultado.Red
+                })
+            }
         }
-    }) { r -> if (r != null) resultadoSesion(r, Falla.GOOGLE) }
+    }) { fin ->
+        when (fin) {
+            is FinGoogle.SinToken -> falla = fin.falla
+            is FinGoogle.Servidor -> resultadoSesion(fin.resultado, Falla.GOOGLE)
+        }
+    }
 
     fun pedirCodigo(accion: Accion, alTerminar: () -> Unit) {
         val c = correo.trim()
@@ -131,6 +174,7 @@ fun Entrada(acc: EntradaAcciones) {
             return
         }
         trabajar(accion, { enIo { acc.api.pedirCodigo(c, acc.idioma) } }) { r ->
+            track(r)
             when (r) {
                 is Resultado.Ok -> alTerminar()
                 Resultado.Limite -> falla = Falla.LIMITE
@@ -146,7 +190,10 @@ fun Entrada(acc: EntradaAcciones) {
             falla = Falla.CODIGO
             return
         }
-        trabajar(Accion.ENTRAR, { enIo { acc.api.entrar(correo.trim(), codigo) } }) { r -> resultadoSesion(r, Falla.CODIGO) }
+        trabajar(Accion.ENTRAR, { enIo { acc.api.entrar(correo.trim(), codigo) } }) { r ->
+            track(r)
+            resultadoSesion(r, Falla.CODIGO)
+        }
     }
 
     Column(
@@ -220,6 +267,7 @@ private fun textoDe(f: Falla) = when (f) {
     Falla.LIMITE -> R.string.entrada_error_limite
     Falla.CORREO -> R.string.entrada_error_correo
     Falla.GOOGLE -> R.string.entrada_error_google
+    Falla.GOOGLE_CANCELADO -> R.string.entrada_google_cancelado
 }
 
 @Composable

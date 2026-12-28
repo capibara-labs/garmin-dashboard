@@ -874,6 +874,23 @@
         }
       }
     },
+    "entry.error.apple_cancelled" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple sign-in was not completed. Try again or use your email."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se completó la entrada con Apple. Intenta de nuevo o usa tu correo."
+          }
+        }
+      }
+    },
     "entry.error.code" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -921,6 +938,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No pudimos entrar con Google. Intenta de nuevo o usa tu correo."
+          }
+        }
+      }
+    },
+    "entry.error.google_cancelled" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google sign-in was not completed. Try again or use your email."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se completó la entrada con Google. Intenta de nuevo o usa tu correo."
           }
         }
       }

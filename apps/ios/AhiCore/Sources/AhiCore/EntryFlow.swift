@@ -2,7 +2,7 @@ import Foundation
 
 public enum EntryStep: Equatable { case start, email, code }
 
-public enum EntryFailure: Equatable { case offline, timeout, server, code, limit, email, google, apple }
+public enum EntryFailure: Equatable { case offline, timeout, server, code, limit, email, google, apple, googleCancelled, appleCancelled }
 
 /// Pure state of the native entry screen (port of the Android `Entrada` state: INICIO -> CORREO -> CODIGO).
 public struct EntryState: Equatable {
@@ -12,6 +12,7 @@ public struct EntryState: Equatable {
     public var failure: EntryFailure?
     public var busy = false
     public var resent = false
+    public var attempts = SignInAttempts()
 
     public init() {}
 
@@ -76,10 +77,10 @@ public struct EntryState: Equatable {
         return nil
     }
 
-    /// Apple ended without a token: a cancel changes nothing; a failure shows the Apple message.
+    /// Apple ended without a token: a cancel is not silent either (it can hide a real failure), with its own calm message.
     public mutating func appleEnded(cancelled: Bool) {
         busy = false
-        if !cancelled { failure = .apple }
+        failure = cancelled ? .appleCancelled : .apple
     }
 
     /// A step before the real call failed (e.g. the nonce): stop busy and show why.
@@ -88,9 +89,37 @@ public struct EntryState: Equatable {
         failure = Self.failure(of: result, bad: bad)
     }
 
-    /// Google ended without a token: a cancel changes nothing; a failure shows the Google message.
+    /// Google ended without a token: same rule as Apple.
     public mutating func googleEnded(cancelled: Bool) {
         busy = false
-        if !cancelled { failure = .google }
+        failure = cancelled ? .googleCancelled : .google
+    }
+
+    // MARK: reports
+
+    /// The report of one more failure in a row of `method`.
+    public mutating func report(_ method: SignInMethod, step: SignInStep, cause: String, code: Int? = nil, app: String?) -> SignInReport {
+        SignInReport(method: method, step: step, cause: cause, code: code, attempt: attempts.fail(method), app: app)
+    }
+
+    /// Google or Apple ended without a token: shows the message and returns what to report.
+    public mutating func providerEnded(_ method: SignInMethod, _ problem: SignInProblem, app: String?) -> SignInReport {
+        if method == .apple { appleEnded(cancelled: problem.cancelled) } else { googleEnded(cancelled: problem.cancelled) }
+        return report(method, step: .provider, cause: problem.cause, code: problem.code, app: app)
+    }
+
+    /// Outcome of a Google or Apple call to our server (`step` = nonce or server): a success ends the streak.
+    public mutating func track<T: Equatable>(_ method: SignInMethod, step: SignInStep, _ result: ApiResult<T>, app: String?) -> SignInReport? {
+        guard let cause = SignInReport.cause(of: result) else {
+            attempts.succeed(method)
+            return nil
+        }
+        return report(method, step: step, cause: cause, app: app)
+    }
+
+    /// Same for the e-mail code flow, which only reports timeouts and server failures.
+    public mutating func trackEmail<T: Equatable>(_ result: ApiResult<T>, app: String?) -> SignInReport? {
+        if case .ok = result { attempts.succeed(.email) }
+        return SignInReport.emailCause(of: result).map { report(.email, step: .server, cause: $0, app: app) }
     }
 }
