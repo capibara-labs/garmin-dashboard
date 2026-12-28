@@ -35,9 +35,9 @@ def atletas_de(db, usuario):
     return out
 
 
-def pagina(request, usuario, db, status=200, **extra):
+def pagina(request, usuario, db, status=200, error=None):
     return render(request, "coach.html", status=status, atleta=usuario, pref="", coaches=coaches_de(db, usuario), atletas=atletas_de(db, usuario),
-                  ok=request.query_params.get("ok"), error=None, **extra)
+                  ok=request.query_params.get("ok"), error=error)
 
 
 @router.get("/coach")

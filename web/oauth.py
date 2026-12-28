@@ -315,6 +315,8 @@ def conexiones_de(db: Session, usuario_id: int) -> list[dict]:
 
 @router.get("/conexiones")
 def conexiones(request: Request, usuario=Depends(actual), db: Session = Depends(get_db)):
+    if usuario is None:
+        return RedirectResponse("/entrar", 303)
     return render(request, "conexiones.html", atleta=usuario, pref="", lista=conexiones_de(db, usuario.id),
                   ok=request.query_params.get("ok"),
                   error=(request.state.t(f"conexion.err_{request.query_params['error']}")
@@ -322,6 +324,8 @@ def conexiones(request: Request, usuario=Depends(actual), db: Session = Depends(
 
 @router.post("/conexiones/{token_id}/revocar")
 def revocar_conexion(request: Request, token_id: int, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
+    if usuario is None:
+        return RedirectResponse("/entrar", 303)
     revocar(db, token_id, usuario.id)
     return RedirectResponse("/conexiones?ok=revocada", 303)
 
