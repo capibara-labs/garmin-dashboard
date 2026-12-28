@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from dashboard import i18n
 from dashboard.ajustes import ConfigError
-from viaje import catalogo_vestuario, ciudades
+from viaje import catalogo_vestuario, ciudades, postales as postcards
 
 from . import ROOT, app_nativa, auth, calculo, hora, oauth, onboarding, primer_inicio, push, sync_web, version, watch_warnings
 from .admin import es_admin, ve_diseno
@@ -41,7 +41,7 @@ ESTATICOS_SITE = {"base.js": "text/javascript", "app.js": "text/javascript", "no
                   "apple-touch-icon.png": "image/png", "dibujo-github.svg": "image/svg+xml",
                   "google5818f826513bb1cf.html": "text/html"}   # Google Search Console ownership (Play developer website); keep it
 FUENTES = {"Lexend-latin.woff2"}
-_PREFIJOS_ESTATICOS = ("/estaticos/", "/fuentes/", "/i18n/")
+_PREFIJOS_ESTATICOS = ("/estaticos/", "/fuentes/", "/i18n/", "/postales/")
 _TEXTO = (".js", ".css", ".svg", ".webmanifest", ".json")
 _RUTA_I18N_COACH = re.compile(r"^/a/\d+/i18n/[^/]+\.json$")
 _RUTA_DATA_COACH = re.compile(r"^/a/\d+/data\.json$")
@@ -268,6 +268,13 @@ def textos_sitio(archivo: str, atleta_id: int | None = None):
     if idioma not in i18n.idiomas():
         raise HTTPException(404)
     return JSONResponse(i18n.catalogo_sitio(idioma), headers={"Cache-Control": "no-cache"})
+
+@router.get("/postales/{archivo}")   # the photos of the postcards: only names a yaml uses; a new photo gets a new name
+def postcard_photo(archivo: str):
+    if archivo not in postcards.archivos() or not (SITE / "postales" / archivo).is_file():
+        raise HTTPException(404)
+    return FileResponse(SITE / "postales" / archivo, media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 @router.get("/{archivo}")   # siempre al final: el resto del sitio, solo la lista de arriba
 def sitio(archivo: str):
