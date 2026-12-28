@@ -113,6 +113,7 @@ setTimeout(() => {{
 }}, 200);
 </script>""")
     r = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--allow-file-access-from-files",
+                        "--hide-scrollbars",   # as on a phone: on Linux the bar takes 15 px and shifts the centre
                         "--virtual-time-budget=2000", "--window-size=390,844", "--dump-dom", f"file://{pagina}"],
                        capture_output=True, text=True, timeout=60)
     out = json.loads(r.stdout.split('<pre id="salida">')[1].split("</pre>")[0].replace("&quot;", '"'))

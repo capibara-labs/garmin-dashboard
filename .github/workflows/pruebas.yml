@@ -1,10 +1,12 @@
 name: Pruebas
 
-# The full test suite on Linux, once a day, only if main changed in the last 24 h (and by hand when needed).
-# Before every push the suite already runs on Pedro's Mac; this catches what only fails on Linux.
-# Few machines on purpose (slower but fewer billed Actions minutes: each machine rounds up to the minute).
+# The full test suite, split among many machines (public repo: Actions minutes are free). It runs
+# - inside every deploy (web.yml calls it: nothing is published if a test fails),
+# - by hand on any branch, before merging: `gh workflow run pruebas.yml --ref <branch>`,
+# - once a day, only if main changed in the last 24 h.
 # A failure sends GitHub's usual "run failed" email.
 on:
+  workflow_call:
   workflow_dispatch:
   schedule:
     - cron: "0 8 * * *"   # 02:00 Mérida
@@ -38,7 +40,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2]
+        # To add a machine, add its number. A free account runs 20 jobs at once and web.yml needs two more.
+        parte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    env:
+      LIMIT_S: 120   # slower than this on one machine: a warning suggests adding another
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -49,4 +54,11 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: false
       - run: uv pip install --system -r requirements.txt -r web/requirements.txt -r requirements-dev.txt
-      - run: python -m pytest -q -n auto --dist worksteal tests --parte "${{ matrix.parte }}/${{ strategy.job-total }}"
+      # `bash -e`: if pytest fails the step ends there
+      - name: Tests
+        run: |
+          SECONDS=0
+          python -m pytest -q -n auto --dist worksteal tests --parte "${{ matrix.parte }}/${{ strategy.job-total }}"
+          if [ "$SECONDS" -gt "$LIMIT_S" ]; then
+            echo "::warning title=Conviene otra máquina de pruebas::La parte ${{ matrix.parte }}/${{ strategy.job-total }} tardó ${SECONDS} s (límite ${LIMIT_S} s). Si se repite, agrega un número a matrix.parte en pruebas.yml."
+          fi

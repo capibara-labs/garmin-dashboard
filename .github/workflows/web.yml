@@ -1,7 +1,7 @@
 name: Web
 
-# Manual web deploy (Ahí la Llevas) to Google Cloud Run: review (pip-audit, ruff) + image -> `gcloud run deploy`.
-# The full test suite runs on Pedro's Mac before every push; on GitHub it runs once a day (pruebas.yml) to save Actions minutes.
+# Manual web deploy (Ahí la Llevas) to Google Cloud Run. Review, tests (many machines) and image run at the same time;
+# `desplegar` publishes only if all of them pass.
 # Entra a Google con Workload Identity Federation (sin llaves JSON). Variables del repo (no secretos):
 # GCP_PROYECTO, GCP_PROVEEDOR_WIF, GCP_CUENTA_SERVICIO, ADMIN_CORREO (opcional: contacto del aviso de privacidad).
 on:
@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+# One deploy at a time: a second one waits, so an older commit never lands on top of a newer one
+concurrency:
+  group: web-deploy
+
 env:
   REGION: us-east4   # the only server: next to the database (Neon, N. Virginia); infra/edge_worker.js sends ahilallevas.com here
   SERVICIO: ahi-la-llevas
@@ -17,13 +21,8 @@ env:
   UV_VERSION: "0.13.10"   # installer for the review step (the image and the tube repos still use pip)
 
 jobs:
-  # One machine: review (known vulnerabilities in the dependencies, style), image, deploy (saves Actions minutes)
-  desplegar:
-    if: contains(fromJSON('["capibara-labs/garmin-dashboard", "pegongorasep/garmin-dashboard"]'), github.repository) && github.ref == 'refs/heads/main'
+  revision:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -43,6 +42,37 @@ jobs:
           pip-audit -r requirements.txt -r web/requirements.txt --ignore-vuln CVE-2026-137940
           ruff check .
 
+  pruebas:
+    uses: ./.github/workflows/pruebas.yml
+
+  # Builds the image while the tests run and leaves it in the layer cache. It is not uploaded: Artifact Registry keeps only
+  # two images, and one that failed the tests must not push out the previous good one.
+  imagen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
+
+  desplegar:
+    needs: [revision, pruebas, imagen]
+    if: contains(fromJSON('["capibara-labs/garmin-dashboard", "pegongorasep/garmin-dashboard"]'), github.repository) && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
       - id: auth
         uses: google-github-actions/auth@v3
         with:
@@ -60,7 +90,7 @@ jobs:
 
       # Caché de capas en GitHub Actions: si no cambian los requirements ni la imagen base, no se repite el pip install.
       # El repo es público: nada de build-args ni secretos en la imagen (el Dockerfile copia solo carpetas de código).
-      - name: Construir y subir la imagen
+      - name: Construir y subir la imagen   # from the cache `imagen` just left: seconds
         uses: docker/build-push-action@v7
         env:
           DOCKER_BUILD_RECORD_UPLOAD: false
@@ -71,9 +101,7 @@ jobs:
           tags: ${{ env.IMAGEN }}
           provenance: false   # un manifiesto simple para Cloud Run
           cache-from: type=gha
-          cache-to: type=gha,mode=max,ignore-error=true
 
-      # Same machine as the image (one job = one billed minute less)
       - name: Desplegar en Cloud Run
         run: |
           # Entrar con Google: solo si existe la variable del repo GOOGLE_CLIENT_ID (el secreto vive en Secret Manager)
