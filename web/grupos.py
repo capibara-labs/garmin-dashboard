@@ -138,8 +138,11 @@ def quitar_de_todos(db: Session, usuario_id: int, aviso: bool = True) -> None:
     for gid, clave in db.execute(select(ChatMensaje.grupo_id, ChatMensaje.foto_clave).where(
             ChatMensaje.autor_id == usuario_id, ChatMensaje.foto_clave.isnot(None))).all():
         fotos_chat.pedir_borrar(db, gid, clave)   # sus fotos se borran tras el commit
+    db.execute(sa.update(Grupo).where(Grupo.chat_fijado.in_(select(ChatMensaje.id).where(ChatMensaje.autor_id == usuario_id)))
+               .values(chat_fijado=None))   # a pinned message of theirs goes away with them
     db.execute(sa.update(ChatMensaje).where(ChatMensaje.autor_id == usuario_id)
-               .values(autor_id=None, texto=None, dato=None, borrado=True, foto_clave=None, foto_ancho=None, foto_alto=None))
+               .values(autor_id=None, texto=None, dato=None, borrado=True, foto_clave=None, foto_ancho=None, foto_alto=None,
+                       editado=None, album=None, cambiado=ahora()))   # `cambiado`: the chats that are open drop the lines on their next poll
     db.execute(sa.update(InvitacionGrupo).where(InvitacionGrupo.creada_por == usuario_id).values(creada_por=None))
     db.execute(sa.update(Grupo).where(Grupo.creado_por == usuario_id).values(creado_por=None))
 

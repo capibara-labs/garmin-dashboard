@@ -2,7 +2,11 @@
 Solo miembros (404 si no); la pausa no impide leer ni escribir. Los automáticos se guardan como `dato` y se escriben al leer,
 en el idioma de quien mira; se omiten si su autor hoy está en pausa en ese grupo o no comparte actividades."""
 import logging
-from datetime import datetime, timedelta
+import re
+import threading
+import time
+import unicodedata
+from datetime import datetime, timedelta, timezone
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, Request
@@ -21,7 +25,7 @@ from .moderation.hidden import Hidden, hidden_for
 from .db import deshacer
 from .deps import actual, formulario, get_db, settings as get_settings
 from .feed import EMOJIS
-from .modelos import ChatLeido, ChatMensaje, ChatReaccion, Grupo, MiembroGrupo, Usuario, ahora
+from .modelos import ChatLeido, ChatMensaje, ChatReaccion, Grupo, MiembroGrupo, Reporte, Usuario, ahora
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -34,7 +38,66 @@ VISTO_CADA_S = 15        # cada cuánto el sondeo renueva `chat_leido.visto` (si
 TIPOS_AUTO = ("corrida", "caminata", "ciudad", "llegada", "semana", "plan", "carrera", "record", "premio", "entro", "salio", "admin", "ruta", "ruta_auto",
               "crece", "fijo", "volvio", "renombro", "salio_cuenta")   # «salio_cuenta»: an account was deleted (no author, no name)
 _SIN_AUTOR = ("ciudad", "llegada", "ruta_auto")   # avisos del grupo entero: no necesitan nombre
+EDITAR_MIN = 15          # minutes after sending during which the author can edit
+MAX_ALBUM = 10           # photos per album
+MAX_CAMBIOS = 100        # changed messages per poll
+MAX_PAGINA_HASTA = 200   # page size when jumping to an old message (`antes` + `hasta`)
+BUSCAR_VENTANA = 5000    # newest messages a search looks at
+BUSCAR_MAX = 50
+CITA_MAX = 120           # characters of a quoted text
+ESCRIBIENDO_S = 7        # seconds a «typing» mark lives
+ESCRIBIENDO_TOPE = 2000  # marks kept in memory at most
+ALBUM_RE = re.compile(r"[A-Za-z0-9-]{8,36}")
 MEMBRESIA = ("entro", "volvio", "renombro", "salio", "admin", "ruta", "crece", "fijo")   # «crece»/«fijo»: the trip grew with the person who joined / no longer changes. «ruta»: who chose the group route. Also who joined, left or became admin: about the group, not about activities (no sharing needed)
+
+
+class Typing:
+    """Who is typing, in memory (one instance of the service): {(group, user): expiry}. Thread-safe, bounded, with an injectable clock."""
+
+    def __init__(self, clock=time.monotonic, ttl: float = ESCRIBIENDO_S, tope: int = ESCRIBIENDO_TOPE):
+        self._clock, self._ttl, self._tope = clock, ttl, tope
+        self._marcas: dict[tuple[int, int], float] = {}
+        self._lock = threading.Lock()
+
+    def _purgar(self, ahora_: float) -> None:
+        for k in [k for k, v in self._marcas.items() if v <= ahora_]:
+            del self._marcas[k]
+
+    def marcar(self, gid: int, uid: int) -> None:
+        with self._lock:
+            ahora_ = self._clock()
+            self._marcas.pop((gid, uid), None)   # re-inserted last: dicts keep insertion order, so the oldest marks come first
+            if len(self._marcas) >= self._tope:
+                self._purgar(ahora_)
+            while len(self._marcas) >= self._tope:
+                del self._marcas[next(iter(self._marcas))]
+            self._marcas[(gid, uid)] = ahora_ + self._ttl
+
+    def quitar(self, gid: int, uid: int) -> None:
+        with self._lock:
+            self._marcas.pop((gid, uid), None)
+
+    def quienes(self, gid: int) -> list[int]:
+        with self._lock:
+            ahora_ = self._clock()
+            self._purgar(ahora_)
+            return [u for (g, u) in self._marcas if g == gid]
+
+
+_typing_lock = threading.Lock()
+
+
+def _typing(request: Request) -> Typing:
+    estado = request.app.state
+    with _typing_lock:
+        if getattr(estado, "escribiendo", None) is None:
+            estado.escribiendo = Typing()
+        return estado.escribiendo
+
+
+def _plano(texto: str) -> str:
+    """Lower case without accents, for searching."""
+    return "".join(c for c in unicodedata.normalize("NFKD", texto.casefold()) if not unicodedata.combining(c))
 
 
 def linea_de_membresia(db: Session, grupo_id: int, usuario_id: int, tipo: str, extra: dict | None = None) -> None:
@@ -185,7 +248,7 @@ def _leido(db: Session, gid: int, uid: int) -> ChatLeido:
 
 
 def _json(request: Request, usuario: Usuario, admin: bool, m: ChatMensaje, autores: dict, fotos: set, reacc: dict,
-          noms: dict | None = None) -> dict | None:
+          noms: dict | None = None, citas: dict | None = None) -> dict | None:
     idioma = request.state.idioma
     if m.tipo == "auto":
         if m.borrado:
@@ -201,6 +264,8 @@ def _json(request: Request, usuario: Usuario, admin: bool, m: ChatMensaje, autor
                 "creado": m.creado.isoformat()}
     autor = None if m.borrado else autores.get(m.autor_id)
     texto, tramos = (None, []) if m.borrado else menciones.armar(m.texto, noms or {}, idioma, usuario.id)
+    editable = (m.autor_id == usuario.id and not m.borrado and (m.texto or m.foto_clave)
+                and ahora() < m.creado + timedelta(minutes=EDITAR_MIN))
     return {"id": m.id, "tipo": "persona", "yo": m.autor_id == usuario.id,
             "autor": None if autor is None else {"id": autor.id, "nombre": _pila(autor),
                                                   "foto": grupos.url_foto(autor.id, fotos[autor.id]) if autor.id in fotos else None},
@@ -208,7 +273,25 @@ def _json(request: Request, usuario: Usuario, admin: bool, m: ChatMensaje, autor
             **({"foto": {"url": f"/api/grupos/{m.grupo_id}/chat/foto/{m.id}", "ancho": m.foto_ancho, "alto": m.foto_alto}}
                if m.foto_clave and not m.borrado else {}),
             "reacciones": [] if m.borrado else reacc.get(m.id, []),
-            "puede_borrar": not m.borrado and (admin or m.autor_id == usuario.id)}
+            "puede_borrar": not m.borrado and (admin or m.autor_id == usuario.id),
+            **({"editado": True} if m.editado is not None and not m.borrado else {}),
+            **({"editable_hasta": (m.creado + timedelta(minutes=EDITAR_MIN)).isoformat()} if editable else {}),
+            **({"album": m.album} if m.album and not m.borrado else {}),
+            **({"respuesta": (citas or {}).get(m.respuesta_a) or {"id": m.respuesta_a, "oculto": True}}
+               if m.respuesta_a is not None and not m.borrado else {})}
+
+
+def _cita(o: ChatMensaje | None, rid: int, usuario: Usuario, gid: int, ocultos: Hidden, autores: dict, noms: dict, idioma: str) -> dict:
+    """The quoted original as the viewer may see it: `{id, oculto: true}` when it is gone, from another group, an automatic line or
+    something the viewer blocked or reported; otherwise `{id, yo, autor, texto, foto, borrado}`."""
+    if o is None or o.grupo_id != gid or o.tipo != "persona" or ocultos.message(o):
+        return {"id": rid, "oculto": True}
+    if o.borrado:
+        return {"id": o.id, "yo": o.autor_id == usuario.id, "autor": None, "texto": "", "foto": False, "borrado": True}
+    autor = autores.get(o.autor_id)
+    texto = menciones.armar(o.texto, noms, idioma, usuario.id)[0] or ""
+    return {"id": o.id, "yo": o.autor_id == usuario.id, "autor": None if autor is None else {"id": autor.id, "nombre": _pila(autor)},
+            "texto": texto if len(texto) <= CITA_MAX else texto[:CITA_MAX - 1].rstrip() + "…", "foto": bool(o.foto_clave), "borrado": False}
 
 
 def juntar_bailes(db: Session, gid: int, filas: list[ChatMensaje], idioma: str, activos: set[int] | None = None) -> dict:
@@ -300,31 +383,36 @@ def _armar(db: Session, request: Request, usuario: Usuario, gid: int, admin: boo
 
 def _armar_en(db: Session, request: Request, usuario: Usuario, gid: int, admin: bool, filas: list[ChatMensaje], ocultos: Hidden | None = None) -> list[dict]:
     ocultos = ocultos or hidden_for(db, usuario.id)   # what this person reported or blocked: gone for them only
-    ids_autor = {m.autor_id for m in filas if m.autor_id is not None}
+    originales = _originales(db, filas)
+    ids_autor = {m.autor_id for m in filas if m.autor_id is not None} | {o.autor_id for o in originales.values() if o.autor_id is not None}
     autores = {u.id: u for u in db.scalars(select(Usuario).where(Usuario.id.in_(ids_autor), Usuario.borrado.is_(None)))} if ids_autor else {}
     fotos = grupos.con_foto(db, list(ids_autor)) if ids_autor else {}
     pausados = {u for (u,) in db.execute(select(MiembroGrupo.usuario_id).where(
         MiembroGrupo.grupo_id == gid, MiembroGrupo.pausado.is_(True)))}
-    cuenta: dict[int, dict[str, int]] = {}
-    propias: dict[int, set[str]] = {}
+    cuenta: dict[int, dict[str, list[int]]] = {}
     if filas:
         for mid, emoji, uid in db.execute(select(ChatReaccion.mensaje_id, ChatReaccion.emoji, ChatReaccion.usuario_id)
-                                          .where(ChatReaccion.mensaje_id.in_([m.id for m in filas]))):
-            if emoji not in EMOJIS or uid in ocultos.people:
-                continue
-            cuenta.setdefault(mid, {}).setdefault(emoji, 0)
-            cuenta[mid][emoji] += 1
-            if uid == usuario.id:
-                propias.setdefault(mid, set()).add(emoji)
-    reacc = {mid: [{"emoji": e, "n": c[e], "mia": e in propias.get(mid, set())} for e in EMOJIS if e in c] for mid, c in cuenta.items()}
-    noms = menciones.nombres(db, gid, set().union(*(menciones.ids_de(m.texto) for m in filas if m.tipo == "persona" and not m.borrado)) - ocultos.people)
+                                          .where(ChatReaccion.mensaje_id.in_([m.id for m in filas])).order_by(ChatReaccion.id)):
+            if emoji in EMOJIS and uid not in ocultos.people:
+                cuenta.setdefault(mid, {}).setdefault(emoji, []).append(uid)
+    quienes = {u for por_emoji in cuenta.values() for lista in por_emoji.values() for u in lista}
+    nombres_de = {u.id: u for u in db.scalars(select(Usuario).where(Usuario.id.in_(quienes), Usuario.borrado.is_(None)))} if quienes else {}
+    fotos_de = grupos.con_foto(db, list(nombres_de)) if nombres_de else {}
+    reacc = {mid: [{"emoji": e, "n": len(c[e]), "mia": usuario.id in c[e],
+                    "quien": [{"id": u, "nombre": _pila(nombres_de[u]), "yo": u == usuario.id,
+                               "foto": grupos.url_foto(u, fotos_de[u]) if u in fotos_de else None} for u in c[e] if u in nombres_de]}
+                   for e in EMOJIS if e in c] for mid, c in cuenta.items()}
+    textos = [m.texto for m in filas if m.tipo == "persona" and not m.borrado] + [o.texto for o in originales.values() if not o.borrado]
+    noms = menciones.nombres(db, gid, set().union(*(menciones.ids_de(t) for t in textos)) - ocultos.people)
+    idioma = request.state.idioma
+    citas = {rid: _cita(o, rid, usuario, gid, ocultos, autores, noms, idioma) for rid, o in originales.items()}
     juntos = juntar_bailes(db, gid, [m for m in filas if m.autor_id not in pausados], request.state.idioma)
     juntos |= {i: None for i in entradas_repetidas(filas)}
     visibles = []
     for m in sorted(filas, key=lambda x: (x.creado, x.id)):   # strictly by time: a line written late but dated earlier goes where it happened
         if (m.tipo == "auto" and m.autor_id in pausados) or ocultos.message(m) or (m.id in juntos and juntos[m.id] is None):
             continue
-        j = _json(request, usuario, admin, m, autores, fotos, reacc, noms)
+        j = _json(request, usuario, admin, m, autores, fotos, reacc, noms, citas)
         if j is not None:
             visibles.append((m, {**j, "texto": juntos[m.id]} if juntos.get(m.id) else j))
     # the walks and runs of the same day join in one line (arrivals, entries and prizes stay apart)
@@ -341,6 +429,27 @@ def _armar_en(db: Session, request: Request, usuario: Usuario, gid: int, admin: 
             continue
         salida.append({**j, **unidos[m.id]} if unidos.get(m.id) else j)
     return salida
+
+
+def _originales(db: Session, filas: list[ChatMensaje]) -> dict[int, ChatMensaje]:
+    """The messages quoted by `filas`, in one query ({id: row}; a quoted message that no longer exists is absent)."""
+    ids = {m.respuesta_a for m in filas if m.respuesta_a is not None and m.tipo == "persona" and not m.borrado}
+    return {o.id: o for o in db.scalars(select(ChatMensaje).where(ChatMensaje.id.in_(ids)))} if ids else {}
+
+
+def _fijado(db: Session, request: Request, usuario: Usuario, gid: int, ocultos: Hidden) -> dict | None:
+    """The pinned message as `{id, yo, autor, texto, foto}`, or None when nothing is pinned or the viewer must not see it."""
+    pin = db.scalar(select(Grupo.chat_fijado).where(Grupo.id == gid))
+    if pin is None:
+        return None
+    o = db.get(ChatMensaje, pin)
+    if o is None or o.grupo_id != gid or o.tipo != "persona" or o.borrado or ocultos.message(o):
+        return None
+    autor = db.scalar(select(Usuario).where(Usuario.id == o.autor_id, Usuario.borrado.is_(None))) if o.autor_id is not None else None
+    noms = menciones.nombres(db, gid, menciones.ids_de(o.texto) - ocultos.people)
+    cita = _cita(o, pin, usuario, gid, ocultos, {autor.id: autor} if autor else {}, noms, request.state.idioma)
+    cita.pop("borrado", None)
+    return cita
 
 
 def sin_leer(db: Session, usuario_id: int, grupo_ids: list[int]) -> dict[int, int]:
@@ -399,16 +508,32 @@ def _entrada(db: Session, usuario, gid: int):
 
 
 @router.get("/api/grupos/{gid}/chat")
-def api_chat(gid: int, request: Request, despues: int | None = None, antes: int | None = None, previa: int = 0,
-             usuario=Depends(actual), db: Session = Depends(get_db)):
-    """`previa=1`: petición adelantada (la página del grupo la pide al montarse): no cuenta como presencia, no toca `visto`."""
+def api_chat(gid: int, request: Request, despues: int | None = None, antes: int | None = None, hasta: int | None = None,
+             previa: int = 0, cambios: str | None = None, escribiendo: int = 0, usuario=Depends(actual), db: Session = Depends(get_db)):
+    """`previa=1`: petición adelantada (la página del grupo la pide al montarse): no cuenta como presencia, no toca `visto`, no marca «escribiendo».
+    `despues=ID&cambios=RELOJ`: also the messages with id <= ID that changed since then. `escribiendo=1`: «I am typing» (7 s in memory).
+    `antes=ID&hasta=ID2`: up to 200 messages with ID2 <= id < ID (to jump to an old message)."""
     err, miembro = _entrada(db, usuario, gid)
     if err is not None:
         return err
+    reloj = ahora()
+    desde_cambios = None
+    if despues is not None and cambios:
+        try:
+            desde_cambios = datetime.fromisoformat(cambios)
+        except ValueError:
+            return _err(request, "invalido", 400)
+        if desde_cambios.tzinfo is not None:
+            desde_cambios = desde_cambios.astimezone(timezone.utc).replace(tzinfo=None)
     q = select(ChatMensaje).where(ChatMensaje.grupo_id == gid)
     anteriores = False
     if despues is not None:
         filas = list(db.scalars(q.where(ChatMensaje.id > despues).order_by(ChatMensaje.id).limit(200)))
+    elif antes is not None and hasta is not None:
+        filas = list(db.scalars(q.where(ChatMensaje.id < antes, ChatMensaje.id >= hasta).order_by(ChatMensaje.id.desc()).limit(MAX_PAGINA_HASTA + 1)))
+        anteriores = len(filas) > MAX_PAGINA_HASTA or (
+            bool(filas) and db.scalar(select(ChatMensaje.id).where(ChatMensaje.grupo_id == gid, ChatMensaje.id < min(f.id for f in filas)).limit(1)) is not None)
+        filas = filas[:MAX_PAGINA_HASTA][::-1]
     else:
         if antes is not None:
             q = q.where(ChatMensaje.id < antes)
@@ -416,7 +541,13 @@ def api_chat(gid: int, request: Request, despues: int | None = None, antes: int 
         anteriores = len(filas) > POR_PAGINA
         filas = filas[:POR_PAGINA][::-1]
     ocultos = hidden_for(db, usuario.id)
-    mensajes = _armar(db, request, usuario, gid, grupos.admin_de(db.get(Grupo, gid), miembro), filas, ocultos)
+    admin = grupos.admin_de(db.get(Grupo, gid), miembro)
+    mensajes = _armar(db, request, usuario, gid, admin, filas, ocultos)
+    cambiados = None
+    if desde_cambios is not None:
+        cambiados = _cambiados(db, request, usuario, gid, admin, ocultos, despues, desde_cambios - timedelta(seconds=2))
+    if escribiendo and not previa:
+        _typing(request).marcar(gid, usuario.id)
     leido = None
     if previa:
         fila = db.scalar(select(ChatLeido).where(ChatLeido.grupo_id == gid, ChatLeido.usuario_id == usuario.id))
@@ -430,8 +561,27 @@ def api_chat(gid: int, request: Request, despues: int | None = None, antes: int 
         MiembroGrupo.grupo_id == gid, Usuario.id != usuario.id, Usuario.borrado.is_(None), Usuario.id.not_in(ocultos.blocked)).order_by(Usuario.id)).all()   # the mention picker never offers a blocked person
     con_foto = grupos.con_foto(db, [u.id for u in otros]) if otros else {}
     miembros = [{"id": u.id, "nombre": _pila(u), "foto": grupos.url_foto(u.id, con_foto[u.id]) if u.id in con_foto else None} for u in otros]
-    return {"mensajes": mensajes, "miembros": miembros, "anteriores": anteriores, "silenciado": bool(miembro.chat_silenciado), "yo": usuario.id,
-            "emojis": list(EMOJIS), "max": MAX_TEXTO, "leido": leido}
+    escriben = [u for u in _typing(request).quienes(gid) if u != usuario.id and u not in ocultos.people]
+    nombres_escriben = {u.id: _pila(u) for u in db.scalars(select(Usuario).join(MiembroGrupo, MiembroGrupo.usuario_id == Usuario.id).where(
+        MiembroGrupo.grupo_id == gid, Usuario.id.in_(escriben), Usuario.borrado.is_(None)))} if escriben else {}
+    salida = {"mensajes": mensajes, "miembros": miembros, "anteriores": anteriores, "silenciado": bool(miembro.chat_silenciado), "yo": usuario.id,
+              "emojis": list(EMOJIS), "max": MAX_TEXTO, "leido": leido, "reloj": reloj.isoformat(),
+              "fijado": _fijado(db, request, usuario, gid, ocultos), "escribiendo": [nombres_escriben[u] for u in escriben if u in nombres_escriben]}
+    if cambiados is not None:
+        salida["cambios"] = cambiados
+    return salida
+
+
+def _cambiados(db: Session, request: Request, usuario: Usuario, gid: int, admin: bool, ocultos: Hidden, tope_id: int, desde: datetime) -> list[dict]:
+    """The messages with id <= `tope_id` edited, deleted, reacted to or pinned since `desde`, armed like any other (what `_armar` hides stays
+    hidden). A deleted automatic line comes as a bare `{id, tipo: "auto", borrado: true}` so the screen can drop it."""
+    filas = list(db.scalars(select(ChatMensaje).where(ChatMensaje.grupo_id == gid, ChatMensaje.id <= tope_id, ChatMensaje.cambiado > desde)
+                            .order_by(ChatMensaje.id).limit(MAX_CAMBIOS)))
+    armados = _armar(db, request, usuario, gid, admin, filas, ocultos)
+    vistos = {j["id"] for j in armados}
+    armados += [{"id": m.id, "tipo": "auto", "borrado": True} for m in filas
+                if m.tipo == "auto" and m.borrado and m.id not in vistos and not ocultos.message(m)]
+    return armados
 
 
 @router.post("/api/grupos/{gid}/chat")
@@ -447,7 +597,23 @@ def api_enviar(gid: int, request: Request, form=Depends(formulario), usuario=Dep
         return _err(request, "vacio", 400)
     if len(texto) > MAX_TEXTO:
         return _err(request, "largo", 400)
-    texto, mencionados = menciones.validar(db, gid, texto, excluir=hidden_for(db, usuario.id).blocked)   # nobody blocked (either way) can be mentioned
+    ocultos = hidden_for(db, usuario.id)
+    texto, mencionados = menciones.validar(db, gid, texto, excluir=ocultos.blocked)   # nobody blocked (either way) can be mentioned
+    respuesta_a = None
+    pedido = str(form.get("respuesta_a", "")).strip()
+    if pedido:
+        citado = _mensaje(db, gid, int(pedido)) if pedido.isdigit() and len(pedido) < 12 else None
+        if citado is None or citado.tipo != "persona" or citado.borrado or ocultos.message(citado):
+            return _err(request, "respuesta", 400)
+        respuesta_a = citado.id
+    album, primera_del_album = str(form.get("album", "")).strip() or None, True
+    if album and crudo:
+        previos = db.scalars(select(ChatMensaje.autor_id).where(ChatMensaje.grupo_id == gid, ChatMensaje.album == album)).all()
+        if not ALBUM_RE.fullmatch(album) or len(previos) >= MAX_ALBUM or any(a != usuario.id for a in previos):
+            return _err(request, "album", 400)
+        primera_del_album = not previos
+    else:
+        album = None
     recientes = db.scalar(select(sa.func.count()).select_from(ChatMensaje).where(
         ChatMensaje.autor_id == usuario.id, ChatMensaje.tipo == "persona", ChatMensaje.creado > ahora() - timedelta(minutes=1)))
     if recientes >= MAX_POR_MINUTO:
@@ -464,7 +630,7 @@ def api_enviar(gid: int, request: Request, form=Depends(formulario), usuario=Dep
             return _err(request, e.args[0], 400)
         db.commit()   # suelta la conexión antes de la red (GCS)
         foto = (fotos_chat.guardar(settings, gid, jpeg), ancho, alto)
-    m = ChatMensaje(grupo_id=gid, autor_id=usuario.id, tipo="persona", texto=texto or None)
+    m = ChatMensaje(grupo_id=gid, autor_id=usuario.id, tipo="persona", texto=texto or None, respuesta_a=respuesta_a, album=album)
     if foto:
         m.foto_clave, m.foto_ancho, m.foto_alto = foto
     try:
@@ -477,9 +643,11 @@ def api_enviar(gid: int, request: Request, form=Depends(formulario), usuario=Dep
         raise
     _leido(db, gid, usuario.id).ultimo_id = max(_leido(db, gid, usuario.id).ultimo_id, m.id)   # lo propio no cuenta como sin leer
     db.commit()
+    _typing(request).quitar(gid, usuario.id)
     respuesta = _armar(db, request, usuario, gid, grupos.admin_de(db.get(Grupo, gid), miembro), [m])[0]
-    avisos.chat_mensaje(db, settings, usuario, gid, texto, con_foto=bool(foto), mandar=request.app.state.mandar_push, mensaje_id=m.id,
-                       mencionados=mencionados)
+    if primera_del_album:   # only the first photo of an album notifies
+        avisos.chat_mensaje(db, settings, usuario, gid, texto, con_foto=bool(foto), mandar=request.app.state.mandar_push, mensaje_id=m.id,
+                            mencionados=mencionados)
     return respuesta
 
 
@@ -540,7 +708,9 @@ def borrar_mensaje(db: Session, m: ChatMensaje) -> None:
     fotos_chat.pedir_borrar(db, m.grupo_id, m.foto_clave)   # se borra el objeto tras el commit
     m.foto_clave = None
     m.borrado, m.texto = True, None   # de un automático se conserva `dato` fuera de vista; la clave sigue ocupada (no vuelve a salir)
+    m.cambiado = ahora()   # the `cambios` poll tells everyone else
     db.execute(sa.delete(ChatReaccion).where(ChatReaccion.mensaje_id == m.id))
+    db.execute(sa.update(Grupo).where(Grupo.id == m.grupo_id, Grupo.chat_fijado == m.id).values(chat_fijado=None))
 
 
 @router.post("/api/grupos/{gid}/chat/{mid}/borrar")
@@ -572,11 +742,93 @@ def api_reaccion(gid: int, mid: int, request: Request, form=Depends(formulario),
     emoji = str(form.get("emoji", ""))
     if emoji not in EMOJIS:
         return _err(request, "emoji", 400)
-    previa = db.scalar(select(ChatReaccion).where(ChatReaccion.mensaje_id == mid, ChatReaccion.usuario_id == usuario.id,
-                                                  ChatReaccion.emoji == emoji))
-    if previa is not None:
-        db.delete(previa)
-    else:
+    propias = db.scalars(select(ChatReaccion).where(ChatReaccion.mensaje_id == mid, ChatReaccion.usuario_id == usuario.id)).all()
+    ya = any(r.emoji == emoji for r in propias)
+    for r in propias:   # one reaction per person: another emoji replaces it, the same one takes it off
+        db.delete(r)
+    if not ya:
+        db.flush()
         db.add(ChatReaccion(mensaje_id=mid, usuario_id=usuario.id, emoji=emoji))
+    m.cambiado = ahora()
     db.commit()
     return _armar(db, request, usuario, gid, grupos.admin_de(db.get(Grupo, gid), miembro), [m])[0]
+
+
+def _abierto_reportado(db: Session, mid: int) -> bool:
+    """True if someone has an open report on this message: a report keeps no copy of the text, so it must not change."""
+    return db.scalar(select(Reporte.id).where(Reporte.tipo.in_(("chat_mensaje", "chat_foto")), Reporte.objetivo_id == mid,
+                                              Reporte.estado == "abierto").limit(1)) is not None
+
+
+@router.post("/api/grupos/{gid}/chat/{mid}/editar")
+def api_editar(gid: int, mid: int, request: Request, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
+    """The author edits the text of their own message up to 15 minutes after sending it. No push. A photo message may end with no text."""
+    err, miembro = _entrada(db, usuario, gid)
+    if err is not None:
+        return err
+    ocultos = hidden_for(db, usuario.id)
+    m = _mensaje(db, gid, mid)
+    if m is None or m.borrado or m.tipo != "persona" or ocultos.message(m):
+        return _err(request, "no_encontrado", 404)
+    if m.autor_id != usuario.id:
+        return _err(request, "no_puedes", 403)
+    if ahora() > m.creado + timedelta(minutes=EDITAR_MIN):
+        return _err(request, "tarde", 400)
+    if _abierto_reportado(db, m.id):
+        return _err(request, "no_puedes", 400)
+    texto = str(form.get("texto", "")).strip()
+    if not texto and not m.foto_clave:
+        return _err(request, "vacio", 400)
+    if len(texto) > MAX_TEXTO:
+        return _err(request, "largo", 400)
+    texto, _ = menciones.validar(db, gid, texto, excluir=ocultos.blocked)
+    if (texto or None) != m.texto:
+        m.texto = texto or None
+        m.editado = m.cambiado = ahora()
+        db.commit()
+    return _armar(db, request, usuario, gid, grupos.admin_de(db.get(Grupo, gid), miembro), [m])[0]
+
+
+@router.post("/api/grupos/{gid}/chat/{mid}/fijar")
+def api_fijar(gid: int, mid: int, request: Request, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
+    """Any member pins a message (one per group; pinning another replaces it) or takes it off (`fijar=0`)."""
+    err, _ = _entrada(db, usuario, gid)
+    if err is not None:
+        return err
+    ocultos = hidden_for(db, usuario.id)
+    m = _mensaje(db, gid, mid)
+    if m is None or m.borrado or m.tipo != "persona" or ocultos.message(m):
+        return _err(request, "no_encontrado", 404)
+    g = db.get(Grupo, gid)
+    ahora_ = ahora()
+    if str(form.get("fijar", "1")).lower() in ("1", "on", "true", "si", "sí"):
+        if g.chat_fijado != m.id:
+            anterior = db.get(ChatMensaje, g.chat_fijado) if g.chat_fijado is not None else None
+            if anterior is not None:
+                anterior.cambiado = ahora_
+            g.chat_fijado, m.cambiado = m.id, ahora_
+    elif g.chat_fijado == m.id:
+        g.chat_fijado, m.cambiado = None, ahora_
+    db.commit()
+    return {"fijado": _fijado(db, request, usuario, gid, ocultos)}
+
+
+@router.get("/api/grupos/{gid}/chat/buscar")
+def api_buscar(gid: int, request: Request, q: str = "", usuario=Depends(actual), db: Session = Depends(get_db)):
+    """The 50 newest messages (of the last 5,000) whose text, as people see it, contains `q` (2+ letters, no accents, no case).
+    Automatic lines, deleted messages and what the viewer blocked or reported never match."""
+    err, _ = _entrada(db, usuario, gid)
+    if err is not None:
+        return err
+    buscado = _plano(q.strip())
+    if len(buscado) < 2:
+        return {"resultados": []}
+    ocultos = hidden_for(db, usuario.id)
+    filas = db.execute(select(ChatMensaje.id, ChatMensaje.texto, ChatMensaje.creado, ChatMensaje.autor_id).where(
+        ChatMensaje.grupo_id == gid, ChatMensaje.tipo == "persona", ChatMensaje.borrado.is_(False), ChatMensaje.texto.isnot(None))
+        .order_by(ChatMensaje.id.desc()).limit(BUSCAR_VENTANA)).all()
+    filas = [f for f in filas if f.id not in ocultos.chat and f.autor_id not in ocultos.people]
+    noms = menciones.nombres(db, gid, set().union(*(menciones.ids_de(f.texto) for f in filas)) - ocultos.people) if filas else {}
+    idioma = request.state.idioma
+    aciertos = [f for f in filas if buscado in _plano(menciones.armar(f.texto, noms, idioma, usuario.id)[0] or "")][:BUSCAR_MAX]
+    return {"resultados": [{"id": f.id, "creado": f.creado.isoformat()} for f in aciertos]}

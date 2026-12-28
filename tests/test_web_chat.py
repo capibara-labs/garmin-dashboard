@@ -123,7 +123,7 @@ def test_get_marca_visto_y_reacciones(web_ctx):
     with web_ctx.sesiones() as db:
         assert db.query(ChatLeido).filter_by(grupo_id=gid, usuario_id=ub).one().visto is not None
     url = f"/api/grupos/{gid}/chat/{mid}/reaccion"
-    assert post(b, url, emoji="🔥").json()["reacciones"] == [{"emoji": "🔥", "n": 1, "mia": True}]
+    assert [{k: r[k] for k in ("emoji", "n", "mia")} for r in post(b, url, emoji="🔥").json()["reacciones"]] == [{"emoji": "🔥", "n": 1, "mia": True}]
     assert post(a, url, emoji="🔥").status_code == 400   # no se reacciona a lo propio
     assert post(c, url, emoji="🔥").status_code == 404
     assert post(b, url, emoji="💩").status_code == 400

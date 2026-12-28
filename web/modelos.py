@@ -83,6 +83,7 @@ class Grupo(Base):
     creado_por: Mapped[int | None] = mapped_column(sa.ForeignKey("usuarios.id"))
     creado: Mapped[datetime] = mapped_column(default=ahora)
     viajes_en_orden: Mapped[bool | None] = mapped_column()   # O2 test switch, same as on Usuario (the whole group goes in one mode)
+    chat_fijado: Mapped[int | None] = mapped_column(nullable=True)   # id of the pinned chat message (no FK)
 
 
 class MiembroGrupo(Base):
@@ -101,7 +102,8 @@ class ChatMensaje(Base):
     """Chat del grupo. `persona` = texto de alguien; `auto` = aviso (corrida, ciudad...) con `dato` y texto armado al leer.
     `clave` única por grupo da idempotencia a los automáticos. Borrar deja `borrado` y quita texto (y autor al borrar la cuenta)."""
     __tablename__ = "chat_mensajes"
-    __table_args__ = (sa.UniqueConstraint("grupo_id", "clave", name="uq_chat_grupo_clave"), sa.Index("ix_chat_grupo_id_id", "grupo_id", "id"))
+    __table_args__ = (sa.UniqueConstraint("grupo_id", "clave", name="uq_chat_grupo_clave"), sa.Index("ix_chat_grupo_id_id", "grupo_id", "id"),
+                      sa.Index("ix_chat_grupo_cambiado", "grupo_id", "cambiado"))
     id: Mapped[int] = mapped_column(primary_key=True)
     grupo_id: Mapped[int] = mapped_column(sa.ForeignKey("grupos.id"), index=True)
     autor_id: Mapped[int | None] = mapped_column(sa.ForeignKey("usuarios.id"), nullable=True)
@@ -114,6 +116,10 @@ class ChatMensaje(Base):
     foto_alto: Mapped[int | None] = mapped_column(nullable=True)
     borrado: Mapped[bool] = mapped_column(default=False)
     creado: Mapped[datetime] = mapped_column(default=ahora)
+    respuesta_a: Mapped[int | None] = mapped_column(nullable=True)   # id of the quoted message (no FK: the original may be gone)
+    editado: Mapped[datetime | None] = mapped_column(nullable=True)  # when the author last edited the text
+    cambiado: Mapped[datetime | None] = mapped_column(nullable=True)   # last edit/delete/reaction/pin: feeds the `cambios` poll
+    album: Mapped[str | None] = mapped_column(sa.String(36), nullable=True)   # photos sent together share it
 
 
 class ChatReaccion(Base):
