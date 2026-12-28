@@ -656,8 +656,10 @@ def vista_hoy(pais: dict, ruta: dict, sentido: str, zona: str, km: float | None,
             pendientes.append((paso, zona, vestuario_motor.paso_id(zona, vista, km, sentido)))
     # a walking route shows its own km (`total`, `km`) and, only then, the discreet line «<ruta> · versión caminata» (`version`)
     version = {"version": i18n.t("viaje.version_caminata", idioma, ruta=vista["nombre"])} if ruta.get("caminata") else {}
+    # an ordered trip's route is a stage («Mérida a Progreso»): the arrival says the place it reaches («Progreso»)
+    lugar = {"lugar": vista["paradas"][-1]["nombre"]} if zona in orden.TRIPS and vista.get("paradas") and sentido != "regreso" else {}
     return {"ruta_id": ruta["id"], "ruta": vista["nombre"], "sentido": sentido, "total": ruta["km"],
-            "lugares": lugares_de(salida, vista, zona, avance["km"], idioma, sentido), "zona": zona, **avance, **version}
+            "lugares": lugares_de(salida, vista, zona, avance["km"], idioma, sentido), "zona": zona, **lugar, **avance, **version}
 
 
 def _tarjeta(db: Session, usuario: Usuario, pais: dict, ruta: dict, sentido: str, zona: str, km: float | None, idioma: str = "es", pendientes: list | None = None) -> dict:

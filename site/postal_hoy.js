@@ -43,6 +43,7 @@ const POSTAL_HOY = (() => {
   let nodo = null;
   let huella = "";
   let pidiendo = false;
+  let desplegada = false;   // several postcards start closed: one row, opened by a tap
 
   const marca = (id) => VISTOS.leer(`p:${id}`) || {};
   const todas = () => (typeof ui === "function" ? ui() : {}).postales || [];
@@ -79,23 +80,44 @@ const POSTAL_HOY = (() => {
   };
   const renglon = (postal, sola) => {
     const titulo = sola ? postal.titulo : postal.lugar;
-    const hasta = T("sitio.postal.hoy_hasta", { dia: postal.hasta });
     const boton = h("button", { type: "button", class: "ph-abrir", "data-postal": postal.id }, miniatura(postal),
-      h("span", { class: "ph-texto" },
-        h("b", {}, titulo),
-        h("span", {}, sola ? postal.de : `${postal.de} · ${hasta}`),
-        sola ? h("span", {}, hasta) : null),
+      h("span", { class: "ph-texto" }, h("b", {}, titulo), h("span", {}, postal.de)),
       h("span", { class: "ph-punto", role: "img", "aria-label": T("sitio.postal.hoy_nueva") }));
     boton.addEventListener("click", () => abrirPostal(postal.id, { volver: boton, alCerrar: actualizarPuntos }));
     const sigue = postal.sigue ? h("a", { class: "ph-sigue", href: postal.sigue }, T("sitio.postal.hoy_sigue")) : null;
     return h("div", { class: "ph-renglon" }, boton, sigue);
   };
+  /** «Izamal y Hoctún», «Izamal, Hoctún y Tixkokob», «Izamal, Hoctún y 3 más»: never more than two names plus the count. */
+  const lugares = (lista) => {
+    const nombres = lista.map((postal) => postal.lugar);
+    if (nombres.length <= 3) {
+      const antes = nombres.slice(0, -1).join(", ");
+      return nombres.length === 1 ? nombres[0] : T("sitio.postal.firma_y", { a: antes, b: nombres[nombres.length - 1] });
+    }
+    return T("sitio.postal.firma_mas", { nombres: nombres.slice(0, 2).join(", "), n: nombres.length - 2 });
+  };
+  /** The notice goes away on the day of the newest one (Python sends the newest first); the postcards stay in the Passport. */
+  const nota = (lista) => {
+    const clave = lista.length === 1 ? "sitio.postal.hoy_nota" : "sitio.postal.hoy_nota_varias";
+    return h("p", { class: "ph-nota" }, T(clave, { dia: lista[0].hasta }));
+  };
   const armar = (lista) => {
     const sola = lista.length === 1;
     const quita = h("button", { type: "button", class: "ph-quitar", "aria-label": T("sitio.postal.hoy_quitar") }, "✕");
     quita.addEventListener("click", () => descartar(lista));
-    const titulo = sola ? null : h("h2", { class: "ph-titulo" }, T("sitio.postal.hoy_varias", { n: lista.length }));
-    return h("section", { class: `ph-card ancha ${sola ? "ph-sola" : "ph-varias"}` }, titulo, ...lista.map((p) => renglon(p, sola)), quita);
+    if (sola) return h("section", { class: "ph-card ancha ph-sola" }, renglon(lista[0], true), nota(lista), quita);
+    const cuantas = T("sitio.postal.hoy_varias", { n: lista.length });
+    const dentro = h("div", { class: "ph-lista", hidden: !desplegada }, ...lista.map((p) => renglon(p, false)), nota(lista));
+    const resumen = h("button", { type: "button", class: "ph-resumen", "aria-expanded": String(desplegada) },
+      h("span", { class: "ph-titulo" }, T("sitio.postal.hoy_resumen", { titulo: cuantas, lugares: lugares(lista) })),
+      h("span", { class: "ph-chev", "aria-hidden": "true" }, "›"));
+    resumen.addEventListener("click", () => {
+      desplegada = !desplegada;
+      resumen.setAttribute("aria-expanded", String(desplegada));
+      dentro.hidden = !desplegada;
+      resumen.parentNode.classList.toggle("ph-abierta", desplegada);
+    });
+    return h("section", { class: `ph-card ancha ph-varias${desplegada ? " ph-abierta" : ""}` }, resumen, dentro, quita);
   };
   /** The dot of «new» only hides: nothing is rebuilt and the card keeps its height and its focus. */
   function actualizarPuntos() {

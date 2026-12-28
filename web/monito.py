@@ -115,7 +115,8 @@ def armar(db, request: Request, usuario, zona: str | None) -> dict:
     del_viaje = en_viaje.get("zona") if en_viaje.get("estado") in ("en_camino", "llego") else None
     unidas = vestuario_web.unificar((*datos_viaje.PAISES, *visibles), visibles)   # one place, one chip: the old zone is the ordered trip's
     del_viaje = vestuario_web.unificar([del_viaje], visibles)[0] if del_viaje else None
-    zonas = [z for z in unidas if ganadas.get(z) or z == del_viaje]
+    con_premio = set(vestuario_web.unificar([x.zona for x in premios_web.todos(db, usuario.id) if x.zona in premios_web.zonas()], visibles))   # a dance or pet alone gives its zone a tab
+    zonas = [z for z in unidas if ganadas.get(z) or z == del_viaje or z in con_premio]
     zona = vestuario_web.unificar([zona], visibles)[0] if zona else None   # a link to the old zone lands on the place
     zona = zona if zona in zonas else (zonas[0] if zonas else None)
     cara = {"foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id), "reloj": usuario.id in tubo.con_reloj(db, [usuario.id])}

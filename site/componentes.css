@@ -988,6 +988,10 @@ a.cb-auto:focus-visible, .cb-mas:focus-visible { outline: 2px solid var(--focus)
 .cc-enviar { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .cc-enviar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cc-campo:last-child { padding-right: 14px; }
+.cc-campo::placeholder { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }   /* one line, never cut in the middle of the second */
+[data-letra=grande] .cc-campo::placeholder { font-size: var(--text-m); }
+[data-letra=muy_grande] .cc-campo::placeholder { font-size: var(--text-s); }
+[data-letra=muy_grande] .cc-campo { padding-left: var(--space-10); }
 .cc-enviar:disabled { opacity: .45; cursor: default; }
 .cc-adjuntar { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-2); cursor: pointer; }
 .cc-adjuntar:hover { background: var(--accent-bg); color: var(--ink); }
@@ -1352,6 +1356,9 @@ body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats a:nth-child(4) { gr
   overflow-wrap: anywhere; font: 700 var(--text-m)/1.2 var(--font-sans); }
 .dg-atras-caras { --sg-fondo: var(--page); width: auto; }
 .dg-atras-caras:empty { display: none; }
+/* big letter (the whole app is zoomed, so the row has far fewer pixels): the faces go first, the group's name is what must be read */
+[data-letra=grande] .dg-atras-caras, [data-letra=muy_grande] .dg-atras-caras { display: none; }
+[data-letra=muy_grande] .dg-atras-n { min-width: 5em; max-height: 3.6em; -webkit-line-clamp: 3; }
 @media (max-width: 379px) {
   .dg-atras { gap: var(--space-4); }
   .dg-atras .boton.sec:not(.dg-campana) { padding-inline: var(--space-10); }
@@ -1394,8 +1401,10 @@ body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats a:nth-child(4) { gr
 .aporte-barra i { display: block; height: 100%; }
 .aporte-ley { display: flex; flex-wrap: nowrap; gap: var(--space-12); overflow: hidden; min-height: 1.4em; font: 400 var(--text-xs)/1.4 var(--font-sans); }
 .aporte-it { display: inline-flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 0 1 auto; }
+.aporte-it:first-child { flex-shrink: 0; }   /* «Tú» is short: with big letter the others give way, never the viewer's own name down to nothing */
 .aporte-it u { flex: none; width: .7em; height: .7em; border-radius: var(--radius-pill); text-decoration: none; }
 .aporte-n { min-width: 0; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-letra=muy_grande] .aporte-km { display: none; }   /* no room for names AND km: the names stay, the km are in the sheet one tap away */
 .aporte-km { flex: none; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .aporte-mas { flex: none; color: var(--ink-2); white-space: nowrap; }
 .aporte-total { min-height: 1.4em; color: var(--ink-2); font: 600 var(--text-s)/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }

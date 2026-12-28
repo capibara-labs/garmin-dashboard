@@ -113,6 +113,7 @@ const MONITO = (() => {
       acc.replaceChildren();
       lista.querySelectorAll(".mm-aqui").forEach((n) => n.remove());   // the action lives on the tapped row, never far from it
       lista.querySelectorAll(".mm-par.con-accion").forEach((n) => n.classList.remove("con-accion"));
+      lista.querySelectorAll(".mm-fila").forEach((f) => f.style.removeProperty("--accion-ancho"));
       if (x.estado === "candado" || x.mejora_de) return;   // por ganar: sin botón; una mejora siempre sigue a su base
       const aviso = h("span", { class: "mm-aviso", role: "alert" });
       const boton = DS.boton(T(x.estado === "puesta" ? "sitio.monito.quitar" : "sitio.monito.poner"), { chico: true, variante: x.estado === "puesta" ? "sec" : undefined, onclick: async () => {
@@ -128,6 +129,8 @@ const MONITO = (() => {
       boton.classList.add("mm-aqui");
       fila.parentNode.classList.add("con-accion");
       fila.parentNode.append(boton);
+      // the name makes room for the button, never under it
+      if (boton.offsetWidth) fila.style.setProperty("--accion-ancho", `${boton.offsetWidth}px`);
     }
     escena.addEventListener("click", baila);
 

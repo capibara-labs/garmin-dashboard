@@ -368,3 +368,24 @@ console.log(JSON.stringify({
     assert r["cambioEtapa"] == {"corrio": True, "guardado": "130"}
     assert r["otraPieza"] == {"corrio": True, "guardado": "170"}
     assert r["sinCambio"]["corrio"] is False and r["primera"]["corrio"] is False
+
+
+def test_a_row_of_the_menu_that_goes_inside_the_app_closes_the_menu(web_ctx):
+    m, cl = persona_en_baja(web_ctx, km=40.0)
+    out = abrir(m, cl, "#viaje/mio", """
+const menu = () => q("#menu-pop")[0];
+const filas = [];
+for (let i = 0; i < 6; i++) {
+  q('#encabezado [aria-label="Menú"]')[0].click(); await asentar(3);
+  const ligas = q("#menu-pop a, #menu-pop button");
+  if (i >= ligas.length) break;
+  const nombre = ligas[i].textContent;
+  ligas[i].addEventListener("click", (ev) => ev.preventDefault());   // no real navigation in node
+  ligas[i].click();
+  document.toca("click", { target: ligas[i] });   // the fake DOM does not bubble: the page listens on the document
+  await asentar(3);
+  filas.push([nombre, menu().hidden]);
+}
+return { filas };
+""")
+    assert out["filas"] and all(cerrado for _, cerrado in out["filas"]), out["filas"]

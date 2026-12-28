@@ -272,3 +272,43 @@ def test_a_purely_personal_prize_is_announced_in_no_chat(web_ctx):
         premios.revisar_tras_actividad(db, ana, HOY)
         assert premios.ganados_de(db, ana, "yucatan")["baile1"].avisado
         assert avisos_de(db, ana) == []
+
+
+def _cinco(db, comparten=5):
+    """Five members in a group; `comparten` of them share activities (the others have no line). Each one's line for the same dance and the same piece of clothing."""
+    gente = [usuario(db, n) for n in ("Rosa", "Jesus", "Ana", "Beto", "Cris")]
+    g, _ = grupo(db, gente, "yucatan_orden", "yu_progreso", date(2026, 11, 1))
+    for u in gente[comparten:]:
+        db.get(Usuario, u).compartir_actividades = False
+    filas = []
+    for i, u in enumerate(gente[:comparten]):
+        for clave in ("baile1", "lentes"):
+            m = ChatMensaje(grupo_id=g.id, autor_id=u, tipo="auto", clave=f"u{u}:premio:yucatan_orden:{clave}",
+                            dato={"tipo": "premio", "zona": "yucatan_orden", "clave": clave, "url": f"/#juntos/persona/{u}"})
+            db.add(m)
+            filas.append(m)
+    db.commit()
+    return gente, g, filas
+
+
+def test_some_members_winning_the_same_prize_are_one_line_with_their_names(web_ctx):
+    with web_ctx.sesiones() as db:
+        gente, g, filas = _cinco(db, comparten=4)   # the fifth does not share activities: no line, so nobody says «Todos»
+        textos = chat.juntar_bailes(db, g.id, filas, "es")
+        baile = [m for m in filas if m.dato["clave"] == "baile1"]
+        ropa = [m for m in filas if m.dato["clave"] == "lentes"]
+        assert [textos.get(m.id, "visible") for m in baile] == [None, None, None, "Rosa, Jesus y 2 más ganaron un baile nuevo: Jarana 1"]
+        assert textos[ropa[-1].id].startswith("Rosa, Jesus y 2 más ganaron una prenda nueva: ") and all(textos[m.id] is None for m in ropa[:-1])
+        assert chat.juntar_bailes(db, g.id, filas, "en")[baile[-1].id] == "Rosa, Jesus and 2 more won a new dance: Jarana 1"
+
+
+def test_a_viewer_who_blocked_someone_does_not_see_their_name_in_the_joined_line(web_ctx):
+    with web_ctx.sesiones() as db:
+        gente, g, filas = _cinco(db, comparten=5)
+        baile = [m for m in filas if m.dato["clave"] == "baile1"]
+        sin_ana = chat.juntar_bailes(db, g.id, filas, "es", ver=lambda m: m.autor_id != gente[2])
+        assert sin_ana[baile[-1].id] == "Rosa, Jesus y 2 más ganaron un baile nuevo: Jarana 1"
+        todos = chat.juntar_bailes(db, g.id, filas, "es")
+        assert todos[baile[-1].id] == "Todos ganaron un baile nuevo: Jarana 1"   # all five active members won it
+        tres = chat.juntar_bailes(db, g.id, [m for m in filas if m.autor_id in gente[:3]], "es", {*gente})
+        assert tres[next(m for m in filas if m.autor_id == gente[2] and m.dato["clave"] == "baile1").id] == "Rosa, Jesus y Ana ganaron un baile nuevo: Jarana 1"

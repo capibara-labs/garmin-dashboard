@@ -294,14 +294,24 @@ def _cita(o: ChatMensaje | None, rid: int, usuario: Usuario, gid: int, ocultos: 
             "texto": texto if len(texto) <= CITA_MAX else texto[:CITA_MAX - 1].rstrip() + "…", "foto": bool(o.foto_clave), "borrado": False}
 
 
-def juntar_bailes(db: Session, gid: int, filas: list[ChatMensaje], idioma: str, activos: set[int] | None = None) -> dict:
-    """When every active member of the group won the same dance, those lines become ONE («Todos ganaron un baile nuevo: Jarana 1»).
-    Lines of members for whom the dance is not new from THIS group's trip (it came from another trip, or they put 0 km in this one) are hidden and do
-    not count toward «everyone»: «Todos» is said only when every active member really earned it here.
-    -> {message id: None (hidden) | text (the last line of the set, said for all)}; empty when no dance was won by everyone."""
+def _nombres_premio(nombres: list[str], idioma: str) -> str:
+    """The people of a joined prize line: up to three by name («Ana, Beto y Cris»), more as «Rosa, Jesús y 3 más» (the first two and how many are left)."""
+    if len(nombres) <= 3:
+        return _lista_nombres(nombres, idioma)
+    return i18n.t("chat.auto.nombres_mas", idioma, nombres=", ".join(nombres[:2]), n=len(nombres) - 2)
+
+
+def juntar_bailes(db: Session, gid: int, filas: list[ChatMensaje], idioma: str, activos: set[int] | None = None, ver=None) -> dict:
+    """The prize lines (dances and pieces of clothing) of the same prize become ONE line, so a group that wins together does not fill the chat with N
+    notices: when every active member won it, «Todos ganaron un baile nuevo: Jarana 1»; when only some did, «Rosa, Jesús y 3 más ganaron un baile nuevo:
+    Jarana 1» naming those whose line the viewer can see (`ver(message)`: someone who does not share activities or is blocked is not named and never makes it «Todos»).
+    Lines of members for whom the prize is not new from THIS group's trip (it came from another trip, or they put 0 km in this one) are hidden and do
+    not count: «Todos» is said only when every active member really earned it here.
+    -> {message id: None (hidden) | text (the last line of the set, said for all)}; empty when nobody won the same prize twice."""
     if activos is None:
         activos = {u for (u,) in db.execute(select(MiembroGrupo.usuario_id).where(MiembroGrupo.grupo_id == gid, MiembroGrupo.pausado.is_(False)))}
-    por_baile: dict[tuple, list[ChatMensaje]] = {}
+    ver = ver or (lambda m: True)
+    por_premio: dict[tuple, list[ChatMensaje]] = {}
     mudos_de: dict[int, set] = {}
     salida: dict = {}
     for m in filas:
@@ -311,8 +321,9 @@ def juntar_bailes(db: Session, gid: int, filas: list[ChatMensaje], idioma: str, 
                 mudos_de[m.autor_id] = premios.silenciados(db, m.autor_id)[0]
             if (d.get("zona"), d.get("clave")) in mudos_de[m.autor_id]:
                 salida[m.id] = None
-        if m.tipo == "auto" and not m.borrado and d.get("tipo") == "premio" and str(d.get("clave")).startswith("baile") and m.autor_id:
-            por_baile.setdefault((d.get("zona"), d.get("clave")), []).append(m)
+        if m.tipo == "auto" and not m.borrado and d.get("tipo") == "premio" and m.autor_id and (
+                str(d.get("clave")).startswith("baile") or d.get("clave") in premios_motor.ROPA):
+            por_premio.setdefault((d.get("zona"), d.get("clave")), []).append(m)
     memo: dict[int, tuple[dict, set]] = {}
 
     def ganado_aqui(uid: int, zona: str, clave: str) -> bool:
@@ -321,17 +332,32 @@ def juntar_bailes(db: Session, gid: int, filas: list[ChatMensaje], idioma: str, 
         origenes, mudos = memo[uid]
         return origenes.get((zona, clave), f"g{gid}") == f"g{gid}" and (zona, clave) not in mudos
 
-    for (zona, clave), todos in por_baile.items():
+    for (zona, clave), todos in por_premio.items():
         msgs = [m for m in todos if ganado_aqui(m.autor_id, zona, clave)]
         for m in todos:
             if m not in msgs:
                 salida[m.id] = None
-        if len(activos) < 2 or {m.autor_id for m in msgs} != activos or zona not in premios.zonas():
+        if zona not in premios.zonas():
             continue
-        baile = i18n.t(f"monito.baile.{zona}", idioma, n=clave[-1])
+        msgs = [m for m in msgs if ver(m)]
+        if len(msgs) < 2:
+            continue
+        ropa = clave in premios_motor.ROPA
+        if ropa and clave not in premios_motor.COSA_DE_ROPA.get(zona, {}):
+            continue
+        cosa = i18n.t(f"viaje.cosa.{premios_motor.COSA_DE_ROPA[zona][clave]}", idioma) if ropa else i18n.t(f"monito.baile.{zona}", idioma, n=clave[-1])
+        tipo = "ropa" if ropa else "baile"
+        if {m.autor_id for m in msgs} == activos and len(activos) >= 2:
+            texto = i18n.t(f"chat.auto.premio_{tipo}_todos", idioma, **({"cosa": cosa} if ropa else {"baile": cosa}))
+        else:
+            quienes = {u.id: u for u in db.scalars(select(Usuario).where(Usuario.id.in_({m.autor_id for m in msgs}), Usuario.borrado.is_(None)))}
+            nombres = list(dict.fromkeys(_pila(quienes[m.autor_id]) for m in msgs if m.autor_id in quienes))
+            if len(nombres) < 2:
+                continue
+            texto = i18n.t(f"chat.auto.premio_{tipo}_varios", idioma, nombres=_nombres_premio(nombres, idioma), **({"cosa": cosa} if ropa else {"baile": cosa}))
         for m in msgs[:-1]:
             salida[m.id] = None
-        salida[msgs[-1].id] = i18n.t("chat.auto.premio_baile_todos", idioma, baile=baile)
+        salida[msgs[-1].id] = texto
     return salida
 
 
@@ -406,7 +432,10 @@ def _armar_en(db: Session, request: Request, usuario: Usuario, gid: int, admin: 
     noms = menciones.nombres(db, gid, set().union(*(menciones.ids_de(t) for t in textos)) - ocultos.people)
     idioma = request.state.idioma
     citas = {rid: _cita(o, rid, usuario, gid, ocultos, autores, noms, idioma) for rid, o in originales.items()}
-    juntos = juntar_bailes(db, gid, [m for m in filas if m.autor_id not in pausados], request.state.idioma)
+    def se_ve(m: ChatMensaje) -> bool:   # the line the viewer would see: its author shares activities and is not blocked or reported
+        autor = autores.get(m.autor_id)
+        return autor is not None and autor.compartir_actividades and not ocultos.message(m)
+    juntos = juntar_bailes(db, gid, [m for m in filas if m.autor_id not in pausados], request.state.idioma, ver=se_ve)
     juntos |= {i: None for i in entradas_repetidas(filas)}
     visibles = []
     for m in sorted(filas, key=lambda x: (x.creado, x.id)):   # strictly by time: a line written late but dated earlier goes where it happened
