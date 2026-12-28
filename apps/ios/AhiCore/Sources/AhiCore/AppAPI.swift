@@ -67,10 +67,13 @@ public protocol HttpTransport {
 public struct AppAPI {
     let base: String
     let transport: HttpTransport
+    /// The random value of this phone, sent with the sign-in code calls so nobody else can use up its codes. nil = not sent.
+    let mark: String?
 
-    public init(base: String, transport: HttpTransport) {
+    public init(base: String, transport: HttpTransport, mark: String? = nil) {
         self.base = base.hasSuffix("/") ? String(base.dropLast()) : base
         self.transport = transport
+        self.mark = mark
     }
 
     /// SHA-256 as lowercase hex: what the app gives Apple as `request.nonce` (the server compares the token's claim to it).
@@ -83,11 +86,16 @@ public struct AppAPI {
     public func nonceRequest() -> HttpRequest { HttpRequest(method: "GET", url: base + "/api/app/nonce", body: nil) }
 
     public func codeRequest(email: String, language: String) -> HttpRequest {
-        post("/api/app/codigo", ["correo": email, "idioma": language, "nuevo_ok": true])
+        post("/api/app/codigo", marked(["correo": email, "idioma": language, "nuevo_ok": true]))
     }
 
     public func enterRequest(email: String, code: String) -> HttpRequest {
-        post("/api/app/entrar", ["correo": email, "codigo": code, "nuevo_ok": true])
+        post("/api/app/entrar", marked(["correo": email, "codigo": code, "nuevo_ok": true]))
+    }
+
+    private func marked(_ body: [String: Any]) -> [String: Any] {
+        guard let mark else { return body }
+        return body.merging(["navegador": mark]) { old, _ in old }
     }
 
     public func googleRequest(idToken: String, nonce: String) -> HttpRequest {

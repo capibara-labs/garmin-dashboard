@@ -98,8 +98,9 @@ class TransporteHttp(private val userAgent: String, private val sesion: String? 
     }
 }
 
-/** Cliente de la API de las apps en /api/app (docs/REQUISITOS_NATIVA.md, sección 8). Bloquea: usar en IO. */
-class ApiApp(private val base: String, private val transporte: Transporte) {
+/** Cliente de la API de las apps en /api/app (docs/REQUISITOS_NATIVA.md, sección 8). Bloquea: usar en IO.
+ *  [mark]: the random value of this phone, sent with the sign-in code calls so nobody else can use up its codes. */
+class ApiApp(private val base: String, private val transporte: Transporte, private val mark: () -> String? = { null }) {
 
     fun nonce(): Resultado<String> = llamar("GET", "/api/app/nonce", null) { j ->
         j.optString("nonce").takeIf { it.isNotEmpty() }
@@ -107,13 +108,13 @@ class ApiApp(private val base: String, private val transporte: Transporte) {
 
     /** Pide el código por correo. El servidor siempre contesta 200. */
     fun pedirCodigo(correo: String, idioma: String): Resultado<Unit> =
-        llamar("POST", "/api/app/codigo", JSONObject().put("correo", correo).put("idioma", idioma).put("nuevo_ok", true)) { j ->
+        llamar("POST", "/api/app/codigo", JSONObject().put("correo", correo).put("idioma", idioma).put("nuevo_ok", true).put("navegador", mark())) { j ->
             // Only a confirmed {"ok": true} counts as sent; any other 2xx body is not a success.
             if (j.optBoolean("ok", false)) Unit else null
         }
 
     fun entrar(correo: String, codigo: String): Resultado<Entrada> =
-        llamar("POST", "/api/app/entrar", JSONObject().put("correo", correo).put("codigo", codigo).put("nuevo_ok", true), ::entradaDe)
+        llamar("POST", "/api/app/entrar", JSONObject().put("correo", correo).put("codigo", codigo).put("nuevo_ok", true).put("navegador", mark()), ::entradaDe)
 
     fun google(idToken: String, nonce: String): Resultado<Entrada> =
         llamar("POST", "/api/app/google", JSONObject().put("id_token", idToken).put("nonce", nonce).put("nuevo_ok", true), ::entradaDe)

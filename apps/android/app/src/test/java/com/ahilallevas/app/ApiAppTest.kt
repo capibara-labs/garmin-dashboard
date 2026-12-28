@@ -37,6 +37,18 @@ class ApiAppTest {
         assertTrue(g.cuerpo!!.contains("\"nuevo_ok\":true"))
     }
 
+    @Test fun theCodeCallsCarryTheMarkOfThePhoneAndNothingWithoutOne() {
+        val f = Falso(RespuestaHttp(200, """{"ok":true}"""))
+        val a = ApiApp("https://ahilallevas.com/", f, { "0123456789abcdef" })
+        a.pedirCodigo("a@b.com", "es")
+        assertTrue(f.cuerpo!!.contains("\"navegador\":\"0123456789abcdef\""))
+        a.entrar("a@b.com", "123456")
+        assertTrue(f.cuerpo!!.contains("\"navegador\":\"0123456789abcdef\""))
+        val (b, g) = api(200, """{"ok":true}""")
+        b.pedirCodigo("a@b.com", "es")
+        assertTrue(!g.cuerpo!!.contains("navegador"))
+    }
+
     @Test fun estadoNuevoDaLaPaginaDeLaPregunta() {
         val (a, _) = api(200, """{"estado":"nuevo","url":"/cuenta/nueva/abc","cookie":{"name":"registro_nuevo","value":"abc","path":"/","max_age":1800,"secure":true}}""")
         assertEquals(Resultado.Ok(Entrada.Nueva("/cuenta/nueva/abc", CookieRegistro("registro_nuevo", "abc", 1800, true))), a.entrar("a@b.com", "1"))

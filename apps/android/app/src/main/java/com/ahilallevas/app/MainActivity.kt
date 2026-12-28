@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(this, SalidaActivity::class.java))
         }
         val base = BuildConfig.BASE_URL
-        val api = ApiApp(base, TransporteHttp(Urls.userAgent("Android", BuildConfig.VERSION_NAME)))
+        val api = ApiApp(base, TransporteHttp(Urls.userAgent("Android", BuildConfig.VERSION_NAME)), { PhoneMark.of(applicationContext) })
         CookieManager.getInstance().apply {   // on every start, with or without a saved session
             setAcceptCookie(true)
             setCookie(base, Inicio.cookieApp(BuildConfig.VERSION_NAME, base))

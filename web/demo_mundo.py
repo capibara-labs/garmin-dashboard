@@ -178,12 +178,13 @@ def al_dia(db: Session, settings, ahora_utc: datetime) -> Usuario:
 
 # --- the reviewer's code -------------------------------------------------------------------------------------------------------
 
-def gastar_codigo(db: Session, request: Request, correo: str, codigo: str) -> Usuario | None:
+def gastar_codigo(db: Session, request: Request, correo: str, codigo: str, navegador: str | None = None) -> Usuario | None:
     """Replaces `auth.gastar_codigo` in both code forms: the reviewer address takes the fixed code; any other address, the emailed code.
+    `navegador`: the mark the native app sends in the body; the web's comes in its cookie.
     Attempts on the reviewer account are limited per IP; nothing about the code is ever logged."""
     settings = request.app.state.settings
     if not es_revisor(settings, correo):
-        return auth.gastar_codigo(db, settings.secret_key, correo, codigo, request.cookies.get(auth.COOKIE_NAVEGADOR))
+        return auth.gastar_codigo(db, settings.secret_key, correo, codigo, navegador or request.cookies.get(auth.COOKIE_NAVEGADOR))
     if not activo(settings):
         return None   # disabled: this account never has an emailed code (no inbox), so nothing can open it
     limite = request.app.state.__dict__.setdefault("limite_revisor_ip", auth.LimitePorIp(tope=10))

@@ -15,7 +15,7 @@ struct EntryView: View {
     @FocusState private var focus: Bool
     @Environment(\.colorScheme) private var colorScheme
     private let api = AppAPI(base: AppConfig.baseURL, transport: URLSessionTransport(
-        userAgent: AppURLs.applicationName(version: AppConfig.version)))
+        userAgent: AppURLs.applicationName(version: AppConfig.version)), mark: PhoneMark.value)
 
     private var p: UIPalette { UIPalette(settings.palette) }
     private func tr(_ key: String) -> String { settings.tr(key) }

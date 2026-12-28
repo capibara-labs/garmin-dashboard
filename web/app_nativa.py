@@ -102,6 +102,12 @@ def nonce(request: Request):
     return {"nonce": _nuevo_nonce()}
 
 
+def _marca(d: dict) -> str | None:
+    """`navegador`: a random value each installed app keeps and sends when asking for a code and when using it (`auth.gastar_codigo`). Old apps: None."""
+    v = d.get("navegador")
+    return v if isinstance(v, str) and 16 <= len(v) <= 100 else None
+
+
 @router.post("/api/app/codigo")
 def codigo(request: Request, db=Depends(get_db)):
     d = _json(request)
@@ -121,7 +127,7 @@ def codigo(request: Request, db=Depends(get_db)):
         u = u or auth.crear_o_buscar(db, correo)
         if u:
             idioma = d.get("idioma") if d.get("idioma") in i18n.idiomas() else (u.idioma or "es")
-            c = auth.crear_codigo(db, cfg.secret_key, u)
+            c = auth.crear_codigo(db, cfg.secret_key, u, _marca(d))
             if c:
                 request.app.state.enviar(cfg, auth.normalizar_correo(str(d.get("correo", ""))), i18n.t("correo.codigo_asunto", idioma), i18n.t("correo.codigo_texto", idioma, codigo=c))
     return {"ok": True}   # siempre lo mismo
@@ -132,7 +138,7 @@ def entrar(request: Request, db=Depends(get_db)):
     if not _permite(request):
         return _error(429)
     d = _json(request)
-    u = demo_mundo.gastar_codigo(db, request, str(d.get("correo", "")), str(d.get("codigo", "")))
+    u = demo_mundo.gastar_codigo(db, request, str(d.get("correo", "")), str(d.get("codigo", "")), _marca(d))
     if u is None and d.get("nuevo_ok") is True:
         from . import registro_nuevo
         token = registro_nuevo.gastar_codigo(db, request.app.state.settings.secret_key, str(d.get("correo", "")), str(d.get("codigo", "")), desde_app=True)

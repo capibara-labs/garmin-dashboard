@@ -94,6 +94,14 @@ final class AppAPITests: XCTestCase {
         XCTAssertEqual(f.last?.url, "https://ahilallevas.com/api/app/codigo")
         XCTAssertEqual(json(f.last), ["correo": "a@b.com", "idioma": "es", "nuevo_ok": "1"])
     }
+    func testTheCodeCallsCarryTheMarkOfThePhone() async {
+        let f = Fake(200, #"{"ok": true}"#)
+        let marked = AppAPI(base: "https://ahilallevas.com/", transport: f, mark: "0123456789abcdef")
+        _ = await marked.requestCode(email: "a@b.com", language: "es")
+        XCTAssertEqual(json(f.last)["navegador"], "0123456789abcdef")
+        _ = await marked.enter(email: "a@b.com", code: "1")
+        XCTAssertEqual(json(f.last)["navegador"], "0123456789abcdef")
+    }
 }
 
 final class EntryFlowTests: XCTestCase {

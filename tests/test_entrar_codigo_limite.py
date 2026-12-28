@@ -80,3 +80,24 @@ def test_a_browser_that_already_signed_in_keeps_its_own_count_of_codes(web_ctx):
     assert len(web_ctx.enviados) == sent   # the account's hour is used up for a stranger
     entrar(web_ctx, owner, "a@x.com")
     assert len(web_ctx.enviados) == sent + 1
+
+
+def test_the_native_app_is_protected_by_the_mark_it_sends(web_ctx):
+    crear_usuario(web_ctx, "a@x.com")
+    phone, stranger = _browser(web_ctx), _browser(web_ctx)
+    mine, other = {"correo": "a@x.com", "navegador": "m" * 36}, {"correo": "a@x.com", "navegador": "o" * 36}
+    assert phone.post("/api/app/codigo", json=mine).status_code == 200
+    code = codigo_de(web_ctx)
+    for body in (other, {"correo": "a@x.com"}):   # another phone, and an old app without a mark
+        stranger.post("/api/app/codigo", json=body)
+        for _ in range(auth.INTENTOS_CODIGO + 1):
+            assert stranger.post("/api/app/entrar", json={**body, "codigo": "000000"}).status_code == 400
+    assert phone.post("/api/app/entrar", json={**mine, "codigo": code}).json()["sesion"]
+
+
+def test_an_old_app_without_a_mark_still_signs_in(web_ctx):
+    crear_usuario(web_ctx, "a@x.com")
+    cl = _browser(web_ctx)
+    for mark in ({}, {"navegador": 7}, {"navegador": "short"}):
+        cl.post("/api/app/codigo", json={"correo": "a@x.com", **mark})
+        assert cl.post("/api/app/entrar", json={"correo": "a@x.com", "codigo": codigo_de(web_ctx), **mark}).json()["sesion"]
