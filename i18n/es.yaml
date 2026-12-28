@@ -595,6 +595,8 @@ err.salto_fijo: "Repetir ya no se puede deshacer: solo durante la misma semana e
 err.no_carrera: "Esa carrera ya no existe."
 err.no_viaje: "Ese viaje ya no existe."
 err.fecha_lejana: "Esa fecha está demasiado lejos. Revisa el año."
+err.muchos_cambios_t: "Demasiados cambios por hoy"
+err.muchos_cambios: "Ya guardaste muchísimos cambios en las últimas 24 horas. Tus datos están bien; intenta de nuevo mañana."
 err.no_evento: "Ese evento ya no existe."
 err.rep_anidada: "Esta sesión tiene repeticiones dentro de repeticiones y no se puede editar aquí."
 err.sin_pasos: "La sesión necesita al menos un paso"

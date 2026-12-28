@@ -2,11 +2,11 @@
 lo usa (`usuarios.verificado` sigue en None) la cuenta se borra a las 24 h con todo lo suyo. Sin rutas; la corre `web.cli limpiar-cuentas`."""
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import Session
 
 from .cuenta import borrar_cuenta
-from .modelos import RegistroPendiente, Usuario, ahora
+from .modelos import ClienteOAuth, CodigoOAuth, RegistroPendiente, TokenOAuth, Usuario, ahora
 
 HORAS = 24
 
@@ -16,6 +16,10 @@ def limpiar_sin_verificar(db: Session, ahora_: datetime | None = None) -> int:
     No las anota en `cuentas_borradas`: esa tabla cuenta personas que se fueron, y estas nunca llegaron."""
     corte = (ahora_ or ahora()) - timedelta(hours=HORAS)
     db.execute(delete(RegistroPendiente).where(RegistroPendiente.expira < corte))   # parked «¿Es tu primera vez?» sign-ins nobody answered
+    # AIs that registered and nobody connected (anybody can register one)
+    db.execute(delete(CodigoOAuth).where(CodigoOAuth.expira < corte))
+    db.execute(delete(ClienteOAuth).where(ClienteOAuth.creado < corte, ~exists().where(TokenOAuth.client_id == ClienteOAuth.client_id),
+                                          ~exists().where(CodigoOAuth.client_id == ClienteOAuth.client_id)))
     db.commit()
     ids = db.scalars(select(Usuario.id).where(Usuario.verificado.is_(None), Usuario.es_admin.is_(False), Usuario.creado < corte)).all()
     for uid in ids:

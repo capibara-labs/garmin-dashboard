@@ -595,6 +595,8 @@ err.salto_fijo: "Repeating can no longer be undone: only during the same week it
 err.no_carrera: "That race no longer exists."
 err.no_viaje: "That trip no longer exists."
 err.fecha_lejana: "That date is too far away. Check the year."
+err.muchos_cambios_t: "Too many changes for today"
+err.muchos_cambios: "You have saved a great many changes in the last 24 hours. Your data is fine; try again tomorrow."
 err.no_evento: "That event no longer exists."
 err.rep_anidada: "This session has repetitions inside repetitions and can't be edited here."
 err.sin_pasos: "The session needs at least one step"

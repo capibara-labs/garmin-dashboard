@@ -8,6 +8,8 @@ from . import pauses
 SOURCES = ("hc", "apple")
 MAX_ACTIVITIES = 200
 MAX_SAMPLES = 20_000
+KEPT_SAMPLES = 720   # stored per activity: one every 5 s for an hour, every 20 s for a marathon (plenty for minutes per zone)
+MAX_SLICE_S = 30
 MAX_DELETED = 1000
 MAX_RESTING = 400
 MAX_DURATION_S = 24 * 3600
@@ -153,7 +155,21 @@ def _samples(raw, duration_s: float) -> list | None:
         if b is None or not 0 <= t <= duration_s + 60:
             raise SourceError("fc")
         out.append([round(t), b])
-    return out
+    return thin(out)
+
+
+def thin(samples: list) -> list:
+    """At most `KEPT_SAMPLES` (or one every `MAX_SLICE_S`, for a run of many hours: the motor reads a longer gap as a pause): equal slices of time, each with its first second and its mean. Every page of a person and of their groups reads the
+    samples of all their activities, so an upload of 20,000 per run made everybody's pages slow and could take the server's memory."""
+    if len(samples) <= KEPT_SAMPLES:
+        return samples
+    samples = sorted(samples)
+    start = samples[0][0]
+    step = min((samples[-1][0] - start + 1) / KEPT_SAMPLES, MAX_SLICE_S)
+    slices: dict[int, list] = {}
+    for t, bpm in samples:
+        slices.setdefault(int((t - start) / step), []).append((t, bpm))
+    return [[s[0][0], round(sum(b for _, b in s) / len(s))] for s in slices.values()]
 
 
 def _offset_zone(start: datetime) -> str | None:

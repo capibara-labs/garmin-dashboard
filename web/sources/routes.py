@@ -38,6 +38,9 @@ def _conexion(db, header: str | None):
     return c if c is not None and c.revoked_at is None else None
 
 
+MAX_CONNECTIONS = 20   # keys kept per account: the oldest go when there are more (nobody has that many phones)
+
+
 @router.post("/api/app/conexion")
 def crear_conexion(request: Request, db=Depends(get_db)):
     """Creates a Health connection key for the session's account. The key is returned once; only its hash is kept."""
@@ -46,6 +49,10 @@ def crear_conexion(request: Request, db=Depends(get_db)):
         return _sin_sesion()
     key = secrets.token_urlsafe(32)
     db.add(ConexionFuente(usuario_id=u.id, key_hash=auth.hash_token(key)))
+    db.flush()
+    viejas = db.scalars(select(ConexionFuente).where(ConexionFuente.usuario_id == u.id).order_by(ConexionFuente.id.desc()).offset(MAX_CONNECTIONS)).all()
+    for c in viejas:
+        db.delete(c)
     db.commit()
     return {"conexion": key}
 

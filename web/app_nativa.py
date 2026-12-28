@@ -4,12 +4,12 @@ import json
 import secrets
 import threading
 import time
-from datetime import timezone
+from datetime import timedelta, timezone
 
 import httpx
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from dashboard import i18n
 
@@ -108,6 +108,13 @@ def _marca(d: dict) -> str | None:
     return v if isinstance(v, str) and 16 <= len(v) <= 100 else None
 
 
+def _cupo_viejas(db) -> bool:
+    """Old apps create the account when the code is asked for: the same hourly budget as `registro_nuevo.NUEVOS_POR_HORA`."""
+    from . import registro_nuevo
+    return db.scalar(select(func.count()).select_from(Usuario).where(
+        Usuario.verificado.is_(None), Usuario.creado > ahora() - timedelta(hours=1))) < registro_nuevo.NUEVOS_POR_HORA
+
+
 @router.post("/api/app/codigo")
 def codigo(request: Request, db=Depends(get_db)):
     d = _json(request)
@@ -124,7 +131,7 @@ def codigo(request: Request, db=Depends(get_db)):
             if c:
                 request.app.state.enviar(cfg, correo, i18n.t("correo.codigo_asunto", idioma), i18n.t("correo.codigo_texto", idioma, codigo=c))
             return {"ok": True}
-        u = u or auth.crear_o_buscar(db, correo)
+        u = u or (auth.crear_o_buscar(db, correo) if _cupo_viejas(db) else None)
         if u:
             idioma = d.get("idioma") if d.get("idioma") in i18n.idiomas() else (u.idioma or "es")
             c = auth.crear_codigo(db, cfg.secret_key, u, _marca(d))

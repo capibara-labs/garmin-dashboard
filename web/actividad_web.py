@@ -104,6 +104,8 @@ def guardar(request, form, usuario, db, atleta_id, actividad_id=None):
         fila = ActividadManual(usuario_id=atleta.id, **datos)
         db.add(fila)
     else:
+        if fila.origen != "mano":   # the heart rate of what a watch or phone sent is proof of it: a person cannot type it in
+            datos.pop("fc_prom", None)
         for k, v in datos.items():
             setattr(fila, k, v)
         fila.actualizada = ahora()

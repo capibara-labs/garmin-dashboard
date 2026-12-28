@@ -164,6 +164,8 @@ def _guardar(db, actor, a, desc, paquete, resumen=None) -> dict:
         c = cambios.aplicar_cambio(db, a, actor, "ia", desc, paquete, nota=resumen)
     except cambios.SinPermiso:
         raise Rechazo("No tienes permiso para cambiar a esa persona.")
+    except cambios.DemasiadosCambios:
+        raise Rechazo("Hoy ya se guardaron demasiados cambios. Intenta mañana.")
     return {"hecho": desc, "cambio_id": c.id,
             "para_deshacer": f"Llama a la herramienta `deshacer` con cambio_id={c.id}" +
                              ("" if cambios.puede_deshacer(c, snaps=cambios.instantanea(db, a.id, cambios.CAMPOS)) else " (este cambio no se puede deshacer: avísale a la persona)")}

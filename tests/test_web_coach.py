@@ -13,7 +13,7 @@ def test_sin_acceso_404_dar_ve_y_quitar_corta_con_sesion_abierta(web_ctx):
     assert coach.get(f"/a/{uid_a}/data.json").status_code == 404
     r = dar(atleta, "Coach@X.com")
     assert r.status_code == 303 and r.headers["location"] == "/coach?ok=1"
-    assert "coach@x.com" in atleta.get("/coach").text
+    assert "c•••@x.com" in atleta.get("/coach").text
     assert coach.get(f"/a/{uid_a}/ajustes").status_code == 200
     assert coach.get(f"/a/{uid_a}/data.json").status_code == 200
     with web_ctx.sesiones() as db:
@@ -21,7 +21,7 @@ def test_sin_acceso_404_dar_ve_y_quitar_corta_con_sesion_abierta(web_ctx):
     atleta.post(f"/coach/quitar/{fila}", data={"csrf": csrf_de(atleta.get("/coach").text)})
     for ruta in ("/ajustes", "/data.json", "/plan/acciones", "/historial", "/cuerpo"):   # misma sesión del coach, sin volver a entrar
         assert coach.get(f"/a/{uid_a}{ruta}").status_code == 404
-    assert "coach@x.com" not in atleta.get("/coach").text
+    assert "c•••@x.com" not in atleta.get("/coach").text
 
 
 def test_no_puedes_ser_tu_propio_coach_ni_saber_si_existe_la_cuenta(web_ctx):

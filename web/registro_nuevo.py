@@ -12,6 +12,7 @@ same flow (`vincular` is only called by the sign-in handlers right after a succe
 Native apps announce support with `nuevo_ok` (docs/CONTRATO_APP.md); the app opens the page in its WebView and exchanges a one-use
 `liga` for its session at `/app/listo` -> `POST /api/app/liga`."""
 import hmac
+import logging
 import secrets
 from datetime import timedelta
 
@@ -27,12 +28,14 @@ from .formas_entrar import es_relay
 from .modelos import RegistroPendiente, Usuario, ahora
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 
 COOKIE = "registro_nuevo"
 MIN_CODIGO = 10          # minutes an emailed code lives
 MIN_REGISTRO = 30        # minutes a verified registration waits for the answer
 INTENTOS = 5
 ENVIOS_POR_HORA = 5      # emailed codes per address
+NUEVOS_POR_HORA = 40     # codes to addresses with no account, all together: nobody uses us to mail strangers, and signing in stays apart
 METODOS = ("correo", "google", "apple")
 
 
@@ -82,6 +85,10 @@ def pedir_codigo(db, secret_key: str, correo: str, invitacion: str | None = None
                 RegistroPendiente.correo == correo, RegistroPendiente.metodo == "correo", RegistroPendiente.navegador == nav,
                 RegistroPendiente.verificado_en.is_(None), RegistroPendiente.usado_en.is_(None))):
             vieja.usado_en = ahora()   # one live code per address and browser (kept, so the hourly count still sees it)
+        if db.scalar(select(func.count()).select_from(RegistroPendiente).where(
+                RegistroPendiente.metodo == "correo", RegistroPendiente.creado > ahora() - timedelta(hours=1))) >= NUEVOS_POR_HORA:
+            log.error("sign-up codes: the hourly budget for new addresses is used up")
+            return None
         codigo = f"{secrets.randbelow(10**6):06d}"
         db.add(RegistroPendiente(metodo="correo", correo=correo, invitacion_hash=_hash_inv(invitacion), reglas=reglas, desde_app=desde_app, navegador=nav,
                                  codigo_hash=_hash_codigo(secret_key, correo, codigo), expira=ahora() + timedelta(minutes=MIN_CODIGO)))

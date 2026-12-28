@@ -135,6 +135,9 @@ def inbody_de(db: Session, usuario_id: int, crudo: dict) -> dict | None:
             "mediciones": [f.valores for f in filas]}
 
 
+WITH_SAMPLES = 600   # the newest activities whose heart-rate samples are read (about two years training six days a week)
+
+
 def datos_de(db: Session, usuario: Usuario, crudo: dict | None = None) -> dict:
     """El mismo dict que `build.load_data`, desde `datos_garmin` + `inbody`."""
     d = datos.leer_archivos(db, usuario.id)
@@ -144,7 +147,7 @@ def datos_de(db: Session, usuario: Usuario, crudo: dict | None = None) -> dict:
                                  key=lambda a: (a.get("startTimeLocal") or "", str(a.get("id") or "")), reverse=True)
         d["details"] = {**d["details"], **{f"m{f.id}": x for f in a_mano if (x := manual.detalle_de(f))}}
         muestras = dict(db.execute(select(ActivityHeartRate.actividad_id, ActivityHeartRate.samples)
-                                   .where(ActivityHeartRate.actividad_id.in_([f.id for f in a_mano]))).all())
+                                   .where(ActivityHeartRate.actividad_id.in_([f.id for f in a_mano[-WITH_SAMPLES:]]))).all())
         for f in a_mano:   # phone heart-rate samples feed the zone minutes like the Garmin `serie`; never leave in data.json
             if muestras.get(f.id):
                 d["details"][f"m{f.id}"] = {**d["details"].get(f"m{f.id}", {}), "fc_muestras": muestras[f.id]}

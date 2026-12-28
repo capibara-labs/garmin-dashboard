@@ -596,6 +596,7 @@ def cambiar_admin(gid: int, uid: int, request: Request, form=Depends(formulario)
     creator (never demoted); 404 if the viewer or the target isn't in the group. The last admin can't be demoted."""
     if usuario is None:
         return sin_sesion()
+    db.execute(select(Grupo.id).where(Grupo.id == gid).with_for_update())   # one at a time per group: two admins demoting each other left none
     p = propio(request, usuario, db, gid)
     if p is None:
         return Response(status_code=404)

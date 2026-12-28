@@ -3,9 +3,9 @@ vía y el antes/después, y permite deshacer (el `antes` se aplica como un cambi
 import copy
 import threading
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from dashboard.basculas import catalogo
@@ -83,6 +83,19 @@ def _turno(db: Session):
         yield
 
 
+CAMBIOS_POR_DIA = 200   # per person who writes: each row keeps the settings and the plan before and after
+
+
+class DemasiadosCambios(Exception):
+    """This person already saved CAMBIOS_POR_DIA changes in the last 24 h (the app answers 429)."""
+
+
+def _con_cupo(db: Session, autor: Usuario | None) -> None:
+    if autor is not None and db.scalar(select(func.count()).select_from(Cambio).where(
+            Cambio.autor_id == autor.id, Cambio.fecha > ahora() - timedelta(hours=24))) >= CAMBIOS_POR_DIA:
+        raise DemasiadosCambios()
+
+
 def aplicar_cambio(db: Session, atleta: Usuario, autor: Usuario | None, via: str, descripcion: str, nuevo: dict,
                    *, nota: str | None = None) -> Cambio:
     """Escribe `nuevo` ({"ajustes"?, "plan"?, "inbody"?}) y registra el cambio. `autor` None solo con via "sistema".
@@ -93,6 +106,7 @@ def aplicar_cambio(db: Session, atleta: Usuario, autor: Usuario | None, via: str
         raise SinPermiso()
     if autor is not None and not puede_editar(db, autor, atleta.id):
         raise SinPermiso()
+    _con_cupo(db, autor)
     claves = [c for c in CAMPOS if c in nuevo]
     if not claves:
         raise ValueError("el cambio no trae nada que guardar")

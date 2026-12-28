@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timezone
 
 import jwt
+import sqlalchemy as sa
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
@@ -21,6 +22,7 @@ from .sources import routes as sources_routes
 from .moderation import blocks as moderation_blocks, queue as moderation_queue, reports as moderation_reports
 from . import (admin_panel, app_version, borrar_cuenta, formas_entrar, fotos_chat, actividad_web, caminata, admin, aprende, ajustes_web, ajustes_hub, app_monito, app_nativa, cuerpo_vistas, errores_js, fc_perfil, uso, zonas_web, auth, chat, coach, conexion, correo, cuenta, cuentas_prueba, demo_mundo, enlaces, entrada, feed,
                garmin_key, google, apple_web, registro_nuevo, grupos, mcp_servidor, letra, monito, notificaciones, oauth, onboarding, perfil, persona, usuario_web, buscar_personas, invitar_persona, plan_nuevo, plan_web, push, sitio, sync_web, tubo, unidades_web, version, viaje, viaje_grupo, zona, deps, reglas, mis_actividades, tube_farewell)
+from . import cambios
 from .config import WEB, Settings, desde_entorno
 from .db import crear_motor, crear_sesiones
 
@@ -226,6 +228,37 @@ async def _cabeceras(request: Request, call_next):
     return resp
 
 
+WRITES_PER_HOUR = 900   # POSTs of one session, all routes together (an open chat sends about 240): stops one account from filling the database
+
+
+class _WriteCap:
+    """One place for «too many saves»: no route has to remember to limit itself. Counted per session cookie, in memory (there is one instance)."""
+
+    def __init__(self, app):
+        self.app = app
+        self.limit = auth.LimitePorIp(tope=WRITES_PER_HOUR)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD", "OPTIONS"):
+            session = Request(scope).cookies.get(auth.COOKIE_SESION)
+            if session and not self.limit.permite(auth.hash_token(session)):
+                return await JSONResponse({"error": "limite"}, status_code=429, headers={"Cache-Control": "no-store"})(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+def _muchos_cambios(request: Request, exc):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"error": "limite"}, status_code=429)
+    return deps.render(request, "mensaje.html", status=429, titulo=request.state.t("err.muchos_cambios_t"), texto=request.state.t("err.muchos_cambios"))
+
+
+def _numero_enorme(request: Request, exc):
+    """An id no database column can hold (/actividad/9999999999999999999): there is nothing there. Any other database error stays an error."""
+    if isinstance(exc, sa.exc.DBAPIError) and type(exc.orig).__name__ != "NumericValueOutOfRange":
+        raise exc
+    return Response(status_code=404)
+
+
 def _reglas_pendientes(request: Request, exc):
     """Terms not accepted yet: pages go to the interstitial, JSON/API callers get a 403 they can recognize."""
     ruta = request.url.path
@@ -251,10 +284,14 @@ def crear_app(settings: Settings | None = None, motor=None, enviar=None, reloj=N
     app.state.plantillas.env.globals["version_app"] = version.version_app   # {{ version_app() }}: «v186» en el pie
     app.mount("/estaticos", StaticFiles(directory=str(WEB / "estaticos")), name="estaticos")
     app.add_exception_handler(deps.ReglasPendientes, _reglas_pendientes)
+    app.add_exception_handler(cambios.DemasiadosCambios, _muchos_cambios)
+    app.add_exception_handler(OverflowError, _numero_enorme)
+    app.add_exception_handler(sa.exc.DataError, _numero_enorme)
     app.add_middleware(_UnoALaVez)   # el primero que se agrega queda pegado a las rutas
     app.middleware("http")(_idioma_de_la_peticion)
     app.middleware("http")(_cabeceras)
     app.add_middleware(_GzipPorRuta)
+    app.add_middleware(_WriteCap)
     app.add_middleware(_BodyCap)   # el último que se agrega queda por fuera de todos: nada lee un cuerpo antes
 
     # El orden importa: /plan/nuevo antes de /plan/{...}; el sitio (`/{archivo}`) siempre al final.
