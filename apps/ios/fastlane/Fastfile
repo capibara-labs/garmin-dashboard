@@ -139,7 +139,12 @@ platform :ios do
     if inside.call
       UI.success("Already in Amigos")
     else
-      group.post_bulk_beta_tester_assignments(beta_testers: [{ email: email, firstName: "", lastName: "" }])
+      person = Spaceship::ConnectAPI::BetaTester.all(filter: { email: email, apps: Spaceship::ConnectAPI::App.find("com.ahilallevas.app").id }).first
+      if person
+        group.add_beta_testers(beta_tester_ids: [person.id])
+      else
+        Spaceship::ConnectAPI.post_beta_tester_assignment(beta_group_ids: [group.id], attributes: { email: email })
+      end
       UI.success(inside.call ? "Added to Amigos" : "Sent, but not listed yet")
     end
   end

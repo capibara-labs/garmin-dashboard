@@ -9,8 +9,8 @@ import uvicorn
 from alembic import command
 from alembic.config import Config
 
+from web.app import crear_app  # isort: skip  (first: importing demo_mundo on its own hits a circular import)
 from web import demo_mundo, hora, viaje_estado
-from web.app import crear_app
 from web.config import Settings
 from web.modelos import Usuario, ahora
 
