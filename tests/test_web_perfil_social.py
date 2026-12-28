@@ -406,3 +406,12 @@ def test_block_and_unblock_keep_the_lock_of_a_silent_decline(m):
     assert rel(m, "Beto", "pedir", "Ana") == "enviada"                            # looks sent ...
     with m.ctx.sesiones() as db:
         assert db.scalars(sa.select(Amistad)).one().estado == "rechazada"         # ... but nothing reached Ana
+
+
+def test_signed_out_visitors_do_not_share_one_limit(web_ctx):
+    """Behind Cloudflare the peer is always the proxy: the limit goes by the visitor's own address."""
+    cl = web_ctx.cliente()
+    for _ in range(persona.PERFILES_POR_MINUTO):
+        assert cl.get("/@alguien", headers={"x-forwarded-for": "203.0.113.7"}).status_code == 303
+    assert cl.get("/@alguien", headers={"x-forwarded-for": "203.0.113.7"}).status_code == 429
+    assert cl.get("/@alguien", headers={"x-forwarded-for": "203.0.113.8"}).status_code == 303

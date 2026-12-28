@@ -234,7 +234,7 @@ def abrir_perfil(handle: str, request: Request, usuario=Depends(actual)):
     """The link a person shares: with a session, the profile in the site (`/#persona/@usuario`); without one, the usual entry and, after signing
     in or signing up, the profile. The same answer whether the @username exists or not (nothing here reads the database). Never an open redirect:
     only a valid @username is put in the address or in the cookie."""
-    quien = f"u{usuario.id}" if usuario is not None else f"ip{request.client.host if request.client else ''}"
+    quien = f"u{usuario.id}" if usuario is not None else f"ip{auth.ip_de(request)}"
     if not _permite(request, quien):
         return JSONResponse({"error": "Demasiadas búsquedas."}, status_code=429)
     nombre = usuario_nombre.normalizar(handle)
