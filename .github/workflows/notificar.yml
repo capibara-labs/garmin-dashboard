@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REGION: us-central1   # la misma de web.yml
+  REGION: us-east4   # la misma de web.yml
 
 jobs:
   notificar:
