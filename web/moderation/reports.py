@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n
 
-from .. import admin, chat, correo, feed, permisos, push
+from .. import admin, amigos, chat, correo, feed, permisos, push
 from ..deps import actual, formulario, get_db, settings as get_settings
 from ..modelos import ChatMensaje, Comentario, Reporte, Usuario, ahora
 
@@ -48,7 +48,8 @@ def _resolver(db: Session, usuario: Usuario, settings, tipo: str, objetivo: int)
             return "no_encontrado"
         return "propio" if c.autor_id == usuario.id else (c.autor_id, None)
     p = db.get(Usuario, objetivo)
-    if p is None or p.borrado is not None or not permisos.puede_ver_social(db, usuario, objetivo):
+    if p is None or p.borrado is not None or not (permisos.puede_ver_social(db, usuario, objetivo)
+                                                   or amigos.relacion(db, usuario.id, objetivo) == amigos.PIDIO):   # whoever asked me can be reported
         return "no_encontrado"
     return "propio" if p.id == usuario.id else (p.id, None)
 

@@ -317,6 +317,18 @@ def test_blocking_a_friend_without_group_works(m):
     assert m.cl["Ana"].get("/api/juntos/persona/%d" % m.ids["Dani"]).status_code == 404
 
 
+def test_a_person_who_asked_me_can_be_reported_a_stranger_cannot(m):
+    fuera(m, "Elena")
+    fuera(m, "Luis")
+    rel(m, "Elena", "pedir", "Ana")
+    cl = m.cl["Ana"]
+    datos = {"tipo": "persona", "motivo": "spam"}
+    r = cl.post("/api/reportes", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "id": m.ids["Elena"], **datos})
+    assert r.status_code == 200 and r.json()["ok"]
+    r = cl.post("/api/reportes", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "id": m.ids["Luis"], **datos})
+    assert r.status_code == 404
+
+
 # --- CSRF / session ---
 
 def test_csrf_and_session(m, web_ctx):

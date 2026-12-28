@@ -415,3 +415,75 @@ def test_page_carries_the_own_id_for_the_profile_tab(web_ctx):
     m = Mundo(web_ctx)
     uid, cl = m.persona("Ana", con_datos=True)
     assert f'data-yo="{uid}"' in cl.get("/").text
+
+
+def test_phase4_fixes_own_profile_comes_whole_paused_or_with_the_plan_off(web_ctx):
+    m, uid, bid, answers = _mundo(web_ctx)
+    propio = perfil(usuario_id=uid, usuario="ana", nombre="Ana Prueba", mia=True, relacion="yo", pausa=True,
+                    comparte={"plan": False, "actividades": False}, interruptores={"plan": False, "actividades": True},
+                    semana={"minutos": 40, "objetivo": 90, "faltan": ["jueves"]})
+    answers[f"/api/juntos/persona/{uid}"] = propio
+    res = _correr(answers, ["#perfil"], """
+const marcas = [...raiz().querySelectorAll(".pf-solo")].length;
+return { titulos: titulos(), texto: raiz().textContent, marcas };
+""")
+    out = res["guion"]
+    assert out["titulos"][:4] == ["Viaje de ahora", "Pasaporte", "Esta semana", "Logros"] and "Actividades" in out["titulos"]
+    assert "Pausaste lo que compartes" in out["texto"] and "Pausó lo que comparte" not in out["texto"]
+    assert "40 de 90 min" in out["texto"] and "No comparte su plan" not in out["texto"] and "Solo tú lo ves" in out["texto"]
+    assert out["marcas"] >= 2
+
+
+def test_phase4_fixes_a_404_tears_down_a_cached_profile_and_a_failed_refresh_keeps_it(web_ctx):
+    m, uid, bid, answers = _mundo(web_ctx)
+    res = _correr(answers, ["#viaje"], """
+const out = {};
+perfiles["/api/juntos/persona/5"] = %s;
+await ir("#persona/5");
+await ir("#hoy");
+perfiles["/api/juntos/persona/5"] = 500;
+await ir("#persona/5");
+out.tras_500 = raiz().querySelector(".pf-nombre") ? raiz().querySelector(".pf-nombre").textContent : null;
+await ir("#hoy");
+perfiles["/api/juntos/persona/5"] = 404;
+await ir("#persona/5");
+out.tras_404 = { nombre: !!raiz().querySelector(".pf-nombre"), noEsta: raiz().textContent.includes("No encontramos a esta persona"),
+  guardada: "5" in perfilCache };
+return out;
+""" % json.dumps(perfil()))
+    out = res["guion"]
+    assert out["tras_500"] == "Dani Rosas"
+    assert out["tras_404"] == {"nombre": False, "noEsta": True, "guardada": False}
+
+
+def test_phase4_fixes_blocking_forgets_the_cached_profile_and_the_menu_offers_only_what_works(web_ctx):
+    m, uid, bid, answers = _mundo(web_ctx)
+    desconocida = {"limitada": True, "relacion": "ninguna", "id": 8, "usuario": "sofi", "nombre": "Sofi Luna", "viste": [], "yo": 1}
+    pidio = {**desconocida, "relacion": "pidio", "id": 9, "usuario": "mara", "nombre": "Mara Ríos"}
+    res = _correr(answers, ["#viaje"], """
+const out = {};
+perfiles["/api/juntos/persona/5"] = %s;
+perfiles["/api/juntos/persona/8"] = %s;
+perfiles["/api/juntos/persona/9"] = %s;
+const opciones = () => [...document.querySelectorAll("dialog .pf-opciones .boton")].map((b) => b.textContent);
+const masBoton = () => [...raiz().querySelectorAll(".pf-bar .boton")].find((b) => b.textContent === "⋯");
+await ir("#persona/8");
+out.desconocida = !!masBoton();
+await ir("#persona/9");
+masBoton().click();
+await asentar(40);
+out.pidio = opciones();
+[...document.querySelectorAll("dialog")].pop().close();
+await ir("#persona/5");
+await toca("Son amigos ✓");
+respuestas.push({ ok: true });
+await toca("Bloquear a esta persona");
+await toca("Bloquear");
+await toca("Listo");
+out.cache_tras_bloqueo = "5" in perfilCache;
+return out;
+""" % (json.dumps(perfil()), json.dumps(desconocida), json.dumps(pidio)))
+    out = res["guion"]
+    assert out["desconocida"] is False
+    assert out["pidio"] == ["Reportar a esta persona", "Bloquear a esta persona", "Cancelar"]
+    assert out["cache_tras_bloqueo"] is False

@@ -147,9 +147,24 @@ function perfilConfirmarQuitar(p) {
       DS.boton(T("sitio.ds.cancelar"), { variante: "sec", onclick: () => d.close() }))]);
 }
 
+/** Report and block work for whoever the server lets one see (friends, group mates) and for whoever asked to be a friend; a limited
+ *  profile of a stranger (found by name) has neither. */
+const perfilPuedeModerar = (p) => !p.limitada || p.relacion === "pidio";
+
+/** Forgets what was kept of a person (after blocking or reporting them: the next visit must ask again). */
+function perfilOlvidar(id) {
+  for (const ref of Object.keys(perfilCache)) {
+    if (String(perfilId(perfilCache[ref])) === String(id)) delete perfilCache[ref];
+  }
+  if (perfilActual && String(perfilId(perfilActual.p)) === String(id)) perfilActual = null;
+}
+
 /** «⋯» and «Son amigos ✓»: remove the friend (asks first), report and block. */
 function perfilMas(p) {
-  const salir = () => { location.hash = perfilVolver; };
+  const salir = () => {
+    perfilOlvidar(perfilId(p));
+    location.hash = perfilVolver;
+  };
   const quitar = () => {
     d.close();
     perfilConfirmarQuitar(p);
@@ -164,8 +179,8 @@ function perfilMas(p) {
   };
   const opciones = [
     p.relacion === "amigo" ? DS.boton(T("sitio.pf.quitar"), { variante: "sec", onclick: quitar }) : null,
-    DS.boton(T("sitio.mod.reportar_persona"), { variante: "sec", onclick: reportar }),
-    DS.boton(T("sitio.mod.bloquear_persona"), { variante: "sec", onclick: bloquear }),
+    perfilPuedeModerar(p) ? DS.boton(T("sitio.mod.reportar_persona"), { variante: "sec", onclick: reportar }) : null,
+    perfilPuedeModerar(p) ? DS.boton(T("sitio.mod.bloquear_persona"), { variante: "sec", onclick: bloquear }) : null,
     DS.boton(T("sitio.ds.cancelar"), { variante: "texto", onclick: () => d.close() }),
   ].filter(Boolean);
   const d = grupoDialogo(T("sitio.pf.mas_t", { nombre: p.nombre }), [h("div", { class: "pf-opciones" }, ...opciones)]);
@@ -317,11 +332,11 @@ function perfilSemana(p) {
     cifra = h("p", { class: "pers-dato" }, texto);
   }
   let faltan = null;
-  if (p.comparte.plan && s && s.objetivo) {
+  if ((p.comparte.plan || p.mia) && s && s.objetivo) {
     const texto = s.faltan.length ? T("sitio.gr.p.faltan", { lista: personaFaltan(s.faltan) }) : T("sitio.gr.p.al_dia");
     faltan = h("p", { class: "pers-faltan" }, texto);
   }
-  const sinPlan = !p.comparte.plan ? perfilOculto("sitio.gr.p.no_plan") : null;
+  const sinPlan = !p.comparte.plan && !p.mia ? perfilOculto("sitio.gr.p.no_plan") : null;
   const grafica = pr && pr.semanas.length ? graficaPersona(pr.semanas, pr.periodos) : null;
   return perfilTarjeta(T("sitio.gr.p.semana_t"), solo, cifra, faltan, sinPlan, grafica);
 }
@@ -418,8 +433,9 @@ function perfilBarra(p, ref) {
   }
   const atras = DS.boton("←", { variante: "texto", chico: true, href: perfilVolver, "aria-label": T("sitio.pf.atras") });
   const titulo = h("h1", { class: "pf-titulo" }, p.usuario ? `@${p.usuario}` : p.nombre);
-  const mas = p.mia ? null : DS.boton("⋯", { variante: "texto", chico: true, "aria-label": T("sitio.pf.mas"),
-    onclick: () => perfilMas(p) });
+  const conOpciones = !p.mia && (p.relacion === "amigo" || perfilPuedeModerar(p));
+  const mas = conOpciones ? DS.boton("⋯", { variante: "texto", chico: true, "aria-label": T("sitio.pf.mas"),
+    onclick: () => perfilMas(p) }) : null;
   return h("header", { class: "pf-bar pf-bar-atras" }, atras, titulo, mas);
 }
 
@@ -439,11 +455,9 @@ function perfilPintar(p, ref) {
     p.limitada ? null : perfilNumeros(p));
   const partes = [perfilBarra(p, ref), perfilEscena(p), identidad];
   if (p.limitada) partes.push(perfilLimitada(p));
-  else if (p.pausa) {
-    const texto = p.mia ? "sitio.gr.p.pausa_mia" : "sitio.gr.p.pausa";
-    partes.push(perfilTarjeta(T("sitio.gr.p.semana_t"), null, perfilOculto(texto)));
-  }
+  else if (p.pausa && !p.mia) partes.push(perfilTarjeta(T("sitio.gr.p.semana_t"), null, perfilOculto("sitio.gr.p.pausa")));
   else {
+    if (p.pausa) partes.push(perfilOculto("sitio.gr.p.pausa_mia"));   // one's own comes whole; the note says what the groups see
     const tarjetas = [p.viaje ? perfilViaje(p) : null, p.sellos ? perfilPasaporte(p) : null, perfilSemana(p), perfilLogros(p)];
     partes.push(h("div", { class: "pf-cuerpo" }, ...tarjetas.filter(Boolean),
       p.actividades ? perfilActividades(p) : perfilTarjeta(T("sitio.pf.act_t"), null, perfilOculto("sitio.gr.p.no_act"))));
@@ -500,8 +514,14 @@ async function cargarPerfil(ref, { silencioso = false } = {}) {
     perfilActual = { ref, p };
     DS.conFundido(raiz, () => perfilPintar(p, ref));
   } catch (e) {
-    if (turno !== perfilTurno || (guardada && !silencioso)) return;   // with something painted, a failed refresh does not tear it down
-    if (e && e.status === 404) delete perfilCache[ref];
+    if (turno !== perfilTurno) return;
+    const noEsta = !!e && e.status === 404;   // blocked, removed or no longer visible: what was kept must go, painted or not
+    if (noEsta) {
+      delete perfilCache[ref];
+      perfilActual = null;
+    } else if (guardada || silencioso) {
+      return;   // with something painted, a failed refresh does not tear it down
+    }
     raiz.replaceChildren(perfilFallo(e, ref));
   }
 }
