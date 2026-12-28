@@ -317,6 +317,8 @@
 "sitio.dg.aporte_ver": "Ver quién puso cuánto",
 "sitio.dg.chat_de": "Chat de {grupo}",
 "sitio.dg.chats_t": "Chats",
+"sitio.dg.integrantes_carga": "Cargando…",
+"sitio.dg.integrantes_error": "No se pudo cargar. Intenta de nuevo.",
 "sitio.dg.mapa": "Mapa",
 "sitio.dg.mapa_abrir": "Ver el mapa completo",
 "sitio.dg.mapa_aria": "Ver el mapa de {grupo}",

@@ -317,6 +317,8 @@
 "sitio.dg.aporte_ver": "See who put in how much",
 "sitio.dg.chat_de": "{grupo} chat",
 "sitio.dg.chats_t": "Chats",
+"sitio.dg.integrantes_carga": "Loading…",
+"sitio.dg.integrantes_error": "Could not load. Try again.",
 "sitio.dg.mapa": "Map",
 "sitio.dg.mapa_abrir": "See the full map",
 "sitio.dg.mapa_aria": "See the map of {grupo}",

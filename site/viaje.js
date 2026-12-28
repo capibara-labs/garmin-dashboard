@@ -522,7 +522,8 @@ const VIAJE = (() => {
     const selector = () => {
       const todas = [...(d.paises || []).map((x) => ({ id: x.id, texto: x.corto, retoma: false })),
         ...d.orden.viajes.map((x) => ({ id: x.pais, texto: x.nombre, retoma: !!x.retoma, activo: !!x.activo }))];
-      // the one under way first, then the ones left half-way, then the rest (it does not move when another is looked at): the next chip peeks in cut off
+      // the one under way first, then the ones left half-way, then the rest (it does not move when another is looked at);
+      // the next chip peeks in cut off
       const lugar = (x) => (x.activo ? 0 : x.retoma ? 1 : 2);
       const opciones = todas.map((x, i) => ({ x, i })).sort((a, b) => lugar(a.x) - lugar(b.x) || a.i - b.i).map((p) => p.x);
       const marcar = (b) => b.setAttribute("aria-pressed", String(b.dataset.id === trip.pais));

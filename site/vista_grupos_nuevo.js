@@ -279,8 +279,30 @@ function disenoHojaMas(id, nombre, admin) {
   const filas = [["sitio.dg.mas_integrantes", `#juntos/${id}`], ["sitio.dg.mas_invitar", `/grupos/${id}`],
     ["sitio.dg.mas_ruta", `#juntos/${id}/viaje`], ["sitio.dg.mas_amigos", "#chats/amigos"],
     ["sitio.dg.mas_pausa", `/grupos/${id}`], ...(admin ? [["sitio.dg.mas_ajustes", `/grupos/${id}`]] : [])];
+  const alTocar = (clave) => (e) => {
+    d.close();
+    if (clave !== "sitio.dg.mas_integrantes") return;
+    e.preventDefault();   // «Integrantes» opens the list of people (the group page it used to point to is Viajes now)
+    disenoHojaIntegrantes(id, nombre);
+  };
   const d = grupoDialogo(nombre, [h("ul", { class: "dg-hoja-lista" }, ...filas.map(([clave, href]) =>
-    h("li", {}, h("a", { class: "dg-hoja-fila", href, onclick: () => d.close() }, T(clave)))))]);
+    h("li", {}, h("a", { class: "dg-hoja-fila", href, onclick: alTocar(clave) }, T(clave)))))]);
+  return d;
+}
+
+/** The people of a group in a sheet (the same list Python already sends to the group screen), each a link to their profile. */
+function disenoHojaIntegrantes(id, nombre) {
+  const lista = h("ul", { class: "dg-hoja-lista", "aria-live": "polite" }, h("li", {}, T("sitio.dg.integrantes_carga")));
+  const d = grupoDialogo(T("sitio.dg.mas_integrantes"), [lista]);
+  grupoGet(`/api/grupos/${id}`).then((g) => {
+    const fila = (m) => {
+      const nombrePersona = m.usuario_id === g.yo ? T("sitio.viaje.g_tu") : m.nombre;
+      const cara = DS.avatar({ iniciales: m.nombre.slice(0, 1).toUpperCase(), color: m.usuario_id, foto: m.foto });
+      const liga = h("a", { class: "dg-hoja-fila", href: `#persona/${m.usuario_id}`, onclick: () => d.close() }, cara, ` ${nombrePersona}`);
+      return h("li", {}, liga);
+    };
+    lista.replaceChildren(...(g.miembros || []).map(fila));
+  }).catch(() => { lista.replaceChildren(h("li", {}, T("sitio.dg.integrantes_error"))); });
   return d;
 }
 

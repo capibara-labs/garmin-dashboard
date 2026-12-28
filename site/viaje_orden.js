@@ -435,16 +435,18 @@ const VIAJE_ORDEN = (() => {
     const reanuda = trip.retoma ? trip.etapas.find((e) => e.id === trip.retoma.id) : null;
     const primera = reanuda || trip.etapas[0];
     const version = ops.estado.version || trip.version;
-    // both the trip and the version are tapped before «Empezar» wakes up; a trip left half way was already chosen: it goes on with one tap
+    // both the trip and the version are tapped before «Empezar» wakes up;
+    // a trip left half way was already chosen: it goes on with one tap
     const listo = Boolean(trip.retoma || (ops.estado.eligioVersion && ops.estado.eligioViaje));
     const clave = trip.retoma ? "sitio.viaje.orden.seguir_viaje" : "sitio.viaje.orden.empezar";
     const texto = T(ops.grupo ? `${clave}_g` : clave);
     const largo = h("p", { class: "vo-detalle" }, lineaLargoDe(ops.grupo, reanuda, largoEn(primera, version)));
     if (!ops.puedeElegir) return h("div", { class: "vo-et" }, largo, quienElige(ops));
     // what is still missing, in a line that is always there (empty when «Empezar» is ready): it never changes the height
-    const falta = trip.retoma ? "" : !ops.estado.eligioViaje && !ops.estado.eligioVersion ? "falta_ambos" : !ops.estado.eligioViaje ? "falta_viaje"
-      : !ops.estado.eligioVersion ? "falta_version" : "";
-    const lineaFalta = h("p", { class: "vo-detalle vo-falta", "aria-live": "polite" }, falta ? T(`sitio.viaje.orden.${falta}${ops.grupo ? "_g" : ""}`) : "\u00a0");
+    const sinViaje = !ops.estado.eligioViaje, sinVersion = !ops.estado.eligioVersion;
+    const falta = trip.retoma ? "" : sinViaje && sinVersion ? "falta_ambos" : sinViaje ? "falta_viaje" : sinVersion ? "falta_version" : "";
+    const textoFalta = falta ? T(`sitio.viaje.orden.${falta}${ops.grupo ? "_g" : ""}`) : "\u00a0";
+    const lineaFalta = h("p", { class: "vo-detalle vo-falta", "aria-live": "polite" }, textoFalta);
     return h("div", { class: "vo-et" }, largo,
       h("div", { class: "vo-botones" }, DS.boton(texto, { id: "vo-empezar", deshabilitado: !listo, onclick: () => ops.empezar(version) }),
         versionNodo(trip, ops, (foco) => ops.dibujar(foco), !trip.retoma)),
@@ -669,12 +671,14 @@ const VIAJE_ORDEN = (() => {
       const unico = rica ? MAPA_GRANDE.obtener(trip, { ...opsPantalla, whole: !trip.activo, resumen: "pastilla" }).box
         : mapa(trip, null, opsPantalla).svg;
       const piezaMeta = trip.piezas[pieza].meta.nombre;
+      // nothing tapped yet: the title invites to pick instead of naming a trip
+      const invitaAEscoger = !trip.activo && !trip.retoma && !ops.estado.eligioViaje && ops.puedeElegir;
       const llego = trip.activo && trip.llego_meta ? llegadaNodo(trip, opsPantalla) : null;
       return h("div", { class: "v-raiz vo-raiz" },
         ops.nivel ? ops.nivel() : null,
         ops.selector(),
         h("section", { class: "v-card vo-card" },
-          h("h2", { class: "vo-t" }, !trip.activo && !trip.retoma && !ops.estado.eligioViaje && ops.puedeElegir ? T("sitio.viaje.orden.escoge_t") : trip.nombre),
+          h("h2", { class: "vo-t" }, invitaAEscoger ? T("sitio.viaje.orden.escoge_t") : trip.nombre),
           ...metaNodos(),
           trip.aviso ? avisoNodo(trip.aviso) : null,   // the backfill's single notice
           llego,

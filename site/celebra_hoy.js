@@ -323,7 +323,8 @@ const CELEBRA_HOY = (() => {
     return u && u.mientras && u.mientras.todo ? u.mientras.hoy || "" : null;
   };
   /** What the account has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time.
-   *  After a long absence only what was earned today opens: the older is marked as seen (the card said it), so it never plays on the next visit either. */
+   *  After a long absence only what was earned today opens: the older is marked as seen (the card said it),
+   *  so it never plays on the next visit either. */
   const cola = () => {
     if (llaveDe() === null) return [];
     const reg = leer();
