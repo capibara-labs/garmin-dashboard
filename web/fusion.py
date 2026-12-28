@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import auth, invitaciones_persona
+from . import auth, invitaciones_persona, memoria
 from .modelos import (Base, ChatMensaje, InvitacionPersona, CorreoCuenta, Dispositivo, Fusion, MiembroGrupo, Plan, PruebaCorreo, Sesion, SuscripcionPush,
                       Usuario, ViajeTramo, Premio, PremioKm, ahora)
 
@@ -249,6 +249,7 @@ def fusionar(db: Session, queda: Usuario, absorbida: Usuario, metodo: str, por_a
     from . import grupos
     qid, aid = queda.id, absorbida.id
     db.commit()
+    memoria.olvidar(db, qid, aid)   # both people change; the huella would notice, this is a belt and braces
     with _TURNO:
         try:
             _bloquear(db, qid, aid)
@@ -345,6 +346,7 @@ def deshacer(db: Session, fusion: Fusion, *, hoy: date | None = None, reloj=None
     from . import grupos
     fid = fusion.id
     db.commit()
+    memoria.olvidar(db, fusion.queda_id, fusion.absorbida_id)
     with _TURNO:
         try:
             db.expire_all()

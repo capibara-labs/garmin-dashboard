@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import auth, diseno_grupos, grupos, menciones, push, salidas, viaje_estado, viajes_en_orden
+from . import auth, diseno_grupos, memoria, grupos, menciones, push, salidas, viaje_estado, viajes_en_orden
 from .deps import actual, formulario, get_db, render
 from .sources import store as sources_store
 from .modelos import (InvitacionPersona, Grupo, ActivityHeartRate, Bloqueo, RestingHeartRate, Noche, SourceDiagnostic, RutaSalida, ChatMensaje, ChatReaccion, ActividadManual, FotoPerfil, Logro, Ajustes, CacheData, Cambio, ClienteOAuth, CodigoOAuth, Coach, Consentimiento, DatoGarmin, InBody,
@@ -179,6 +179,7 @@ def borrar_cuenta(db: Session, u: Usuario, registrar: bool = True) -> None:
                    AvisoOculto, SalidaGrupo, Sincronizacion, Logro, SuscripcionPush, Dispositivo, ConexionFuente, NotificacionApagada, NotificacionEnviada, Lectura, LecturaInbody, FormatoVisto, VestuarioPuesto, Premio, PremioKm, UsoDiario, RestingHeartRate, Noche, SourceDiagnostic):
         db.execute(sa.delete(modelo).where(modelo.usuario_id == uid))
     db.delete(u)
+    memoria.olvidar(db, uid)
     if registrar:   # `cuentas_borradas` cuenta personas que se fueron; las que nunca entraron (limpieza) no cuentan
         db.add(CuentaBorrada())
     db.commit()

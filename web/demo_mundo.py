@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n
 
-from . import admin, auth, chat, datos_prueba, feed, fotos_chat, grupos, hora, premios, reglas_uso, viaje_etapas_grupo, viaje_grupo, viajes_en_orden
+from . import admin, auth, chat, datos_prueba, feed, fotos_chat, grupos, hora, memoria, premios, reglas_uso, viaje_etapas_grupo, viaje_grupo, viajes_en_orden
 from .deps import actual, formulario, get_db, settings as get_settings
 from .modelos import (CacheData, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, Premio, ReaccionActividad, Usuario, ahora)
 
@@ -156,6 +156,7 @@ def construir(db: Session, settings, ahora_utc: datetime) -> dict:
     if db.scalar(select(Premio.id).where(Premio.usuario_id == ids["revisor"], Premio.zona == zona, Premio.clave == "baile1")) is None:
         premios._insertar(db, ids["revisor"], zona, "baile1", hoy, avisado=True)   # the reviewer always has a dance to see
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id.in_(list(ids.values()))))
+    memoria.olvidar(db, *ids.values())
     db.commit()
     return ids
 

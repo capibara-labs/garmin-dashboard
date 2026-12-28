@@ -16,7 +16,7 @@ from dashboard.metricas import comun as mt_comun
 from dashboard.metricas import semana as mt_semana
 from plan import motor_v6, simulador
 
-from . import calculo, cambios, datos, grupos, manual, onboarding, plan_nuevo, plan_vivo, primer_inicio, salidas, viaje_estado
+from . import calculo, cambios, datos, grupos, manual, memoria, onboarding, plan_nuevo, plan_vivo, primer_inicio, salidas, viaje_estado
 from .modelos import (ActividadManual, Ajustes, AvisoOculto, CacheData, Cambio, Coach, CodigoLogin, CodigoOAuth, Consentimiento,
                       DatoGarmin, FotoPerfil, InBody, LigaLogin, Logro, Lectura, NotificacionApagada, NotificacionEnviada, Plan, Sincronizacion,
                       Subida, SuscripcionPush, Dispositivo, TokenOAuth, Usuario)
@@ -180,6 +180,7 @@ def nuevo_inbody(db: Session, u: Usuario, hoy: date, tipo: str) -> str:
     nueva.pop("masa_grasa_kg", None)
     cambios.aplicar_cambio(db, u, None, "sistema", f"InBody de prueba ({tipo})", {"inbody": [*meds, nueva]})
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id == u.id))
+    memoria.olvidar(db, u.id)
     db.commit()
     return "lista"
 
@@ -255,6 +256,7 @@ def llenar(db: Session, u: Usuario, historial: str, partes: set, hoy: date, apel
     if "inbody" in partes:
         cambios.aplicar_cambio(db, u, None, "sistema", "InBody de prueba", {"inbody": mediciones(hoy)})
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id == u.id))
+    memoria.olvidar(db, u.id)
     db.commit()
 
 
@@ -271,6 +273,7 @@ def reiniciar(db: Session, u: Usuario) -> None:
                    Sincronizacion, AvisoOculto, Logro, Ajustes, Plan, InBody, ActividadManual,
                    SuscripcionPush, Dispositivo, NotificacionApagada, NotificacionEnviada, Lectura):
         db.execute(sa.delete(modelo).where(modelo.usuario_id == uid))
+    memoria.olvidar(db, uid)
     limpio = {c.name: (c.default.arg if c.default is not None and c.default.is_scalar else None)
               for c in Usuario.__table__.columns if c.name not in ("id", "correo", "creado", "es_admin")}
     for nombre, valor in limpio.items():
@@ -297,6 +300,7 @@ def llega_corrida(db: Session, u: Usuario, hoy: date) -> tuple[str, dict | None]
     nueva = corrida_de_sesion(sesion, hoy, min(6 + 2 * de_hoy, 23), "constante", secrets.token_hex(8))
     datos.guardar_paquete(db, u.id, {"archivos": {"activities": [nueva]}})
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id == u.id))
+    memoria.olvidar(db, u.id)
     db.commit()
     return "lista", {**sesion, "name": pendiente["name"]}
 
@@ -332,6 +336,7 @@ def completa_semana(db: Session, u: Usuario, hoy: date, pasada: bool = False) ->
         return "completa", 0
     datos.guardar_paquete(db, u.id, {"archivos": {"activities": nuevas}})
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id == u.id))
+    memoria.olvidar(db, u.id)
     db.commit()
     return ("lista" if all(e["estado"] == "hecha" for e in estado) else "incompleta"), len(nuevas)
 
@@ -339,6 +344,7 @@ def completa_semana(db: Session, u: Usuario, hoy: date, pasada: bool = False) ->
 def _guardar_corrida(db: Session, u: Usuario, *nuevas: dict) -> None:
     datos.guardar_paquete(db, u.id, {"archivos": {"activities": list(nuevas)}})
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id == u.id))
+    memoria.olvidar(db, u.id)
     db.commit()
 
 
@@ -389,6 +395,7 @@ def termina_plan(db: Session, u: Usuario, hoy: date) -> tuple[str, int]:
     acts, detalles = corridas(db, u, "constante", hoy)
     datos.guardar_paquete(db, u.id, {"archivos": {"activities": acts, "activity_details": detalles}})
     db.execute(sa.delete(CacheData).where(CacheData.usuario_id == u.id))
+    memoria.olvidar(db, u.id)
     db.commit()
     resultado, n = completa_semana(db, u, hoy)
     return ("incompleta" if resultado == "incompleta" else "lista"), n
