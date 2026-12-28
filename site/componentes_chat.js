@@ -505,6 +505,7 @@
       apaga = setTimeout(() => { if (error.classList.contains("cc-ok")) decir(""); }, 6000);
     };
     form.foco = () => campo.focus();
+    form.etiquetaEnviar = (texto) => { enviar.title = texto; enviar.setAttribute("aria-label", texto); };   // «Guardar» while editing
     form.valor = () => campo.value;
     // Text and mentions as they are now ({ texto, mapa: {nombre: id} }) and put back: the draft survives an edit that was cancelled.
     form.estado = () => ({ texto: campo.value, mapa: Object.fromEntries(recordados) });

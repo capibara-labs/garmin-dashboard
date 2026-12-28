@@ -76,6 +76,7 @@ function chatCancelarBarra(S) {
     S.editando = null;
     S.borradorPrevio = null;
     S.caja.poner(draft.texto, draft.mapa);
+    S.caja.etiquetaEnviar(T("sitio.chat.enviar"));
   }
   S.respondiendo = null;
   chatBarraPintar(S);
@@ -121,6 +122,7 @@ function chatEditar(S, m) {
   S.editando = { id: m.id };
   const { texto, mapa } = chatTextoEditable(S, m);
   S.caja.poner(texto, mapa);
+  S.caja.etiquetaEnviar(T("sitio.chat.guardar"));
   chatBarraPintar(S);
   S.caja.foco();
 }
@@ -132,6 +134,7 @@ async function chatEditarEnviar(S, textoConFichas) {
   const draft = S.borradorPrevio;
   S.borradorPrevio = null;
   if (draft) S.caja.poner(draft.texto, draft.mapa);
+  S.caja.etiquetaEnviar(T("sitio.chat.enviar"));
   chatBarraPintar(S);
   try {
     const nuevo = await chatPost(`${chatUrl(S)}/${edit.id}/editar`, { texto: textoConFichas });
@@ -143,6 +146,7 @@ async function chatEditarEnviar(S, textoConFichas) {
     S.editando = edit;
     const back = chatTextoParaCaja(S, textoConFichas);
     S.caja.poner(back.texto, back.mapa);
+    S.caja.etiquetaEnviar(T("sitio.chat.guardar"));
     chatBarraPintar(S);
     S.caja.error(chatTextoError(e, "sitio.chat.err_accion"));
   }

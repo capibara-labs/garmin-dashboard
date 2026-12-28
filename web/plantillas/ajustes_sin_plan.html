@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "componentes.html" import boton, tarjeta %}
+{% from "componentes.html" import aviso, boton, tarjeta %}
 {% block titulo %}{{ t("aj.titulo_pagina") }}{% endblock %}
 {% block contenido %}
 {% set seccion = "general" %}{% include "_nav.html" %}
@@ -8,6 +8,7 @@
 {% if letra_fila %}<p class="acciones pag-s">{{ t("web.menu.letra") }} {{ boton(t("comun.editar"), "texto", chico=True, href="/letra?volver=ajustes") }}</p>{% endif %}
 {% if unidad_fila %}{% include "_unidades_fila.html" %}{% endif %}
 {% if fuentes_fila %}{% include "_fuentes_fila.html" %}{% endif %}
+{% if ok == "1" %}{% call aviso("ok") %}{{ t("aj.guardado", liga=pref ~ "/historial")|safe }}{% endcall %}{% endif %}
 {% call tarjeta() %}
   <div class="texto">
   <h2 class="pag-h">{{ t("aj.sp_t") }}</h2>

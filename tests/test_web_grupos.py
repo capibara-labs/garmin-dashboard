@@ -682,3 +682,8 @@ def test_leave_group_warning_shows_only_after_tapping_the_button(web_ctx):
     html = m.cl["Beto"].get(f"/grupos/{m.gid}").text
     assert 'class="confirmacion"' not in html
     assert "Conservas lo que ya ganaste" in html and 'data-confirmar="¿Salir de' in html
+
+
+def test_ajustes_sin_plan_confirma_que_guardo(web_ctx):
+    a = sesion(web_ctx, "a@x.com")
+    assert "Guardado ✔" in a.get("/ajustes?ok=1").text

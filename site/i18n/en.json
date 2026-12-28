@@ -239,6 +239,7 @@
 "sitio.chat.foto_resumen": "📷 Photo",
 "sitio.chat.foto_siguiente": "Next photo",
 "sitio.chat.fotos_tope": "You can send up to {n} photos together.",
+"sitio.chat.guardar": "Save",
 "sitio.chat.integrantes": "{nombres} and you",
 "sitio.chat.ir_cita": "Go to the message from {nombre}: {texto}",
 "sitio.chat.menciones": "Mention someone in the group",
