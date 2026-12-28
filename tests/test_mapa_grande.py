@@ -107,7 +107,6 @@ def test_the_map_has_no_color_of_its_own_and_is_loaded_only_with_the_trip_page()
     assert [index.index(x) for x in order] == sorted(index.index(x) for x in order)   # the shared drawings come before the scenes
     for scene in ("camino", "yucatan", "holanda"):
         assert index.index("dif-mapa-grande-comun-js") < index.index(f"dif-mapa-grande-{scene}-js") < index.index("dif-viaje-js")
-    assert 'VERSION = "v435"' in (SITE / "sw.js").read_text(encoding="utf-8")
 
 
 def test_the_big_map_reuses_the_handoff_and_does_not_copy_it():

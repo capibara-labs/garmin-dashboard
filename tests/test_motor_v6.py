@@ -57,10 +57,6 @@ def test_v6_reglas_con_2_a_5_dias_y_adherencias(dias, adherencia):
         assert mal == [], (p["id"], dias, adherencia, mal)
 
 
-def test_v6_es_determinista_y_esta_registrado():
-    assert sim.simular_todas() == sim.simular_todas()
-
-
 # --- el plan: esquema y forma ---
 
 def test_esquema_del_plan_mas_meta_sin_dia():

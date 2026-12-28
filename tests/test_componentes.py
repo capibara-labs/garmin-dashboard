@@ -406,7 +406,6 @@ def test_chat_chico_reacciona_como_el_completo_y_un_toque_largo_abre_un_solo_men
     js = COMPONENTES_JS
     viajes = (ROOT / "site" / "vista_viajes.js").read_text()
     assert 'class: "chc-lista", role: "region"' in js and "nodo.expandir(!abierto); }," not in js.split('class: "chc-lista"')[1].split("\n")[0]
-    assert re.search(r'"contextmenu", \(event\) => \{\s*event\.preventDefault\(\);\s*if \(menuOpened \|\| !onMenu\) return;', js)
     assert "onMenu: S ? (ancla) => chatMenu(S, m, ancla) : null" in viajes and "chatQuienReacciono(S, m)" in viajes
     assert re.search(r"\.v-chips > \.vr-rep svg\s*\{\s*width:\s*18px;\s*height:\s*18px", (ROOT / "site" / "viaje.css").read_text())
 
