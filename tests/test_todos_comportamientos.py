@@ -41,10 +41,14 @@ def test_crossing_a_town_and_arriving_say_it_once_in_the_chat_and_by_push_in_eac
     camina(m, "Ana", primero + 1)
     assert "ciudad:Dzibilchaltún" in _lineas_de_chat(m) and _lineas_de_chat(m).count("ciudad:Dzibilchaltún") == 1
     pushes = [c for c in cuerpos(m) if c.startswith("¡Pasaron por Dzibilchaltún!")]
-    assert len(pushes) == 3 and any(" mi " in c for c in pushes) and any(" km " in c for c in pushes)   # the group's and each person's unit
+    assert len(pushes) == 2 and any(" mi " in c for c in pushes) and any(" km " in c for c in pushes)   # the group's and each person's unit
+    assert cuerpos(m).count("Pasaron por Dzibilchaltún. Ganaron su postal.") == 1   # who did the km is told of the postcard instead, never both
     assert a_quienes(m).count("a") == 1   # the author is told too
     camina(m, "Beto", ultimo - primero)   # the rest of the stage, by somebody else
-    assert _lineas_de_chat(m).count("llegada:Progreso") == 1 and sum(c.startswith("¡Llegaron a Progreso") for c in cuerpos(m)) == 3
+    assert _lineas_de_chat(m).count("llegada:Progreso") == 1
+    assert cuerpos(m).count("¡Llegaron a Progreso! Ganaron su postal.") == 1   # Ana, who already had the town's
+    assert cuerpos(m).count("Ganaste 3 postales: Dzibilchaltún, Progreso y Chicxulub.") == 1   # Beto (his km are miles: past Progreso)
+    assert sum(c.startswith("¡Llegaron a Progreso! Ya tienen su sello.") for c in cuerpos(m)) == 1   # Carla, with no km: the group's notice
     camina(m, "Carla", 0.5)
     assert _lineas_de_chat(m).count("ciudad:Dzibilchaltún") == 1   # nothing is said twice
 
