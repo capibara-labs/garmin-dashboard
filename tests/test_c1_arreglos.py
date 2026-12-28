@@ -34,6 +34,15 @@ console.log(JSON.stringify([U.avance(159.7, 160), U.avance(160, 160), U.avance(1
     assert r == ["159", "160", "159", "9.9", "9.9", "40", "0", "200", "99", "5"]
 
 
+@con_node
+def test_done_and_left_of_a_trip_add_up_to_the_total_on_screen_node():
+    r = _node("""
+console.log(JSON.stringify([U.restante(26.5, 50), U.restante(23.5, 50), U.restante(0, 50), U.restante(50, 50), U.restante(159.7, 160),
+  U.restante(4.04, 9.4), U.restante(100, 100)]));
+""")
+    assert r == ["23", "26", "50", "0", "1", "5.4", "0"]   # 27 of 50 → 23 left; 24 of 50 → 26; never the full total before arriving
+
+
 def test_the_small_map_leaves_room_for_the_head_of_the_runner(web_ctx):
     from test_viaje_orden_pantalla import persona_en_baja, abrir
     m, cl = persona_en_baja(web_ctx)

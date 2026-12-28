@@ -38,6 +38,8 @@ const RESUMEN = (() => {
     const vars = { ...item.vars };
     for (const key of ["km", "faltan"]) if (typeof vars[key] === "number") vars[key] = kms(vars[key]);
     if (typeof vars.total === "number") {
+      // what is left = the total minus what the line above says
+      if (typeof vars.faltan_de === "number") vars.faltan = U.restante(vars.faltan_de, vars.total);
       if (typeof vars.avance === "number") vars.avance = U.avance(vars.avance, vars.total);
       vars.total = U.total(vars.total);
     }

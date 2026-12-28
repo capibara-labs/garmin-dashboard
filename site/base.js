@@ -388,6 +388,15 @@ const U = (() => {
       const abajo = Math.abs(valor) >= 10 ? Math.floor(valor) : Math.floor(valor * 10) / 10;
       return fmt(abajo, abajo % 1 ? 1 : 0);
     },
+    /** What is left of a trip as text, so that done + left always adds up to the total on screen (26.5 of 50 says 27 and 23, not 24). */
+    restante: (km, total) => {
+      const aUnidad = (v) => (!mi() ? v : v / KM_PER_MI);
+      const redondea = (v) => (Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
+      const hecho = U.avance(km, total) === U.cuanto(km) ? redondea(aUnidad(km))
+        : (Math.abs(aUnidad(km)) >= 10 ? Math.floor(aUnidad(km)) : Math.floor(aUnidad(km) * 10) / 10);
+      const queda = Math.max(0, Math.round((redondea(aUnidad(total)) - hecho) * 10) / 10);
+      return fmt(queda, queda % 1 ? 1 : 0);
+    },
     /** A trip total as text, with the same rule as `cuanto`: whole from 10 on (278 mi), one decimal below (6.2 mi). */
     total: (km) => U.cuanto(km),
     paceLabel: () => `/${unit()}`,

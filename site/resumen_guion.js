@@ -143,7 +143,7 @@ const RESUMEN_GUION = (() => {
     if (version === "mitad") {
       const ahead = next(d);
       const soFar = km("llevamos_de", "llevo_de", { avance: d.km, total: d.total });
-      const rest = say("faltan_para", { faltan: d.faltan_meta, lugar: d.meta.nombre });
+      const rest = say("faltan_para", { faltan: d.faltan_meta, lugar: d.meta.nombre, faltan_de: d.km, total: d.total });
       return {
         top: [[0, way, who], [2.2, start, null], [6.6, km("vamos_para", "voy_para", { lugar: ahead.nombre }), null], [9.5, way, "people"]],
         low: [[0, whole, stopsLine(d)], [1.8, walked, null],
