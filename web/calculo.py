@@ -19,7 +19,7 @@ from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
-from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
+from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, primera_actividad, sin_pulso, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
 from . import memoria
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
@@ -455,7 +455,11 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     coach = {"nombre": usuario.apodo or usuario.correo, "volver": "/coach"} if pref else None
     celebra = base.get("celebraciones") or {}   # `pasadas` is only for «Mientras no estabas»: it never leaves the server
     pasadas = celebra.get("pasadas") or []
-    salida = {**base, "celebraciones": {k: x for k, x in celebra.items() if k != "pasadas"},
+    primera = None if pref else primera_actividad.de(db, uid, hora.hoy_de(ahora_naive, cfg))   # the first activity of the account: the big festejo, ahead of the rest
+    publica = {k: x for k, x in celebra.items() if k != "pasadas"}
+    if primera is not None:
+        publica["hoy"] = [primera, *(celebra.get("hoy") or [])]
+    salida = {**base, "celebraciones": publica,
               "ui": {**base["ui"], "repo_estado": estado_repo(db, usuario, ahora_naive, base.get("idioma") or "es"),
                              "grupos": n_grupos, "coach": coach, "editar_manual": editar_manual(db, usuario, pref, editable, a_mano),
                              "actividades_url": f"{pref}/api/actividades",
@@ -483,8 +487,9 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     if avisos:
         salida["avisos"] = avisos
     if viaje and not pref:   # only the person's own data.json on the site
-        _ui_mientras(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")), pasadas)
+        _ui_mientras(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")), pasadas, celebra.get("hoy") or [])
         _ui_mes(db, uid, salida, hora.hoy_de(ahora_naive, cfg))
+        _ui_sin_pulso(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")))
         farewell = tube_farewell.reminder(db, usuario, ahora_naive, base.get("idioma") or "es")
         if farewell:
             salida["ui"]["tube_farewell"] = farewell
@@ -495,15 +500,33 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     return con_prefijo(salida, pref) if pref else salida
 
 
-def _ui_mientras(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str = "km", pasadas: list = ()) -> None:
+def _ui_mientras(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str = "km", pasadas: list = (), recientes: list = ()) -> None:
     """`ui.mientras` («Mientras no estabas», web/mientras.py) and its «Ocultar» fingerprint in `ui.avisos`; absent when there is nothing to tell.
-    `ui.avisos` comes from the shared cache: copied before adding."""
-    tarjeta = mientras.de(db, uid, hoy, idioma, unidad, pasadas)
+    `ui.avisos` comes from the shared cache: copied before adding. After a long absence (`todo`) the card tells the postcards that came, so `ui.postales`
+    loses those (the others, already opened, stay)."""
+    cartas = mientras.postales_sin_abrir((salida["ui"] or {}).get("postales"))
+    tarjeta = mientras.de(db, uid, hoy, idioma, unidad, pasadas, recientes, cartas)
     if tarjeta is None:
         return
     huella_ = tarjeta.pop("huella")
     salida["ui"]["mientras"] = tarjeta
     salida["ui"]["avisos"] = {**(salida["ui"].get("avisos") or {}), mientras.ID_AVISO: huella_}
+    if tarjeta.get("todo") and cartas:
+        resto = [c for c in salida["ui"]["postales"] if c.get("abierta")]
+        if resto:
+            salida["ui"]["postales"] = resto
+        else:
+            del salida["ui"]["postales"]
+
+
+def _ui_sin_pulso(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str) -> None:
+    """`ui.sin_pulso` (web/sin_pulso.py): only the owner's own data.json; its ✕ fingerprint goes to `ui.avisos.sin_pulso`. Absent when there is nothing."""
+    tarjeta = sin_pulso.de(db, uid, hoy, idioma, unidad)
+    if tarjeta is None:
+        return
+    huella_ = tarjeta.pop("huella")
+    salida["ui"]["sin_pulso"] = tarjeta
+    salida["ui"]["avisos"] = {**(salida["ui"].get("avisos") or {}), sin_pulso.ID_AVISO: huella_}
 
 
 def _ui_mes(db: Session, uid: int, salida: dict, hoy: date) -> None:

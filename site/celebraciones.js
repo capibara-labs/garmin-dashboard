@@ -271,6 +271,20 @@ const CELEBRA = (() => {
     return { svg, pinta, dura: 4000, cruzo: 2200 };
   };
 
+  /** The first activity of the account: the monito dances in the middle (hops and arms up, one side then the other) under a burst of confetti. */
+  const escenaPrimera = () => {
+    const svg = lienzo("0 0 340 138", 124), baila = monito(svg), destello = chispas(svg, 170, 52), fiesta = confeti(svg, 170, 124);
+    const PASO = 420;   // ms per dance step
+    const pinta = (ms) => {
+      const t = Math.max(ms - 300, 0), paso = Math.floor(t / PASO), y = brinco(t % PASO, PASO, 13);
+      const lado = paso % 2 ? 1 : -1, x = 170 + lado * 16 * Math.sin(Math.PI * ((t % PASO) / PASO));
+      baila(ms < 300 ? "quieto" : y < -1 ? "salto" : "gana", t / 60, x, 124 + y, 2.3);
+      destello(ms - 500);
+      fiesta(ms - 700);
+    };
+    return { svg, pinta, dura: 3600, cruzo: 500 };
+  };
+
   const escenaPlan = () => {
     const svg = lienzo("0 0 340 188", 174);
     for (const [x, y, n] of [[68, 142, "2"], [136, 126, "1"], [206, 154, "3"]]) {
@@ -394,11 +408,12 @@ const CELEBRA = (() => {
   const ESCENAS = {
     cosa: escenaCosa,
     sesion: () => escenaCorredor("sesion"), semana: () => escenaCorredor("semana"), plan: escenaPlan, record: escenaRecord,
-    larga: escenaLarga, carrera: escenaCarrera,
+    larga: escenaLarga, carrera: escenaCarrera, primera: escenaPrimera,
     grasa: () => escenaCuerpo(true, false), musculo: () => escenaCuerpo(false, true), ambas: () => escenaCuerpo(true, true), prime: escenaPrime,
   };
 
-  /** Dibujo de un logro. tipo: sesion | semana | plan | record | larga | carrera | grasa | musculo | ambas | prime | cosa. `datos` solo lo usan
+  /** Dibujo de un logro. tipo: sesion | semana | plan | record | larga | carrera | primera | grasa | musculo
+   *  | ambas | prime | cosa. `datos` solo lo usan
    *  record ({ antes_s, ahora_s }: segundos), larga ({ antes, ahora, u }) y cosa ({ nuevas, viste, foto, reloj }). Devuelve { svg, dura (ms), cruzo (ms en que se «llega»: sale el título), pinta(ms), grande }. */
   const escena = (tipo, datos = {}) => ESCENAS[tipo](datos);
 

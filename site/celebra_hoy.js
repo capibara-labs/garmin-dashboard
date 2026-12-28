@@ -8,7 +8,7 @@ const CELEBRA_HOY = (() => {
   const ESPERA_MS = 1000;
   /** How many local days each kind stays if nobody closes it, from the day the account was first shown it (that day is the first).
    *  The kind is what the id starts with; an arrival or a thing won has no kind in its id. */
-  const DIAS = { sesion: 1, record: 2, larga: 2, carrera: 2, semana: 2, plan: 3, inbody: 7 };
+  const DIAS = { primera: 2, sesion: 1, record: 2, larga: 2, carrera: 2, semana: 2, plan: 3, inbody: 7 };
   const DIAS_VIAJES = 3;
 
   // ---------- lógica pura ----------
@@ -40,6 +40,7 @@ const CELEBRA_HOY = (() => {
     const tituloSemana = (x) => T(x.pasada ? "sitio.celebra.t_semana_pasada" : "sitio.celebra.t_semana");
     const tituloRecord = (x) => T("sitio.celebra.t_record", { dist: x.nombre });
     const detalle = {   // las líneas de la escena del mayor
+      primera: () => [T("sitio.celebra.l_primera")],
       plan: (x) => [T("sitio.celebra.l_plan", { semanas: x.semanas, hechas: x.hechas, total: x.total })],
       carrera: (x) => [T("sitio.celebra.l_carrera", { km: fmt(U.dist(x.km, 2), 2), tiempo: CELEBRA.reloj(x.tiempo_s) })],
       semana: (x) => [T(x.sesiones === 1 ? "sitio.celebra.l_cumpliste_uno" : "sitio.celebra.l_cumpliste", { n: x.sesiones })],
@@ -51,11 +52,13 @@ const CELEBRA_HOY = (() => {
       },
     };
     const resumen = {   // una línea por logro que no es el mayor
+      primera: (x) => T("sitio.celebra.t_primera", { km: fmt(U.dist(x.km), 1), u: U.label() }),
       plan: () => T("sitio.celebra.t_plan"), carrera: (x) => detalle.carrera(x)[0], semana: tituloSemana, record: tituloRecord,
       larga: (x) => textoMasLarga({ tipo: x.clase, km: x.km }), sesion: (x) => detalle.sesion(x)[0],
     };
     const [mayor, ...otros] = lista;
     const titulo = {
+      primera: () => resumen.primera(mayor),
       plan: () => T("sitio.celebra.t_plan"), carrera: () => T("sitio.celebra.t_carrera"), semana: () => tituloSemana(mayor),
       record: () => tituloRecord(mayor),
       larga: () => T(mayor.clase === "caminata" ? "sitio.celebra.t_larga_caminata" : "sitio.celebra.t_larga_corrida"),
@@ -298,11 +301,20 @@ const CELEBRA_HOY = (() => {
     const c = contenido(nuevas(d.celebraciones.hoy || [], { ...reg.hoy, ...FESTEJO.cerradas }));
     return c && { ...c, fuente: "hoy" };
   };
-  /** What the account has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time. */
+  /** True when «Mientras no estabas» is the one card of a long absence (`ui.mientras.todo`): it says it all, so none plays. */
+  const ausenciaLarga = () => {
+    const u = typeof ui === "function" ? ui() : {};
+    return !!(u && u.mientras && u.mientras.todo);
+  };
+  /** What the account has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time.
+   *  After a long absence none of it opens: it is marked as seen (the card said it), so it never plays on the next visit either. */
   const cola = () => {
     if (llaveDe() === null) return [];
     const reg = leer();
-    return [deViajes(reg), deHoy(reg)].filter(Boolean);
+    const lista = [deViajes(reg), deHoy(reg)].filter(Boolean);
+    if (!lista.length || !ausenciaLarga()) return lista;
+    if (!VISTOS.esCopia()) lista.forEach(anotarCerrada);
+    return [];
   };
   const anotarCerrada = (c) => {
     Object.assign(FESTEJO.cerradas, c.marcas);

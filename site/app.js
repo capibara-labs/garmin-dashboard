@@ -227,6 +227,16 @@ function tarjetaMientras() {
     h("div", { class: "botones" }, pasaporte, botonOcultar("mientras")));
 }
 
+/** Phone activities that did not count for lacking a heart rate (`ui.sin_pulso`, owner's own data.json only): plain rows and a ✕. */
+function avisoNoSumada() {
+  const lista = ui().sin_pulso;
+  if (!lista || !lista.filas || !lista.filas.length || avisoOculto("sin_pulso")) return null;
+  const filas = lista.filas.map((fila) => h("p", {}, fila));
+  if (lista.mas) filas.push(h("p", { class: "nota" }, lista.mas));
+  return avisoCerrable("sin_pulso", { clase: "warn", simbolo: "!", extra: "ancha", texto: h("span", {}, ...filas),
+    textoEntendido: T("sitio.sin_pulso.cerrar") });
+}
+
 /** Minutes as «1 h 05 min» or «40 min». */
 function textoMinutos(minutos) {
   const min = Math.round(minutos || 0);
@@ -900,6 +910,7 @@ function renderHoySinPlan(d) {
     avisoReloj(),
     buildSleepCard(d),
     tarjetaMientras(),
+    avisoNoSumada(),
     invita.arriba,
     nada ? null : selector,
     nada ? null : DS.tarjeta({ titulo: T("sitio.sl.titulo"), clase: "ancha" },
@@ -945,6 +956,7 @@ function renderHoy(d) {
     avisoRetomar(d),
     buildSleepCard(d),
     tarjetaMientras(),
+    avisoNoSumada(),
     invita.arriba,
     tarjetaPlanTerminado(d) || tarjetaSigue(d),
     botonRegistrar(),

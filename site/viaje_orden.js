@@ -388,13 +388,15 @@ const VIAJE_ORDEN = (() => {
   };
 
   /** Correr | Caminar de la etapa que se va a hacer (siempre el mismo segmento: no cambia el alto). */
-  function versionNodo(trip, ops, alCambiar) {
+  function versionNodo(trip, ops, alCambiar, exigir = false) {
+    const sinTocar = exigir && !ops.estado.eligioVersion;   // starting a trip: neither version is marked until the person taps one
     return DS.segmento({
-      id: "vo-version", etiqueta: T("sitio.viaje.version_etq"), activo: ops.estado.version || trip.version, clase: "vo-version",
-      modo: "grupo",
+      id: "vo-version", etiqueta: T("sitio.viaje.version_etq"), clase: "vo-version", modo: "grupo",
+      activo: sinTocar ? null : ops.estado.version || trip.version,
       opciones: [{ id: "correr", texto: T("sitio.viaje.version_correr") }, { id: "caminar", texto: T("sitio.viaje.version_caminar") }],
       onCambio: (id) => {
         ops.estado.version = id;
+        if (exigir) ops.estado.eligioVersion = true;
         alCambiar("vo-version");
       },
     });
@@ -433,13 +435,15 @@ const VIAJE_ORDEN = (() => {
     const reanuda = trip.retoma ? trip.etapas.find((e) => e.id === trip.retoma.id) : null;
     const primera = reanuda || trip.etapas[0];
     const version = ops.estado.version || trip.version;
+    // both the trip and the version are tapped before «Empezar» wakes up
+    const listo = Boolean(ops.estado.eligioVersion && ops.estado.eligioViaje);
     const clave = trip.retoma ? "sitio.viaje.orden.seguir_viaje" : "sitio.viaje.orden.empezar";
     const texto = T(ops.grupo ? `${clave}_g` : clave);
     const largo = h("p", { class: "vo-detalle" }, lineaLargoDe(ops.grupo, reanuda, largoEn(primera, version)));
     if (!ops.puedeElegir) return h("div", { class: "vo-et" }, largo, quienElige(ops));
     return h("div", { class: "vo-et" }, largo,
-      h("div", { class: "vo-botones" }, DS.boton(texto, { id: "vo-empezar", onclick: () => ops.empezar(version) }),
-        versionNodo(trip, ops, (foco) => ops.dibujar(foco))));
+      h("div", { class: "vo-botones" }, DS.boton(texto, { id: "vo-empezar", deshabilitado: !listo, onclick: () => ops.empezar(version) }),
+        versionNodo(trip, ops, (foco) => ops.dibujar(foco), true)));
   }
 
   /** Pinta el viaje en orden `trip` (un elemento de `d.orden.viajes`) en `raiz`.
@@ -477,6 +481,8 @@ const VIAJE_ORDEN = (() => {
         raiz.classList.remove("ocupado");
         estado.sel = null;
         estado.version = null;
+        estado.eligioVersion = false;
+        estado.eligioViaje = false;
         ops.alElegir(nuevo);
         ops.repintar(nuevo);
         // who starts a trip sees it once: no other moment opens the summary by itself, and nothing is remembered

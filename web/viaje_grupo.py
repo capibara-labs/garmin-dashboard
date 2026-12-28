@@ -343,7 +343,8 @@ def entra(db: Session, grupo_id: int, usuario_id: int, hoy: date, ahora: datetim
           vuelve: bool = False) -> None:
     """Entró al grupo o volvió de una pausa: si el viaje está en camino y no tiene tramo abierto, abre uno desde su hoy con lo ya hecho hoy.
     Con `ahora` (el reloj de la app) el hoy es el de `usuario_id`; sin él, el `hoy` dado. `nuevo` (joined the group, not back from a pause): the
-    trip grows with them until the group reaches its first stop, and the chat says so either way (`_crecer`)."""
+    trip grows with them until the group reaches its first stop, and the chat says so either way (`_crecer`). A first-time joiner (`nuevo`, not `vuelve`,
+    no tramo of theirs in this trip) counts ALL of that day (`previo_km` 0); returning from a pause or rejoining the same group keeps what was already counted."""
     viaje = viaje_de(db, grupo_id, bloquear=True)
     if viaje is None or viaje.ruta is None:
         return
@@ -359,8 +360,11 @@ def entra(db: Session, grupo_id: int, usuario_id: int, hoy: date, ahora: datetim
         km_ruta = km_ruta or viaje_etapas_grupo.largo_equipo(viaje, propios, viaje.ruta)
     elif nuevo:
         km_ruta, aviso = _crecer(db, viaje, propios, len(grupos.miembros_de(db, grupo_id)))
+    previo = _km_de_hoy(db, suyo)[usuario_id]
+    if nuevo and not vuelve and db.scalar(select(ViajeTramo.id).where(ViajeTramo.viaje_id == viaje.id, ViajeTramo.usuario_id == usuario_id).limit(1)) is None:
+        previo = 0.0   # first time in this group: the day they join counts everything they did that day. Rejoining or returning from a pause keeps the old rule
     tramo = ViajeTramo(viaje_id=viaje.id, ruta=viaje.ruta, usuario_id=usuario_id, desde=suyo[usuario_id], descuento_km=0.0,
-                       previo_km=_km_de_hoy(db, suyo)[usuario_id], sentido=viaje.sentido, km_ruta=km_ruta, abierto=suyo[usuario_id] if ordenado else None)
+                       previo_km=previo, sentido=viaje.sentido, km_ruta=km_ruta, abierto=suyo[usuario_id] if ordenado else None)
     db.add(tramo)
     db.flush()
     if aviso is not None:
@@ -1297,7 +1301,7 @@ def _elegir_orden(gid: int, request: Request, usuario, db, p, es_admin: bool, pa
     if not viaje_etapas_grupo.puede_elegir(es_admin, viaje_ahora, _Datos.leer_tramos(db, viaje_ahora), hoy):
         return JSONResponse({"error": "Solo quien administra el grupo."}, status_code=403, headers=_SIN_CACHE)
     try:
-        viaje_etapas_grupo.elegir(db, gid, pais, ruta or None, hoy, version, request.app.state.reloj)
+        viaje_etapas_grupo.elegir(db, gid, pais, ruta or None, hoy, version, request.app.state.reloj, por=usuario.id)
         db.commit()
     except viaje_etapas_grupo.EtapaCerrada as cerrada:
         db.rollback()
