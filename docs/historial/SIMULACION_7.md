@@ -13,10 +13,10 @@ Las 10 personas seguirían usándola. Lo que más gusta es la gente (monitos jun
 ## Estado del código al cerrar
 
 - Publicado: v441 (tanda 1) y v442 (tanda 2 y la pregunta antes de cambiar de viaje).
-- En `main` local, SIN publicar: v443 (decisiones de Pedro: aviso sin pulso, el día de entrada cuenta completo, 3 días fuera = una tarjeta, festejo de la primera actividad, nada marcado al elegir viaje, aviso en el chat al cambiar de viaje,
-  sello a quien salió en el último mes) con sus arreglos.
-- Tanda 3 (35 detalles, v444): rama `worktree-agent-a93ebc1fdca0e598f`, sin revisar ni integrar. Su encargo está al final de este archivo.
-- Antes de publicar: suite completa sobre lo que quede en `main`.
+- En `main`, SIN publicar: v444, suite completa en verde. Trae las decisiones de Pedro (aviso sin pulso, el día de entrada cuenta completo, 3 días fuera = una tarjeta, festejo de la primera actividad, nada marcado al elegir viaje, aviso en
+  el chat al cambiar de viaje, sello y festejo a quien salió en el último mes) y 25 de los 35 puntos de la tanda 3.
+- Faltan de la tanda 3 (numeración del encargo, abajo): 11 (millas, a medias), 13 a 24, 26, 29, 30 y 35. El 12 es a propósito: con un solo grupo y sin amigos, «Chats» abre directo ese chat; desde ahí no hay camino a Amigos.
+- Después: al retomar una etapa que mientras tanto se ganó con el grupo dice «You are repeating…»; debería pasar a la siguiente con sus km.
 
 ## Pendiente de decisión de Pedro
 
