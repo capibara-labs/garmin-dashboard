@@ -128,7 +128,7 @@
 "sitio.celebra.t_grasa": "¡Bajaste grasa!",
 "sitio.celebra.t_larga_caminata": "¡Tu caminata más larga!",
 "sitio.celebra.t_larga_corrida": "¡Tu corrida más larga!",
-"sitio.celebra.t_llegadas": "¡{n} viajes llegaron a su destino!",
+"sitio.celebra.t_llegadas_de": "¡{viajes} llegaron a su destino!",
 "sitio.celebra.t_llegaste": "¡Llegaste a {ruta}!",
 "sitio.celebra.t_meta": "¡Llegaste a tu meta: {ruta}!",
 "sitio.celebra.t_musculo": "¡Ganaste músculo!",

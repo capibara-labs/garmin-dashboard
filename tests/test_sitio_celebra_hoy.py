@@ -856,10 +856,11 @@ const dos = CELEBRA_HOY.contenidoViajes([], {}, [el(ll(1), { grupo: "Familia Can
 const ocho = CELEBRA_HOY.contenidoViajes(Array.from({ length: 8 }, (_, i) => it({ cosa: `c${i}`, nombre: `Cosa ${i}`, dato: "d", nuevo: true })), {}, []);
 console.log(JSON.stringify({ titulo: dos.titulo, filas: dos.filas.map((f) => f.texto), ocho: [ocho.titulo, ocho.filas.length] }));
 """)
-    assert r["titulo"] == 't_llegadas{"n":2}' and "Familia Canul" in r["filas"][0] and "Las del parque" in r["filas"][1]
+    assert r["titulo"].startswith("t_llegadas_de") and "Familia Canul" in r["titulo"] and "Las del parque" in r["titulo"]   # it names the trips
+    assert "Familia Canul" in r["filas"][0] and "Las del parque" in r["filas"][1]
     assert r["ocho"] == ['t_cosas{"n":8}', 8]   # the title count is the number of rows the carousel steps through
     es, en = i18n.cargar("es"), i18n.cargar("en")
-    assert "{n}" in es["sitio.celebra.t_llegadas"] and "{n}" in en["sitio.celebra.t_llegadas"]
+    assert "{viajes}" in es["sitio.celebra.t_llegadas_de"] and "{viajes}" in en["sitio.celebra.t_llegadas_de"]
 
 
 @con_node

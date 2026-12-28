@@ -112,7 +112,8 @@ const CELEBRA_HOY = (() => {
         const id = `premio_${String(q.href).replace("#monito/", "")}_${q.clave}`;
         if (id in vistos || hay.has(id) || premiosLlegada.some((r) => r.id === id)) continue;   // seen, or already a row
         const deGrupo = x.grupo && String(q.href).startsWith("#juntos");   // «Desbloquearon: …» of two groups reads the same: say whose
-        premiosLlegada.push({ id, texto: deGrupo ? `${q.titulo} · ${x.grupo}` : q.titulo, href: q.href, ver: T("sitio.celebra.ver") });
+        const texto = deGrupo ? `${q.titulo} · ${x.grupo}` : q.titulo;
+        premiosLlegada.push({ id, texto, href: q.href, ver: T("sitio.celebra.ver"), cosa: q.cosa });   // `cosa`: the garment's own drawing
       }
     }
     // a long absence: ONE summary item with a list
@@ -136,11 +137,15 @@ const CELEBRA_HOY = (() => {
     const primera = lista[0] || nuevas[0], fuente = primera.fuente || {};
     const deResumen = resumen ? resumen.cosas.map((id, i) => ({ id, nombre: resumen.lista[i] || "" })) : null;
     const cosasLista = deResumen || lista.map((x) => ({ id: x.paso.cosa, nombre: nombreDe(x) }));
-    const cosas = [...premiosLlegada.map((r) => ({ id: r.id, nombre: r.texto })), ...cosasLista];
+    const cosas = [...premiosLlegada.map((r) => ({ id: r.id, nombre: r.texto, dibujo: r.cosa })), ...cosasLista];
     let titulo;
     // several arrivals: no single group's name over another group's stamp
-    if (nuevas.length > 1) titulo = T("sitio.celebra.t_llegadas", { n: nuevas.length });
-    else if (nuevas.length) {
+    if (nuevas.length > 1) {   // it names which trips: «Tu viaje y Lu y Karla»
+      const nombres = nuevas.map((x) => x.grupo || T("sitio.celebra.tu_viaje"));
+      const viajes = nombres.length === 2 ? T("sitio.postal.firma_y", { a: nombres[0], b: nombres[1] })
+        : T("sitio.postal.firma_y", { a: nombres.slice(0, -1).join(", "), b: nombres[nombres.length - 1] });
+      titulo = T("sitio.celebra.t_llegadas_de", { viajes });
+    } else if (nuevas.length) {
       const ll = nuevas[0].llegada, grupo = nuevas[0].grupo || "", otra = ll.veces >= 2;   // a group arrival says whose it is
       const lugar = ll.lugar || ll.ruta;   // an ordered trip: the place reached («Progreso»), not the stage («Mérida a Progreso»)
       if (ll.meta && !otra) titulo = T(grupo ? "sitio.celebra.g_t_meta" : "sitio.celebra.t_meta", { ruta: lugar, grupo });
@@ -157,7 +162,7 @@ const CELEBRA_HOY = (() => {
       escena: "cosa", titulo, filas, lineas: alMeta ? [...lineas, lineaMeta] : lineas,
       liga: alMeta ? { texto: T("sitio.celebra.meta_liga"), href: alMeta.href_viaje } : undefined,
       marcas: Object.fromEntries([...nuevas.map((x) => x.llegada.id), ...cosas.map((c) => c.id)].map((id) => [id, 1])),
-      datos: { nuevas: cosas.map((c) => c.id), nombres: cosas.map((c) => c.nombre), viste: fuente.viste || [], foto: fuente.foto || null, reloj: !!fuente.reloj },
+      datos: { nuevas: cosas.map((c) => c.dibujo || c.id), nombres: cosas.map((c) => c.nombre), viste: fuente.viste || [], foto: fuente.foto || null, reloj: !!fuente.reloj },
     };
   };
 

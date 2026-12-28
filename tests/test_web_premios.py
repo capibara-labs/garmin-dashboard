@@ -372,3 +372,18 @@ def test_joining_a_group_counts_its_arrival_only_if_it_comes_after(web_ctx):
         assert premios.puntos_de(db, tarde, "yucatan") == 0
         assert premios.puntos_de(db, medio, "yucatan") == 1   # joined mid-route: counts when the group arrives
         assert premios.revisar(db, m.ids["Carla"], HOY)[0].clave == "baile1"
+
+
+def test_an_arrival_prize_that_is_a_garment_carries_its_drawing(web_ctx):
+    from datetime import date
+
+    from web import viaje_llegada
+    from web.modelos import Premio, Usuario
+    with web_ctx.sesiones() as db:
+        u = Usuario(correo="ropa@x.com", nombre="Ana", apellido="P")
+        db.add(u)
+        db.flush()
+        db.add_all([Premio(usuario_id=u.id, zona="yucatan_orden", clave=c, fecha=date(2026, 11, 20), avisado=True) for c in ("lentes", "baile1")])
+        db.commit()
+        out = {q["clave"]: q for q in viaje_llegada._premios(db, u.id, "yucatan_orden", date(2026, 11, 20), "es")}
+    assert out["lentes"]["cosa"] == "lentes_sol" and "cosa" not in out["baile1"]

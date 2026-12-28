@@ -35,7 +35,9 @@ def _premios(db: Session, uid: int, zona: str, dia: date, idioma: str) -> list[d
     marca = next((p.fecha for p in filas if (p.zona, p.clave) == (premios.MARCA_ZONA, premios.MARCA_CLAVE)), None)
     orden = {c: i for i, c in enumerate(premios.CLAVES_TODAS)}
     ganados = sorted((p for p in filas if p.zona == zona and p.clave in orden and p.fecha != marca), key=lambda p: orden[p.clave])
-    return [{"clave": p.clave, "titulo": premios.textos(zona, p.clave, p.eleccion is not None, idioma)[0], "href": f"#monito/{zona}"} for p in ganados]
+    ropa = premios.motor.COSA_DE_ROPA.get(zona, {})   # a garment prize carries the drawing of its thing (the one «Mi monito» shows)
+    return [{"clave": p.clave, "titulo": premios.textos(zona, p.clave, p.eleccion is not None, idioma)[0], "href": f"#monito/{zona}",
+             **({"cosa": ropa[p.clave]} if p.clave in ropa else {})} for p in ganados]
 
 
 def _desbloqueo(db: Session, uid: int, clave: str, ruta_id: str, pais: str, idioma: str) -> list[dict]:

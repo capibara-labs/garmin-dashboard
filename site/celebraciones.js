@@ -433,7 +433,7 @@ const CELEBRA = (() => {
     const fila = (x) => {   // `x.sello`: the stamp of an arrival drawn as the passport does (VIAJE); `x.href`/`x.ver`: its «Ver» button
       const ico = h("span", { class: x.sello ? "cel-ico sello" : "cel-ico", "aria-hidden": "true" });
       if (x.sello) { if (typeof VIAJE !== "undefined" && VIAJE.sello) ico.innerHTML = VIAJE.sello(x.sello, VIAJE.giro(x.sello.id)); }
-      else ico.innerHTML = dibujoDe(x.id);
+      else ico.innerHTML = dibujoDe(x.cosa || x.id);   // a garment prize draws its own thing
       return h("div", { class: "cel-fila" }, ico, h("span", {}, x.texto), x.href ? h("a", { class: "boton texto chico cel-ver", href: x.href }, x.ver) : null);
     };
     const llegan = e.sale && e.sale.length ? e.sale : null;
