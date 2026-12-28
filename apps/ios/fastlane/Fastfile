@@ -127,6 +127,23 @@ platform :ios do
     )
   end
 
+  desc "Invite someone to the external group «Amigos» by e-mail. Options: correo:a@b.com"
+  lane :invitar do |options|
+    email = options[:correo].to_s.strip
+    UI.user_error!("correo is missing") unless email.include?("@")
+    asc_key
+    require "spaceship"
+    group = Spaceship::ConnectAPI::App.find("com.ahilallevas.app").get_beta_groups.find { |g| g.name == "Amigos" }
+    UI.user_error!("No group named Amigos") unless group
+    inside = -> { Spaceship::ConnectAPI::BetaTester.all(filter: { email: email, betaGroups: group.id }).any? }
+    if inside.call
+      UI.success("Already in Amigos")
+    else
+      group.post_bulk_beta_tester_assignments(beta_testers: [{ email: email, firstName: "", lastName: "" }])
+      UI.success(inside.call ? "Added to Amigos" : "Sent, but not listed yet")
+    end
+  end
+
   desc "App Store screenshots with snapshot (Debug build, LOCAL server with fake data, never production). See docs/PUBLICAR_APPS.md"
   lane :capturas do
     # snapshot truncates the runtime to major.minor (asks for 26.3, the simulator is 26.3.1): target the newest
