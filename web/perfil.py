@@ -143,7 +143,9 @@ def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actu
         return RedirectResponse("/entrar", 303)
     nombre, apellido = one_line(form.get("nombre")), one_line(form.get("apellido"))
     pedido = usuario_nombre.normalizar(str(form.get("usuario", "")))
-    valores = {"nombre": nombre, "apellido": apellido, "usuario": pedido or usuario.usuario or ""}
+    provisional = not usuario.nombre and usuario_nombre.es_de_correo(usuario.usuario, usuario.correo)
+    # A handle guessed from the email is never handed back as if the person had typed it.
+    valores = {"nombre": nombre, "apellido": apellido, "usuario": pedido or ("" if provisional else usuario.usuario or "")}
     t = request.state.t
     if not nombre or not apellido:
         return pantalla(request, usuario, db, 400, t("perfil.err_nombre"), valores)
@@ -173,7 +175,7 @@ def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actu
         except IntegrityError:
             db.rollback()
             return pantalla(request, usuario, db, 400, t("perfil.err_usuario_tomado"), valores)
-    elif sin_nombre and usuario_nombre.es_de_correo(usuario.usuario, usuario.correo):
+    elif not pedido and sin_nombre and usuario_nombre.es_de_correo(usuario.usuario, usuario.correo):
         usuario_nombre.asignar(db, usuario, nombre, apellido)   # first time with a name: the email-based handle becomes pedro.gongora
     if falta_aviso:
         db.add(Consentimiento(usuario_id=usuario.id, version_aviso=VERSION_AVISO))
