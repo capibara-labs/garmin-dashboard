@@ -14,7 +14,6 @@ from fastapi.responses import Response
 
 from . import auth, registro
 from .deps import cuerpo
-from .errores_js import dentro_del_tope
 
 router = APIRouter()
 MAX_BODY = 2048
@@ -31,6 +30,7 @@ def severity(motivo: str, intento) -> str:
 def report(request: Request, fields: dict) -> None:
     """Log one failure, unless a required field is missing or bad, or this sender is over the limit. Never raises."""
     try:
+        from .errores_js import dentro_del_tope   # here: at module level it closes an import cycle through `sitio`
         clean = registro.limpiar(fields)
         if not {"plataforma", "metodo", "etapa", "motivo"} <= clean.keys() or not dentro_del_tope("f:" + auth.ip_de(request)):
             return
