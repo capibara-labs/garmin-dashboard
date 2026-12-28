@@ -1,4 +1,4 @@
-// Feed de actividades de Juntos y perfil de una persona (#juntos/persona/<id>): el servidor decide todo; aquí solo se pinta. Va después de vista_chat.js.
+// Feed de actividades de Juntos (y las ligas al perfil de una persona, que vive en vista_perfil.js): el servidor decide todo; aquí solo se pinta. Va después de vista_chat.js.
 // ---- Feed de actividades de Juntos: lo que entrenan las personas con las que compartes un grupo (el servidor decide quién aparece) ----
 const feedCache = { items: [], siguiente: null, emojis: [], listo: false, vuelo: null };
 const feedAbiertas = new Set();
@@ -92,137 +92,17 @@ function feedFila(it, aviso, conPerfil = true) {
   articulo = DS.filaActividad({ nombre, foto: it.foto, iniciales, color: it.usuario_id, cuando: feedCuando(it.fecha), emoji: it.emoji, tipo: it.tipo, resumen,
     esfuerzo: textoEsfuerzo(it), sesion: it.sesion ? T("sitio.gr.f.sesion", { sesion: it.sesion.nombre, n: it.sesion.n }) : null,
     detalle: [...feedDetalle(it), editarEnlace, conPerfil ? personaEnlace(it.usuario_id, it.nombre, it.mia) : null].filter(Boolean),
-    alPersona: conPerfil ? () => { location.hash = `#juntos/persona/${it.usuario_id}`; } : null, reacciones: fila, comentarios: panel, abierto: feedAbiertas.has(it.clave), etiquetaAbrir: T(it.mia ? "sitio.gr.f.ver_mio" : "sitio.gr.f.ver", { tipo: it.tipo, nombre, cuando: feedCuando(it.fecha) }),
+    alPersona: conPerfil ? () => { location.hash = `#persona/${it.usuario_id}`; } : null, reacciones: fila, comentarios: panel, abierto: feedAbiertas.has(it.clave), etiquetaAbrir: T(it.mia ? "sitio.gr.f.ver_mio" : "sitio.gr.f.ver", { tipo: it.tipo, nombre, cuando: feedCuando(it.fecha) }),
     onAlternar: (on) => { if (on) { feedAbiertas.add(it.clave); panel.cargar(); } else feedAbiertas.delete(it.clave); } });
   if (feedAbiertas.has(it.clave)) panel.cargar();
   return articulo;
 }
 
-// ---- Perfil de una persona dentro de Juntos (#juntos/persona/<id>): todo lo arma /api/juntos/persona/<id>; aquí solo se pinta ----
-let personaVolver = "#juntos";
+// ---- Helpers of the profile links (the profile itself is vista_perfil.js: #persona/<id>) ----
 const personaEnlace = (id, nombre, mia = false) =>
-  h("a", { class: "pers-ver", href: `#juntos/persona/${id}` }, mia ? T("sitio.gr.corr_ver_mio") : T("sitio.gr.p.ver", { nombre }));
-const personaIniciales = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
+  h("a", { class: "pers-ver", href: `#persona/${id}` }, mia ? T("sitio.gr.corr_ver_mio") : T("sitio.gr.p.ver", { nombre }));
 const personaLista = (partes) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} ${T("sitio.gr.p.y")} ${partes[partes.length - 1]}`);
 
 function personaFaltan(f) {
   return personaLista(f.map((x) => (x.k === "facil" ? T(x.n === 1 ? "sitio.gr.p.f_facil_uno" : "sitio.gr.p.f_facil_n", { n: x.n }) : T(`sitio.gr.p.f_${x.k}`))));
 }
-
-/** Minutos o km de carrera por semana del perfil: todas las semanas (con ceros), la actual marcada; el selector solo cambia qué valor se pinta. */
-function graficaPersona(semanas, periodos) {
-  const caja = h("div", { class: "pers-graf" });
-  const ops = periodos && periodos.length ? periodos : [4, 8, 12].map((n) => ({ n, todo: false }));
-  let sel = ops.some((p) => p.n === 8 && !p.todo) ? 8 : ops[0].n, todo = false;   // altura fija: elegir solo cambia las barras
-  const selector = h("div", {});
-  const pintar = () => {
-    const km = unidad === "km";
-    const ven = ventanaSemanas(semanas, ops, sel, todo);
-    caja.replaceChildren(DS.graficaBarras({ alto: 120, clases: ["s1"], etiqueta: Tn(km ? "sitio.gr.p.graf_km" : "sitio.gr.p.graf", ven.length),
-      semanas: ven.map((w) => ({ inicio: w.inicio, actual: w.actual, valores: [(km ? w.km : w.minutos) || 0] })),
-      texto: (w) => (km ? T("sitio.gr.p.graf_tip_km", { fecha: fechaCorta(w.inicio), km: fmt(U.dist(w.valores[0], 1), 1) }) : T("sitio.gr.p.graf_tip", { fecha: fechaCorta(w.inicio), min: fmt(w.valores[0], 0) })) }));
-  };
-  const pintarSel = () => selector.replaceChildren(DS.segmento({ etiqueta: T("sitio.prog.periodo"), modo: "grupo", activo: todo ? "todo" : sel,
-    opciones: ops.map((p) => ({ id: p.todo ? "todo" : p.n, texto: p.todo ? T("sitio.prog.todo") : T("sitio.prog.n_sem", { n: p.n }) })),
-    onCambio: (id) => { todo = id === "todo"; if (!todo) sel = Number(id); pintarSel(); pintar(); } }));
-  REPINTAR_UNIDAD.push({ conectado: () => caja.isConnected, pintar });
-  pintarSel();
-  pintar();
-  return h("div", {}, selectorUnidad(), selector, caja);
-}
-
-function pintarPersona(p) {
-  const oculto = (clave) => h("p", { class: "pers-oculto" }, T(clave));
-  const sec = (titulo, ...hijos) => DS.tarjeta({ titulo, clase: "pers-sec ancha" }, ...hijos.filter(Boolean));
-  const nombre = p.mia ? T("sitio.gr.f.yo") : p.nombre;
-  const enComun = p.grupos.map((g) => g.nombre).join(", ");
-  const partes = [
-    h("div", { class: "grupo-cab ancha" }, h("a", { href: personaVolver }, `← ${T("sitio.tab.grupo")}`)),
-    DS.tarjeta({ clase: "ancha" }, DS.cabeceraPersona({ nombre: p.nombre, usuario: p.usuario, foto: p.foto, iniciales: personaIniciales(p.nombre), color: p.usuario_id,
-      nivel: p.nivel ? T(`sitio.gr.p.nivel.${p.nivel}`) : null, grupos: p.mia ? T("sitio.gr.p.tus_grupos", { grupos: enComun }) : T("sitio.gr.p.en_comun", { grupos: enComun }) })),
-  ];
-  if (p.mia) {   // one's own profile: the way to the full list, then the notice of how others see it
-    const verMias = DS.boton(T("sitio.ma.ver_mias"), { href: "#actividades" });
-    if (ui().actividades_url) partes.push(h("div", { class: "acciones ancha" }, verMias));
-    const ajustes = h("a", { href: "/ajustes#compartir" }, T("sitio.gr.p.asi_ajustes"));
-    const texto = [T("sitio.gr.p.asi_a"), " ", ajustes];
-    partes.push(DS.aviso({ clase: "ok", simbolo: "i", titulo: T("sitio.gr.p.asi_t"), texto, extra: "ancha" }));
-  }
-  if (!p.mia) partes.push(h("div", { class: "acciones ancha" }, DS.boton(T("sitio.mod.reportar_persona"), { variante: "texto", chico: true,
-    onclick: () => modReportar("persona", p.usuario_id, () => { location.hash = personaVolver; }) }),
-  DS.boton(T("sitio.mod.bloquear_persona"), { variante: "texto", chico: true, onclick: () => modBloquear(p.usuario_id, p.nombre, () => { location.hash = personaVolver; }) })));
-  let semanaPos = partes.length + 1;   // las actividades van justo después de la semana
-  if (p.pausa) partes.push(sec(T("sitio.gr.p.semana_t"), oculto(p.mia ? "sitio.gr.p.pausa_mia" : "sitio.gr.p.pausa")));
-  else {
-    // Esta semana contra el plan
-    const s = p.semana;
-    partes.push(sec(T("sitio.gr.p.semana_t"),
-      s ? h("p", { class: "pers-dato" }, s.objetivo ? T("sitio.gr.p.min_de", { hechos: fmt(s.minutos, 0), meta: fmt(s.objetivo, 0) }) : T("sitio.gr.p.min_solo", { hechos: fmt(s.minutos, 0) })) : oculto("sitio.gr.p.sin_datos"),
-      p.comparte.plan && s && s.objetivo ? h("p", { class: "pers-faltan" }, s.faltan.length ? T("sitio.gr.p.faltan", { lista: personaFaltan(s.faltan) }) : T("sitio.gr.p.al_dia")) : null,
-      !p.comparte.plan ? oculto("sitio.gr.p.no_plan") : null));
-    // El plan: el mismo bloque de la pestaña Plan (sin días de la semana: no los asignamos), con lo que su dueña comparte
-    if (p.plan) partes.push(tarjetaPlan(p.plan, { titulo: p.plan.calendario_titulo || T("sitio.gr.p.plan_n", { n: p.plan.largo || (p.plan.semanas || []).length }), clase: "pers-sec ancha" }));
-    // Progreso
-    const pr = p.progreso;
-    partes.push(sec(T("sitio.gr.p.prog_t"),
-      pr && pr.semanas.length ? graficaPersona(pr.semanas, pr.periodos) : oculto("sitio.gr.p.sin_datos"),
-      p.nivel ? h("p", { class: "pers-dato" }, T("sitio.gr.p.nivel_l", { nivel: T(`sitio.gr.p.nivel.${p.nivel}`) })) : null,
-      pr && pr.racha !== null ? h("p", { class: "pers-dato" }, pr.racha > 0 ? `🔥 ${Tn("sitio.gr.racha", pr.racha)}` : T("sitio.gr.p.sin_racha")) : null,
-      pr && pr.carreras ? (pr.carreras.length ? h("ul", { class: "pers-lista" }, pr.carreras.map((c) => h("li", {}, `🏁 ${c.distancia_km ? T("sitio.gr.p.carrera", { km: fmt(U.dist(c.distancia_km, 1), 1), fecha: fechaCorta(c.fecha) }) : T("sitio.gr.p.carrera_sola", { fecha: fechaCorta(c.fecha) })}`)))
-        : h("p", { class: "pers-dato" }, T("sitio.gr.p.sin_carreras"))) : null));
-    const lg = textoLogros(p.logros);   // solo lo que comparte (Python manda las claves permitidas)
-    if (lg) partes.push(sec(T("sitio.lg.titulo"), h("p", { class: "pers-dato" }, lg)));
-    // Actividades recientes (justo después de la semana; corridas de entrada, con selector Corridas | Todas si hay otras)
-    let acts;
-    if (p.actividades) {
-      const lista = h("div", { class: "pers-acts" }), aviso = h("div", { "aria-live": "polite" });
-      let siguiente = p.actividades.siguiente, solo = p.actividades.solo === "todas" ? "" : "run";
-      if (!feedCache.emojis.length) feedCache.emojis = p.emojis || [];
-      const mas = h("div", { class: "feed-mas" });
-      const url = (antes) => `/api/juntos/feed?persona=${p.usuario_id}${solo ? `&solo=${solo}` : ""}${antes ? `&antes=${encodeURIComponent(antes)}` : ""}`;
-      const pintarLista = (items) => lista.replaceChildren(aviso, ...items.map((it) => feedFila(it, aviso, false)),
-        ...(items.length ? [] : [h("p", { class: "pers-oculto" }, T(solo ? "sitio.gr.p.sin_corr" : "sitio.gr.p.sin_act"))]));
-      const pintarMas = () => mas.replaceChildren(...(siguiente ? [DS.boton(T("sitio.gr.feed_mas"), { variante: "sec", chico: true, onclick: async (e) => {
-        e.currentTarget.disabled = true;
-        try {
-          const r = await grupoGet(url(siguiente));
-          lista.append(...r.items.map((it) => feedFila(it, aviso, false)));
-          siguiente = r.siguiente;
-        } catch (err) { /* el botón se reactiva abajo */ }
-        pintarMas();
-      } })] : []));
-      pintarLista(p.actividades.items);
-      pintarMas();
-      const selector = p.actividades.hay_otras ? DS.segmento({ etiqueta: T("sitio.gr.p.act_t"), modo: "grupo", clase: "pers-selector", activo: solo ? "run" : "todas",
-        opciones: [{ id: "run", texto: T("sitio.gr.p.solo_corr") }, { id: "todas", texto: T("sitio.gr.p.todas") }],
-        onCambio: async (id) => {
-          solo = id === "run" ? "run" : "";
-          try {
-            const r = await grupoGet(url());
-            siguiente = r.siguiente;
-            pintarLista(r.items);
-            pintarMas();
-          } catch (err) { aviso.replaceChildren(DS.aviso({ clase: "bad", simbolo: "!", texto: T("sitio.gr.feed_err") })); }
-        } }) : null;
-      acts = h("section", { class: "juntos-feed ancha", "aria-label": T("sitio.gr.p.act_t") }, h("h3", {}, T("sitio.gr.p.act_t")), selector, lista, mas);
-    } else acts = sec(T("sitio.gr.p.act_t"), oculto("sitio.gr.p.no_act"));
-    partes.splice(semanaPos, 0, acts);
-  }
-  $("vista-grupo").replaceChildren(...partes.filter(Boolean));   // a null child would be painted as the text «null» (the «ya no eres tú» notice is null on other people's profiles)
-}
-
-async function cargarPersona(id) {
-  const turno = ++personaTurno; ++grupoTurno;
-  const raiz = $("vista-grupo");
-  raiz.replaceChildren(DS.esqueletoPagina("persona", T("sitio.gr.p.cargando"), { pagina: true }));
-  try {
-    const p = await grupoGet(`/api/juntos/persona/${id}`);
-    if (turno === personaTurno) DS.conFundido(raiz, () => pintarPersona(p));
-  } catch (e) {
-    if (turno !== personaTurno) return;
-    const noEsta = e && /: 404$/.test(e.message || "");
-    raiz.replaceChildren(noEsta ? DS.estadoVacio({ icono: "personas", titulo: T("sitio.gr.p.no_enc_t"), texto: T("sitio.gr.p.no_enc"), accion: { texto: T("sitio.tab.grupo"), href: "#juntos" } })
-      : DS.errorCarga({ titulo: T("sitio.gr.err_t"), texto: T("sitio.gr.err"), detalle: e && e.message ? e.message : String(e), onReintentar: () => cargarPersona(id) }));
-  }
-}
-let personaTurno = 0;

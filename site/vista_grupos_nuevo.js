@@ -33,14 +33,16 @@ function disenoRutaChats() {
   return ids.length === 1 ? `juntos/${ids[0]}/chat` : "chats";
 }
 
-/** The bottom bar of the redesign: Viajes, Chats (with the unread number), and Entreno when the person has it. The play button of the apps
- *  keeps its place after the second tab (only with the three tabs; with two it stays in the middle). */
+/** The bottom bar of the redesign: Viajes, Chats (with the unread number), Entreno when the person has it, and Perfil. The play button of
+ *  the apps always sits after the second tab: with Entreno (four tabs) that is the middle of five places, without it (three tabs) the
+ *  third place of four stays empty (`.en-quinta` / `.en-cuarta` in componentes.css). */
 function disenoTabs() {
   const n = disenoSinLeer();
   const items = [{ id: "viajes", texto: T("sitio.tab.viajes"), icono: "globo", href: "#viaje", punto: false },
     { id: "chats", texto: T("sitio.tab.chats"), icono: "chat", href: disenoChatsHref(), cuenta: n,
       etiquetaCuenta: T("sitio.dg.tab_chats_n", { n }) },
-    ...(hayEntreno() ? [{ id: "entreno", texto: T("sitio.tab.entreno"), icono: "hoy", href: ultimoEntreno }] : [])];
+    ...(hayEntreno() ? [{ id: "entreno", texto: T("sitio.tab.entreno"), icono: "hoy", href: ultimoEntreno }] : []),
+    { id: "perfil", texto: T("sitio.tab.perfil"), icono: "persona", href: "#perfil" }];
   const nav = DS.tabs({ items, actual: null });
   nav.classList.add("tabs-chats");
   return nav;
@@ -56,8 +58,13 @@ function disenoRefrescar() {
   if (chatsRaiz() && !chatsRaiz().hidden) disenoChatsLlenar();
 }
 
-/** Which tab is lit: the chat itself and the list are Chats; the group screens and Tu viaje are Viajes. */
-const disenoTabDe = (vista, sub2) => (vista === "chats" || (vista === "grupo" && sub2 === "chat") ? "chats" : tabDe(vista));
+/** Which tab is lit: the chat itself and the list are Chats; one's own profile is Perfil and somebody else's (one gets there from a chat,
+ *  a feed or a group) stays on Chats; the group screens and Tu viaje are Viajes. */
+function disenoTabDe(vista, sub2, sub) {
+  if (vista === "chats" || (vista === "grupo" && sub2 === "chat")) return "chats";
+  if (vista === "persona") return sub === "yo" || sub === perfilMiId() ? "perfil" : "chats";
+  return tabDe(vista);
+}
 
 /** Where the «←» of a chat goes (decided once when it opens): the group screen it came from, the list of chats, or Viajes with one
  *  group. */

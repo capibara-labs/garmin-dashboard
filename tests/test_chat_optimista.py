@@ -317,7 +317,7 @@ def test_skeleton_screens_no_longer_use_the_logo_loader():
     usan = {p.name for p in SITE.glob("*.js") if re.search(r"DS\.cargando\(", p.read_text(encoding="utf-8"))}
     assert usan <= permitidos, usan - permitidos
     for nombre, forma in {"vista_chat.js": "chat", "vista_actividades.js": "filas", "vista_progreso.js": "tarjeta",
-                          "vista_grupo.js": "grupo", "vista_feed.js": "persona"}.items():
+                          "vista_grupo.js": "grupo"}.items():
         assert f'DS.esqueletoPagina("{forma}"' in (SITE / nombre).read_text(encoding="utf-8"), nombre
     assert 'DS.esqueletoPagina("monito"' in (SITE / "vista_progreso.js").read_text(encoding="utf-8")
     nav = (SITE / "componentes_nav.js").read_text(encoding="utf-8")

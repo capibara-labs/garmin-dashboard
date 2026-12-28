@@ -426,10 +426,6 @@ def("Grupo", "Semana de una tarjeta de miembro", "DS.semanaPlanTarjeta() + DS.mi
   DS.tarjeta({}, DS.semanaPlanTarjeta({ minutos: "95 de 95 min", faltan: "Semana completa ✓", completa: true }),
     DS.miniSemana({ letras: ["L", "M", "M", "J", "V", "S", "D"], celdas: [] })));
 
-def("Grupo", "Cabecera de perfil", "DS.cabeceraPersona()", "Arriba del perfil de una persona: foto, nombre, nivel y grupos en común. Cada línea tiene su ranura de alto fijo, falte o no el nivel.",
-  DS.tarjeta({}, DS.cabeceraPersona({ nombre: "Ana López", iniciales: "AL", color: 1, nivel: "Base", grupos: "Grupos en común: Corredores del parque" })),
-  DS.tarjeta({}, DS.cabeceraPersona({ nombre: "Mario Ruiz", iniciales: "MR", color: 2, grupos: "Grupos en común: Corredores del parque, Oficina" })));
-
 def("Navegación", "Selector min / km", "DS.selectorUnidad()", "Cambia qué valor pintan las gráficas y el bloque del plan: minutos o km. El plan solo tiene minutos; en km se ve lo hecho. Mismo tamaño en las dos opciones; la web lo recuerda por persona.",
   DS.selectorUnidad({ etiqueta: "Unidad", activo: "min" }),
   DS.selectorUnidad({ etiqueta: "Unidad", activo: "km" }));

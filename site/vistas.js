@@ -137,6 +137,7 @@ const REDIBUJAR = {
   },
   ayuda: () => {},
   viaje: () => {},   // se pinta al entrar (renderSencillo / renderSencilloMio)
+  persona: () => {},   // a profile is asked for on entering (cargarPerfil)
   chats: () => {},   // the list of chats (only with the redesign) is painted on entering (renderChats)
   grupo: () => {},   // se baja de la red al entrar (cargarGrupo), no al cambiar el tamaño
   actividades: () => {},   // asked for on entering (abrirActividades), not on resize
@@ -419,8 +420,11 @@ function pintarFlotante(v) {
     document.body.append(el);
   }
   el.classList.toggle("en-barra", !!$("tabs").firstChild);
-  // with the Chats tab (and three tabs) the button sits after the second one
-  el.classList.toggle("en-cuarta", $("tabs").querySelectorAll(".tabs-chats a").length === 3);
+  // with the Chats tab the button sits after the second tab: three tabs (no Entreno) leave the third place empty (four places), four tabs
+  // (with Entreno) leave the middle of five places empty
+  const nTabs = $("tabs").querySelectorAll(".tabs-chats a").length;
+  el.classList.toggle("en-cuarta", nTabs === 3);
+  el.classList.toggle("en-quinta", nTabs === 4);
   el.hidden = false;
 }
 
@@ -428,6 +432,7 @@ function pintarFlotante(v) {
  *  (a group, the full map, a chat, sleep, activities...), which always start at the top. */
 function claveScroll(v, sub) {
   if (v === "viaje") return sub === "mio" ? null : "viaje";
+  if (v === "persona") return sub === "yo" ? "perfil" : null;   // one's own profile is a tab; somebody else's is a sub-screen
   if (v === "progreso") return sub === "cuerpo" ? "cuerpo" : sub ? null : "progreso";
   return v === "hoy" || v === "plan" ? v : null;
 }
@@ -460,8 +465,15 @@ function mostrarVista() {
     const nueva = rutaViajes(ALIAS_RUTA[ruta] || ruta);
     if (nueva !== ruta) { history.replaceState(null, "", `#${nueva}`); ruta = nueva; }
   }
-  // #grupo y #grupo/<id> (viejos) valen como #juntos
-  const [nombre0, sub, sub2] = (ALIAS_RUTA[ruta] || ruta.replace(/^grupo(?=\/|$)/, "juntos")).split("/");
+  // #juntos/persona/<id> (links in old notices) is #persona/<id>
+  const personaVieja = /^(?:juntos|grupo)\/persona\/(\d+)$/.exec(ruta);
+  if (personaVieja) {
+    ruta = `persona/${personaVieja[1]}`;
+    history.replaceState(null, "", `#${ruta}`);
+  }
+  // #grupo y #grupo/<id> (viejos) valen como #juntos; #perfil es el perfil propio
+  const partes = ruta === "perfil" ? ["persona", "yo"] : (ALIAS_RUTA[ruta] || ruta.replace(/^grupo(?=\/|$)/, "juntos")).split("/");
+  const [nombre0, sub, sub2] = partes;
   const nombre = nombre0 === "juntos" ? "grupo" : nombre0;
   if (/^grupo(\/|$)/.test(ruta)) history.replaceState(null, "", `#${ruta.replace(/^grupo/, "juntos")}`);
   const inicio = conViaje ? "viaje" : "hoy";
@@ -471,10 +483,8 @@ function mostrarVista() {
       : nombre === "monito" && !hayViaje() ? inicio   // Mi monito no existe en el sitio del coach
         : VISTAS.includes(nombre) ? nombre : inicio;
   subProgreso = v === "viaje" && sub === "mio" ? "viaje" : v === "progreso" && sub === "cuerpo" ? "cuerpo" : "corridas";
-  // el «volver» del perfil; sin historial, a Juntos
-  if (v === "grupo" && sub === "persona" && !/^#(juntos\/persona\/|actividades)/.test(rutaPrevia)) {
-    personaVolver = /^#(juntos(\/\d+)?|viaje\/g\/\d+)$/.test(rutaPrevia) ? rutaPrevia : "#juntos";
-  }
+  // the «←» of a profile: where one came from (moving between profiles does not count); opened directly: Viajes
+  if (v === "persona" && !/^#(persona\/|perfil$)/.test(rutaPrevia)) perfilVolver = rutaPrevia;
   // the «← Volver» of my activities
   if (v === "actividades" && !/^#actividades(\/|$)/.test(rutaPrevia)) {
     actividadesVolver = vistaActual ? rutaPrevia : "#hoy";   // opened directly: back goes to the week
@@ -492,7 +502,7 @@ function mostrarVista() {
   const scrollNuevo = cambiarScroll(claveScroll(v, sub));
   for (const id of VISTAS) $(`vista-${id}`).hidden = id !== v;
   if (vistaAntes && vistaAntes !== v) fundirVista(v);
-  const pestana = disenoGrupos() ? disenoTabDe(v, sub2) : tabDe(v);
+  const pestana = disenoGrupos() ? disenoTabDe(v, sub2, sub) : tabDe(v);
   for (const a of document.querySelectorAll(".tabs a")) {
     if (a.dataset.tab === pestana) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -521,9 +531,9 @@ function mostrarVista() {
   if (v === "monito") {
     if (datos) cargarMonito(/^[a-z_]{3,20}$/.test(sub || "") ? sub : null);
   }
+  if (v === "persona") cargarPerfil(perfilRef(sub));
   if (v === "grupo") {
-    if (nGrupos() > 0 && sub === "persona" && /^\d+$/.test(sub2 || "")) cargarPersona(sub2);
-    else if (nGrupos() > 0 && /^\d+$/.test(sub || "") && sub2 === "viaje" && hayViaje()) cargarViajeGrupo(sub);
+    if (nGrupos() > 0 && /^\d+$/.test(sub || "") && sub2 === "viaje" && hayViaje()) cargarViajeGrupo(sub);
     else if (nGrupos() > 0 && /^\d+$/.test(sub || "") && sub2 === "corridas") cargarCorridasGrupo(sub);
     else if (nGrupos() > 0 && /^\d+$/.test(sub || "")) cargarGrupo(sub);
   }

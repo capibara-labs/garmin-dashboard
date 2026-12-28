@@ -114,7 +114,7 @@ function listaCorridasGrupo(g, max) {
     const av = DS.avatar({ iniciales, color: it.usuario_id, foto: it.foto });
     av.classList.add("sm");
     const etiqueta = it.mia ? T("sitio.gr.corr_ver_mio") : T("sitio.gr.corr_ver", { nombre });
-    const liga = { class: "corr-fila", href: `#juntos/persona/${it.usuario_id}`, "aria-label": etiqueta };
+    const liga = { class: "corr-fila", href: `#persona/${it.usuario_id}`, "aria-label": etiqueta };
     return h("li", { class: "corr-item" }, h("a", liga, av, h("span", { class: "corr-txt" }, partes.join(" · "))),
       it.mia || !it.clave ? null : botonReaccionFila(it, c.emojis || []));
   });
@@ -416,7 +416,7 @@ function grupoTarjetaMiembro(g, m) {
     dias: t.dias || [], etiquetaDias: T("sitio.gr.dias_aria", { n: t.dias_n || 0 }),
     inicialesDias: T("sitio.gr.dias_ini").split(" "), hoyDia: (t.cal || []).findIndex((c) => c.hoy),
     semana, calendario: cal,
-    detalle: [...detalle, enlacePersona], alPersona: () => { location.hash = `#juntos/persona/${m.usuario_id}`; },
+    detalle: [...detalle, enlacePersona], alPersona: () => { location.hash = `#persona/${m.usuario_id}`; },
     abierto: !!grupoAbiertos()[clave], etiquetaAbrir: T("sitio.gr.detalle", { nombre: m.nombre }),
     onAlternar: (on) => grupoGuardarAbierto(clave, on) });
 }

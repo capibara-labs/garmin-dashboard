@@ -801,21 +801,13 @@ html:not(.js) dialog.dialogo-pagina [data-cierra] { display: none; }
 .coments-ayuda { margin: 0; color: var(--muted); font: 400 var(--text-xs)/17px var(--font-sans); }
 .coments-enviar { flex: none; }
 
-/* Juntos: perfil de una persona. Alto fijo: la cabecera y las marcas del calendario tienen su ranura aunque no haya dato; las secciones ocultas dicen una línea. */
+/* Juntos: filas del feed con su perfil, y los textos del perfil (el perfil mismo: `.pf-*`, más abajo). */
 .act-cab.con-perfil .avatar, .act-cab.con-perfil .act-nombre, .mi-cab.con-perfil .avatar, .mi-cab.con-perfil .mi-nombre { cursor: pointer; }
 .act-cab.con-perfil .act-nombre:hover, .mi-cab.con-perfil .mi-nombre:hover { text-decoration: underline; }
-.pers-cab { display: flex; align-items: center; gap: var(--space-14); min-width: 0; }
-.pers-quien { flex: 1; min-width: 0; display: grid; }
-.pers-nombre { margin: 0; height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--text-xl)/1.3em var(--font-sans); }
-.pers-nivel { margin: 0; height: 1.9em; display: flex; align-items: center; }
-.pers-usuario { margin: 0; height: 1.4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875em; color: var(--muted); }
-.pers-grupos { margin: 0; height: 2.6em; overflow: hidden; color: var(--ink-2); font: 400 var(--text-s)/1.3em var(--font-sans); }
-.pers-sec { display: grid; gap: var(--space-8); align-content: start; }
 .pers-dato { margin: 0; font: 600 var(--text-m)/1.4em var(--font-sans); overflow-wrap: anywhere; }
 .pers-faltan { margin: 0; min-height: 1.4em; color: var(--ink-2); font: 400 var(--text-s)/1.4em var(--font-sans); overflow-wrap: anywhere; }
 .pers-oculto { margin: 0; color: var(--muted); font: 400 var(--text-s)/1.4em var(--font-sans); }
 .pers-graf { height: 8.5em; }   /* la gráfica ocupa su ranura aunque tarde en medir el ancho */
-.pers-lista { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; font: 400 var(--text-s)/1.4em var(--font-sans); }
 .pers-acts { display: grid; gap: var(--space-8); }
 .pers-selector { margin: 0 0 var(--space-8); }
 .corr-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
@@ -1197,8 +1189,6 @@ body:has(#barras-fijas) { --barra-inferior: calc(190px + env(safe-area-inset-bot
 .esq-lineas { display: grid; gap: var(--space-8); }
 .esq-figura { display: block; }
 .esq-caras { display: flex; gap: var(--space-12); }
-.esq-persona { display: flex; align-items: center; gap: var(--space-16); }
-.esq-persona .esq-lineas { flex: 1 1 auto; }
 .esq-monito { display: grid; justify-items: center; align-content: center; gap: var(--space-16); min-height: 22rem; }
 .esq-monito .esq-lineas { width: 100%; justify-items: center; }
 .esq-chat { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-8); box-sizing: border-box; padding: var(--space-4); border-radius: var(--radius-card); background: var(--page); height: clamp(16rem, calc(100dvh - 22rem), 40rem); }
@@ -1334,6 +1324,10 @@ body:has(#barras-fijas) { --barra-inferior: calc(190px + env(safe-area-inset-bot
 body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { grid-column: 4; }
 .flotante.en-barra.en-cuarta { left: 62.5%; }
+/* four tabs (Viajes, Chats, Entreno, Perfil): five equal places, the play button in the middle one (the third) */
+body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { grid-column: 4; }
+body:has(.flotante.en-quinta:not([hidden])) .tabs.tabs-chats a:nth-child(4) { grid-column: 5; }
 
 /* the list of chats */
 .dg-titulo { margin: var(--space-12) 0; }
@@ -1537,6 +1531,65 @@ body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { gr
 .vf-nav.sig svg { transform: rotate(-90deg); }
 .vf-nav:disabled { opacity: .35; cursor: default; }
 .vf-opciones { right: calc(var(--space-8) + 52px); font-size: var(--text-l); }
+
+/* The profile (#persona/<id>, #perfil): a bar, a scene where the monito stands, who it is, the buttons, three numbers and the cards.
+   Fixed heights (the scene, the numbers, the buttons) so nothing jumps while it loads; only tokens.css variables. */
+.pf { display: grid; gap: var(--space-14); align-content: start; }
+.pf > * { min-width: 0; }
+.pf-bar { display: flex; align-items: center; gap: var(--space-8); min-height: 2.75em; }
+.pf-bar-atras { margin-inline-start: calc(-1 * var(--space-8)); }
+.pf-titulo { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--text-l)/1.3 var(--font-sans); }
+.pf-escena { position: relative; height: 8.25em; border-radius: var(--radius-card); overflow: hidden;
+  background: linear-gradient(var(--viaje-cielo) 88%, var(--viaje-tierra) 88%); }
+.pf-escena svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pf-id { position: relative; display: grid; gap: var(--space-12); margin-top: -2.25em; padding-inline: var(--space-4); }
+.pf-foto { display: flex; height: 5.5em; }
+.pf-foto .avatar { width: 5.5em; height: 5.5em; box-shadow: 0 0 0 4px var(--page); }
+.pf-quien { display: grid; gap: var(--space-2); min-width: 0; }
+.pf-nombre { margin: 0; font: 700 var(--text-xl)/1.3 var(--font-sans); overflow-wrap: anywhere; text-wrap: balance; }
+.pf-usuario { margin: 0; color: var(--muted); font: 400 var(--text-m)/1.4 var(--font-sans); overflow-wrap: anywhere; }
+.pf-frase-txt { margin: var(--space-6) 0 0; font: 400 var(--text-m)/1.45 var(--font-sans); overflow-wrap: anywhere; }
+.pf-via { margin: 0; color: var(--ink-2); font: 400 var(--text-s)/1.4 var(--font-sans); }
+.pf-acciones { display: flex; flex-wrap: wrap; gap: var(--space-8); min-height: 44px; }
+.pf-acciones .boton { flex: 1 1 0; min-width: max-content; }
+.pf-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--grid); min-height: 3.8em; }
+.pf-num { display: grid; justify-items: center; align-content: center; min-width: 0; min-height: 3.8em; padding: var(--space-4); color: inherit; text-decoration: none; }
+.pf-num + .pf-num { border-inline-start: 1px solid var(--grid); }
+.pf-num b { font: 700 var(--text-xl)/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+.pf-num span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font: 400 var(--text-xs)/1.3 var(--font-sans); }
+.pf-num-liga span { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.pf-cuerpo { display: grid; gap: var(--space-14); align-content: start; }
+.pf-tarjeta { display: grid; gap: var(--space-8); align-content: start; }
+.pf-cab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-10); }
+.pf-cab .card-t { margin: 0; }
+.pf-lado { color: var(--muted); font: 400 var(--text-xs)/1.3 var(--font-sans); text-align: end; }
+.pf-solo { flex: none; padding: var(--space-2) var(--space-8); border-radius: var(--radius-pill); background: var(--grid); color: var(--ink-2);
+  font: 400 var(--text-xs)/1.4 var(--font-sans); }
+.pf-viaje { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-10); }
+.pf-viaje b { font: 600 var(--text-l)/1.3 var(--font-sans); overflow-wrap: anywhere; }
+.pf-viaje span { flex: none; color: var(--ink-2); font: 400 var(--text-s)/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+.pf-pista { height: 10px; border-radius: var(--radius-pill); background: var(--grid); overflow: hidden; }
+.pf-pista i { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+.pf-sellos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+.pf-sello { display: block; aspect-ratio: 1; min-width: 0; }
+.pf-sello svg { display: block; width: 100%; height: 100%; }
+.pf-sello .esq { width: 100%; height: 100%; border-radius: var(--radius-inner); }
+.pf-pie { display: flex; justify-content: center; }
+.pf-pie:empty { display: none; }
+.pf-hechos { display: grid; }
+.pf-hechos p { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-12); margin: 0; padding: var(--space-8) 0; }
+.pf-hechos p + p { border-top: 1px solid var(--grid); }
+.pf-dato { display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-6); font: 600 var(--text-m)/1.4 var(--font-sans); text-align: end; }
+.pf-acts { display: grid; gap: var(--space-8); align-content: start; }
+.pf-acts .pf-cab { padding-inline: var(--space-4); }
+.pf-candado { justify-items: center; padding-block: var(--space-24); text-align: center; }
+.pf-opciones { display: grid; gap: var(--space-8); }
+.pf-opciones .boton { width: 100%; }
+.pf-campo { display: block; margin-bottom: var(--space-6); font: 600 var(--text-s)/1.4 var(--font-sans); }
+.pf-frase { width: 100%; box-sizing: border-box; }
+.pf-interruptores { display: grid; margin-block: var(--space-8); }
+.pf-interruptor { display: flex; align-items: center; justify-content: space-between; gap: var(--space-14); min-height: 48px; font: 400 var(--text-m)/1.4 var(--font-sans); }
+.pf-casilla { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
 
 /* Motion (P3): changing screens without jumps. The screen you arrive at fades in over --dur-normal (opacity only: the content is there
    and tappable from the first frame). The active tab and the active segment change colour and background with a transition; sizes and

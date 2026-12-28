@@ -37,6 +37,7 @@ class Mundo:
         ctx.app.state.reloj = lambda: HOY
         self.gid = None
         self.personas = []   # los demás del grupo: su perfil también se pide
+        self.yo = None       # la primera persona creada: va en <main data-yo> (#perfil pide su propio perfil)
 
     def persona(self, nombre, con_datos=False, **campos):
         with self.ctx.sesiones() as db:
@@ -49,6 +50,7 @@ class Mundo:
             db.commit()
             uid = u.id
             token = auth.crear_sesion(db, u)
+        self.yo = self.yo or uid
         cl = self.ctx.cliente()
         cl.cookies.set(auth.COOKIE_SESION, token)
         return uid, cl
@@ -87,19 +89,21 @@ class Mundo:
         for g in ([self.gid] + getattr(self, "otros", []) if self.gid else []):
             urls += [f"/api/grupos/{g}", f"/api/grupos/{g}/viaje", f"/api/grupos/{g}/chat?previa=1", f"/api/grupos/{g}/chat",
                      f"/api/juntos/feed?grupo={g}&solo=run_walk", f"/api/juntos/feed?grupo={g}&solo=run"]
-        urls += [f"/api/juntos/persona/{p}" for p in self.personas]
+        urls += [f"/api/juntos/persona/{p}" for p in [*self.personas, self.yo]]
         out = {}
         for u in urls:
             r = cl.get(u)
             if r.status_code == 200 and "json" in r.headers.get("content-type", ""):
                 out[u] = r.json()
         assert "/data.json" in out
+        out["__app"] = {"yo": self.yo}
         return out
 
 
 def pintar(respuestas, rutas, espera=None, espera_no=None, cuenta=None, guion=None):
     """Corre el sitio en node con esas respuestas y recorre `rutas`; devuelve lo que vio (errores, pantallas, GET sin respuesta)."""
-    entrada = {"respuestas": respuestas, "rutas": rutas, "espera": espera or {}, "esperaNo": espera_no or {}, "cuenta": cuenta or {}, "idioma": "es-MX", "guion": guion,
+    respuestas = dict(respuestas)
+    entrada = {"appData": respuestas.pop("__app", {}), "respuestas": respuestas, "rutas": rutas, "espera": espera or {}, "esperaNo": espera_no or {}, "cuenta": cuenta or {}, "idioma": "es-MX", "guion": guion,
                "i18n": {i: json.loads((SITE / "i18n" / f"{i}.json").read_text(encoding="utf-8")) for i in ("es", "en")}}
     r = subprocess.run(["node", str(DOM)], input=json.dumps(entrada), capture_output=True, text=True, timeout=60, cwd=str(SITE.parent))
     assert r.returncode == 0, r.stderr[-2000:]
@@ -160,9 +164,9 @@ def caso_d(web_ctx):
     assert post_grupos(cb, f"/api/grupos/{m.gid}/chat", texto="¿Salimos mañana?").status_code == 200
     assert post_grupos(cb, f"/api/grupos/{m.gid}/chat", texto=f"@{{{uid}}} ¿vienes?").status_code == 200   # mención: el chat la resalta
     g = m.gid
-    return m, cl, FUERA + ["#juntos", f"#juntos/{g}", f"#juntos/{g}/viaje", f"#juntos/{g}/chat", f"#juntos/{g}/corridas", f"#juntos/persona/{bid}", "#viaje"], {
+    return m, cl, FUERA + ["#juntos", f"#juntos/{g}", f"#juntos/{g}/viaje", f"#juntos/{g}/chat", f"#juntos/{g}/corridas", f"#persona/{bid}", "#perfil", "#viaje"], {
         "#viaje": {"chat_chico": ".chat-chico", "mapa_sin_monitos": ".sn-viaje .viaje-ruta .vr-dib.vr-sin", "monitos_del_grupo": ".sn-panel .gm-todos .gm-uno"}, "#juntos": {"grupo": ".card"}, f"#juntos/{g}/viaje": {"mapa": ".v-mapa"}, f"#juntos/{g}/chat": {"mensaje": ".chat-burbuja, .burbuja, [class*=burbuja]", "mencion": ".cb-texto .chat-mencion.chat-mencion-tu"},
-        f"#juntos/persona/{bid}": {"reportar_y_bloquear_persona": ".acciones.ancha .boton"}}
+        f"#persona/{bid}": {"botones": ".pf-acciones .boton", "numeros": ".pf-nums .pf-num"}}
 
 
 def caso_e(web_ctx):

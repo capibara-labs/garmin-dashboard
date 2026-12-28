@@ -368,6 +368,8 @@ async function main() {
   const entrada = JSON.parse(fs.readFileSync(0, "utf8"));
   entradaActual = entrada;
   armarPagina();
+  const app0 = documento.getElementById("app");   // what the page puts in <main data-...> (`appData`: {yo: "5"} -> data-yo="5")
+  for (const [k, v] of Object.entries(entrada.appData || {})) app0.attrs[`data-${k}`] = String(v);
   sembrarGlobales(entrada);
   process.on("unhandledRejection", (e) => errores.push(`promesa rota: ${e && e.stack || e}`));
   process.on("uncaughtException", (e) => errores.push(`excepción: ${e && e.stack || e}`));

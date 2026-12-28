@@ -257,9 +257,12 @@ def test_feed_grupo_pausa_no_comparte_y_no_miembro(web_ctx, monkeypatch):
 
 
 def test_perfil_de_otra_persona_no_pinta_null():
-    """replaceChildren(null) writes the text «null»: the profile's optional blocks (the «así te ven» notice only on one's own) must be filtered."""
-    js = (ROOT / "site" / "vista_feed.js").read_text(encoding="utf-8")
-    assert '$("vista-grupo").replaceChildren(...partes.filter(Boolean));' in js
+    """replaceChildren(null) writes the text «null»: the profile's optional blocks (the buttons, the «why we see each other» line, the cards
+    that are off) must be filtered or built with `h`, which skips them."""
+    js = (ROOT / "site" / "vista_perfil.js").read_text(encoding="utf-8")
+    assert '$("vista-persona").replaceChildren(h("div", { class: "pf" }, ...partes));' in js
+    assert 'h("div", { class: "pf-acciones" }, ...perfilBotones(p).filter(Boolean))' in js
+    assert 'h("div", { class: "pf-cuerpo" }, ...tarjetas.filter(Boolean),' in js
 
 
 def test_feed_nombra_corrida_en_el_idioma_de_quien_mira(web_ctx, monkeypatch):

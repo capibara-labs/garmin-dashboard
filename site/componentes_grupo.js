@@ -197,14 +197,6 @@
     return h("article", { class: "card act-fila" }, cab, reacciones, cuerpo);
   };
 
-  /** Cabecera del perfil de una persona. Recibe { nombre, foto, iniciales, color, nivel (texto o null), grupos (texto) }. Alto fijo:
-   *  nombre, nivel y grupos tienen su ranura aunque falten. */
-  const cabeceraPersona = ({ nombre, foto, iniciales, color = 0, nivel = null, grupos = "", usuario = null } = {}) =>
-    h("div", { class: "pers-cab" }, avatar({ iniciales, color, foto, grande: true }),
-      h("div", { class: "pers-quien" }, h("h2", { class: "pers-nombre" }, nombre),
-        usuario ? h("p", { class: "pers-usuario" }, `@${usuario}`) : null,
-        h("p", { class: "pers-nivel" }, nivel ? chip(nivel, "suave") : null), h("p", { class: "pers-grupos" }, grupos)));
-
   /** Globito de «sin leer»: un círculo con el número (más de 9: «9+»). Su lugar está siempre reservado: con 0 queda invisible y no
    *  mueve nada. Recibe { n, etiqueta (texto para lectores, p. ej. «3 mensajes sin leer»), grupo (id, para encontrarlo al
    *  actualizar) }; `globito.poner(nodo, n, etiqueta)` lo cambia. */
@@ -270,6 +262,6 @@
   Object.assign(DS, {
     barraAporte, filaChat,
     anilloMini, barraFina, puntosSemana, miniSemana, semanaPlanTarjeta, chipReaccion, botonReaccion, selectorReaccion,
-    tarjetaMiembro, filaActividad, botonComentarios, panelComentarios, cabeceraPersona, globito,
+    tarjetaMiembro, filaActividad, botonComentarios, panelComentarios, globito,
   });
 })();

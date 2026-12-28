@@ -1251,7 +1251,7 @@ def test_perfil_sin_actividades_km_del_nivel_y_el_js_pinta_km_est():
     assert semanal.plan_visible(plan, True)["semanas"][0]["plan_km"] == 3.5
     from pathlib import Path
     js = "".join((Path(__file__).resolve().parent.parent / "site" / n).read_text() for n in ("vista_plan.js", "vista_grupo.js", "vista_chat.js", "vista_feed.js"))
-    assert "km_est" in js and "pintarSesiones();" in js and "tarjetaPlan(p.plan" in js   # el perfil usa la tarjeta compartida y la pinta al nacer
+    assert "km_est" in js and "pintarSesiones();" in js   # the plan tab paints the estimates (the profile no longer shows the plan blocks: the sample has none)
 
 
 def test_build_con_datos_vacios_no_truena():

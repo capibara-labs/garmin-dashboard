@@ -207,11 +207,11 @@ def test_the_profile_button_is_only_on_your_own(web_ctx):
     other, _ = world.persona("Beto")
     world.grupo(uid, other)
     world.personas = [uid, other]
-    result = pintar(world.capturar(client), [f"#juntos/persona/{uid}", f"#juntos/persona/{other}"], guion=HELPERS + """
+    result = pintar(world.capturar(client), [f"#persona/{uid}", f"#persona/{other}"], guion=HELPERS + """
 const look = async (id) => {
-  await go(`#juntos/persona/${id}`);
-  const nodes = document.getElementById("vista-grupo").children;
-  return { button: all('#vista-grupo a[href="#actividades"]').length, order: nodes.slice(0, 4).map((n) => n.className.split(" ")[0]) };
+  await go(`#persona/${id}`);
+  const root = document.getElementById("vista-persona");
+  return { button: all('#vista-persona .pf-acts a[href="#actividades"]').length, built: !!root.querySelector(".pf-id") };
 };
 const own = await look(%d);
 await go("#actividades");
@@ -220,5 +220,5 @@ return { own, back, other: await look(%d) };
 """ % (uid, other))
     assert result["errores"] == [], result["errores"]
     seen = result["guion"]
-    assert seen["own"]["button"] == 1 and seen["own"]["order"][:3] == ["grupo-cab", "card", "acciones"]
-    assert seen["back"] == f"#juntos/persona/{uid}" and seen["other"]["button"] == 0
+    assert seen["own"] == {"button": 1, "built": True} and seen["other"]["built"] is True
+    assert seen["back"] == f"#persona/{uid}" and seen["other"]["button"] == 0

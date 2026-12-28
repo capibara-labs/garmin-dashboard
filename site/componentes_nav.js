@@ -152,9 +152,9 @@
   };
   /** The loading placeholder of a whole screen or box: skeleton pieces in the shape and space of what will come, so nothing jumps when
    *  the content arrives (it enters with the short fade of `sustituye` / `conFundido`). `forma`: "filas" (a list: avatar + two lines
-   *  each), "tarjeta" (a card with a figure and lines), "grupo" (title, a row of faces, a card and rows), "persona" (face, name,
-   *  a card and rows), "monito" (the big figure and a line), "chat" (bubbles and the writing box). `etiqueta` is the status text for
-   *  screen readers (`role=status`, `aria-busy`). `pagina`: the screen's own width, centered. */
+   *  each), "tarjeta" (a card with a figure and lines), "grupo" (title, a row of faces, a card and rows), "monito" (the big figure and a
+   *  line), "chat" (bubbles and the writing box). `etiqueta` is the status text for screen readers (`role=status`, `aria-busy`).
+   *  `pagina`: the screen's own width, centered. */
   const esqueletoPagina = (forma = "filas", etiqueta = "", { pagina = false } = {}) => {
     const linea = (ancho) => esqueleto({ forma: "linea", ancho: `${ancho}%` });
     const circulo = (lado) => esqueleto({ forma: "circulo", ancho: lado, alto: lado });
@@ -172,7 +172,6 @@
       filas: () => [lineas(34), filas([70, 62, 76, 58, 68, 64])],
       tarjeta: () => [figura("14rem"), lineas(56, 38)],
       grupo: () => [lineas(46), caras, figura("9rem"), filas([66, 58, 72])],
-      persona: () => [h("div", { class: "esq-persona" }, circulo("4.5em"), lineas(52, 30)), figura("8rem"), filas([64, 72, 56])],
       monito: () => [h("div", { class: "esq-monito" }, circulo("9em"), lineas(40))],
       chat: () => [filaChat, esqueleto({ forma: "bloque", alto: "2.75rem" })],
     }[forma] || (() => []);
