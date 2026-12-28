@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 
 from dashboard import i18n
 
-from . import apple, auth, avisos, demo_mundo, google, gps_reglas, onboarding, push, salidas
+from . import apple, auth, avisos, demo_mundo, google, gps_reglas, onboarding, push, salidas, sign_in_failures
 from .deps import cuerpo, get_db
 from .modelos import ActividadManual, Usuario, ahora
 
@@ -176,7 +176,8 @@ def entrar_google(request: Request, db=Depends(get_db)):
         return _error()
     try:
         claims = google.verificar_id_token(token, settings, google.jwks(request.app), n)
-    except (google.GoogleError, httpx.HTTPError):
+    except (google.GoogleError, httpx.HTTPError) as e:
+        sign_in_failures.rejected(request, "google", type(e).__name__)
         return _error()
     sub, correo = str(claims["sub"]), auth.normalizar_correo(claims["email"])
     existente = db.scalar(select(Usuario).where(Usuario.google_sub == sub, Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None)))
@@ -198,7 +199,8 @@ def entrar_apple(request: Request, db=Depends(get_db)):
         return _error()
     try:
         claims = apple.verify_identity_token(token, apple.jwks(request.app), n)
-    except (apple.AppleError, httpx.HTTPError):
+    except (apple.AppleError, httpx.HTTPError) as e:
+        sign_in_failures.rejected(request, "apple", type(e).__name__)
         return _error()
     from . import registro_nuevo
     email = auth.normalizar_correo(str(claims.get("email", "")))

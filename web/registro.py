@@ -58,6 +58,10 @@ CAMPOS = {   # campo -> regla; un valor que no la cumple se descarta
     "pantalla": _de("hoy", "plan", "progreso", "juntos", "monito", "viaje", "aprende", "ayuda", "cuerpo", "otra"),
     "version": _patron(r"v\d{1,4}", 5),
     "mensaje": _patron(r"[A-Za-z0-9_ .,:;'\"()\[\]{}<>=!?/+-]{1,160}", 160),
+    # sign-in failures (`web/sign_in_failures.py`); `paso`, `causa` and `version` above mean other things
+    "plataforma": _de("android", "ios", "web"), "metodo": _de("google", "apple", "correo"),
+    "etapa": _de("nonce", "proveedor", "servidor"), "motivo": _patron(r"[A-Za-z_][A-Za-z0-9_]{0,39}", 40),
+    "codigo": _entero(0, 99999), "intento": _entero(1, 20), "app": _patron(r"\d{1,3}(\.\d{1,3}){1,2}", 11),
 }
 EVENTO = _patron(r"[a-z_]{1,30}", 30)   # `event_name` del token de GitHub Actions
 

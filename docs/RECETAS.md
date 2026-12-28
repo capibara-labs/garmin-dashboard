@@ -103,6 +103,9 @@ Planes
 - Sitio estático solo con datos de Pedro: `./run_local.sh` (baja datos, construye y sirve en http://localhost:8000).
 - CI: el repo será privado (3,000 min de Actions al mes; cada máquina cobra redondeado al minuto). Antes de cada push corre la suite completa en la Mac (`set -o pipefail`). `web.yml` no corre pruebas: revisión (`pip-audit`, `ruff check .`), imagen y despliegue en una sola máquina. `pruebas.yml` corre `python -m pytest -q -n auto --dist worksteal` en Linux una vez al día (solo si cambió `main`; a mano con `gh workflow run pruebas.yml`), repartido entre las máquinas de `matrix.parte` (`--parte i/n` de `tests/conftest.py`; cada prueba debe pasar sola). Pocas máquinas a propósito. Los deploys se juntan por tanda.
 
+## Fallos al iniciar sesión
+`gcloud logging read 'jsonPayload.tubo.evento="entrada"'` (app y servidor, `web/sign_in_failures.py`; `severity=ERROR` manda correo).
+
 ## Restaurar un respaldo de producción
 
 `respaldo.yml` (diario 09:00 UTC) deja `gs://<bucket>/respaldos/AAAA-MM-DD.sql.gz`; `prueba_respaldo.yml` (lunes) restaura el último en un Postgres desechable y revisa que esté completo. Para restaurar de verdad:

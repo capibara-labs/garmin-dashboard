@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
-from . import auth, oauth, onboarding
+from . import auth, oauth, onboarding, sign_in_failures
 from .deps import actual, get_db, idioma_de_pagina, pagina_suspendida, poner_sesion, render, settings as get_settings
 from .modelos import Usuario
 
@@ -138,12 +138,17 @@ def vuelta(request: Request, state: str = "", code: str = "", error: str = "",
         c = json.loads(base64.urlsafe_b64decode(crudo + "=" * (-len(crudo) % 4)))
     except Exception:
         c = None
-    if not c or not state or not secrets.compare_digest(str(c.get("s")), state) or error or not code:
+    if not c or not state or not secrets.compare_digest(str(c.get("s")), state):
+        return rechazo(request, "google.sesion")   # not reported: bots and stale tabs
+    if error or not code:
+        if error:   # we cannot count tries here, so a first «cancel» is only a warning
+            sign_in_failures.rejected(request, "google", "cancelled" if error == "access_denied" else "google_error", "web", intento=1)
         return rechazo(request, "google.sesion")
     try:
         canje = getattr(request.app.state, "google_canje", None) or canje_http
         claims = verificar_id_token(canje(settings, code, c["v"]), settings, jwks(request.app), c["n"])
-    except (GoogleError, httpx.HTTPError, KeyError):
+    except (GoogleError, httpx.HTTPError, KeyError) as e:
+        sign_in_failures.rejected(request, "google", type(e).__name__, "web")
         return rechazo(request, "google.verificar")
     sub, correo = str(claims["sub"]), auth.normalizar_correo(claims["email"])
     existente = db.scalar(select(Usuario).where(Usuario.google_sub == sub, Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None)))
