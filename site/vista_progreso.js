@@ -37,6 +37,48 @@ function pedirGuion(liga) {
   }));
 }
 
+let cargandoResumen = null;
+/** Asks for everything the animated summary of a trip draws with (resumen_viaje.js), only when somebody opens one. */
+function cargarResumen() {
+  if (typeof RESUMEN !== "undefined") return Promise.resolve();
+  if (cargandoResumen) return cargandoResumen;
+  const liga = (id) => document.getElementById(id);
+  const hoja = liga("dif-resumen-css");
+  if (hoja && !liga("resumen-css")) {
+    document.head.append(h("link", { rel: "stylesheet", href: hoja.getAttribute("href"), id: "resumen-css" }));
+  }
+  const pide = (id, falta) => () => (falta() && liga(id) ? pedirGuion(liga(id)) : null);
+  cargandoResumen = Promise.resolve()
+    .then(pide("dif-vestuario-js", () => typeof VESTUARIO === "undefined" && typeof CORREDOR === "undefined"))
+    .catch(() => null)
+    .then(pide("dif-corredor-js", () => typeof CORREDOR === "undefined"))
+    .then(pide("dif-viaje-dibujos-js", () => typeof DIBUJOS === "undefined"))
+    .then(pide("dif-mapa-camara-js", () => typeof MAPA_CAMARA === "undefined"))
+    .then(pide("dif-viaje-mapa-js", () => typeof VIAJE_MAPA === "undefined"))
+    .then(pide("dif-viaje-orden-js", () => typeof VIAJE_ORDEN === "undefined"))
+    .then(pide("dif-resumen-guion-js", () => typeof RESUMEN_GUION === "undefined"))
+    .then(pide("dif-resumen-viaje-js", () => typeof RESUMEN === "undefined"))
+    .catch((error) => {
+      cargandoResumen = null;
+      throw error;
+    });
+  return cargandoResumen;
+}
+
+/** Opens the summary that `url` answers (/api/viaje/resumen or a group's); `ops` as in RESUMEN.abrir. */
+async function abrirResumen(url, ops = {}) {
+  try {
+    const pedido = fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } });
+    const [resp] = await Promise.all([pedido, cargarResumen()]);
+    if (!resp.ok) throw new Error(String(resp.status));
+    const d = await resp.json();
+    return RESUMEN.abrir(d, ops);
+  } catch (error) {
+    avisarAccion(T("sitio.resumen.error_red"), true);
+    return false;
+  }
+}
+
 /** Pide mascotas.js (las mascotas junto al monito) solo cuando alguien trae una: `hay` = ¿hay alguna en los datos?
  *  Es un extra: si no llega, el monito sale solo. Va después del corredor. */
 function cargarMascotas(hay) {

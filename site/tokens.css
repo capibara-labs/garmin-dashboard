@@ -140,6 +140,14 @@
   --postal-timbre-km: #f7b538;
   --postal-velo: rgba(8, 14, 20, 0.92);
   --postal-velo-texto: #ffffff;
+  --resumen-fondo: #111a24;
+  --resumen-texto: #e9eef4;
+  --resumen-suave: #c0cbd8;
+  --resumen-pista: #2a3746;
+  --resumen-marca: #445468;
+  --resumen-hecho: #52cfc2;
+  --resumen-velo: rgba(10, 24, 36, 0.88);
+  --resumen-velo-medio: rgba(10, 24, 36, 0.55);
   --viaje-mono-halo: #ffffff;
   --viaje-mono-cabeza: #52cfc2;
   --viaje-mono-camiseta: #f7b538;
