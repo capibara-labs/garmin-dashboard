@@ -529,7 +529,7 @@ const VIAJE = (() => {
       const caja = DS.segmento({
         id: "v-pais", etiqueta: T("sitio.viaje.pais_etq"), activo: sinTocar ? null : trip.pais, clase: "ancha", modo: "grupo", opciones,
         onCambio: (id) => {
-          if (!trip.activo) orden.eligioViaje = true;
+          orden.eligioViaje = true;   // also from the trip under way: tapping another one is choosing it
           if (id === trip.pais && !sinTocar) return;
           if (d.orden.viajes.some((x) => x.pais === id)) {
             est.zona = id;

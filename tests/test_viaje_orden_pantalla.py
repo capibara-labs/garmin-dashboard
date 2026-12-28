@@ -122,6 +122,7 @@ q("#v-pais button")[0].click(); await asentar(10);
 const otro = [mapas(), opciones()];
 q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
 const vuelve = [mapas(), q("#vo-empezar").length];
+q("#vo-version button").find((b) => b.textContent === "Corriendo").click(); await asentar(10);
 q("#vo-empezar")[0].click(); await asentar(10);
 return { clasico, arranque, modos, otro, vuelve, registro };
 """)
@@ -146,6 +147,11 @@ globalThis.fetch = (u, o) => {
   }
   if (o && o.method === "POST" && fail === "post") return Promise.reject(new Error("net"));
   return before(u, o);
+};
+const pick = async (trip = null) => {   // what a person taps before «Empezar» wakes up: the trip and how
+  const chips = q("#v-pais button");
+  (trip ? chips.find((b) => b.id === "v-pais-" + trip) : chips[0]).click(); await asentar(10);
+  q("#vo-version button").find((b) => b.textContent === "Corriendo").click(); await asentar(10);
 };
 const start = async () => { const b = q("#vo-empezar")[0]; b.click(); b.click(); await asentar(80); };
 const seen = () => ({ asked: asked.length, open: q(".resumen-capa").length, close: texto(".resumen-cerrar"),
@@ -172,7 +178,7 @@ const post = globalThis.fetch;
 globalThis.fetch = (u, o) => (o && o.method === "POST" && fail !== "post"
   ? Promise.resolve({{ ok: true, status: 200, json: () => Promise.resolve(chosen) }}) : post(u, o));
 fail = {json.dumps(fail)};
-q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
+await pick("baja_california");
 await start();
 return {{ ...seen(), url: asked[0] || null, button: q("#vo-empezar").length, pill: q(".mg-resumen").filter((n) => !n.hidden).length }};
 """)
@@ -256,6 +262,9 @@ def test_starting_another_trip_with_one_under_way_asks_first_and_says_what_is_ke
     m.capturar(cl)
     out = abrir(m, cl, f"#juntos/{m.gid}/viaje", """
 q("#v-pais-camino_santiago")[0].click(); await asentar(10);
+const dormido = !!q("#vo-empezar")[0].disabled;
+q("#vo-version button").find((b) => b.textContent === "Caminando").click(); await asentar(10);
+const despierto = !q("#vo-empezar")[0].disabled;   // from a trip under way too: it never woke up (simulation 7)
 q("#vo-empezar")[0].click(); await asentar(10);
 const dialogo = q("dialog").at(-1);
 const pregunta = [dialogo.querySelector("h3").textContent, dialogo.querySelector("p").textContent, registro.length];
@@ -263,10 +272,11 @@ dialogo.querySelectorAll(".boton")[1].click(); await asentar(10);
 const cancelado = registro.length;
 q("#vo-empezar")[0].click(); await asentar(10);
 q("dialog").at(-1).querySelectorAll(".boton")[0].click(); await asentar(10);
-return { pregunta, cancelado, registro: registro.map((r) => r[1].replace(/^csrf=[^&]*&/, "")) };
+return { dormido, despierto, pregunta, cancelado, registro: registro.map((r) => r[1].replace(/^csrf=[^&]*&/, "")) };
 """)
     assert out["pregunta"] == ["¿Cambiar de viaje?", "Es para todo el grupo (2 personas). Dejan «Baja California»: lo que llevan ahí se queda guardado "
                                "y pueden volver cuando quieran.", 0]
+    assert out["dormido"] is True and out["despierto"] is True
     assert out["cancelado"] == 0
     assert len(out["registro"]) == 1 and out["registro"][0].startswith("pais=camino_santiago&ruta=&version=")
 
