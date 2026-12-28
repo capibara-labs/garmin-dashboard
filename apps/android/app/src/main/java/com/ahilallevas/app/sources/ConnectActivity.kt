@@ -323,10 +323,13 @@ class ConnectActivity : ComponentActivity() {
                     Primary(stringResource(R.string.fuentes_instalar)) { openPlayStore() }
                 }
                 ConnectStep.INTRO, ConnectStep.NEEDS_BACKGROUND, ConnectStep.CONNECTED -> {
+                    // Settings: the diagnosis first (what arrives, and «Check now»), then what can still be asked for.
+                    if (!offer && step != ConnectStep.INTRO) Status()
                     if (offer) StepLabel(WatchSetup.permissionsPosition) else StepsButton()
                     Checklist(step)
-                    if (step != ConnectStep.INTRO) Status()
+                    if (offer && step != ConnectStep.INTRO) Status()
                     Help()
+                    if (step != ConnectStep.INTRO) Disconnect()
                 }
             }
             if (offer && step == ConnectStep.INTRO) {
@@ -486,10 +489,14 @@ class ConnectActivity : ComponentActivity() {
                 WatchVerdict.Nothing -> Warning(stringResource(R.string.reloj_nothing))
                 WatchVerdict.Reading -> Body(stringResource(R.string.fuentes_apps_ninguna))
             }
-            if (!WatchSetup.done(verdict)) CheckButton()
-            OutlinedButton(onClick = { disconnect() }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.fuentes_desconectar), color = Paleta.tinta) }
-            Text(stringResource(R.string.fuentes_desconectar_nota), color = Paleta.tinta2, fontSize = 13.sp)
+            CheckButton()
         }
+    }
+
+    @Composable
+    private fun Disconnect() {
+        OutlinedButton(onClick = { disconnect() }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.fuentes_desconectar), color = Paleta.tinta) }
+        Text(stringResource(R.string.fuentes_desconectar_nota), color = Paleta.tinta2, fontSize = 13.sp)
     }
 
     /** «Give all», one row per permission group, and «Done». Nothing is all or nothing: what was given works. */

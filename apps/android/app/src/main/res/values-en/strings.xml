@@ -151,8 +151,8 @@
     <string name="fuentes_sin_soporte">This phone does not have Health Connect, so a watch cannot be connected here.</string>
     <string name="fuentes_instalar_texto">To connect your watch you need Health Connect, from Google. Install or update it from Google Play.</string>
     <string name="fuentes_instalar">Open Google Play</string>
-    <string name="fuentes_estado_t">Connected</string>
-    <string name="fuentes_desde">Connected since %1$s</string>
+    <string name="fuentes_estado_t">Diagnosis</string>
+    <string name="fuentes_desde">Connected to Health Connect, since %1$s</string>
     <string name="fuentes_ultima">Last check: %1$s</string>
     <string name="fuentes_ultima_nunca">Last check: not yet</string>
     <string name="fuentes_hace_ahora">just now</string>

@@ -152,8 +152,8 @@
     <string name="fuentes_sin_soporte">Este teléfono no tiene Health Connect, así que aquí no se puede conectar un reloj.</string>
     <string name="fuentes_instalar_texto">Para conectar tu reloj necesitas Health Connect, de Google. Instálalo o actualízalo desde Google Play.</string>
     <string name="fuentes_instalar">Abrir Google Play</string>
-    <string name="fuentes_estado_t">Conectado</string>
-    <string name="fuentes_desde">Conectado desde %1$s</string>
+    <string name="fuentes_estado_t">Diagnóstico</string>
+    <string name="fuentes_desde">Sí se conectó a Health Connect, desde %1$s</string>
     <string name="fuentes_ultima">Última revisión: %1$s</string>
     <string name="fuentes_ultima_nunca">Última revisión: todavía no</string>
     <string name="fuentes_hace_ahora">hace un momento</string>

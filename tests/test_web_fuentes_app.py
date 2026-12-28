@@ -10,7 +10,7 @@ def test_fila_solo_dentro_de_la_app(ctx):
     con_ajustes(ctx, uid)
     assert "fuentes-fila" not in cl.get("/ajustes").text                      # plain browser
     h = cl.get("/ajustes", headers=APP_UA).text                               # app UA
-    assert 'id="fuentes-fila"' in h and "Conectar tu reloj" in h and "fuentes_app.js" in h
+    assert 'id="fuentes-fila"' in h and "Revisar o conectar tu reloj" in h and "fuentes_app.js" in h
     cl.cookies.set("ahi_app", "android/1.0")
     assert 'id="fuentes-fila"' in cl.get("/ajustes").text                     # app cookie (service worker fetches)
     cl.cookies.set("ahi_app", "otra-cosa")

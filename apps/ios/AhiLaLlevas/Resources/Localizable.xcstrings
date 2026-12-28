@@ -595,13 +595,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connected since %@"
+            "value" : "Connected to Apple Health, since %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectado desde %@"
+            "value" : "Sí se conectó a Apple Salud, desde %@"
           }
         }
       }
@@ -612,13 +612,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connected"
+            "value" : "Diagnosis"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectado"
+            "value" : "Diagnóstico"
           }
         }
       }

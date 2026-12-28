@@ -131,9 +131,12 @@ struct ConnectView: View {
                         body2(tr("connect.unsupported"))
                     } else {
                         if offer, let brand = model.brand { stepLabel(WatchSetup.permissionsPosition(brand)) }
+                        // Settings: the diagnosis first (what arrives, and «Check now»), then what can still be asked for.
+                        if !offer && model.step != .intro { status }
                         checklist
-                        if model.step != .intro { status }
+                        if offer && model.step != .intro { status }
                         help
+                        if model.step != .intro { disconnectBlock }
                     }
                 }
                 .padding(.horizontal, 24).padding(.vertical, 16)
@@ -280,13 +283,16 @@ struct ConnectView: View {
                 Text(String(format: tr("connect.error"), errorText(kind))).font(.system(size: 15)).foregroundStyle(p.error)
             }
             verdictLine
-            if !WatchSetup.done(model.verdict) { checkButton }
-            Button { model.disconnect() } label: {
-                Text(tr("connect.disconnect")).foregroundStyle(p.ink).frame(maxWidth: .infinity, minHeight: 48)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(p.ink2, lineWidth: 1))
-            }.accessibilityIdentifier("connect.disconnect")
-            Text(tr("connect.disconnect.note")).font(.system(size: 13)).foregroundStyle(p.ink2)
+            checkButton
         }
+    }
+
+    @ViewBuilder private var disconnectBlock: some View {
+        Button { model.disconnect() } label: {
+            Text(tr("connect.disconnect")).foregroundStyle(p.ink).frame(maxWidth: .infinity, minHeight: 48)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(p.ink2, lineWidth: 1))
+        }.accessibilityIdentifier("connect.disconnect")
+        Text(tr("connect.disconnect.note")).font(.system(size: 13)).foregroundStyle(p.ink2)
     }
 
     /// What arrives, or the link of the chain that is missing.
