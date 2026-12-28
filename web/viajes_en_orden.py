@@ -3,11 +3,13 @@
 On for everybody since 2026-12-26 (`PARA_TODOS`, Pedro's decision): None = on; only an explicit False, set by the admin from /admin, keeps a person or a
 group in the old mode while the old code is still here. A route under way in an old zone moves by itself at the next read (web/viaje_mover.py).
 """
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+import viaje as datos_viaje
 from viaje import orden
 
-from .modelos import Grupo, Usuario
+from .modelos import Grupo, Premio, Usuario, Viaje, ahora
 
 
 PARA_TODOS = True   # the default of both switches (this one and web/diseno_grupos.py); the tests of the old mode set it to False (tests/conftest.py)
@@ -74,3 +76,60 @@ def vigente(viaje, pais: str) -> bool:
 def sin_vigente(ocultas: set, viaje) -> frozenset:
     """The zones to leave out of the list of countries: the replaced ones, except the old zone whose route is still under way."""
     return frozenset(z for z in ocultas if not vigente(viaje, z))
+
+
+def _vivos():
+    """The live accounts: not deleted, not absorbed by a merge."""
+    return (Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None))
+
+
+def _premios_sin_copiar(db: Session) -> int:
+    """People holding a prize (garment, dance, pet, gold) of an old zone that the ordered trip replacing it does not hold yet."""
+    sin_copiar: set[int] = set()
+    for zona in orden.TRIPS:
+        vieja = orden.replaced(zona)
+        if vieja is None:
+            continue
+        tienen = {}
+        for uid, pais, clave in db.execute(select(Premio.usuario_id, Premio.zona, Premio.clave).where(Premio.zona.in_((vieja, zona)), Premio.clave != "inicio")
+                                           .join(Usuario, Usuario.id == Premio.usuario_id).where(*_vivos())):
+            tienen.setdefault(uid, {"vieja": set(), "nueva": set()})["vieja" if pais == vieja else "nueva"].add(clave)
+        sin_copiar |= {uid for uid, k in tienen.items() if k["vieja"] - k["nueva"]}
+    return len(sin_copiar)
+
+
+def _sellos_sin_copiar(db: Session) -> int:
+    """People with stamps or places in an old zone that the backfill (web/viaje_relleno.py) has not delivered to the ordered trip yet."""
+    from . import viaje_relleno   # lazy: it reads the models of the trip
+    from .modelos import PasoLugar, Sello
+    viejas = {orden.replaced(z): z for z in orden.TRIPS if orden.replaced(z)}
+    candidatos = set(db.scalars(select(Sello.usuario_id).where(Sello.pais.in_(viejas)).distinct()))
+    candidatos |= set(db.scalars(select(PasoLugar.usuario_id).where(PasoLugar.pais.in_(viejas)).distinct()))
+    vivos = set(db.scalars(select(Usuario.id).where(Usuario.id.in_(candidatos), *_vivos()))) if candidatos else set()
+    return sum(1 for uid in vivos if any(viaje_relleno._por_entregar(db, uid, zona)[2] for zona in viejas.values()))   # noqa: SLF001
+
+
+def reporte(db: Session) -> str:
+    """Counts only (never names, emails or ids), for `web.cli modo-viejo-reporte`: is anybody still in the old trips mode? It decides whether that mode
+    (the switches, web/viaje_mover.py, viaje/legado/) can be removed. Writes nothing."""
+    from . import tubo
+    n = lambda consulta: db.scalar(consulta) or 0   # noqa: E731
+    personas = n(select(func.count()).select_from(Usuario).where(*_vivos()))
+    viejas = {"viajes_en_orden": n(select(func.count()).select_from(Usuario).where(*_vivos(), Usuario.viajes_en_orden.is_(False))),
+              "diseno_grupos": n(select(func.count()).select_from(Usuario).where(*_vivos(), Usuario.diseno_grupos.is_(False)))}
+    grupos = n(select(func.count()).select_from(Grupo).where(Grupo.directo.is_(False), Grupo.viajes_en_orden.is_(False)))
+    en_curso = select(func.count()).select_from(Viaje).where(Viaje.pais.in_(datos_viaje.PAISES), Viaje.ruta.is_not(None), Viaje.abandonado.is_not(True))
+    personales = n(en_curso.where(Viaje.usuario_id.is_not(None)))
+    de_grupo = n(en_curso.where(Viaje.grupo_id.is_not(None)))
+    premios, sellos = _premios_sin_copiar(db), _sellos_sin_copiar(db)
+    tubo_en_uso = tubo.usage(db, ahora())["using"]
+    return "\n".join([
+        f"personas vivas: {personas}",
+        f"personas con viajes_en_orden apagado: {viejas['viajes_en_orden']}",
+        f"personas con diseno_grupos apagado: {viejas['diseno_grupos']}",
+        f"grupos con viajes_en_orden apagado: {grupos}",
+        f"viajes en curso en una zona vieja ({', '.join(datos_viaje.PAISES)}): personales {personales}, de grupo {de_grupo}",
+        f"personas con premios de una zona vieja sin copiar a su viaje en orden: {premios}",
+        f"personas con sellos o lugares de una zona vieja sin copiar: {sellos}",
+        f"cuentas que aún usan el tubo: {tubo_en_uso}",
+        "se puede quitar el modo viejo: " + ("sí" if not (sum(viejas.values()) + grupos + personales + de_grupo + premios + sellos) else "no")])
