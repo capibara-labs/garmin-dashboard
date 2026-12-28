@@ -344,3 +344,13 @@ def test_admin_usage_counts_sent_and_accepted_per_day(web_ctx):
     with m.ctx.sesiones() as db:
         r = uso.resumen(db, ahora().date(), 7)
     assert r["invitaciones"] == [{"dia": ahora().date().isoformat(), "enviadas": 2, "aceptadas": 1}]
+
+def test_a_pending_invitation_counts_in_the_chats_number_of_data_json(web_ctx):
+    m = mundo(web_ctx)
+    uid, d = persona(m, "Dani")
+    with m.ctx.sesiones() as db:
+        from web import diseno_grupos
+        diseno_grupos.poner(db, uid, True)
+    assert m.cl["Dani"].get("/data.json").json()["ui"]["diseno_grupos"]["invitaciones"] == 0
+    assert invitar(m, "Beto", d).status_code == 200
+    assert m.cl["Dani"].get("/data.json").json()["ui"]["diseno_grupos"]["invitaciones"] == 1

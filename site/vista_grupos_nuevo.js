@@ -18,9 +18,18 @@ function disenoChatIds() {
   return [...base].sort((a, b) => ultimo(b) - ultimo(a) || base.indexOf(a) - base.indexOf(b));
 }
 
-/** The unread number of the Chats tab: the groups' messages, the direct messages and the friend requests waiting. */
+/** The group invitations waiting for an answer: Python's number (`ui.diseno_grupos.invitaciones`), kept up to date by the box of Viajes. */
+let invitacionesN = null;
+const disenoInvitaciones = () => (invitacionesN !== null ? invitacionesN : ((datos.ui.diseno_grupos || {}).invitaciones || 0));
+/** The box of invitations on Viajes tells how many are left (after loading or answering); the tab number follows. */
+function invitacionesPendientes(n) {
+  invitacionesN = n;
+  if (disenoGrupos()) disenoRefrescar();
+}
+
+/** The unread number of the Chats tab: the groups' messages, the direct messages, the friend requests and the group invitations waiting. */
 const disenoSinLeer = () => (grupoCache.lista || []).reduce((suma, x) => suma + (x.sin_leer > 0 ? x.sin_leer : 0), 0)
-  + amigosSinLeer() + amigosPedidosN();
+  + amigosSinLeer() + amigosPedidosN() + disenoInvitaciones();
 
 /** Where the Chats tab goes: the chat itself only with one group and nobody to talk to (no friends, no requests); the list otherwise
  *  (also with none: create or join). */

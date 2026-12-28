@@ -376,7 +376,7 @@ function filaMasViajes() {
 }
 
 /** Invitations to a group sent by search (GET /api/invitaciones; Python decides which are pending and valid): one card each on top of Viajes with
- *  [Unirme] [No, gracias]. The box stays hidden (no height) until there is something to show, so people without invitations see no change. */
+ *  [Unirme] [Ahora no]. It goes FIRST in Viajes (above the groups' cards and postcards) and counts in the number of the Chats tab. The box stays hidden (no height) until there is something to show, so people without invitations see no change. */
 function cajaInvitaciones() {
   const caja = h("div", { class: "sn-invs ancha", hidden: "" });
   if (deCoach()) return caja;
@@ -387,7 +387,13 @@ function cajaInvitaciones() {
       const r = await fetchRed(`/api/invitaciones/${inv.id}/${aceptar ? "aceptar" : "rechazar"}`, { method: "POST", credentials: "same-origin",
         body: new URLSearchParams({ csrf: $("app").dataset.csrf || "", json: "1" }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok) { if (aceptar) { location.reload(); return; } fila.remove(); if (!caja.children.length) caja.hidden = true; return; }
+      if (r.ok) {
+        if (aceptar) { location.reload(); return; }
+        fila.remove();
+        if (!caja.children.length) caja.hidden = true;
+        invitacionesPendientes(caja.children.length);
+        return;
+      }
       clave = { nombre: "nombre", lleno: "lleno", muchos: "muchos", no_disponible: "no_disponible" }[j.estado] || "error";
     } catch (e) { /* queda el error */ }
     fila.querySelector(".sn-inv-e").textContent = T(`sitio.inv.${clave}`);
@@ -397,6 +403,7 @@ function cajaInvitaciones() {
   caja.recargar = () => pedir().then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !caja.isConnected) return;   // a failed request leaves what is there
     const lista = j.invitaciones || [];
+    invitacionesPendientes(lista.length);
     if (!lista.length) {
       if (!caja.children.length) return;
       caja.replaceChildren();
@@ -421,10 +428,10 @@ function cajaInvitaciones() {
 /** «Tu caminata más larga hasta hoy: 3 km» under the Viajes headline (`hoy.mas_larga`, Python decided it); nothing when there is none. */
 const masLargaViajes = (d) => ((d.hoy && d.hoy.mas_larga) || []).map((m) => h("p", { class: "hoy-estado ancha" }, textoMasLarga(m)));
 
-/** What goes under the headline of Viajes, in this order: invitations to a group, the row with today's line and «+ Registrar»,
+/** What goes under the headline of Viajes, in this order: the row with today's line and «+ Registrar»,
  *  the key notice, the watch notice, the first steps on top, Tu semana and the race result (docs/historial/PLAN_VIAJES.md V2).
  *  The greeting is the headline itself. */
-const arribaViajes = (d, inv, enTuViaje) => [lineaPendiente(), cajaInvitaciones(), filaMasViajes(), ...masLargaViajes(d),
+const arribaViajes = (d, inv, enTuViaje) => [lineaPendiente(), filaMasViajes(), ...masLargaViajes(d),
   avisoKeyRechazada(), avisoReloj(), inv.arriba, tarjetaMientras(), avisoNoSumada(), tarjetaTuMes(d), tarjetaTuSemana(d, enTuViaje),
   tarjetaResultadoCarrera(d)];
 
@@ -636,6 +643,7 @@ function renderSencillo() {
   const vacio = DS.tarjeta({ clase: "ancha" }, DS.estadoVacio({ arte: ARTE.personas({ libres: true }),
     titulo: T("sitio.sencillo.vacio_t"), texto: T("sitio.sencillo.vacio_x") }));
   raiz.replaceChildren(...[
+    cajaInvitaciones(),
     ...partes.map((p) => p.arriba),
     ...arribaViajes(datos, inv, elegida === "tu" || !hayTu),
     ...(partes.length ? partes.map((p) => p.resto) : [vacio]),
