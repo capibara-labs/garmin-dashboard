@@ -45,6 +45,11 @@ public enum KnownApp: String {
     case garmin = "Garmin Connect"
     case apple = "Apple Health"
     case fitbit = "Fitbit"
+    case coros = "COROS"
+    case polar = "Polar Flow"
+    case suunto = "Suunto"
+    case zepp = "Zepp (Amazfit)"
+    case xiaomi = "Mi Fitness"
 }
 
 /// The decisions of the connect screen, free of UIKit so the package tests cover them (port of Android `ConnectModel`).
@@ -115,6 +120,11 @@ public enum ConnectModel {
         if bundle.hasPrefix("com.garmin") { return .garmin }
         if bundle.hasPrefix("com.apple.health") { return .apple }
         if bundle.hasPrefix("com.fitbit") { return .fitbit }
+        if bundle.hasPrefix("com.coros") { return .coros }
+        if bundle.hasPrefix("fi.polar") { return .polar }
+        if bundle.hasPrefix("com.sports-tracker.suunto") { return .suunto }
+        if bundle.hasPrefix("com.huami") || bundle.hasPrefix("HM.wristband") { return .zepp }
+        if bundle.hasPrefix("com.xiaomi") { return .xiaomi }
         return nil
     }
 

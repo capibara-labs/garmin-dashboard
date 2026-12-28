@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -103,6 +105,9 @@ class ConnectActivity : ComponentActivity() {
     private var permissionMissing by mutableStateOf(false)
     /** First-start offer: the person said «yes, connect it» (false = the question is showing). */
     private var wantsConnect by mutableStateOf(false)
+    /** Which watch, and what to turn on in its own app (first start, or from the steps button). */
+    private var stage by mutableStateOf(SetupStage.PERMISSIONS)
+    private var brand by mutableStateOf<WatchBrand?>(null)
     private var connecting by mutableStateOf(false)
     private var connectFailed by mutableStateOf(false)
     private var offer = false
@@ -220,8 +225,14 @@ class ConnectActivity : ComponentActivity() {
         }
     }
 
-    private fun openGarmin() {
-        packageManager.getLaunchIntentForPackage(GARMIN_CONNECT_PACKAGE)?.let { startActivity(it) }
+    private fun watchApp(brand: WatchBrand): Intent? = brand.pkg?.let { packageManager.getLaunchIntentForPackage(it) }
+
+    private fun goBack() {
+        when {
+            stage == SetupStage.GUIDE -> stage = SetupStage.BRANDS
+            offer -> wantsConnect = false
+            else -> stage = SetupStage.PERMISSIONS
+        }
     }
 
     private fun disconnect() {
@@ -252,6 +263,18 @@ class ConnectActivity : ComponentActivity() {
             }
             return
         }
+        if (stage != SetupStage.PERMISSIONS && availability == HcAvailability.AVAILABLE) {
+            BackHandler { goBack() }
+            Column(
+                Modifier.fillMaxSize().background(Paleta.fondo).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                TextButton(onClick = { goBack() }, contentPadding = PaddingValues(0.dp)) { Text("‹ " + stringResource(R.string.reloj_back), color = Paleta.acento) }
+                val picked = brand
+                if (stage == SetupStage.GUIDE && picked != null) Guide(picked) else BrandList()
+            }
+            return
+        }
         Column(
             Modifier.fillMaxSize().background(Paleta.fondo).systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -264,6 +287,7 @@ class ConnectActivity : ComponentActivity() {
                     Primary(stringResource(R.string.fuentes_instalar)) { openPlayStore() }
                 }
                 ConnectStep.INTRO, ConnectStep.NEEDS_BACKGROUND, ConnectStep.CONNECTED -> {
+                    if (offer) StepLabel(WatchSetup.permissionsPosition) else StepsButton()
                     Checklist(step)
                     if (step != ConnectStep.INTRO) Status()
                     Help()
@@ -283,19 +307,109 @@ class ConnectActivity : ComponentActivity() {
         Body(stringResource(R.string.fuentes_pregunta_texto))
         if (permissionMissing) Text(stringResource(R.string.fuentes_permiso_falta), color = Paleta.error, fontSize = 15.sp)
         if (connectFailed) Text(stringResource(R.string.fuentes_err_conectar), color = Paleta.error, fontSize = 15.sp)
-        Primary(stringResource(R.string.fuentes_si_conectar)) { connectFailed = false; wantsConnect = true }
+        Primary(stringResource(R.string.fuentes_si_conectar)) { connectFailed = false; stage = SetupStage.BRANDS; wantsConnect = true }
         OutlinedButton(onClick = { if (ConnectModel.noWatch(PrefsSyncStore(applicationContext))) finish() }, Modifier.fillMaxWidth().height(52.dp)) {
             Text(stringResource(R.string.fuentes_no_tengo), color = Paleta.tinta, fontSize = 16.sp)
         }
     }
 
-    /** Connected (first start): what comes next is the app. */
+    @Composable
+    private fun BrandList() {
+        Title(R.string.reloj_pick_title)
+        Body(stringResource(R.string.reloj_pick_text))
+        Column(Modifier.fillMaxWidth()) {
+            for (b in WatchBrand.entries) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { brand = b; stage = WatchSetup.afterPicking(b) }.heightIn(min = 52.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(brandName(b)), color = Paleta.tinta, fontSize = 17.sp)
+                    Text("›", color = Paleta.acento, fontSize = 20.sp)
+                }
+                HorizontalDivider(color = Paleta.tinta2.copy(alpha = 0.2f))
+            }
+        }
+    }
+
+    /** What to turn on in the watch's own app: without that Health Connect never gets the workouts. */
+    @Composable
+    private fun Guide(b: WatchBrand) {
+        if (offer && b.canConnect) StepLabel(SetupPosition(1, WatchSetup.testPosition.total))
+        Title(brandName(b))
+        if (b.canConnect) Body(stringResource(R.string.reloj_two))
+        Card { Steps(brandSteps(b)) }
+        val app = watchApp(b)
+        if (app != null) {
+            OutlinedButton(onClick = { startActivity(app) }, Modifier.fillMaxWidth().height(52.dp)) {
+                Text(stringResource(R.string.reloj_open), color = Paleta.tinta, fontSize = 16.sp)
+            }
+        }
+        if (b.canConnect) Primary(stringResource(R.string.reloj_did)) { stage = SetupStage.PERMISSIONS }
+        else if (offer) Primary(stringResource(R.string.reloj_nowatch)) { if (ConnectModel.noWatch(PrefsSyncStore(applicationContext))) finish() }
+    }
+
+    /** The end of the first start: the test, or the proof once a workout arrived. Granted permissions alone prove nothing. */
     @Composable
     private fun Done() {
+        var open by remember { mutableStateOf(false) }
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.fuentes_listo_t), color = Paleta.tinta, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Body(stringResource(R.string.fuentes_listo_texto))
+        if (WatchSetup.proven(snapshot.origins)) {
+            Title(R.string.reloj_proven_title)
+            Body(stringResource(R.string.reloj_proven_text, snapshot.origins.joinToString(", ") { ConnectModel.appLabel(it) }))
+        } else {
+            StepLabel(WatchSetup.testPosition)
+            Title(R.string.reloj_test_title)
+            Card { Steps(R.string.reloj_test_steps) }
+            Text(stringResource(R.string.fuentes_apps_ninguna), color = Paleta.tinta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Body(stringResource(R.string.reloj_test_later))
+            brand?.let { b ->
+                Card {
+                    Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.reloj_again), color = Paleta.tinta, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (open) "−" else "+", color = Paleta.acento, fontSize = 18.sp)
+                    }
+                    if (open) Steps(brandSteps(b))
+                }
+            }
+        }
         Primary(stringResource(R.string.fuentes_seguir)) { finish() }
+    }
+
+    @Composable
+    private fun StepsButton() = OutlinedButton(onClick = { stage = SetupStage.BRANDS }, Modifier.fillMaxWidth().height(48.dp)) {
+        Text(stringResource(R.string.reloj_show), color = Paleta.tinta, fontSize = 15.sp)
+    }
+
+    @Composable
+    private fun Title(text: Int) = Text(stringResource(text), color = Paleta.tinta, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+
+    @Composable
+    private fun Steps(text: Int) = Text(stringResource(text), color = Paleta.tinta, fontSize = 16.sp, lineHeight = 25.sp)
+
+    @Composable
+    private fun StepLabel(at: SetupPosition) =
+        Text(stringResource(R.string.reloj_step, at.step, at.total), color = Paleta.acento, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+
+    private fun brandName(b: WatchBrand): Int = when (b) {
+        WatchBrand.GARMIN -> R.string.reloj_garmin_name
+        WatchBrand.SAMSUNG -> R.string.reloj_samsung_name
+        WatchBrand.PIXEL -> R.string.reloj_pixel_name
+        WatchBrand.AMAZFIT -> R.string.reloj_amazfit_name
+        WatchBrand.POLAR -> R.string.reloj_polar_name
+        WatchBrand.COROS -> R.string.reloj_coros_name
+        WatchBrand.APPLE -> R.string.reloj_apple_name
+        WatchBrand.OTHER -> R.string.reloj_other_name
+    }
+
+    private fun brandSteps(b: WatchBrand): Int = when (b) {
+        WatchBrand.GARMIN -> R.string.reloj_garmin_steps
+        WatchBrand.SAMSUNG -> R.string.reloj_samsung_steps
+        WatchBrand.PIXEL -> R.string.reloj_pixel_steps
+        WatchBrand.AMAZFIT -> R.string.reloj_amazfit_steps
+        WatchBrand.POLAR -> R.string.reloj_polar_steps
+        WatchBrand.COROS -> R.string.reloj_coros_steps
+        WatchBrand.APPLE -> R.string.reloj_apple_steps
+        WatchBrand.OTHER -> R.string.reloj_other_steps
     }
 
     @Composable
@@ -431,14 +545,8 @@ class ConnectActivity : ComponentActivity() {
             if (open) {
                 HelpItem(R.string.fuentes_ayuda_samsung_t, R.string.fuentes_ayuda_samsung)
                 HelpItem(R.string.fuentes_ayuda_pixel_t, R.string.fuentes_ayuda_pixel)
-                HelpItem(R.string.fuentes_ayuda_garmin_t, R.string.fuentes_ayuda_garmin)
                 OutlinedButton(onClick = { openHealthConnectSettings() }, Modifier.fillMaxWidth().height(48.dp)) {
                     Text(stringResource(R.string.fuentes_ayuda_hc_boton), color = Paleta.tinta)
-                }
-                if (packageManager.getLaunchIntentForPackage(GARMIN_CONNECT_PACKAGE) != null) {
-                    OutlinedButton(onClick = { openGarmin() }, Modifier.fillMaxWidth().height(48.dp)) {
-                        Text(stringResource(R.string.fuentes_ayuda_garmin_boton), color = Paleta.tinta)
-                    }
                 }
             }
         }
@@ -492,7 +600,6 @@ class ConnectActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OFFER = "offer"
         const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
-        const val GARMIN_CONNECT_PACKAGE = "com.garmin.android.apps.connectmobile"
 
         fun intent(context: Context, offer: Boolean = false): Intent =
             Intent(context, ConnectActivity::class.java).putExtra(EXTRA_OFFER, offer)

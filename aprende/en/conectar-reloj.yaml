@@ -1,0 +1,46 @@
+titulo: "Connect your watch step by step"
+resumen: "What to turn on in your watch's app, on iPhone or Android, and how to test that your workouts arrive."
+puntos:
+  - "There are two permissions: your watch's app saves to Apple Health or Health Connect, and we read from there."
+  - "The order doesn't matter. If you already connected us, don't disconnect anything."
+  - "The test is a short new workout."
+secciones:
+  - titulo: "Step 1 on iPhone: turn on Apple Health"
+    parrafos:
+      - "The Apple Watch doesn't need this step. Menus may change with the version."
+    lista:
+      - "Garmin Connect: More, Settings, Connected Apps, Apple Health."
+      - "Google Health (Fitbit): Connections, Apps and services, Add connections, Apple Health."
+      - "Zepp (Amazfit): Profile, Add accounts, Apple Health."
+      - "Polar Flow: More, General settings, Apple Health."
+      - "COROS and Suunto: look for Apple Health in the settings or in your profile."
+  - titulo: "Step 1 on Android: turn on Health Connect"
+    lista:
+      - "Garmin Connect: menu, Settings, Health Connect."
+      - "Samsung Health: menu, Settings, Health Connect."
+      - "Pixel Watch, Fitbit, Amazfit, Polar and COROS: look for Health Connect in their app's settings."
+  - titulo: "Step 2: give us permission"
+    lista:
+      - "In our app, go to Settings, “Connect your watch”, and tap “Give all permissions”."
+  - titulo: "Step 3: do the test"
+    lista:
+      - "Record a walk of 5 to 10 minutes on your watch and save it."
+      - "Open your watch's app and wait until it shows up there."
+      - "Go back to “Connect your watch”. If your watch's app is listed after “Apps that already sent workouts”, you're set."
+  - titulo: "If it doesn't arrive"
+    lista:
+      - "It isn't in your watch's app: the watch still has to sync with the phone."
+      - "It's there but not in Apple Health or Health Connect: repeat step 1."
+      - "It's in both but not here: repeat step 2."
+  - titulo: "Watches that can't be connected"
+    parrafos:
+      - "The Pixel Watch and the Galaxy Watch4 or later don't work with iPhone, and the Apple Watch doesn't work with Android. You can record your outings with our app, with just your phone."
+en_tu_plan: "When a workout arrives, it counts toward your progress without you logging anything. Workouts only arrive from the moment you connect. After training, open your watch's app so it syncs."
+mito:
+  dice: "I gave the permissions, so my watch already sends everything."
+  es: "its app has to save too. Your first workout confirms it."
+fuentes:
+  - "Google, Google Health help: connecting to Apple Health"
+  - "Polar, official help: connecting Polar Flow with Apple Health"
+  - "Google and Samsung, official help: phones that work with their watches"
+  - "Guides from other sites for Garmin, Amazfit and Samsung Health"

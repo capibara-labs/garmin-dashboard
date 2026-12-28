@@ -131,38 +131,6 @@
         }
       }
     },
-    "connect.done.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Health is connected"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Salud está conectado"
-          }
-        }
-      }
-    },
-    "connect.done.text" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your first workout still has to arrive. If your watch is a Garmin, make sure Garmin Connect shares with Apple Health."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falta que llegue tu primer entreno. Si tu reloj es Garmin, revisa que Garmin Connect comparta con Apple Salud."
-          }
-        }
-      }
-    },
     "connect.next" : {
       "localizations" : {
         "en" : {
@@ -540,30 +508,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Health > Sharing > Apps > Ahí la Llevas and turn everything on."
+            "value" : "Open Health > Sharing > Apps > Ahí la Llevas and turn everything on. Then open your watch's app so it syncs."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Salud > Compartir > Apps > Ahí la Llevas y activa todo."
-          }
-        }
-      }
-    },
-    "connect.help.garmin" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With a Garmin: turn on Apple Health inside Garmin Connect, and open Garmin Connect after training so it syncs your watch."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con Garmin: activa Apple Salud dentro de Garmin Connect, y abre Garmin Connect después de entrenar para que sincronice tu reloj."
+            "value" : "Abre Salud > Compartir > Apps > Ahí la Llevas y activa todo. Después abre la app de tu reloj para que sincronice."
           }
         }
       }
@@ -2328,50 +2279,546 @@
         }
       }
     },
-    "connect.garmin.title" : {
+    "watch.pick.title" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Is your watch a Garmin?"
+            "value" : "Which watch do you have?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Tu reloj es Garmin?"
+            "value" : "¿Cuál es tu reloj?"
           }
         }
       }
     },
-    "connect.garmin.steps" : {
+    "watch.pick.text" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Garmin Connect and tap More > Settings > Connected Apps > Apple Health.\n2. Turn on workouts and heart rate.\n3. To test it, record a short walk and open Garmin Connect so it syncs."
+            "value" : "We tell you what to turn on in its app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Garmin Connect y toca Más > Configuración > Apps conectadas > Apple Salud.\n2. Activa entrenamientos y frecuencia cardiaca.\n3. Para probar, graba una caminata corta y abre Garmin Connect para que sincronice."
+            "value" : "Te decimos qué activar en su app."
           }
         }
       }
     },
-    "connect.garmin.open" : {
+    "watch.step" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "See Garmin Connect in the App Store"
+            "value" : "Step %1$d of %2$d"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ver Garmin Connect en la App Store"
+            "value" : "Paso %1$d de %2$d"
+          }
+        }
+      }
+    },
+    "watch.did" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done, continue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya lo hice, seguir"
+          }
+        }
+      }
+    },
+    "watch.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atrás"
+          }
+        }
+      }
+    },
+    "watch.nowatch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue without a watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir sin reloj"
+          }
+        }
+      }
+    },
+    "watch.show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the steps for my watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver los pasos de mi reloj"
+          }
+        }
+      }
+    },
+    "watch.again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the steps again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver otra vez los pasos"
+          }
+        }
+      }
+    },
+    "watch.test.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do the test"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz la prueba"
+          }
+        }
+      }
+    },
+    "watch.test.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Record a walk of 5 to 10 minutes on your watch and save it.\n2. Open your watch's app and wait until it shows up there.\n3. Come back here. It can take a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Graba en tu reloj una caminata de 5 a 10 minutos y guárdala.\n2. Abre la app de tu reloj y espera a que aparezca ahí.\n3. Vuelve aquí. Puede tardar unos minutos."
+          }
+        }
+      }
+    },
+    "watch.test.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You do not have to wait here: check any time in Settings › Connect your watch."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes que esperar aquí: lo ves cuando quieras en Ajustes › Conecta tu reloj."
+          }
+        }
+      }
+    },
+    "watch.proven.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done! A workout has arrived"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Listo! Ya llegó un entreno"
+          }
+        }
+      }
+    },
+    "watch.proven.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It came from %@. New ones arrive on their own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llegó de %@. Los nuevos llegan solos."
+          }
+        }
+      }
+    },
+    "watch.test.steps.apple" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Record a walk of 5 to 10 minutes with the Workout app on your watch and save it.\n2. Come back here with the watch near the iPhone. It can take a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Graba una caminata de 5 a 10 minutos con la app Entreno de tu reloj y guárdala.\n2. Vuelve aquí con el reloj cerca del iPhone. Puede tardar unos minutos."
+          }
+        }
+      }
+    },
+    "watch.apple.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        }
+      }
+    },
+    "watch.garmin.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin"
+          }
+        }
+      }
+    },
+    "watch.garmin.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Garmin Connect and tap More > Settings.\n2. Tap Connected Apps > Apple Health.\n3. Turn on workouts and heart rate, and allow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Garmin Connect y toca Más > Configuración.\n2. Toca Apps conectadas > Apple Salud.\n3. Activa los entrenamientos y la frecuencia cardiaca, y acepta."
+          }
+        }
+      }
+    },
+    "watch.fitbit.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitbit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitbit"
+          }
+        }
+      }
+    },
+    "watch.fitbit.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Update and open Google Health (formerly Fitbit).\n2. Tap Connections > Apps and services > Add connections > Apple Health.\n3. Turn on all categories and allow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Actualiza y abre Google Health (antes Fitbit).\n2. Toca Conexiones > Apps y servicios > Agregar conexiones > Apple Salud.\n3. Activa todas las categorías y acepta."
+          }
+        }
+      }
+    },
+    "watch.amazfit.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazfit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazfit"
+          }
+        }
+      }
+    },
+    "watch.amazfit.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Zepp and tap Profile.\n2. Tap Add accounts (or Connected Apps) > Apple Health.\n3. Turn everything on and allow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Zepp y toca Perfil.\n2. Toca Agregar cuentas (o Apps conectadas) > Apple Salud.\n3. Activa todo y acepta."
+          }
+        }
+      }
+    },
+    "watch.polar.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polar"
+          }
+        }
+      }
+    },
+    "watch.polar.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Polar Flow and tap More > General settings.\n2. Turn on Apple Health.\n3. Turn on all categories and allow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Polar Flow y toca Más > Ajustes generales.\n2. Enciende Apple Health.\n3. Activa todas las categorías y acepta."
+          }
+        }
+      }
+    },
+    "watch.coros.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "COROS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "COROS"
+          }
+        }
+      }
+    },
+    "watch.coros.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open COROS and go to your profile.\n2. Look for third-party apps and choose Apple Health.\n3. Turn everything on and allow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre COROS y entra a tu perfil.\n2. Busca las apps de terceros y elige Apple Salud (Apple Health).\n3. Activa todo y acepta."
+          }
+        }
+      }
+    },
+    "watch.suunto.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suunto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suunto"
+          }
+        }
+      }
+    },
+    "watch.suunto.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Suunto and go to the app settings.\n2. Look for Apple Health.\n3. Turn everything on and allow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Suunto y entra a los ajustes de la app.\n2. Busca Apple Salud (Apple Health).\n3. Activa todo y acepta."
+          }
+        }
+      }
+    },
+    "watch.samsung.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samsung or Pixel Watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samsung o Pixel Watch"
+          }
+        }
+      }
+    },
+    "watch.samsung.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Pixel Watch and the Galaxy Watch4 or later do not work with iPhone. Older Samsung watches do, but they do not save their workouts to Apple Health.\n\nYou are not left out: record your outings with this app, with just your phone. If your watch is paired to an Android phone, install Ahí la Llevas there and connect it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Pixel Watch y los Galaxy Watch4 en adelante no funcionan con iPhone. Los Samsung anteriores sí, pero no guardan sus entrenos en Apple Salud.\n\nNo te quedas fuera: registra tus salidas con esta app, solo con el teléfono. Si tu reloj está conectado a un Android, instala ahí Ahí la Llevas y conéctalo."
+          }
+        }
+      }
+    },
+    "watch.other.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro reloj"
+          }
+        }
+      }
+    },
+    "watch.other.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open your watch's app and look for Apple Health in its settings, accounts or connected apps.\n2. Turn on workouts and heart rate, and allow.\n\nIf its app does not have Apple Health, that watch cannot be connected. You can record your outings with this app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre la app de tu reloj y busca Apple Salud (Apple Health) en sus ajustes, cuentas o apps conectadas.\n2. Activa los entrenamientos y la frecuencia cardiaca, y acepta.\n\nSi su app no tiene Apple Salud, ese reloj no se puede conectar. Puedes registrar tus salidas con esta app."
+          }
+        }
+      }
+    },
+    "watch.two" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are two permissions: your watch's app saves to Apple Health and we read from there. This is the first one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son dos permisos: la app de tu reloj guarda en Apple Salud y nosotros leemos de ahí. Este es el primero."
           }
         }
       }

@@ -16,6 +16,9 @@ final class ConnectViewModel: ObservableObject {
     @Published var read: TestRead?
     /// First-start offer: the checklist stays on screen until «Done».
     @Published var reviewing = false
+    /// Which watch, and what to turn on in its own app (first start, or from the steps button).
+    @Published var stage = SetupStage.permissions
+    @Published var brand: WatchBrand?
     private var readNumber = 0
     /// First-start offer: the person said «yes, connect it» (false = the question is showing).
     @Published var wantsConnect = false
@@ -71,7 +74,7 @@ struct ConnectView: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var model = ConnectViewModel()
     @State private var helpOpen = false
-    @State private var garminOpen = false
+    @State private var stepsOpen = false
     /// Opened by the first-start offer: «¿Tienes un reloj inteligente?» first, «¡Listo!» + «Seguir» at the end.
     var offer = false
     let close: () -> Void
@@ -90,7 +93,7 @@ struct ConnectView: View {
         ZStack {
             p.background.ignoresSafeArea()
             ScrollView {
-                if offerScreen != .steps { offerBody } else {
+                if offerScreen != .steps { offerBody } else if model.stage != .permissions && model.step != .unsupported { setupBody } else {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Text(tr("connect.title")).font(.system(size: 26, weight: .bold)).foregroundStyle(p.ink)
@@ -101,6 +104,7 @@ struct ConnectView: View {
                     if model.step == .unsupported {
                         body2(tr("connect.unsupported"))
                     } else {
+                        if offer, let brand = model.brand { stepLabel(WatchSetup.permissionsPosition(brand)) }
                         checklist
                         if model.step != .intro { status }
                         help
@@ -122,13 +126,12 @@ struct ConnectView: View {
         VStack(alignment: .leading, spacing: 16) {
             Spacer().frame(height: 24)
             if offerScreen == .done {
-                Text(tr("connect.done.title")).font(.system(size: 28, weight: .bold)).foregroundStyle(p.ink)
-                body2(tr("connect.done.text"))
+                testOrProof
                 primary(tr("connect.next"), action: close).accessibilityIdentifier("connect.next")
             } else {
                 Text(tr("connect.question.title")).font(.system(size: 28, weight: .bold)).foregroundStyle(p.ink)
                 body2(tr("connect.question.text"))
-                primary(tr("connect.yes")) { model.wantsConnect = true }.accessibilityIdentifier("connect.yes")
+                primary(tr("connect.yes")) { model.stage = .brands; model.wantsConnect = true }.accessibilityIdentifier("connect.yes")
                 Button { if Sources.noWatch() { close() } } label: {
                     Text(tr("connect.no")).font(.system(size: 16)).foregroundStyle(p.ink)
                         .frame(maxWidth: .infinity, minHeight: 52)
@@ -143,7 +146,7 @@ struct ConnectView: View {
     /// The permission checklist: the same before and after connecting.
     @ViewBuilder private var checklist: some View {
         body2(tr("connect.lead"))
-        garminSteps
+        if !offer { outlined("watch.show") { model.stage = .brands } }
         VStack(spacing: 8) {
             allButton
             note(tr("connect.all.hint")).frame(maxWidth: .infinity)
@@ -260,29 +263,99 @@ struct ConnectView: View {
         }
     }
 
-    /// «Is your watch a Garmin?»: Garmin Connect must write to Apple Health first, and only the person can turn that on. Closed by default.
-    @ViewBuilder private var garminSteps: some View {
-        card {
-            Button { garminOpen.toggle() } label: {
-                HStack {
-                    Text(tr("connect.garmin.title")).font(.system(size: 16, weight: .semibold)).foregroundStyle(p.ink)
-                    Spacer()
-                    Text(garminOpen ? "−" : "+").font(.system(size: 18)).foregroundStyle(p.accent)
-                }
-            }.accessibilityIdentifier("connect.garmin")
-            if garminOpen {
-                body2(tr("connect.garmin.steps"))
-                Button(tr("connect.garmin.open"), action: openGarminConnect)
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(p.accent).frame(minHeight: 44)
-                    .accessibilityIdentifier("connect.garmin.open")
+    /// Which watch, then what to turn on in its own app: without that Apple Health never gets the workouts.
+    @ViewBuilder private var setupBody: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Button("‹ " + tr("watch.back"), action: goBack).accessibilityIdentifier("watch.back")
+                Spacer()
+                if !offer { Button(tr("connect.close"), action: close) }
+            }.foregroundStyle(p.accent)
+            if model.stage == .guide, let brand = model.brand { guide(brand) } else { brandList }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var brandList: some View {
+        title("watch.pick.title")
+        body2(tr("watch.pick.text"))
+        VStack(spacing: 0) {
+            ForEach(WatchBrand.allCases, id: \.self) { brand in
+                Button {
+                    model.brand = brand
+                    model.stage = WatchSetup.afterPicking(brand)
+                } label: {
+                    HStack {
+                        Text(tr("watch.\(brand.rawValue).name")).font(.system(size: 17)).foregroundStyle(p.ink)
+                        Spacer()
+                        Text("›").font(.system(size: 20)).foregroundStyle(p.accent)
+                    }
+                    .frame(minHeight: 52).contentShape(Rectangle())
+                }.accessibilityIdentifier("watch.\(brand.rawValue)")
+                Rectangle().fill(p.ink2.opacity(0.2)).frame(height: 1)
             }
         }
     }
 
-    /// Its App Store page: it has «Open» when installed and «Get» when not.
-    private func openGarminConnect() {
-        guard let store = URL(string: "https://apps.apple.com/app/id583446403") else { return }
-        UIApplication.shared.open(store)
+    @ViewBuilder private func guide(_ brand: WatchBrand) -> some View {
+        if offer && brand.canConnect { stepLabel(SetupPosition(1, WatchSetup.testPosition(brand).total)) }
+        title("watch.\(brand.rawValue).name")
+        if brand.canConnect { body2(tr("watch.two")) }
+        card { steps("watch.\(brand.rawValue).steps") }
+        if brand.canConnect {
+            primary(tr("watch.did")) { model.stage = .permissions }.accessibilityIdentifier("watch.did")
+        } else if offer {
+            primary(tr("watch.nowatch")) { if Sources.noWatch() { close() } }.accessibilityIdentifier("watch.nowatch")
+        }
+    }
+
+    private func goBack() {
+        if model.stage == .guide { model.stage = .brands } else if offer { model.wantsConnect = false } else { model.stage = .permissions }
+    }
+
+    /// The end of the first start: the test, or the proof once a workout arrived. Granted permissions alone prove nothing.
+    @ViewBuilder private var testOrProof: some View {
+        let brand = model.brand ?? .other
+        if WatchSetup.proven(origins: model.origins) {
+            title("watch.proven.title")
+            body2(String(format: tr("watch.proven.text"), model.origins.map(ConnectModel.appLabel).joined(separator: ", ")))
+        } else {
+            stepLabel(WatchSetup.testPosition(brand))
+            title("watch.test.title")
+            card { steps(brand == .apple ? "watch.test.steps.apple" : "watch.test.steps") }
+            Text(tr("connect.apps.none")).font(.system(size: 15, weight: .semibold)).foregroundStyle(p.ink)
+            body2(tr("watch.test.later"))
+            if brand.needsOwnApp {
+                card {
+                    Button { stepsOpen.toggle() } label: {
+                        HStack {
+                            Text(tr("watch.again")).font(.system(size: 16, weight: .semibold)).foregroundStyle(p.ink)
+                            Spacer()
+                            Text(stepsOpen ? "−" : "+").font(.system(size: 18)).foregroundStyle(p.accent)
+                        }
+                    }
+                    if stepsOpen { steps("watch.\(brand.rawValue).steps") }
+                }
+            }
+        }
+    }
+
+    private func title(_ key: String) -> some View { Text(tr(key)).font(.system(size: 28, weight: .bold)).foregroundStyle(p.ink) }
+
+    private func steps(_ key: String) -> some View {
+        Text(tr(key)).font(.system(size: 16)).lineSpacing(5).foregroundStyle(p.ink).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func stepLabel(_ at: SetupPosition) -> some View {
+        Text(String(format: tr("watch.step"), at.step, at.total)).font(.system(size: 14, weight: .semibold)).foregroundStyle(p.accent)
+    }
+
+    private func outlined(_ key: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(tr(key)).font(.system(size: 16)).foregroundStyle(p.ink).frame(maxWidth: .infinity, minHeight: 48)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(p.ink2, lineWidth: 1))
+        }.accessibilityIdentifier(key)
     }
 
     /// «Your workouts do not show up?»: closed by default.
@@ -297,7 +370,6 @@ struct ConnectView: View {
             }
             if helpOpen {
                 body2(tr("connect.help.apple"))
-                body2(tr("connect.help.garmin"))
             }
         }
     }

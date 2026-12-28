@@ -23,7 +23,7 @@ from ayudas import crear_usuario, csrf_de, entrar, uid_de
 SLUGS = ["zonas", "zona-2", "long-run", "volumen", "semana", "calidad", "trote-caminata", "fuerza",
          "semaforo", "dolor", "carrera", "tendones", "primera-vez", "ir-despacio",
          "zonas-garmin", "zonas-calcular", "reloj-pulso", "vo2max", "correr-y-pesas", "calor", "dia-carrera",
-         "garmin-iphone"]
+         "conectar-reloj"]
 
 
 def sesion(ctx, correo="a@x.com"):
@@ -264,7 +264,7 @@ def test_las_tres_lecturas_nuevas_estan_en_su_tema():
 
 
 def test_empieza_aqui_tiene_sus_cinco_lecturas_con_dibujo_propio(web_ctx):
-    empieza = ["primera-vez", "trote-caminata", "ir-despacio", "dolor", "garmin-iphone"]
+    empieza = ["primera-vez", "trote-caminata", "ir-despacio", "dolor", "conectar-reloj"]
     tema = aprende.temas()[0]
     assert tema["id"] == "empieza" and [a["slug"] for a in tema["lecturas"]] == empieza
     tokens = set(re.findall(r"(--[a-z0-9-]+)\s*:", (aprende.ROOT / "site" / "tokens.css").read_text(encoding="utf-8")))
@@ -456,7 +456,7 @@ def test_cuando_salen_los_intervalos_en_un_plan_de_12_semanas(nivel, desde, sema
 
 def test_el_indice_son_las_22_lecturas_de_la_tabla():
     assert {t["id"]: [a["slug"] for a in t["lecturas"]] for t in aprende.temas()} == {
-        "empieza": ["primera-vez", "trote-caminata", "ir-despacio", "dolor", "garmin-iphone"],
+        "empieza": ["primera-vez", "trote-caminata", "ir-despacio", "dolor", "conectar-reloj"],
         "zonas": ["zonas", "zonas-garmin", "zonas-calcular", "reloj-pulso"],
         "plan": ["zona-2", "semana", "volumen", "tendones", "long-run"],
         "rapido": ["vo2max", "calidad"],
@@ -676,11 +676,16 @@ def test_los_textos_de_aprende_traen_las_mismas_cifras_en_los_dos_idiomas():
 
 
 @pytest.mark.parametrize("idioma", ["es", "en"])
-def test_la_guia_de_garmin_en_iphone_usa_los_textos_de_la_app(idioma):
+def test_la_guia_para_conectar_el_reloj_usa_los_textos_de_la_app(idioma):
     """The guide quotes the native «Connect your watch» screen: the same words as the app."""
     ruta = aprende.ROOT / "apps" / "ios" / "AhiLaLlevas" / "Resources" / "Localizable.xcstrings"
     textos_app = json.loads(ruta.read_text(encoding="utf-8"))["strings"]
-    guia = " ".join(str(v) for _, v in _hojas(_crudo(idioma, "garmin-iphone")))
+    guia = " ".join(str(v) for _, v in _hojas(_crudo(idioma, "conectar-reloj")))
     for clave in ("connect.title", "connect.all", "connect.apps"):
         valor = textos_app[clave]["localizations"][idioma]["stringUnit"]["value"]
-        assert valor.replace("%@", "Garmin Connect") in guia, clave
+        assert valor.replace(": %@", "") in guia, clave
+
+
+def test_la_liga_vieja_de_garmin_en_iphone_lleva_a_la_guia_nueva(web_ctx):
+    r = sesion(web_ctx).get("/aprende/garmin-iphone")
+    assert r.status_code == 301 and r.headers["location"] == "/aprende/conectar-reloj"
