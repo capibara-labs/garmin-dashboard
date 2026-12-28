@@ -485,3 +485,12 @@ await go("#viaje/tu"); await asentar(60);
 return { meta: txt(".dg-meta"), titular: txt(".dg-titular") };
 """)
     assert out["meta"] and out["meta"][0].startswith("Meta: "), out
+
+
+def test_the_faces_of_a_chat_leave_no_hole_when_empty_and_never_cover_the_initials():
+    css = (SITE / "componentes.css").read_text(encoding="utf-8")
+    assert ".fc-caras:empty { display: none; }" in css and ".dg-atras-caras:empty { display: none; }" in css
+    solapa = re.search(r"\.fc-caras \.sg-cara \+ \.sg-cara \{ margin-left: calc\(-1 \* var\(--space-(\d+)\) / 2\); \}", css)
+    assert solapa and int(solapa.group(1)) <= 4   # the overlap stays smaller than the margin around two letters in a 1.5rem circle
+    assert "dg-atras-caras .sg-cara + .sg-cara" not in css   # the narrow phones used to hide most of the letters
+    assert re.search(r"\.fc-caras \{[^}]*width: 4\.25rem", css)   # three faces still fit: 3 × 1.5rem less two slivers
