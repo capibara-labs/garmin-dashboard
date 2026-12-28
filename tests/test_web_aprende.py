@@ -1,4 +1,5 @@
 """«Aprende»: artículos de teoría en aprende/es/*.yaml (carga, índice, página, 404, login, slug seguro)."""
+import json
 import re
 import shutil
 from datetime import date
@@ -21,7 +22,8 @@ from ayudas import crear_usuario, csrf_de, entrar, uid_de
 
 SLUGS = ["zonas", "zona-2", "long-run", "volumen", "semana", "calidad", "trote-caminata", "fuerza",
          "semaforo", "dolor", "carrera", "tendones", "primera-vez", "ir-despacio",
-         "zonas-garmin", "zonas-calcular", "reloj-pulso", "vo2max", "correr-y-pesas", "calor", "dia-carrera"]
+         "zonas-garmin", "zonas-calcular", "reloj-pulso", "vo2max", "correr-y-pesas", "calor", "dia-carrera",
+         "garmin-iphone"]
 
 
 def sesion(ctx, correo="a@x.com"):
@@ -105,7 +107,7 @@ def test_el_indice_trae_los_temas_cerrados_y_con_que_seguir(web_ctx):
     t = sesion(web_ctx).get("/aprende").text
     assert t.count("<details") == t.count('<details class="card aprende-tema">') == len(aprende.temas())   # ninguno abierto
     assert t.index("Empieza aquí") < t.index("Tus zonas")
-    assert "0 de 21 leídas" in t
+    assert "0 de 22 leídas" in t
     assert liga_sigue(t) == aprende.slugs()[0] and "Sigue con" in t
 
 
@@ -122,10 +124,10 @@ def test_marcar_leida_es_idempotente_y_se_deshace(web_ctx):
         assert db.scalars(sa.select(Lectura).where(Lectura.usuario_id == uid)).all()[0].leida is True
         assert db.scalar(sa.select(sa.func.count()).select_from(Lectura)) == 1
     assert "Leída · Quitar marca" in cl.get("/aprende/zonas").text
-    assert "1 de 21 leídas" in cl.get("/aprende").text
+    assert "1 de 22 leídas" in cl.get("/aprende").text
     post_leida(cl, "zonas", "no"); post_leida(cl, "zonas", "no")
     assert "Ya lo leí" in cl.get("/aprende/zonas").text
-    assert "0 de 21 leídas" in cl.get("/aprende").text
+    assert "0 de 22 leídas" in cl.get("/aprende").text
 
 
 def test_marcar_leida_valida_slug_valor_y_csrf(web_ctx):
@@ -142,7 +144,7 @@ def test_la_lectura_es_de_cada_quien(web_ctx):
     b = sesion(web_ctx, "b@x.com")
     post_leida(a, "zonas", "si")
     assert "Ya lo leí" in b.get("/aprende/zonas").text
-    assert "0 de 21 leídas" in b.get("/aprende").text
+    assert "0 de 22 leídas" in b.get("/aprende").text
 
 
 def test_sigue_con_la_que_va_despues_de_la_ultima_leida(web_ctx):
@@ -155,7 +157,7 @@ def test_sigue_con_la_que_va_despues_de_la_ultima_leida(web_ctx):
     for s in orden:
         post_leida(cl, s, "si")
     t = cl.get("/aprende").text
-    assert liga_sigue(t) is None and "Sigue con" not in t and "21 de 21 leídas" in t
+    assert liga_sigue(t) is None and "Sigue con" not in t and "22 de 22 leídas" in t
 
 
 def test_siguiente_lectura_y_etiquetas(web_ctx):
@@ -261,8 +263,8 @@ def test_las_tres_lecturas_nuevas_estan_en_su_tema():
     assert aprende.articulo("tendones")["interactivo"] == "tendones" and aprende.articulo("primera-vez")["interactivo"] is None
 
 
-def test_empieza_aqui_tiene_sus_cuatro_lecturas_con_dibujo_propio(web_ctx):
-    empieza = ["primera-vez", "trote-caminata", "ir-despacio", "dolor"]
+def test_empieza_aqui_tiene_sus_cinco_lecturas_con_dibujo_propio(web_ctx):
+    empieza = ["primera-vez", "trote-caminata", "ir-despacio", "dolor", "garmin-iphone"]
     tema = aprende.temas()[0]
     assert tema["id"] == "empieza" and [a["slug"] for a in tema["lecturas"]] == empieza
     tokens = set(re.findall(r"(--[a-z0-9-]+)\s*:", (aprende.ROOT / "site" / "tokens.css").read_text(encoding="utf-8")))
@@ -452,15 +454,15 @@ def test_cuando_salen_los_intervalos_en_un_plan_de_12_semanas(nivel, desde, sema
 
 # --- «Cuidarte» y «Tu carrera» ---
 
-def test_el_indice_son_las_21_lecturas_de_la_tabla():
+def test_el_indice_son_las_22_lecturas_de_la_tabla():
     assert {t["id"]: [a["slug"] for a in t["lecturas"]] for t in aprende.temas()} == {
-        "empieza": ["primera-vez", "trote-caminata", "ir-despacio", "dolor"],
+        "empieza": ["primera-vez", "trote-caminata", "ir-despacio", "dolor", "garmin-iphone"],
         "zonas": ["zonas", "zonas-garmin", "zonas-calcular", "reloj-pulso"],
         "plan": ["zona-2", "semana", "volumen", "tendones", "long-run"],
         "rapido": ["vo2max", "calidad"],
         "cuidarte": ["semaforo", "fuerza", "correr-y-pesas", "calor"],
         "carrera": ["carrera", "dia-carrera"]}
-    assert len(aprende.slugs()) == 21
+    assert len(aprende.slugs()) == 22
 
 
 def test_cuidarte_y_carrera_tienen_dibujo_propio(web_ctx):
@@ -593,7 +595,7 @@ def test_las_pantallas_salen_en_ingles(web_ctx, monkeypatch):
     cl = sesion(web_ctx)
     cl.cookies.set("idioma", "en")
     indice = cl.get("/aprende").text
-    assert "only available in Spanish" not in indice and "0 of 21 read" in indice
+    assert "only available in Spanish" not in indice and "0 of 22 read" in indice
     for t in aprende.temas("en"):
         assert t["titulo"] in indice
     nombres = ("Videbæk", "González-Alonso", "Muñoz", "Tønnessen", "Esteve-Lanao", "Milanović", "Ahí la Llevas")
@@ -613,7 +615,7 @@ def test_leida_no_cambia_con_el_idioma(web_ctx):
     cl = sesion(web_ctx)
     post_leida(cl, "zonas", "si")
     cl.cookies.set("idioma", "en")
-    assert "Read · Unmark" in cl.get("/aprende/zonas").text and "1 of 21 read" in cl.get("/aprende").text
+    assert "Read · Unmark" in cl.get("/aprende/zonas").text and "1 of 22 read" in cl.get("/aprende").text
 
 
 def test_sin_traduccion_o_rota_cae_al_espanol(web_ctx, tmp_path, monkeypatch):
@@ -671,3 +673,14 @@ def test_los_textos_de_aprende_traen_las_mismas_cifras_en_los_dos_idiomas():
     es, en = i18n.cargar("es"), i18n.cargar("en")
     for clave in (k for k in es if k.startswith("aprende.")):
         assert _cifras(en[clave]) == _cifras(es[clave]), clave
+
+
+@pytest.mark.parametrize("idioma", ["es", "en"])
+def test_la_guia_de_garmin_en_iphone_usa_los_textos_de_la_app(idioma):
+    """The guide quotes the native «Connect your watch» screen: the same words as the app."""
+    ruta = aprende.ROOT / "apps" / "ios" / "AhiLaLlevas" / "Resources" / "Localizable.xcstrings"
+    textos_app = json.loads(ruta.read_text(encoding="utf-8"))["strings"]
+    guia = " ".join(str(v) for _, v in _hojas(_crudo(idioma, "garmin-iphone")))
+    for clave in ("connect.title", "connect.all", "connect.apps"):
+        valor = textos_app[clave]["localizations"][idioma]["stringUnit"]["value"]
+        assert valor.replace("%@", "Garmin Connect") in guia, clave

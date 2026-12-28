@@ -1,12 +1,8 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
-    "⚠︎" : {
-
-    },
-    "Ahí la Llevas" : {
-
-    },
+    "⚠︎" : {},
+    "Ahí la Llevas" : {},
     "connect.perms.workouts" : {
       "localizations" : {
         "en" : {
@@ -140,13 +136,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done! Your watch is connected"
+            "value" : "Apple Health is connected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¡Listo! Tu reloj está conectado"
+            "value" : "Apple Salud está conectado"
           }
         }
       }
@@ -156,13 +152,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your new workouts will show up in the app on their own."
+            "value" : "Your first workout still has to arrive. If your watch is a Garmin, make sure Garmin Connect shares with Apple Health."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus entrenos nuevos aparecerán solos en la app."
+            "value" : "Falta que llegue tu primer entreno. Si tu reloj es Garmin, revisa que Garmin Connect comparta con Apple Salud."
           }
         }
       }
@@ -544,13 +540,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Health > Sharing > Apps > Ahí la Llevas and turn everything on. Garmin workouts arrive once Garmin Connect saves them to Apple Health."
+            "value" : "Open Health > Sharing > Apps > Ahí la Llevas and turn everything on."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Salud > Compartir > Apps > Ahí la Llevas y activa todo. Los entrenos de Garmin llegan cuando Garmin Connect los guarda en Apple Salud."
+            "value" : "Abre Salud > Compartir > Apps > Ahí la Llevas y activa todo."
           }
         }
       }
@@ -561,13 +557,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Garmin Connect so it syncs your watch. Your workouts arrive a few seconds later."
+            "value" : "With a Garmin: turn on Apple Health inside Garmin Connect, and open Garmin Connect after training so it syncs your watch."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Garmin Connect para que sincronice tu reloj. Tus entrenos llegan unos segundos después."
+            "value" : "Con Garmin: activa Apple Salud dentro de Garmin Connect, y abre Garmin Connect después de entrenar para que sincronice tu reloj."
           }
         }
       }
@@ -2294,6 +2290,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pulso en reposo de 1 día"
+          }
+        }
+      }
+    },
+    "connect.garmin.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is your watch a Garmin?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tu reloj es Garmin?"
+          }
+        }
+      }
+    },
+    "connect.garmin.steps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Garmin Connect and tap More > Settings > Connected Apps > Apple Health.\n2. Turn on workouts and heart rate.\n3. To test it, record a short walk and open Garmin Connect so it syncs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Garmin Connect y toca Más > Configuración > Apps conectadas > Apple Salud.\n2. Activa entrenamientos y frecuencia cardiaca.\n3. Para probar, graba una caminata corta y abre Garmin Connect para que sincronice."
+          }
+        }
+      }
+    },
+    "connect.garmin.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See Garmin Connect in the App Store"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver Garmin Connect en la App Store"
           }
         }
       }

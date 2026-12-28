@@ -71,6 +71,7 @@ struct ConnectView: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var model = ConnectViewModel()
     @State private var helpOpen = false
+    @State private var garminOpen = false
     /// Opened by the first-start offer: «¿Tienes un reloj inteligente?» first, «¡Listo!» + «Seguir» at the end.
     var offer = false
     let close: () -> Void
@@ -142,6 +143,7 @@ struct ConnectView: View {
     /// The permission checklist: the same before and after connecting.
     @ViewBuilder private var checklist: some View {
         body2(tr("connect.lead"))
+        garminSteps
         VStack(spacing: 8) {
             allButton
             note(tr("connect.all.hint")).frame(maxWidth: .infinity)
@@ -256,6 +258,31 @@ struct ConnectView: View {
             }.accessibilityIdentifier("connect.disconnect")
             Text(tr("connect.disconnect.note")).font(.system(size: 13)).foregroundStyle(p.ink2)
         }
+    }
+
+    /// «Is your watch a Garmin?»: Garmin Connect must write to Apple Health first, and only the person can turn that on. Closed by default.
+    @ViewBuilder private var garminSteps: some View {
+        card {
+            Button { garminOpen.toggle() } label: {
+                HStack {
+                    Text(tr("connect.garmin.title")).font(.system(size: 16, weight: .semibold)).foregroundStyle(p.ink)
+                    Spacer()
+                    Text(garminOpen ? "−" : "+").font(.system(size: 18)).foregroundStyle(p.accent)
+                }
+            }.accessibilityIdentifier("connect.garmin")
+            if garminOpen {
+                body2(tr("connect.garmin.steps"))
+                Button(tr("connect.garmin.open"), action: openGarminConnect)
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(p.accent).frame(minHeight: 44)
+                    .accessibilityIdentifier("connect.garmin.open")
+            }
+        }
+    }
+
+    /// Its App Store page: it has «Open» when installed and «Get» when not.
+    private func openGarminConnect() {
+        guard let store = URL(string: "https://apps.apple.com/app/id583446403") else { return }
+        UIApplication.shared.open(store)
     }
 
     /// «Your workouts do not show up?»: closed by default.

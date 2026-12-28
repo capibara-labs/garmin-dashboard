@@ -1,0 +1,40 @@
+titulo: "Connect your Garmin on iPhone"
+resumen: "How to make Garmin send your workouts to Apple Health, and how to test that they arrive here."
+puntos:
+  - "There are two permissions: Garmin writes to Apple Health and Ahí la Llevas reads from it."
+  - "The order doesn't matter. If you already connected us, you don't have to disconnect anything."
+  - "The best test is a short new workout."
+secciones:
+  - titulo: "First: from Garmin to Apple Health"
+    parrafos:
+      - "You do this in the Garmin Connect app on your iPhone. Menu names may change with the version."
+    lista:
+      - "Open Garmin Connect and tap “More”."
+      - "Go to “Settings” and then “Connected Apps”."
+      - "Choose “Apple Health” and turn on the permissions, above all workouts and heart rate."
+  - titulo: "Then: from Apple Health to Ahí la Llevas"
+    parrafos:
+      - "If you already connected us, skip this step. You do it in our app and not on the website, because Apple doesn't let a web page read what is in Health."
+    lista:
+      - "Open our app on the iPhone and go to Settings, “Connect your watch”."
+      - "Tap “Give all permissions” and accept what you want to share."
+  - titulo: "Test that it worked"
+    lista:
+      - "Record a walk of 5 to 10 minutes on the watch and save it."
+      - "Open Garmin Connect and wait until it shows up there."
+      - "Open the Health app and look for it in your workouts."
+      - "Go back to “Connect your watch”. If it says “Apps that already sent workouts: Garmin Connect”, you're set."
+  - titulo: "If it doesn't arrive"
+    parrafos:
+      - "Find out how far the walk got."
+    lista:
+      - "It isn't in Garmin Connect: the watch still has to sync with the phone."
+      - "It's in Garmin Connect but not in Health: check Garmin's permissions, in the first step."
+      - "It's in Health but not here: open Health, “Sharing”, “Apps”, “Ahí la Llevas” and turn everything on."
+en_tu_plan: "When a workout arrives, it counts toward your progress without you logging anything. Workouts only arrive from the moment you connect, so old ones may not show up. After training, open Garmin Connect so your watch syncs."
+mito:
+  dice: "if the app says it's connected, my Garmin already sends everything."
+  es: "that only confirms the Apple Health permission. The Garmin part is confirmed when your first workout arrives."
+fuentes:
+  - "Garmin forum: how to sync Garmin Connect data with Apple Health"
+  - "10,000 Steps: connecting a Garmin through Apple Health"
