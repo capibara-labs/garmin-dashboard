@@ -547,11 +547,13 @@ def precargar(db: Session, ids) -> None:
     (a group page reads the base data of every member: one pair of queries per person became one pair in all)."""
     ids = sorted(set(ids))
     if ids:
-        db.scalars(select(Ajustes).where(Ajustes.usuario_id.in_(ids))).all()
+        # The session keeps loaded rows only weakly: hold them (until the session closes) or each later `db.get` reads its row again.
+        retenidos = db.info.setdefault("precargados", [])
+        retenidos.append(db.scalars(select(Ajustes).where(Ajustes.usuario_id.in_(ids))).all())
         store = memoria.de(db)
         sin_copia = [u for u in ids if not store.has(u)]   # a person held in memory needs no cache row (the huella decides, later)
         if sin_copia:
-            db.scalars(select(CacheData).where(CacheData.usuario_id.in_(sin_copia))).all()
+            retenidos.append(db.scalars(select(CacheData).where(CacheData.usuario_id.in_(sin_copia))).all())
         faltan = [u for u in ids if ("huella_fila", u) not in db.info.get(lecturas.CLAVE, {})]
         if len(faltan) > 1:   # the hash of each person: one query for all of them
             filas = db.execute(select(Usuario.id, *_columnas_huella(Usuario.id)).where(Usuario.id.in_(faltan))).all()

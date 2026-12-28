@@ -99,3 +99,18 @@ def test_two_apps_do_not_share_copies(web_ctx):
         memoria.de(db).put(1, "h", "t", {"a": 1})
     with crear_sesiones(otro)() as db2:
         assert memoria.de(db2).get(1, "h") is None
+
+
+def test_precargar_rows_are_not_read_again_one_by_one(web_ctx):
+    ids = [listo(web_ctx, f"p{i}@x.com")[0] for i in range(4)]
+    with web_ctx.sesiones() as db:
+        for uid in ids:
+            calculo.calcular_base(db, db.get(Usuario, uid))
+        memoria.de(db).clear()
+    with web_ctx.sesiones() as db:
+        usuarios = [db.get(Usuario, uid) for uid in ids]
+        vistas = contar_lecturas_de_cache(web_ctx.motor)
+        calculo.precargar(db, ids)
+        for u in usuarios:
+            calculo.calcular_base(db, u)
+        assert len(vistas) == 1   # one IN query for all, no read per person
