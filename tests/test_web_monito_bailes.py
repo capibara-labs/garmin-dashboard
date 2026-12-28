@@ -118,3 +118,16 @@ def test_falta_en_plural_cuando_los_premios_ya_ganados_van_por_delante_de_los_pu
     uid, cl = listo(web_ctx)
     gana(web_ctx, uid, "yucatan", "baile1", "baile2")   # old-rule prizes with 0 points: the count to go is from the points
     assert api(cl, "yucatan").json()["bailes"][2]["falta"] == "Te faltan 3 rutas en Yucatán"
+
+
+def test_a_prize_won_alone_gives_its_zone_a_tab_and_can_be_picked(web_ctx):
+    """A dance is the first prize of every trip: who won it in a zone where no garment was won still sees that zone's tab (and can choose it)."""
+    uid, cl = listo(web_ctx)
+    with web_ctx.sesiones() as db:   # a garment in Yucatán only; the dance of Holanda alone (no garment there)
+        db.add(PasoLugar(usuario_id=uid, pais="yucatan", ruta="x", clave="p", lugar="hopelchen", fecha=date(2026, 12, 1)))
+        db.add(Premio(usuario_id=uid, zona="holanda", clave="baile1", fecha=date(2026, 12, 1), avisado=True))
+        db.commit()
+    assert [z["id"] for z in api(cl).json()["zonas"]] == ["yucatan", "holanda"]
+    d = api(cl, "holanda").json()
+    assert d["zona"] == "holanda" and d["bailes"][0]["estado"] != "candado"
+    assert baile(cl, "holanda", 1).status_code == 200
