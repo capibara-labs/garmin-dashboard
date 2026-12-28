@@ -1,6 +1,6 @@
 # Plan: lo ya visto por cuenta, postales y resumen animado
 
-Diseño y plan aprobados por Pedro el 2026-12-28; autorizó construir y publicar todo y lo revisa ya hecho (también fotos y textos). **En construcción.** Escrito contra `origin/main` en `75b0ade3` (sitio v434, última
+Diseño y plan aprobados por Pedro el 2026-12-28; autorizó construir y publicar todo y lo revisa ya hecho (también fotos y textos). **Fases 0 a 14 hechas** (2026-12-28); falta la revisión, publicar y la prueba de Pedro. Escrito contra `origin/main` en `75b0ade3` (sitio v434, última
 migración 0094). Si al empezar hay algo más nuevo, confirma con grep los nombres y números de línea que se citan.
 
 Referencia de cómo se ve, se mueve y qué dice:
@@ -152,14 +152,14 @@ El payload de `trip` agrega `resumen: true` cuando hay algo que contar (viaje ac
 
 # Tanda A: lo ya visto, por cuenta
 
-### Fase 0. Poner el repo al día
+### Fase 0. Poner el repo al día (hecha)
 La copia local va 223 commits atrás de `origin/main` y tiene cambios de Pedro sin guardar: `docs/README.md` (1 renglón), `docs/PLAN_REDISENO.md`
 y `docs/muestras/landing/`. **No los pierdas ni los metas en tus commits.**
 1. `git status --short`, luego `git pull --rebase --autostash` y otra vez `git status --short`: deben seguir los tres. Si hay conflicto, para y pregunta.
 2. Commit con este plan, `docs/muestras/postales/`, `docs/muestras/resumen/` y su renglón en `docs/README.md` (con `git add -p`: solo tu renglón).
 3. ¿Ya se borró el código de las zonas viejas (autorizado para ~2026-12-29)? Si ya, sáltate lo que este plan dice de rutas clásicas. Si no, no lo borres aquí.
 
-### Fase 1. Servidor de lo visto
+### Fase 1. Servidor de lo visto (hecha)
 - `web/modelos.py`: `Visto` y las dos columnas de `Sello`. Migración 0095, con ida y vuelta probada.
 - `web/vistos.py` (nuevo): `de(db, uid)`, `anotar(db, uid, cambios, hoy)`, `limpiar(...)` y la ruta; regístralo en `crear_app()` antes de `sitio`.
 - `web/calculo.py`: `ui.vistos` junto a `ui.logros`, solo si `viaje and not pref`. `dashboard/validar.py`: su forma.
@@ -167,7 +167,7 @@ y `docs/muestras/landing/`. **No los pierdas ni los metas en tus commits.**
 - **Pruebas** (`tests/test_vistos.py`, con `web_ctx`): guardar y releer; `primera` no cambia; sin sesión y sin CSRF; clave mala y 51 cambios → 422;
   dos a la vez; tope; el coach no lo recibe; exportar, borrar y fusionar.
 
-### Fase 2. El sitio usa la cuenta para las celebraciones
+### Fase 2. El sitio usa la cuenta para las celebraciones (hecha)
 - `site/vistos.js` (nuevo, objeto `VISTOS`, se carga con `celebra_hoy.js`): `leer(k)`, `marcar(k, {cerrada, valor})`, `listo()`.
   - Une lo del servidor con una copia local (`vistos-<llave>`). Lo visto en cualquiera de los dos cuenta como visto.
   - Junta los cambios 1 s y los manda con `fetch(..., keepalive)`. Si falla, quedan en `vistos-cola-<llave>` y salen en la siguiente carga. Nunca muestra error.
@@ -178,7 +178,7 @@ y `docs/muestras/landing/`. **No los pierdas ni los metas en tus commits.**
   `juegaHoy`: la entrada animada sale solo la primera vez de la cuenta (sin `primera`); después la tarjeta entra ya quieta.
 - **Pruebas** (`tests/test_vistos_pantalla.py`, node; ajusta `test_sitio_celebra_hoy.py`): cerrar en el teléfono A y abrir en el B sin tarjeta; sin red y luego con red; un teléfono viejo sube su memoria una sola vez; copia vieja no estrena; `localStorage` bloqueado no truena.
 
-### Fase 3. Nada se abre solo y el resto de las memorias
+### Fase 3. Nada se abre solo y el resto de las memorias (hecha)
 - Se quitan las aperturas automáticas: `llegadaSola` en `viaje_orden.js` (~372 y su llamada ~687) y, si siguen vivas, `escenaSola`, `salidaSola`, `solaPersonal` y `solaGrupo` de `viaje_pasaporte.js`. Los botones para verlas se quedan.
 - Pasan a `VISTOS`: `mapa_grande.js` (`readSeen` ~1234 y `note` ~1331, familia `m:`), `viaje_hoy.js` (~63, `h:`), `mapa_vida.js` (~150–175, `v:`) y `monito-menu-visto` (`viaje_mapa.js` ~907, `vista_grupo.js` ~154, `i:`).
 - El monito que avanza solo en el mapa con km nuevos **se queda** (no abre nada ni tapa): solo corre una vez por cuenta.
@@ -191,7 +191,7 @@ y `docs/muestras/landing/`. **No los pierdas ni los metas en tus commits.**
 
 # Tanda B: postales
 
-### Fase 4. Contenido y fotos: la estructura
+### Fase 4. Contenido y fotos: la estructura (hecha)
 - `viaje/postales/yucatan_orden.yaml` y `viaje/postales/__init__.py` (`cargar(pais)`, `de(pais, lugar)`, `tiene(pais, ruta_id)`, `validar(raw)`), con el estilo de `viaje/orden/__init__.py`. La llave es el **id del lugar** (`izamal`), no el de la etapa.
 ```yaml
 izamal:
@@ -213,7 +213,7 @@ izamal:
 - Cada foto: JPG, lado largo ≤1200 px, ≤160 KB, sin EXIF ni GPS.
 - **Pruebas** (`tests/test_postales_contenido.py`): 3 fotos por lugar que existen y pesan lo debido; licencia en la lista permitida; es/en completos; largos; `fuentes` no vacío; lugar inventado o `../` → 404.
 
-### Fase 5. Contenido: los 81 lugares
+### Fase 5. Contenido: los 81 lugares (hecha)
 Para Yucatán faltan, con sello: Progreso, Holbox, Cancún, Playa del Carmen, Campeche y Mérida. Ideas de foto (confirma con fuente todo dato):
 
 | Lugar | Fotos sugeridas |
@@ -234,14 +234,14 @@ Pedro no aprueba antes: revisa después. Opus mira todas las fotos y lee todos l
 Pueblo en el yaml: mismo formato con `tipo: pueblo`, **una** foto (texto ≤220) y sin `historia`. Un archivo por viaje: `baja_california`, `camino_santiago`, `holanda_orden`, `yucatan_orden`.
 Reparto: un agente por viaje, en paralelo, sin commits. Fotos: `site/postales/<lugar>-<n>.jpg` con el id del lugar en minúsculas y guion bajo.
 
-### Fase 6. Servidor de la postal
+### Fase 6. Servidor de la postal (hecha)
 - `web/postales.py` (nuevo): la ruta de § 5, `de_hoy(db, usuario, hoy, idioma)` para `ui.postales` y `con_postal(pais, ruta)`.
 - `viaje_lugares.sumar_sello`: parámetro `postal=False`. Solo lo pasan las llegadas reales: `viaje_etapas.py` ~180 y `viaje_etapas_grupo.py` ~135. Al **crear** el sello, si el lugar tiene postal, pone `postal_desde=fecha`. Nunca `viaje_relleno` ni `viaje_mover`.
 - `web/viaje.py:_sello` agrega `postal`; `viaje_llegada.de` agrega `postal`; `validar.py` acepta las dos formas.
 - Mensaje (`viaje.postal_*`): solo «¡Ya llegué a {lugar}! {nota} Corrí {km} km para llegar.»; grupo «¡Ya llegamos a {lugar}! Juntamos {km} km para llegar.»; variante caminando y en inglés; sin km si el sello no los tiene.
 - **Pruebas** (`tests/test_postales.py`): el sello de otra persona → 404; bloqueado y en pausa no salen; ya no está en el grupo; sello de relleno (con postal, sin tarjeta, `resumen` falso); ropa del día del sello; caminata; día 7 sí y día 8 no; con ✕ no; 0 km en el grupo no; repetir no la regresa.
 
-### Fase 7. La pantalla de la postal
+### Fase 7. La pantalla de la postal (hecha)
 - `site/postal.js` (`POSTAL.abrir(id, {volver, alCerrar, desde})`) y `site/postal.css`, cargados solo al abrir. Sale de `flujo.html` (`openPostcard`, `drawScene`).
 - Diálogo a pantalla completa con el patrón de `disenoAbrirCompleto` (`vista_grupos_nuevo.js` ~420): lo demás `inert`; atrás de Android, Escape y ✕ cierran; el foco y el scroll regresan.
 - El dibujo usa el fondo de la escena sin letrero ni confeti: expón `ESCENAS.fondo(id, tipo)` (= `fondoDe`) en `escenas.js`. Animación de ~4 s y se queda quieta; tocar el dibujo la repite.
@@ -252,14 +252,14 @@ Reparto: un agente por viaje, en paralelo, sin commits. Fotos: `site/postales/<l
 - «Ver el viaje» queda preparado y oculto hasta la fase 13.
 - **Pruebas** (`tests/test_postal_pantalla.py`; agrégala a `test_pantallas_node.py`): abre desde el pasaporte y regresa al mismo sello; cinco hojas; 404 y sin red con mensaje; movimiento reducido queda quieta; `esc` de todos los textos.
 
-### Fase 8. Una semana en Hoy
+### Fase 8. Una semana en Hoy (hecha)
 - Lugar propio arriba de `#vista-hoy`, **fuera de la cola de `CELEBRA_HOY`**: la cola enseña una tarjeta a la vez, y una postal de siete días taparía los festejos de entrenamientos.
 - Tarjeta baja y de altura fija: miniatura del dibujo, «Ganaste la postal de Izamal» (o «Ganaste 2 postales»), de qué viaje es, «Está aquí hasta el 3 de enero», y ✕. Abierta o sin abrir mide lo mismo; solo cambia el punto de «nueva». Con varias, un renglón por postal.
 - Abrirla marca `p:<id>` con `valor=abierta`; ✕ marca `cerrada`. En una meta, liga «Elegir qué sigue» (`sigue`).
 - `contenidoViajes` (`celebra_hoy.js` ~96): una llegada con `postal` ya no hace su renglón de sello; sus premios y ropa sí se festejan. `mientras.py` no cambia.
 - **Pruebas** (`tests/test_postal_hoy.py`): postal y récord el mismo día salen los dos; una y varias; abrir no la quita; ✕ la quita en otro teléfono; sin postal, Hoy queda igual que antes.
 
-### Fase 9. El aviso al celular
+### Fase 9. El aviso al celular (hecha)
 - `web/avisos.py`: `postales(db, settings, uids, hoy, mandar)`, llamada en `avisar_actividad` **después** de `revisar_viajes_y_premios`, para la persona y los miembros sin pausa de sus grupos.
   - Toma los sellos con `postal_desde` ≥ hoy − 2 y `postal_avisada` nulo, y los aparta con un solo `UPDATE … RETURNING`: dos procesos no avisan dos veces.
   - Un aviso por persona: «¡Llegaste a Izamal! Ganaste su postal.» / «¡Llegaron a Izamal! Ganaron su postal.» / «Ganaste 2 postales: Progreso e Izamal.» Abre `/#postal/<pais>/<ruta>/<clave>`, o el pasaporte si son varias.
@@ -273,7 +273,7 @@ Reparto: un agente por viaje, en paralelo, sin commits. Fotos: `site/postales/<l
 
 # Tanda C: resumen animado
 
-### Fase 10. Servidor del resumen
+### Fase 10. Servidor del resumen (hecha)
 - `web/viaje_resumen.py` (nuevo): función pura `armar(item, pieza, hasta, reparto, gente, ...)` y las dos rutas de § 5.
 - Reutiliza: `viaje_etapas.estado` y `viaje_etapas_grupo.estado` con `zonas=(pais,)` y `avisos=False`; `item["hoy"]` para `km`, `total` y lugares;
   `poner_km_antes` (con `avisos=False` no se llama sola: llámala aparte); `_aporte_orden` y `de_la_meta` para nombres, colores y km.
@@ -282,7 +282,7 @@ Reparto: un agente por viaje, en paralelo, sin commits. Fotos: `site/postales/<l
 - Escenas: `escena_llegada` es la de la etapa. `escena_salida` es `salida-<lugar>`; no existe para Tijuana, Cataviña, Santa Rosalía ni Ciudad Constitución: en las tres últimas usa `llegada-<lugar>` y en Tijuana la genérica `salida`.
 - **Pruebas** (`tests/test_viaje_resumen.py`): los tres estados; meta recién alcanzada; etapa repetida; vuelta nueva con el viaje completo; caminando; grupo de 10 (10 colores, 3 caritas y resto 7); bloqueado va en «Otros»; no es miembro → 404; consultas acotadas; pedirlo no gasta avisos.
 
-### Fase 11. El mapa que corre
+### Fase 11. El mapa que corre (hecha)
 - `site/resumen_guion.js` (puro, sin DOM, se prueba en node): `RESUMEN_GUION.de(datos)` devuelve cámara, km contra tiempo, letreros, saltos y duración. Los tiempos salen de `CASES` de la muestra:
 
 | Versión | Dura | Saltos al tocar |
@@ -298,21 +298,22 @@ Reparto: un agente por viaje, en paralelo, sin commits. Fotos: `site/postales/<l
 - En esta fase, sin ciudades: abre y cierra con la ruta.
 - **Pruebas** (`tests/test_resumen_guion.py`): los km nunca bajan; el corredor nunca sale del cuadro; ningún brinco mayor a 24 px por cuadro a 360 px; letreros que no se enciman; piezas de 1, 2, 3 y 5 sellos; 0.1 km; 0.1 km antes de la meta; sin `antes`.
 
-### Fase 12. Ciudades, listón, confeti y postal
+### Fase 12. Ciudades, listón, confeti y postal (hecha)
 - Ciudad dentro del mismo mapa, como fondo con máscara de orilla suave (`CITY_SCALE` 1.17, `CITY_Y` 214), con los **mismos** corredores todo el tiempo. Solo salida y llegada.
 - `finishLine`: palo lejano detrás de los corredores y palo cercano delante; el listón se rompe cuando pasa el primero y las mitades cuelgan. `confetti` empieza al romperse, desde los dos lados.
 - Al final la imagen se cierra en la postal, cae el sello y al tocarla abre `POSTAL.abrir`. Sin postal: termina en el festejo con el sello.
 - **Teléfonos lentos**: si los primeros 20 cuadros de un acercamiento promedian más de 40 ms, el siguiente cambio de ciudad es un fundido simple. No se guarda nada.
 - **Pruebas** (`tests/test_resumen_pantalla.py`): orden de capas del listón; confeti después de romperse; una sola pareja de corredores en el DOM; con y sin postal; cierra a la mitad y no queda ningún `requestAnimationFrame`.
 
-### Fase 13. Los botones
+### Fase 13. Los botones (hecha)
 - `mapa_grande.js` (`create` ~1553): fuera ↻ (`repeat`, `canRepeat`, `repeatStretches`, `lastRuns`, `sitio.viaje.repetir`). Se conserva `REPEAT_SPOTS` para acomodar el nuevo.
 - `ops.resumen` = `"pastilla"` en el mapa completo (`disenoMapaOrden` → `opsGrande`, y el mapa de la página del viaje en `viaje_orden.js` ~668) o `"redondo"` en el chico (`opsCerca`). Solo si `trip.resumen`. El redondo lleva `aria-label` «Ver resumen» y mide lo mismo que el de centrar.
 - Quien toca «Empezar viaje» (`mandar` en `viaje_orden.js`, con respuesta buena y viaje que no estaba activo) ve la versión *empezando*, con ✕ «Saltar». Cambiar de etapa no lo abre. A los demás del grupo tampoco.
 - «Ver el viaje» en la postal, si `resumen`: abre el resumen de esa etapa y al cerrar regresa a la postal.
 - **Pruebas** (ajusta `test_mapa_grande.py` y `test_diseno_grupos_pantalla.py`): cada mapa trae el botón que le toca y ninguno en Hoy; el botón no tapa al corredor; empezar lo abre una vez; error al empezar no lo abre.
 
-### Fase 14. Cierre
+### Fase 14. Cierre (hecha)
+- Nota: el ↻ de los mapas clásicos viejos (`componentes_nav.js`, `sitio.viaje.repetir`) **se queda**; la fase 13 lo quitó solo del mapa de los viajes en orden.
 - Borra lo que quedó sin uso (llaves viejas de `localStorage`, textos sin llamar). `viaje-orden-llegadas-*` y `celebrado-*` se dejan de leer 30 días después de publicar la tanda A.
 - `docs/MAPA_MODULOS.md`, `docs/DETALLE_MODULOS.md` y en `docs/RECETAS.md` la receta «Agregar una postal» (yaml, 3 fotos, licencia, aprobación, prueba).
 

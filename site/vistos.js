@@ -154,6 +154,9 @@ const VISTOS = (() => {
     escribir(llave, k, marca);
     encolar(llave, { k, ...(cerrada ? { cerrada: true } : {}), ...(nuevo !== null ? { valor: nuevo } : {}) });
   };
+  // The phone's old memories (`celebrado-*`, `viaje-orden-llegadas-*` and the rest below) are read only to upload them once per account.
+  // They can all go after 2027-01-27 (30 days after the account started remembering).
+
   /** `celebrado-<key>`: {hoy: {id: date}, viajes: {thing: 1}, cuerpo, jugadas: {dia, ids}, primera: {id: day}, viajes_primera}. */
   const traerCelebrado = (llave) => {
     const r = interpretar(crudo(`celebrado-${llave}`));

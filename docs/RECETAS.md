@@ -49,6 +49,14 @@
 4. Colores y espacios solo con variables de `tokens.css`; los valores crudos permitidos están en `tests/test_componentes.py`. `tokens.css` e `iconos.js` se generan: edita `diseno/tokens.json` o `diseno/iconos/*.svg` y corre `.venv/bin/python scripts/tokens.py`.
 5. Si el archivo entra a la imagen: `COPY site/` ya lo cubre. Si es un directorio nuevo de la raíz, agrégalo al `Dockerfile`.
 
+**Agregar una postal** (un lugar de un viaje en orden)
+1. Entrada en `viaje/postales/<viaje>.yaml` con el **id del lugar** (no el de la etapa): `nota` (≤60), `fotos` (`archivo`, `titulo` ≤45, `texto` ≤170, `alt`, `autor`, `licencia`, `liga`, `recortada`), `historia` (2 o 3 párrafos ≤420) y `fuentes`; todo texto en es y en. Copia el formato de otra entrada.
+2. Lugar con sello: 3 fotos e historia. Pueblo: `tipo: pueblo`, 1 foto (`texto` ≤220), sin historia.
+3. Fotos en `site/postales/<lugar>-<n>.jpg`: JPG, lado largo ≤1200 px, ≤160 KB, sin EXIF ni GPS. Cambiar una foto = nombre nuevo (se cachean un año). No van en `sw.js`.
+4. Licencia leída en la página del archivo: solo CC0, dominio público, CC BY o CC BY-SA (nunca NC ni ND); sin personas reconocibles, marcas de agua ni fechas. Cada dato de los textos con liga en `fuentes`; nada de precios u horarios.
+5. Mira las fotos y lee los textos (Pedro aprueba o revisa después).
+6. Prueba: `.venv/bin/python -m pytest -q -n 3 tests/test_postales_contenido.py`.
+
 ## Invariantes (versión completa)
 
 Seguridad y privacidad
