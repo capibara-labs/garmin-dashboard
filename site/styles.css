@@ -427,7 +427,7 @@ body:has(#vista-grupo:not([hidden]) > .grupo-panel.chat:not([hidden])) > #app { 
 .mm-par { position: relative; }
 .mm-par > .mm-fila { width: 100%; }
 .mm-par.con-accion .mm-estado { visibility: hidden; }   /* the button takes the chip's place on the tapped row: the row keeps its height */
-.mm-aqui { position: absolute; top: 50%; right: var(--space-12); transform: translateY(-50%); }
+.mm-par > .mm-aqui { position: absolute; top: 50%; right: var(--space-12); transform: translateY(-50%); }
 .mm-fila[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .mm-ico svg { display: block; width: 44px; height: 44px; padding: 3px; box-sizing: border-box; background: var(--viaje-tierra); border-radius: 10px; }
 .mm-fila.cand .mm-ico svg { filter: grayscale(1); opacity: 0.3; }
