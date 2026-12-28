@@ -27,6 +27,9 @@ $T escribir <tu> "kilómetros" 3      # escribir en un campo por su etiqueta (o 
 $T tecla <tu> Enter                  # Enter, Tab, Escape, Backspace, ArrowUp, ArrowDown
 $T desplazar <tu> abajo              # arriba | abajo | <píxeles>
 $T atras <tu>
+$T presionar <tu> "hola a todos"     # dejar el dedo puesto (0.8 s) en un mensaje, un botón, lo que sea
+$T deslizar <tu> "hola a todos" derecha   # deslizar algo de lado (derecha | izquierda)
+$T arrastrar <tu> 195 400 -150 0     # arrastrar con un dedo desde un punto de la pantalla (390x844), p. ej. el mapa
 $T subir-foto <tu> t7 scripts/sim/foto_prueba.jpg     # en el chat, el id del «archivo»
 $T esperar <tu> 1500
 $T consola <tu>                      # errores de JS, peticiones fallidas (>= 400) y errores de consola desde la última vez

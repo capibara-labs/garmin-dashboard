@@ -107,7 +107,7 @@ node scripts/sim/telefono.js cerrar-todos
 - `Date` del navegador sigue la hora simulada; los temporizadores y el service worker usan tiempo real. Una persona no ve «mañana» hasta
   que el director cierra el día.
 - Los números que suben contando (km, porcentaje) tardan ~1 s: un `ver` justo después de guardar puede leer un valor a medias; pide `ver` otra vez.
-- Chat con foto: `subir-foto` pone un archivo en el campo; el recorte lo hace la app. Sin cámara, sin mapa interactivo (arrastrar, acercar).
+- Chat con foto: `subir-foto` pone un archivo en el campo; el recorte lo hace la app. Sin cámara. Los gestos se hacen con `presionar`, `deslizar` y `arrastrar` (un dedo; sin pellizco).
 - Sin Garmin (tubo apagado), sin Google/Apple al entrar, sin pagos. Todo correo es del recorder.
 - Para que las llegadas y avisos de grupo (que solo corren con cookies seguras, como en producción) funcionen, la simulación fuerza
   `cookie_segura=True` en su propia configuración; Chrome acepta esas cookies en `127.0.0.1`.

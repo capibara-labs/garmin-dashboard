@@ -1,7 +1,7 @@
 // One simulated phone per persona: a headless Chrome (390x844, scale 2, mobile, touch, es-MX, light) driven over the DevTools protocol.
 // Every command is a short CLI call that prints JSON:  node scripts/sim/telefono.js <command> <persona> [args]
 // The first call for a persona starts a small daemon (and its Chrome); later calls reuse it, so cookies and the page survive.
-// Commands: abrir ver tocar escribir tecla desplazar atras subir-foto esperar rafaga consola portapapeles pegar dialogo cerrar cerrar-todos
+// Commands: abrir ver tocar escribir tecla desplazar atras subir-foto esperar rafaga presionar deslizar arrastrar consola portapapeles pegar dialogo cerrar cerrar-todos
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
@@ -65,6 +65,7 @@ const HELP = "Uso: node --experimental-websocket scripts/sim/telefono.js <comand
   "  abrir <persona> <url-o-ruta>      ver <persona> [--todo]      tocar <persona> <id|texto>\n" +
   "  escribir <persona> <id|etiqueta> <texto>      tecla <persona> Enter      desplazar <persona> arriba|abajo|<px>\n" +
   "  rafaga <persona> <ms> <n> [id|texto]   (n capturas sin esperar quietud: pasos de un baile)\n  atras <persona>      subir-foto <persona> <id> <archivo>      esperar <persona> <ms>\n" +
+  "  presionar <persona> <id|texto>      deslizar <persona> <id|texto> derecha|izquierda      arrastrar <persona> <x> <y> <dx> <dy>\n" +
   "  consola <persona>      portapapeles <persona>      pegar <persona> <id|etiqueta>\n" +
   "  dialogo <persona> aceptar|cancelar   (cómo contestar el PRÓXIMO «¿Seguro?» del navegador; por defecto se acepta)\n" +
   "  cerrar <persona>      cerrar-todos";
@@ -724,6 +725,78 @@ class Phone {
     return { ok: true, frames };
   }
 
+  // Any visible piece of text (a chat bubble is not a button): the smallest element that holds it, brought into view.
+  async findAnything(query) {
+    if (/^t\d+$/.test(query)) {
+      return this.find({ id: query });
+    }
+    const spot = await this.evaluate(`(() => {
+      const wanted = ${JSON.stringify(query)}.trim().toLowerCase();
+      const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+      const matches = [...document.body.querySelectorAll("*")]
+        .filter((el) => !["SCRIPT", "STYLE"].includes(el.tagName) && shown(el) && el.textContent.toLowerCase().includes(wanted));
+      const el = matches[matches.length - 1];
+      if (!el) { return null; }
+      const inside = (box) => box.top >= 90 && box.bottom <= innerHeight - 110;
+      if (!inside(el.getBoundingClientRect())) { el.scrollIntoView({ block: "center" }); }
+      const box = el.getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    })()`);
+    return spot ? { ok: true, ...spot, nombre: query } : { ok: false, error: `No veo «${query}» en la pantalla.` };
+  }
+
+  /** `presionar <persona> <id|texto>`: keeps the finger on something (0.8 s), as for the menu of a chat message. */
+  async cmdPresionar(query) {
+    await this.syncClock();
+    const found = await this.findAnything(query.join(" "));
+    if (!found.ok) {
+      return found;
+    }
+    await sleep(250);
+    await this.cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: found.x, y: found.y }] });
+    await sleep(800);
+    await this.cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    return this.view("presionar");
+  }
+
+  async drag(from, dx, dy) {
+    const steps = 12;
+    await this.cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+    for (let i = 1; i <= steps; i += 1) {
+      const point = { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps };
+      await this.cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+      await sleep(16);
+    }
+    await this.cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+
+  /** `deslizar <persona> <id|texto> derecha|izquierda`: swipes something sideways (a chat message to the right = reply). */
+  async cmdDeslizar(args) {
+    const side = args[args.length - 1];
+    if (args.length < 2 || !["derecha", "izquierda"].includes(side)) {
+      throw new Error("Uso: deslizar <persona> <id|texto> derecha|izquierda");
+    }
+    await this.syncClock();
+    const found = await this.findAnything(args.slice(0, -1).join(" "));
+    if (!found.ok) {
+      return found;
+    }
+    await sleep(250);
+    await this.drag({ x: found.x, y: found.y }, side === "derecha" ? 120 : -120, 0);
+    return this.view("deslizar");
+  }
+
+  /** `arrastrar <persona> <x> <y> <dx> <dy>`: drags with one finger from a point of the 390x844 screen (the map). */
+  async cmdArrastrar(args) {
+    const [x, y, dx, dy] = args.map(Number);
+    if (args.length !== 4 || ![x, y, dx, dy].every(Number.isFinite)) {
+      throw new Error("Uso: arrastrar <persona> <x> <y> <dx> <dy>");
+    }
+    await this.syncClock();
+    await this.drag({ x, y }, dx, dy);
+    return this.view("arrastrar");
+  }
+
   async cmdEsperar([ms]) {
     await sleep(Math.min(Number(ms) || 1000, 30000));
     return this.view("esperar");
@@ -769,6 +842,7 @@ const COMMANDS = {
   abrir: "cmdAbrir", ver: "cmdVer", tocar: "cmdTocar", escribir: "cmdEscribir", tecla: "cmdTecla", desplazar: "cmdDesplazar",
   atras: "cmdAtras", "subir-foto": "cmdSubirFoto", esperar: "cmdEsperar", rafaga: "cmdRafaga", consola: "cmdConsola",
   portapapeles: "cmdPortapapeles", pegar: "cmdPegar", dialogo: "cmdDialogo", cerrar: "cmdCerrar",
+  presionar: "cmdPresionar", deslizar: "cmdDeslizar", arrastrar: "cmdArrastrar",
 };
 
 async function handle(phone, request) {
