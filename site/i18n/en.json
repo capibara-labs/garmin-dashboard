@@ -1760,7 +1760,7 @@
 "sitio.viaje.orden.deja_t": "Change trip?",
 "sitio.viaje.orden.empezar": "Start this trip",
 "sitio.viaje.orden.empezar_g": "Start the group's trip",
-"sitio.viaje.orden.entraste": "They are on stage {n} of {de}, heading to {destino}. If you finish it with them, you earn that stamp.",
+"sitio.viaje.orden.entraste": "They are on stage {n} of {de}, heading to {destino}. If they arrive and you went out in the last month, you win that stamp.",
 "sitio.viaje.orden.entre_todos": "All together: {km} {u}",
 "sitio.viaje.orden.es_meta": "Goal",
 "sitio.viaje.orden.estado_a_medias": "Half done",

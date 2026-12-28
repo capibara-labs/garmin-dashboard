@@ -7,7 +7,7 @@ from the activity that crosses a finish line are the first km of the next stage,
 - the stamp and the towns of a stage go to the members now in the group (paused included) that have at least one activity counted in it;
 - who may change stage by hand follows today's rule: the admin; and any member while the stage was started by the system, in its first days (the km all move)."""
 import logging
-from datetime import date
+from datetime import date, timedelta
 
 import sqlalchemy as sa
 from sqlalchemy import select
@@ -130,9 +130,9 @@ def revisar(db: Session, viaje: Viaje, d, hoy: date | None, en_chat: bool = True
         bloq.llegada = fecha
         miembros = vg._miembros_desde(db, gid)
         nombre = db.get(Grupo, gid).nombre
-        for u, km in km_de.items():   # no minimum km, but at least one activity counted in this stage, and in the group now (paused too)
-            if km > 0 and u in miembros:
-                viaje_lugares.sumar_sello(db, u, zona, ruta_id, f"g{gid}", fecha, "ida", nombre=nombre, postal=postal)
+        ganan = {u for u, km in km_de.items() if km > 0} | _activos_del_mes(db, list(miembros), fecha)   # km in this stage, or moving in the last month
+        for u in sorted(ganan & set(miembros)):   # in the group now (paused too: pausing what you share is still being in the group)
+            viaje_lugares.sumar_sello(db, u, zona, ruta_id, f"g{gid}", fecha, "ida", nombre=nombre, postal=postal)
         db.flush()
         if en_chat:
             _linea(db, bloq, ruta_id, vuelta)
@@ -159,6 +159,18 @@ def revisar(db: Session, viaje: Viaje, d, hoy: date | None, en_chat: bool = True
         viaje = bloq
         llegadas.append({"ruta": ruta_id, "fecha": fecha})
     return {**llegadas[-1], "etapas": [x["ruta"] for x in llegadas]} if llegadas else None
+
+
+MES_DIAS = 30   # the stamp of a stage also goes to whoever went out at least once in this many days up to the arrival, with or without km in the stage
+
+
+def _activos_del_mes(db: Session, ids: list[int], fecha: date) -> set[int]:
+    """Who of `ids` has at least one counted activity (on foot, with km, not hidden: `viaje_km`) from `MES_DIAS` days before `fecha` up to `fecha`
+    included. Only a yes or a no: nothing about the activities leaves here."""
+    if not ids:
+        return set()
+    desde = fecha - timedelta(days=MES_DIAS)
+    return {u for u, acts in viaje_km.de_personas(db, ids, desde).items() if any(desde <= f <= fecha and km > 0 for f, km in acts)}
 
 
 def entrada(db: Session, viaje: Viaje | None, zona: str, tramos: list[ViajeTramo] | None = None) -> str:

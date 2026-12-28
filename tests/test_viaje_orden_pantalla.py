@@ -287,7 +287,7 @@ def test_who_enters_a_group_mid_trip_reads_where_it_is(web_ctx):
 return document.querySelectorAll(".vo-sub")[0].textContent;
 """)
     assert res["errores"] == []
-    assert res["guion"] == "Van en la etapa 5 de 9, rumbo a Santa Rosalía. Si llegas con ellos, ganas ese sello."
+    assert res["guion"] == "Van en la etapa 5 de 9, rumbo a Santa Rosalía. Si llegan y saliste en el último mes, ganas ese sello."
 
 
 def test_english_and_miles_say_the_same_things(web_ctx):

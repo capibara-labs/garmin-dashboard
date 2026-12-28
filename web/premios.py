@@ -177,7 +177,13 @@ def viajes_sin_km(db: Session, uid: int) -> set[tuple[int, str]]:
         if gid is not None:
             llave = (gid, datos_viaje.ruta_base(ruta))
             total[llave] = total.get(llave, 0.0) + km
-    return {k for k, km in total.items() if km <= 0.0}
+    sin_km = {k for k, km in total.items() if km <= 0.0}
+    if not sin_km:
+        return sin_km
+    # a stage of an ordered trip also gives its stamp to who moved in the last month (`viaje_etapas_grupo._activos_del_mes`): holding it there means they earned it
+    sellos = {(int(clave[1:]), datos_viaje.ruta_base(ruta)) for clave, ruta in db.execute(
+        sa.select(Sello.clave, Sello.ruta).where(Sello.usuario_id == uid, Sello.clave != "p"))}
+    return {k for k in sin_km if not (k in sellos and viajes_orden.zone_of(k[1]) is not None)}
 
 
 def silenciados(db: Session, uid: int) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:

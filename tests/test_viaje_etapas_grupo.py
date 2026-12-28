@@ -301,3 +301,71 @@ def test_group_deletion_keeps_the_stamps(m, web_ctx):
         db.commit()
         assert db.scalar(sa.select(sa.func.count()).select_from(ViajeTramo)) == 0 and db.scalar(sa.select(Viaje).where(Viaje.grupo_id == m.gid)) is None
         assert db.scalar(sa.select(sa.func.count()).select_from(Sello)) == 1
+
+
+# ---- The stamp of a stage: whoever moved in the last month (Tanda D point 7) ----
+
+def corre_el(m, quien, dia_iso, km, clave):
+    from web.modelos import DatoGarmin
+    with m.ctx.sesiones() as db:
+        db.add(DatoGarmin(usuario_id=m.ids[quien], tipo="actividad", clave=clave,
+                          contenido={"startTimeLocal": f"{dia_iso}T07:00:00", "activityType": {"typeKey": "running"}, "distance": km * 1000.0, "duration": 3000}))
+        db.commit()
+
+
+def test_the_stamp_goes_to_who_moved_in_the_last_30_days_even_with_no_km_in_the_stage(m):
+    empezar(m)
+    corre_el(m, "Beto", "2026-11-15", 3.0, "b1")   # ten days before the arrival
+    corre_el(m, "Carla", "2026-10-25", 3.0, "c1")   # 31 days before: not enough
+    m.corre("Ana", 25, 120.0)   # Ana crosses the stage alone
+    m.dia(25)
+    api(m)
+    assert sellos(m) == [("Ana", "bc_ensenada", f"g{m.gid}", 1), ("Beto", "bc_ensenada", f"g{m.gid}", 1)]
+    api(m)
+    api(m, "Beto")
+    assert [s[3] for s in sellos(m)] == [1, 1]   # looking again never counts a stamp twice
+
+
+def test_the_30th_day_counts_and_the_31st_does_not(m):
+    empezar(m)
+    corre_el(m, "Beto", "2026-10-26", 3.0, "b1")   # exactly 30 days before the 25th
+    corre_el(m, "Carla", "2026-10-25", 3.0, "c1")
+    m.corre("Ana", 25, 120.0)
+    m.dia(25)
+    api(m)
+    assert [s[0] for s in sellos(m)] == ["Ana", "Beto"]
+
+
+def test_a_paused_member_with_a_recent_activity_wins_and_one_who_left_does_not(m):
+    empezar(m)
+    corre_el(m, "Beto", "2026-11-15", 3.0, "b1")
+    corre_el(m, "Carla", "2026-11-15", 3.0, "c1")
+    m.post("Beto", f"/grupos/{m.gid}/pausar", pausado="1")   # pausing what he shares is still being in the group
+    m.post("Carla", f"/grupos/{m.gid}/salir")
+    m.corre("Ana", 25, 120.0)
+    m.dia(25)
+    api(m)
+    assert [s[0] for s in sellos(m)] == ["Ana", "Beto"]
+
+
+def test_each_arrival_of_one_call_uses_its_own_date(m):
+    empezar(m)
+    corre_el(m, "Carla", "2026-10-22", 3.0, "c1")   # inside the month of the first arrival (Nov 21) but not of the second (Nov 23)
+    m.corre("Ana", 21, 109.0)
+    m.corre("Ana", 23, 192.0 + 5)
+    m.dia(23)
+    api(m)
+    por = {(s[0], s[1]) for s in sellos(m)}
+    assert ("Carla", "bc_ensenada") in por and ("Carla", "bc_san_quintin") not in por and ("Ana", "bc_san_quintin") in por
+
+
+def test_who_wins_by_this_rule_is_not_silenced_as_a_zero_km_member(m, web_ctx):
+    from web import premios
+    empezar(m)
+    corre_el(m, "Beto", "2026-11-15", 3.0, "b1")
+    m.corre("Ana", 25, 120.0)
+    m.dia(25)
+    api(m)
+    with web_ctx.sesiones() as db:
+        assert (m.gid, "bc_ensenada") not in premios.viajes_sin_km(db, m.ids["Beto"])   # earned: his festejo, prize and name in the chat stand
+        assert premios.silenciados(db, m.ids["Beto"]) == (set(), set())

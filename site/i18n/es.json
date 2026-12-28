@@ -1760,7 +1760,7 @@
 "sitio.viaje.orden.deja_t": "¿Cambiar de viaje?",
 "sitio.viaje.orden.empezar": "Empezar este viaje",
 "sitio.viaje.orden.empezar_g": "Empezar el viaje del grupo",
-"sitio.viaje.orden.entraste": "Van en la etapa {n} de {de}, rumbo a {destino}. Si llegas con ellos, ganas ese sello.",
+"sitio.viaje.orden.entraste": "Van en la etapa {n} de {de}, rumbo a {destino}. Si llegan y saliste en el último mes, ganas ese sello.",
 "sitio.viaje.orden.entre_todos": "Entre todos: {km} {u}",
 "sitio.viaje.orden.es_meta": "Meta",
 "sitio.viaje.orden.estado_a_medias": "A medias",
