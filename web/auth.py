@@ -16,6 +16,7 @@ from . import edge
 from .modelos import Ajustes, CodigoLogin, CorreoCuenta, Dispositivo, Invitacion, LigaLogin, Sesion, SuscripcionPush, Usuario, ahora
 
 COOKIE_SESION = "sesion"
+COOKIE_NAVEGADOR = "navegador"   # a random value per browser: tells the person signing in apart from a stranger who knows the email
 COOKIE_CSRF = "csrf"
 DIAS_INVITACION = 14
 MIN_LIGA = 15
@@ -258,42 +259,54 @@ def _hash_codigo(secret_key: str, usuario_id: int, codigo: str) -> str:
     return hmac.new(secret_key.encode(), f"{usuario_id}:{codigo}".encode(), hashlib.sha256).hexdigest()
 
 
-def crear_codigo(db: Session, secret_key: str, usuario: Usuario) -> str | None:
-    """Código de 6 dígitos (10 min, un uso, 5 intentos). None si ya pidió 5 en la última hora. Hace commit."""
+def crear_codigo(db: Session, secret_key: str, usuario: Usuario, navegador: str | None = None) -> str | None:
+    """Código de 6 dígitos (10 min, un uso, 5 intentos). None si ya pidió 5 en la última hora. Hace commit.
+    `navegador`: the value of the asking browser's `COOKIE_NAVEGADOR`. A browser that already signed in to this account with a code has its own
+    hourly and daily count, so somebody else asking for codes with this email cannot use up the owner's."""
     db.commit()   # nada retenido mientras se espera el turno
     with _TURNO_CODIGO:
-        return _crear_codigo(db, secret_key, usuario)
+        return _crear_codigo(db, secret_key, usuario, hash_token(navegador) if navegador else None)
 
 
-def _crear_codigo(db: Session, secret_key: str, usuario: Usuario) -> str | None:
+def _crear_codigo(db: Session, secret_key: str, usuario: Usuario, nav: str | None) -> str | None:
+    conocido = nav is not None and db.scalar(select(CodigoLogin.id).where(
+        CodigoLogin.usuario_id == usuario.id, CodigoLogin.navegador == nav, CodigoLogin.usada_en.is_not(None)).limit(1)) is not None
+    de_quien = [CodigoLogin.usuario_id == usuario.id, *([CodigoLogin.navegador == nav] if conocido else [])]
     pedidos = db.scalar(select(func.count()).select_from(CodigoLogin).where(
-        CodigoLogin.usuario_id == usuario.id, CodigoLogin.creada > ahora() - timedelta(hours=1)))
+        *de_quien, CodigoLogin.creada > ahora() - timedelta(hours=1)))
     if pedidos >= LIGAS_POR_HORA:
         return None
     del_dia = db.scalar(select(func.count()).select_from(CodigoLogin).where(
-        CodigoLogin.usuario_id == usuario.id, CodigoLogin.creada > ahora() - timedelta(hours=24)))
+        *de_quien, CodigoLogin.creada > ahora() - timedelta(hours=24)))
     if del_dia >= CODIGOS_POR_DIA:
         return None
     codigo = f"{secrets.randbelow(10**6):06d}"
     db.add(CodigoLogin(usuario_id=usuario.id, codigo_hash=_hash_codigo(secret_key, usuario.id, codigo),
-                       expira=ahora() + timedelta(minutes=MIN_CODIGO)))
+                       expira=ahora() + timedelta(minutes=MIN_CODIGO), navegador=nav))
     db.commit()
     return codigo
 
 
-def gastar_codigo(db: Session, secret_key: str, correo: str, codigo: str) -> Usuario | None:
-    """Verifica el código más reciente vigente de ese correo. Cada fallo cuenta; con 5 se bloquea. Un solo uso."""
+def gastar_codigo(db: Session, secret_key: str, correo: str, codigo: str, navegador: str | None = None) -> Usuario | None:
+    """Verifica el código más reciente vigente de ese correo. Cada fallo cuenta; con 5 se bloquea. Un solo uso.
+    A browser that asked for a code is checked against ITS latest one; any other (the email was opened elsewhere) against the latest of all, with its
+    wrong guesses counted apart. So a stranger who knows the email can neither replace nor use up the code of the person who is signing in."""
     u = buscar_por_correo(db, correo)
     if u is None:
         return None
-    c = db.scalar(select(CodigoLogin).where(
-        CodigoLogin.usuario_id == u.id, CodigoLogin.usada_en.is_(None), CodigoLogin.expira > ahora(),
-        CodigoLogin.intentos < INTENTOS_CODIGO).order_by(CodigoLogin.id.desc()))
+    vigentes = select(CodigoLogin).where(CodigoLogin.usuario_id == u.id, CodigoLogin.usada_en.is_(None),
+                                         CodigoLogin.expira > ahora()).order_by(CodigoLogin.id.desc()).limit(1)
+    # no cookie = the native app: its codes are the ones with no browser
+    c = db.scalar(vigentes.where(CodigoLogin.navegador == (hash_token(navegador) if navegador else None)))
+    propio = c is not None
+    if not propio:
+        c = db.scalar(vigentes)
     if c is None:
         return None
+    cuenta = CodigoLogin.intentos if propio or c.navegador is None else CodigoLogin.intentos_ajenos
     buenos = hmac.compare_digest(c.codigo_hash, _hash_codigo(secret_key, u.id, (codigo or "").strip()))
-    cond = [CodigoLogin.id == c.id, CodigoLogin.usada_en.is_(None), CodigoLogin.intentos < INTENTOS_CODIGO]
-    vals = {"usada_en": ahora()} if buenos else {"intentos": CodigoLogin.intentos + 1}
+    cond = [CodigoLogin.id == c.id, CodigoLogin.usada_en.is_(None), cuenta < INTENTOS_CODIGO]
+    vals = {"usada_en": ahora()} if buenos else {cuenta.key: cuenta + 1}
     r = db.execute(CodigoLogin.__table__.update().where(*cond).values(**vals))
     db.commit()
     return u if buenos and r.rowcount == 1 else None

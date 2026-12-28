@@ -2,7 +2,7 @@
 from fastapi.testclient import TestClient
 
 from web import auth
-from ayudas import con_codigo, crear_usuario, post
+from ayudas import codigo_de, con_codigo, crear_usuario, entrar, post
 
 
 def test_code_guesses_are_limited_per_ip(web_ctx):
@@ -27,3 +27,56 @@ def test_codes_issued_per_account_are_capped_per_day(web_ctx):
         db.query(CodigoLogin).delete()
         db.commit()
         assert auth.crear_codigo(db, "k", u) is not None
+
+
+def _browser(ctx):
+    return TestClient(ctx.app, base_url="https://ahilallevas.test")
+
+
+def test_a_stranger_can_neither_replace_nor_spend_the_code_of_who_is_signing_in(web_ctx):
+    """Security sweep (2026-12-27): knowing the email was enough to keep somebody out."""
+    crear_usuario(web_ctx, "a@x.com")
+    owner, stranger, no_cookie = _browser(web_ctx), _browser(web_ctx), _browser(web_ctx)
+    post(owner, "/entrar", correo="a@x.com")
+    code = codigo_de(web_ctx)
+    post(stranger, "/entrar", correo="a@x.com")   # a newer code for the same account
+    for cl in (stranger, no_cookie):
+        for _ in range(auth.INTENTOS_CODIGO + 1):
+            assert con_codigo(cl, "a@x.com", "000000").status_code == 400
+    assert con_codigo(owner, "a@x.com", code).status_code == 200 and owner.cookies.get(auth.COOKIE_SESION)
+
+
+def test_guesses_stay_bounded_per_code_from_the_owner_browser_and_from_the_rest(web_ctx):
+    from web.modelos import CodigoLogin
+    crear_usuario(web_ctx, "a@x.com")
+    owner, other = _browser(web_ctx), _browser(web_ctx)
+    post(owner, "/entrar", correo="a@x.com")
+    code = codigo_de(web_ctx)
+    for cl in (owner, other):
+        for _ in range(auth.INTENTOS_CODIGO):
+            con_codigo(cl, "a@x.com", "000000")
+        assert con_codigo(cl, "a@x.com", code).status_code == 400   # spent, even with the right one
+    with web_ctx.sesiones() as db:
+        c = db.query(CodigoLogin).one()
+        assert (c.intentos, c.intentos_ajenos) == (auth.INTENTOS_CODIGO, auth.INTENTOS_CODIGO)
+
+
+def test_the_email_can_be_opened_in_another_browser(web_ctx):
+    crear_usuario(web_ctx, "a@x.com")
+    post(_browser(web_ctx), "/entrar", correo="a@x.com")
+    cl = _browser(web_ctx)
+    assert con_codigo(cl, "a@x.com", codigo_de(web_ctx)).status_code == 200 and cl.cookies.get(auth.COOKIE_SESION)
+
+
+def test_a_browser_that_already_signed_in_keeps_its_own_count_of_codes(web_ctx):
+    crear_usuario(web_ctx, "a@x.com")
+    owner, stranger = _browser(web_ctx), _browser(web_ctx)
+    entrar(web_ctx, owner, "a@x.com")
+    owner.cookies.delete(auth.COOKIE_SESION)
+    for _ in range(auth.LIGAS_POR_HORA + 1):
+        post(stranger, "/entrar", correo="a@x.com")
+    sent = len(web_ctx.enviados)
+    post(stranger, "/entrar", correo="a@x.com")
+    assert len(web_ctx.enviados) == sent   # the account's hour is used up for a stranger
+    entrar(web_ctx, owner, "a@x.com")
+    assert len(web_ctx.enviados) == sent + 1

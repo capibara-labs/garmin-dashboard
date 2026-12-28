@@ -295,8 +295,10 @@ class CodigoLogin(Base):
     codigo_hash: Mapped[str] = mapped_column(sa.String(64))   # HMAC del código con la SECRET_KEY; el código no se guarda
     creada: Mapped[datetime] = mapped_column(default=ahora)
     expira: Mapped[datetime] = mapped_column()
-    intentos: Mapped[int] = mapped_column(default=0)
+    intentos: Mapped[int] = mapped_column(default=0)   # wrong guesses from the browser that asked for the code (or from anywhere, if unknown)
     usada_en: Mapped[datetime | None] = mapped_column()
+    navegador: Mapped[str | None] = mapped_column(sa.String(64))   # sha256 of the cookie of the browser that asked for it (None: the native app)
+    intentos_ajenos: Mapped[int] = mapped_column(default=0, server_default="0")   # wrong guesses from any other browser: they never spend the owner's
 
 
 class Sesion(Base):

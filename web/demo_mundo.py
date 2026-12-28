@@ -183,7 +183,7 @@ def gastar_codigo(db: Session, request: Request, correo: str, codigo: str) -> Us
     Attempts on the reviewer account are limited per IP; nothing about the code is ever logged."""
     settings = request.app.state.settings
     if not es_revisor(settings, correo):
-        return auth.gastar_codigo(db, settings.secret_key, correo, codigo)
+        return auth.gastar_codigo(db, settings.secret_key, correo, codigo, request.cookies.get(auth.COOKIE_NAVEGADOR))
     if not activo(settings):
         return None   # disabled: this account never has an emailed code (no inbox), so nothing can open it
     limite = request.app.state.__dict__.setdefault("limite_revisor_ip", auth.LimitePorIp(tope=10))

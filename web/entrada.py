@@ -12,10 +12,23 @@ from .privacidad import VERSION_AVISO
 router = APIRouter()
 
 
+def _con_navegador(request: Request, resp):
+    """Leaves in the browser the value its codes are tied to (the same one it had, if any). Always, whether the account exists or not."""
+    resp.set_cookie(auth.COOKIE_NAVEGADOR, _navegador(request), max_age=365 * 86400, httponly=True,
+                    secure=request.app.state.settings.cookie_segura, samesite="lax", path="/")
+    return resp
+
+
+def _navegador(request: Request) -> str:
+    if not getattr(request.state, "navegador", None):
+        request.state.navegador = request.cookies.get(auth.COOKIE_NAVEGADOR) or auth.nuevo_token()
+    return request.state.navegador
+
+
 def _mandar_codigo(request: Request, db, usuario, idioma: str = "es", para: str | None = None) -> None:
     """The code goes to `para` (the address the person typed, main or extra of this account); default the main email."""
     settings = request.app.state.settings
-    codigo = auth.crear_codigo(db, settings.secret_key, usuario)
+    codigo = auth.crear_codigo(db, settings.secret_key, usuario, _navegador(request))
     if codigo:
         request.app.state.enviar(settings, para or usuario.correo, i18n.t("correo.codigo_asunto", idioma),
                                  i18n.t("correo.codigo_texto", idioma, codigo=codigo))
@@ -61,7 +74,8 @@ def entrar(request: Request, form=Depends(formulario), db=Depends(get_db)):
             if form.get("reglas") == "on":
                 reglas_uso.aceptar_si_nueva(db, u)
             _mandar_codigo(request, db, u, u.idioma or request.state.idioma, auth.normalizar_correo(correo_in))
-    return render(request, "entrar.html", mensaje=request.state.t("entrar.mensaje_liga"), correo=auth.normalizar_correo(str(form.get("correo", ""))))   # siempre lo mismo
+    return _con_navegador(request, render(request, "entrar.html", mensaje=request.state.t("entrar.mensaje_liga"),
+                                          correo=auth.normalizar_correo(str(form.get("correo", "")))))   # siempre lo mismo
 
 @router.post("/entrar/codigo")
 def entrar_codigo(request: Request, form=Depends(formulario), usuario=Depends(actual), db=Depends(get_db)):
@@ -148,7 +162,8 @@ def invitacion(request: Request, token: str, form=Depends(formulario), usuario=D
         if form.get("reglas") == "on":
             reglas_uso.aceptar_si_nueva(db, u)
         _mandar_codigo(request, db, u, u.idioma or request.state.idioma, auth.normalizar_correo(correo_in))
-    return render(request, "invitacion.html", mensaje=request.state.t("entrar.mensaje_liga"), correo=auth.normalizar_correo(correo_in))   # igual exista o no la cuenta
+    return _con_navegador(request, render(request, "invitacion.html", mensaje=request.state.t("entrar.mensaje_liga"),
+                                          correo=auth.normalizar_correo(correo_in)))   # igual exista o no la cuenta
 
 @router.post("/idioma")
 def cambiar_idioma(request: Request, form=Depends(formulario), usuario=Depends(actual), db=Depends(get_db)):
