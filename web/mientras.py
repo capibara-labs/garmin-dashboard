@@ -95,14 +95,14 @@ def _reloj(seg: int) -> str:
 BIG_THINGS = ("plan", "carrera", "record", "larga")   # the kinds of `celebraciones.hoy` a long-absence card also tells (never sessions nor full weeks)
 
 
-def _de_entreno(pasadas: list, desde: date, idioma: str, unidad: str) -> list[tuple[date, int, str]]:
+def _de_entreno(pasadas: list, desde: date, idioma: str, unidad: str, hasta: date | None = None) -> list[tuple[date, int, str]]:
     """The rows of `celebraciones.pasadas` earned from `desde` on (Python already left out what still plays by itself). With a long absence `pasadas`
     also carries the big things of `celebraciones.hoy` (a record there has its own translated `nombre` and no `marca`)."""
     out = []
     with i18n.usar_unidad(unidad):
         for x in pasadas:
             d = date.fromisoformat(x["fecha"])
-            if d < desde:
+            if d < desde or (hasta is not None and d > hasta):
                 continue
             cuando_ = cuando(d, idioma)
             if x["tipo"] == "plan":
@@ -161,10 +161,12 @@ def _fila_postales(cartas: list, idioma: str) -> str | None:
 
 def _de_larga_ausencia(db: Session, uid: int, anterior: date, hoy: date, idioma: str, unidad: str, pasadas: list, recientes: list,
                        cartas: list) -> dict | None:
-    """The one card of an absence of `DIAS_TODO` days or more: everything since the previous visit up to today, each thing once. None: nothing to tell."""
+    """The one card of an absence of `DIAS_TODO` days or more: everything since the previous visit up to YESTERDAY, each thing once. What happens today
+    (an arrival, a prize, a record) is not on it: the site plays it as always (`hoy` tells it which day is today). None: nothing to tell."""
     desde = max(anterior + timedelta(days=1), hoy - timedelta(days=ATRAS_MAX))
-    del_viaje = _filas(db, uid, desde, hoy, idioma)
-    de_entreno = _de_entreno([*pasadas, *(x for x in recientes if x.get("tipo") in BIG_THINGS)], desde, idioma, unidad)
+    ayer = hoy - timedelta(days=1)
+    del_viaje = _filas(db, uid, desde, ayer, idioma)
+    de_entreno = _de_entreno([*pasadas, *(x for x in recientes if x.get("tipo") in BIG_THINGS)], desde, idioma, unidad, ayer)
     logros = sorted([*del_viaje, *de_entreno], key=lambda x: (x[0], -x[1]), reverse=True)
     avance = _avance_de_grupo(db, uid, anterior, hoy, idioma, unidad)
     extras = [t for t in (_fila_postales(cartas, idioma), avance and avance[1]) if t]   # told last, and never cut by the cap
@@ -176,7 +178,7 @@ def _de_larga_ausencia(db: Session, uid: int, anterior: date, hoy: date, idioma:
     fija = [f"g{avance[0]}|{anterior.isoformat()}"] if avance else []   # the group's km growing never brings a hidden card back
     huella = hashlib.sha1("|".join([*textos, *extras[:len(extras) - len(fija)], *fija]).encode()).hexdigest()[:16]
     tarjeta = {"titulo": i18n.t("mientras.titulo", idioma), "filas": [*textos[:sitio], *extras],
-               "mas": i18n.t("viaje.novedades_mas", idioma, n=corte) if corte > 0 else None, "todo": True, "huella": huella}
+               "mas": i18n.t("viaje.novedades_mas", idioma, n=corte) if corte > 0 else None, "todo": True, "hoy": hoy.isoformat(), "huella": huella}
     if del_viaje:
         return {**tarjeta, "href": HREF}
     if de_entreno:

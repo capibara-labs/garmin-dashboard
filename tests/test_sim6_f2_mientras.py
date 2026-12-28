@@ -275,3 +275,13 @@ def test_both_tabs_paint_the_card():
     sin_plan = app[app.index("function renderHoySinPlan("):app.index("function renderHoy(d)")]
     con_plan = app[app.index("function renderHoy(d)"):app.index("function slotSemanaPasada(")]
     assert "    tarjetaMientras(),\n" in sin_plan and "    tarjetaMientras(),\n" in con_plan
+
+
+def test_a_long_absence_card_counts_only_up_to_yesterday_and_names_today(web_ctx):
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(6))
+    sello(web_ctx, uid, dia(2), "izamal")
+    sello(web_ctx, uid, HOY, "chichen")   # earned today: it plays as a festejo, the card never lists it
+    m = datos(cl)["ui"]["mientras"]
+    assert [f.split(" · ")[0] for f in m["filas"]] == ["Llegaste a Izamal"]
+    assert m["todo"] is True and m["hoy"] == HOY.isoformat()

@@ -122,11 +122,13 @@ def _llegada_vale(x, estado: str) -> bool:
     """`llegada` of a Tu viaje card (docs/historial/PLAN_LLEGADA.md): {id, ruta, ruta_id, sentido, veces, sello, href_pasaporte, premios}; no dates, no place ids."""
     base = {"id", "ruta", "ruta_id", "sentido", "veces", "sello", "href_pasaporte", "premios"}
     # an ordered trip (Baja California, B4) adds the scene of the place it reaches (`llegada-<place>`, a drawing id; never a date or a person)
-    if not isinstance(x, dict) or set(x) - {"escena", "lugar", "meta", "href_viaje", "fin", "postal"} != base or estado == "invitar":
+    if not isinstance(x, dict) or set(x) - {"escena", "lugar", "meta", "href_viaje", "fin", "postal", "hoy"} != base or estado == "invitar":
         return False
     if ("meta" in x) != ("href_viaje" in x) or ("meta" in x and (x["meta"] is not True or "escena" not in x
                                                                   or re.fullmatch(r"#viaje/mio|#juntos/\d+/viaje", str(x["href_viaje"])) is None)):
         return False   # a goal arrival leads to the trip page (the two choices live there)
+    if "hoy" in x and x["hoy"] is not True:
+        return False
     if "fin" in x and (x["fin"] is not True or "meta" not in x):
         return False   # `fin`: that goal is the last one of the trip (only a goal can be it)
     if "postal" in x and (x["postal"] is not True or "escena" not in x):

@@ -177,7 +177,7 @@ const CELEBRA_HOY = (() => {
     // everything won while away (Python: `ui.novedades`, prizes then garments): one item each, the viewer's own monito
     const yo = v || {};
     for (const n of (u || {}).novedades || []) {
-      if (n && n.cosa) items.push({ paso: { ...n, nuevo: true }, zona: n.zona, fuente: mira(yo) });
+      if (n && n.cosa) items.push({ paso: { ...n, nuevo: true }, zona: n.zona, fuente: mira(yo), deNovedad: true });
     }
     return items;
   };
@@ -289,32 +289,48 @@ const CELEBRA_HOY = (() => {
     if (seVe("vista-hoy")) return $("vista-hoy");
     return enLista && seVe("vista-viaje") ? $("vista-viaje") : null;
   };
-  const deViajes = (reg) => {
+  /** Which part of the trips and trainings a pass takes: all of it, only what happened today, or only what is older. */
+  const SOLO_HOY = "hoy", SOLO_ANTES = "antes";
+  const deHoyMismo = (x) => !!x.llegada.hoy;
+  const novedadDeHoy = (x) => !!x.deNovedad && !x.paso.cuando && x.paso.cosa !== "resumen_nuevas";
+  const deViajes = (reg, parte) => {
     if (!FESTEJO.viajes) return null;
     const u = typeof ui === "function" ? ui() : {};
-    const c = contenidoViajes(pasosViajes(u), { ...reg.viajes, ...FESTEJO.cerradas }, llegadasViajes(u));
+    let pasos = pasosViajes(u), llegadas = llegadasViajes(u);
+    if (parte) {
+      const esHoy = parte === SOLO_HOY;
+      pasos = pasos.filter((x) => novedadDeHoy(x) === esHoy);
+      llegadas = llegadas.filter((x) => deHoyMismo(x) === esHoy);
+    }
+    const c = contenidoViajes(pasos, { ...reg.viajes, ...FESTEJO.cerradas }, llegadas);
     return c && { ...c, fuente: "viajes" };
   };
-  const deHoy = (reg) => {
+  const deHoy = (reg, parte) => {
     const d = FESTEJO.datos;
     if (!d || !d.celebraciones || !reg.hoy) return null;
-    const c = contenido(nuevas(d.celebraciones.hoy || [], { ...reg.hoy, ...FESTEJO.cerradas }));
+    let lista = d.celebraciones.hoy || [];
+    if (parte) {
+      const dia = ausenciaLarga();
+      lista = lista.filter((x) => (x.fecha === dia) === (parte === SOLO_HOY));
+    }
+    const c = contenido(nuevas(lista, { ...reg.hoy, ...FESTEJO.cerradas }));
     return c && { ...c, fuente: "hoy" };
   };
-  /** True when «Mientras no estabas» is the one card of a long absence (`ui.mientras.todo`): it says it all, so none plays. */
+  /** The local day Python calls today when «Mientras no estabas» is the one card of a long absence (`ui.mientras.todo`), else null.
+   *  The card tells everything up to yesterday, so none of that plays; what was earned today still does. */
   const ausenciaLarga = () => {
     const u = typeof ui === "function" ? ui() : {};
-    return !!(u && u.mientras && u.mientras.todo);
+    return u && u.mientras && u.mientras.todo ? u.mientras.hoy || "" : null;
   };
   /** What the account has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time.
-   *  After a long absence none of it opens: it is marked as seen (the card said it), so it never plays on the next visit either. */
+   *  After a long absence only what was earned today opens: the older is marked as seen (the card said it), so it never plays on the next visit either. */
   const cola = () => {
     if (llaveDe() === null) return [];
     const reg = leer();
-    const lista = [deViajes(reg), deHoy(reg)].filter(Boolean);
-    if (!lista.length || !ausenciaLarga()) return lista;
-    if (!VISTOS.esCopia()) lista.forEach(anotarCerrada);
-    return [];
+    if (ausenciaLarga() === null) return [deViajes(reg), deHoy(reg)].filter(Boolean);
+    const antiguas = [deViajes(reg, SOLO_ANTES), deHoy(reg, SOLO_ANTES)].filter(Boolean);
+    if (!VISTOS.esCopia()) antiguas.forEach(anotarCerrada);
+    return [deViajes(reg, SOLO_HOY), deHoy(reg, SOLO_HOY)].filter(Boolean);
   };
   const anotarCerrada = (c) => {
     Object.assign(FESTEJO.cerradas, c.marcas);

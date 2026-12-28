@@ -1012,6 +1012,21 @@ console.log(JSON.stringify([durante, despues, tarjetas().length]));
 
 
 @con_node
+def test_after_a_long_absence_what_was_earned_today_still_plays_and_the_older_does_not():
+    r = _node("""
+primera();
+uiViajes = { mientras: { todo: true, hoy: "2026-11-25", filas: ["x"] } };
+const vieja = ses("sesion:2026-11-23:1", "2026-11-23", "Larga", 60);
+const nueva = { id: "larga:2026-11-25", tipo: "larga", fecha: "2026-11-25", clase: "larga", km: 12, antes_km: 10, nombre: "x" };
+repintar(datos(vieja, nueva)); avanza(3000);
+const abre = tarjetas().length, visto = (guardado() || {}).hoy || {};
+console.log(JSON.stringify([abre, Object.keys(visto)]));
+""")
+    abre, vistos_ = r
+    assert abre == 1 and "sesion:2026-11-23:1" in vistos_ and "larga:2026-11-25" not in vistos_
+
+
+@con_node
 def test_the_first_activity_festejo_titles_in_the_persons_unit_and_leads_the_queue():
     r = _node("""
 const prim = { id: "primera:2026-11-25", tipo: "primera", fecha: "2026-11-25", km: 3.4 };
