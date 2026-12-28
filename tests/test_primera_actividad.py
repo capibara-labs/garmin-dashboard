@@ -61,10 +61,11 @@ def test_it_goes_after_the_window_and_a_first_one_with_no_distance_is_no_festejo
     assert not [x for x in hoy_list(cl2) if x["tipo"] == "primera"]
 
 
-def test_a_garmin_first_activity_counts_and_the_hidden_ones_do_not(web_ctx):
+def test_an_account_with_garmin_activities_gets_none_and_the_hidden_ones_do_not_count(web_ctx):
     uid, cl = listo(web_ctx)
     garmin(web_ctx, uid, HOY, km=7.25)
-    assert [x["km"] for x in hoy_list(cl) if x["tipo"] == "primera"] == [7.25]
+    by_hand(web_ctx, uid, HOY, km=2.0)
+    assert not [x for x in hoy_list(cl) if x["tipo"] == "primera"]   # the Garmin tube is closed to new people: that account is not starting
     uid2, cl2 = listo(web_ctx, "b@x.com")
     with web_ctx.sesiones() as db:   # a hidden (not counted) old row is not an activity of the account
         by_hand(web_ctx, uid2, HOY - timedelta(days=40))

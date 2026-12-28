@@ -25,6 +25,7 @@ class Hechos(NamedTuple):
     plan: bool          # tiene plan (ajustes y no «sin plan»)
     tubo: bool          # has (or had) the Garmin tube: only changes the empty state of Progreso
     reloj: bool         # ya mandó datos desde el teléfono (Health Connect / Apple Salud)
+    garmin: bool = False   # has at least one activity from the old Garmin tube
 
 
 def hechos_de(db: Session, u: Usuario, a_mano: list, tiene_plan: bool) -> Hechos:
@@ -35,7 +36,7 @@ def hechos_de(db: Session, u: Usuario, a_mano: list, tiene_plan: bool) -> Hechos
                   set(db.scalars(select(AvisoOculto.aviso_id).where(AvisoOculto.usuario_id == u.id))),
                   _hay(db, InBody.id, InBody.usuario_id == u.id),
                   bool(a_mano) or "actividad" in tipos,
-                  tiene_plan, tubo, _datos_de_telefono(db, u))
+                  tiene_plan, tubo, _datos_de_telefono(db, u), "actividad" in tipos)
 
 
 def _datos_de_telefono(db: Session, u: Usuario) -> bool:

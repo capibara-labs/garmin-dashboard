@@ -92,6 +92,12 @@ def _phone_rows(db: Session, user_id: int) -> list:
 def no_pulse_rows(db: Session, user_id: int, since=None) -> list[ActividadManual]:
     """The rows hidden ONLY for lacking a heart rate (not a duplicate, not an impossible pace), newest first: what the owner is told about.
     `since`: a date; older rows are left out."""
+    asked = [ActividadManual.usuario_id == user_id, ActividadManual.oculta.is_(True), ActividadManual.fc_prom.is_(None),
+             ActividadManual.origen.in_(("hc", "apple")), ActividadManual.distancia_m > manual.MAX_KM_A_MANO * 1000]
+    if since is not None:
+        asked.append(ActividadManual.fecha >= since)
+    if db.scalar(select(ActividadManual.id).where(*asked).limit(1)) is None:   # the common case, on every data.json: one small read
+        return []
     rows = _phone_rows(db, user_id)
     candidates = [r for r in rows if no_pulse(r) and not impossible_pace(r) and (since is None or r.fecha >= since)]
     if not candidates:
