@@ -96,7 +96,7 @@ def enviar(db: Session, yo: Usuario, grupo: Grupo, usuario_texto: str, *, cerrad
 
 
 def pendientes_de(db: Session, usuario: Usuario) -> list[dict]:
-    """What the invitee sees: pending, not expired, from a live non-blocked person to a group that still exists, newest first.
+    """What the invitee sees: pending, not expired, from a live, not suspended, non-blocked person to a group that still exists, newest first.
     Marks the expired ones first. Commits only if it expired something."""
     vencer(db)
     ocultos = blocked_with(db, usuario.id)
@@ -106,7 +106,7 @@ def pendientes_de(db: Session, usuario: Usuario) -> list[dict]:
                        .order_by(InvitacionPersona.creada.desc(), InvitacionPersona.id.desc())).all()
     out = []
     for inv, g, de in filas:
-        if de.id in ocultos or de.borrado is not None:
+        if de.id in ocultos or de.borrado is not None or de.suspendido is not None:
             continue
         miembros = db.scalar(select(sa.func.count()).select_from(MiembroGrupo).where(MiembroGrupo.grupo_id == g.id))
         out.append({"id": inv.id, "grupo_id": g.id, "grupo": g.nombre, "de": ((de.nombre or "") + " " + (de.apellido or "")).strip() or de.usuario or "",
@@ -115,12 +115,13 @@ def pendientes_de(db: Session, usuario: Usuario) -> list[dict]:
 
 
 def propia_pendiente(db: Session, usuario: Usuario, inv_id: int) -> InvitacionPersona | None:
-    """The invitation if it is pending, not expired and addressed to `usuario` (and the sender is not blocked); else None."""
+    """The invitation if it is pending, not expired and addressed to `usuario` (and the sender is live, not suspended and not blocked); else None."""
     vencer(db)
     inv = db.get(InvitacionPersona, inv_id)
     if inv is None or inv.para_id != usuario.id or inv.estado != "pendiente" or inv.de_id in blocked_with(db, usuario.id):
         return None
-    return inv
+    de = db.get(Usuario, inv.de_id)
+    return inv if de is not None and de.borrado is None and de.suspendido is None else None
 
 
 def responder(db: Session, inv: InvitacionPersona, estado: str) -> None:

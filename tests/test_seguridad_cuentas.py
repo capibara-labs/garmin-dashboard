@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from ayudas import codigo_de, crear_usuario, csrf_de, listo, post
 from web import auth, fusion, permisos, plan_vivo, registro_nuevo
-from web.modelos import ClienteOAuth, Coach, CorreoCuenta, RegistroPendiente, TokenOAuth, Usuario, ahora
+from web.modelos import Bloqueo, ClienteOAuth, Coach, CorreoCuenta, RegistroPendiente, TokenOAuth, Usuario, ahora
 
 
 def _browser(ctx):
@@ -87,3 +87,46 @@ def test_a_coach_loses_the_account_that_was_merged_away(web_ctx):
 def test_an_event_with_an_absurd_date_is_refused(desde, hasta):
     with pytest.raises(ValueError):
         plan_vivo.agregar_evento({}, "viaje" if hasta else "lesion", desde, hasta)
+
+
+def test_giving_access_to_a_coach_tells_little_and_respects_a_block(web_ctx):
+    uid, cl = listo(web_ctx, "a@x.com")
+    coach, other = crear_usuario(web_ctx, "main.secret@x.com"), crear_usuario(web_ctx, "blocked@x.com")
+    with web_ctx.sesiones() as db:
+        db.add(CorreoCuenta(usuario_id=coach, correo="extra@x.com"))
+        db.add(Bloqueo(bloqueador_id=other, bloqueado_id=uid))
+        db.commit()
+    dar = lambda c: cl.post("/coach/dar", data={"csrf": csrf_de(cl.get("/coach").text), "correo": c}, follow_redirects=False)   # noqa: E731
+    assert dar("extra@x.com").status_code == 303 == dar("blocked@x.com").status_code
+    page = cl.get("/coach").text
+    assert "main.secret" not in page and "m•••@x.com" in page
+    with web_ctx.sesiones() as db:
+        assert db.scalars(sa.select(Coach.coach_id)).all() == [coach]
+    assert [dar(f"n{i}@x.com").status_code for i in range(9)][-2:] == [303, 429]
+
+
+def test_the_invitation_of_a_suspended_person_is_gone(web_ctx):
+    from datetime import timedelta
+
+    from web import invitaciones_persona as ip
+    from web.modelos import Grupo, InvitacionPersona
+    a, b = crear_usuario(web_ctx, "a@x.com"), crear_usuario(web_ctx, "b@x.com")
+    with web_ctx.sesiones() as db:
+        g = Grupo(nombre="G", creado_por=a)
+        db.add(g)
+        db.flush()
+        inv = InvitacionPersona(grupo_id=g.id, de_id=a, para_id=b, creada=ahora(), vence=ahora() + timedelta(days=5))
+        db.add(inv)
+        db.commit()
+        yo = db.get(Usuario, b)
+        assert ip.pendientes_de(db, yo) and ip.propia_pendiente(db, yo, inv.id)
+        db.get(Usuario, a).suspendido = ahora()
+        db.commit()
+        assert ip.pendientes_de(db, yo) == [] and ip.propia_pendiente(db, yo, inv.id) is None
+
+
+def test_names_are_one_plain_line():
+    from web.clean_text import one_line
+    assert one_line("Ana\n\nAhí la Llevas:\tentra") == "Ana Ahí la Llevas: entra"
+    assert one_line("\u202eanA\u200b\ufeff") == "anA" and one_line("\u200b \u200d") == "" and one_line(None) == ""
+    assert one_line("Los 👨‍👩‍👧 Ñandú") == "Los 👨‍👩‍👧 Ñandú" and len(one_line("x" * 99)) == 60

@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import auth, lecturas, oauth, onboarding, permisos, photo_limits, usuario_nombre, usuario_web
+from .clean_text import one_line
 from .deps import actual, formulario, get_db, render
 from .modelos import Ajustes, Consentimiento, FotoPerfil, ahora
 from .privacidad import VERSION_AVISO
@@ -145,7 +146,7 @@ def perfil_get(request: Request, usuario=Depends(actual), db: Session = Depends(
 def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
     if usuario is None:
         return RedirectResponse("/entrar", 303)
-    nombre, apellido = str(form.get("nombre", "")).strip()[:60], str(form.get("apellido", "")).strip()[:60]
+    nombre, apellido = one_line(form.get("nombre")), one_line(form.get("apellido"))
     pedido = usuario_nombre.normalizar(str(form.get("usuario", "")))
     valores = {"nombre": nombre, "apellido": apellido, "usuario": pedido or usuario.usuario or ""}
     t = request.state.t

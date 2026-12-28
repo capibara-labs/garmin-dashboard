@@ -18,6 +18,7 @@ from dashboard.fechas import lunes
 from dashboard.viaje import peloton
 
 from . import auth, invita_contexto, lecturas, oauth, fotos_chat, grupos_resumen, invitaciones_persona, permisos, viaje_km
+from .clean_text import one_line
 from .deps import actual, formulario, get_db, render, settings as get_settings
 from .moderation.hidden import hidden_for
 from .modelos import ChatLeido, ChatMensaje, ChatReaccion, Grupo, InvitacionGrupo, MiembroGrupo, Comentario, ReaccionActividad, SalidaGrupo, Usuario, ahora
@@ -375,7 +376,7 @@ def nuevo_post(request: Request, form=Depends(formulario), usuario=Depends(actua
         return sin_sesion()
     if not (usuario.nombre and usuario.apellido):   # same rule as joining: members see each other by name, never by e-mail
         return RedirectResponse("/perfil", 303)
-    nombre = str(form.get("nombre", "")).strip()[:60]
+    nombre = one_line(form.get("nombre"))
     t = request.state.t
     if not nombre:
         return render(request, "grupo_nuevo.html", status=400, atleta=usuario, pref="", error=t("grupos.err_nombre"), valor="")
@@ -547,7 +548,7 @@ def renombrar(gid: int, request: Request, form=Depends(formulario), usuario=Depe
         return Response(status_code=404)
     if not admin_de(p[0], p[1]):
         return Response(status_code=403)
-    nombre = " ".join(str(form.get("nombre", "")).split())[:60]
+    nombre = one_line(form.get("nombre"))
     if not nombre:
         return pagina(request, usuario, db, p[0], settings, status=400, error=request.state.t("grupos.err_nombre"))
     if nombre != p[0].nombre:
