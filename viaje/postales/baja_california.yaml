@@ -1,0 +1,512 @@
+# Postcards of the Baja California trip (docs/PLAN_POSTALES_Y_RESUMEN.md, phase 5). Photos: Wikimedia Commons, licence of each file page.
+rosarito:
+  tipo: pueblo
+  nota: {es: "Caminé junto a un muelle que se mete en el mar.", en: "I walked by a pier that reaches into the sea."}
+  fotos:
+    - archivo: rosarito-1.jpg
+      titulo: {es: "El muelle de Rosarito", en: "The Rosarito pier"}
+      texto: {es: "Rosarito está a unos 16 km de la frontera. Los kumiai llamaban a este lugar Wa-cuatay, que quiere decir «casas grandes».", en: "Rosarito is about 16 km from the border. The Kumeyaay called this place Wa-cuatay, which means “big houses”."}
+      alt: {es: "Muelle de madera sobre la playa, con el cielo del atardecer.", en: "A wooden pier over the beach under an evening sky."}
+      autor: "Liliana Saeb"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Rosarito_Pier.jpg"
+      recortada: true
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Rosarito"
+ensenada:
+  nota: {es: "El mar aquí sopla como ballena.", en: "Here the sea blows like a whale."}
+  fotos:
+    - archivo: ensenada-1.jpg
+      titulo: {es: "La Bufadora", en: "La Bufadora"}
+      texto: {es: "Las olas empujan aire dentro de una cueva. Cuando el agua se retira, sale un chorro que puede subir hasta 30 metros.", en: "Waves push air into a sea cave. When the water pulls back, a spout shoots out that can reach 30 meters."}
+      alt: {es: "Chorro de agua pulverizada entre dos paredes de roca junto al mar.", en: "A cloud of spray rising between two rock walls by the sea."}
+      autor: "Luis Enrique Cruz"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:La_Bufadora,_Ensenada_BC_-_panoramio.jpg"
+      recortada: false
+    - archivo: ensenada-2.jpg
+      titulo: {es: "Viñedos de Guadalupe", en: "Guadalupe vineyards"}
+      texto: {es: "El Valle de Guadalupe, en Ensenada, es tierra de vino. Las parras crecen entre cerros y piedras enormes.", en: "The Guadalupe Valley, in Ensenada, is wine country. Vines grow among hills and huge boulders."}
+      alt: {es: "Hileras de parras verdes con grandes rocas redondas en medio.", en: "Rows of green vines with large round boulders among them."}
+      autor: "Tomascastelazo"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Guadalupe_valley.jpg"
+      recortada: true
+    - archivo: ensenada-3.jpg
+      titulo: {es: "La costa de La Bufadora", en: "The coast at La Bufadora"}
+      texto: {es: "La Bufadora está en la península de Punta Banda, unos 27 km al sur de la ciudad.", en: "La Bufadora sits on the Punta Banda peninsula, about 27 km south of the city."}
+      alt: {es: "Olas blancas y agua turquesa entre rocas oscuras.", en: "White surf and turquoise water around dark rocks."}
+      autor: "Ian Monroy Galindo"
+      licencia: "CC BY 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:La_Bufadora_Waves_Crashing_(40501756).jpeg"
+      recortada: true
+  historia:
+    es:
+      - "Antes de ser Ensenada, esta bahía tuvo otros visitantes. En 1602 el navegante Sebastián Vizcaíno, que buscaba puertos seguros para los galeones, le puso Ensenada de Todos Santos. La bahía todavía se llama así."
+      - "La ciudad se fundó en 1882, cuando un pequeño rancho junto al mar se volvió capital de la parte norte de Baja California. Luego creció con las minas de las sierras cercanas y, años después, con los visitantes del otro lado de la frontera."
+      - "Hoy es puerto, ciudad de pesca y vecina del vino. En la mesa mandan los tacos de pescado, los de camarón y el ceviche. No está mal para recuperar fuerzas."
+    en:
+      - "Before it was Ensenada, this bay had other visitors. In 1602 the navigator Sebastián Vizcaíno, who was looking for safe harbors for the galleons, named it Ensenada de Todos Santos. The bay is still called that."
+      - "The city was founded in 1882, when a small ranch by the sea became the capital of the northern part of Baja California. It later grew with the mines in the nearby mountains and, years after, with visitors from across the border."
+      - "Today it is a port, a fishing city and a neighbor of wine country. Fish tacos, shrimp tacos and ceviche rule the table. Not a bad way to refuel."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/La_Bufadora"
+    - "https://en.wikipedia.org/wiki/Ensenada,_Baja_California"
+    - "https://en.wikipedia.org/wiki/Valle_de_Guadalupe"
+san_vicente:
+  tipo: pueblo
+  nota: {es: "Descansé a la sombra del parque.", en: "I rested in the shade of the park."}
+  fotos:
+    - archivo: san_vicente-1.jpg
+      titulo: {es: "El parque de San Vicente", en: "San Vicente’s park"}
+      texto: {es: "El pueblo lleva el nombre de su santo patrono, San Vicente Ferrer. Pertenece al municipio de Ensenada.", en: "The town is named after its patron saint, Vincent Ferrer. It belongs to the Ensenada municipality."}
+      alt: {es: "Parque con árboles altos, pasto, bancas y un andador.", en: "A park with tall trees, grass, benches and a path."}
+      autor: "Ll1324"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:San_Vicente,_Ensenada_BC_Mexico_Parque_Municipal.jpg"
+      recortada: true
+  fuentes:
+    - "https://es.wikipedia.org/wiki/San_Vicente_(Baja_California)"
+colonet:
+  tipo: pueblo
+  nota: {es: "Carretera, campo y mucho cielo.", en: "Road, fields and a whole lot of sky."}
+  fotos:
+    - archivo: colonet-1.jpg
+      titulo: {es: "El poblado de Colonet", en: "The town of Colonet"}
+      texto: {es: "Se cree que su nombre viene del capitán inglés James Colnett, que exploró esta costa a fines del siglo XVIII. Es zona de campos de cultivo.", en: "Its name is thought to come from the English captain James Colnett, who explored this coast in the late 1700s. It is farming country."}
+      alt: {es: "La carretera pasa junto a casas bajas bajo un cielo azul.", en: "The highway runs past low houses under a blue sky."}
+      autor: "Ll1324"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:Poblado_Colonet,_BC_Mexico.jpg"
+      recortada: true
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Colonet,_Baja_California"
+san_quintin:
+  nota: {es: "Aquí la bahía se ve tranquilita.", en: "The bay here is so calm."}
+  fotos:
+    - archivo: san_quintin-1.jpg
+      titulo: {es: "Pesca en la bahía", en: "Fishing on the bay"}
+      texto: {es: "Desde el muelle se echa la caña y al fondo se asoma un cerro. La bahía es buena tierra, o buena agua, para criar ostiones.", en: "People cast their lines from the dock, with a hill in the distance. The bay is good water for raising oysters."}
+      alt: {es: "Dos niños de espaldas pescando en un muelle de madera frente a la bahía.", en: "Two children, seen from behind, fishing from a wooden dock on the bay."}
+      autor: "Ll1324"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:Pescar_en_la_bahia_de_San_Quintin_MX.jpg"
+      recortada: true
+    - archivo: san_quintin-2.jpg
+      titulo: {es: "La Bahía de San Quintín", en: "San Quintín Bay"}
+      texto: {es: "Agua quieta y cerros redondos. De esta zona salen más de mil toneladas de ostiones al año.", en: "Still water and rounded hills. More than a thousand tons of oysters come out of this area every year."}
+      alt: {es: "Bahía en calma con cerros al fondo y un árbol a la orilla.", en: "A calm bay with hills behind and a tree on the shore."}
+      autor: "Ll1324"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:Bahia_de_San_Quintin_panorama.jpg"
+      recortada: true
+    - archivo: san_quintin-3.jpg
+      titulo: {es: "Piedras en la playa", en: "Stones on the beach"}
+      texto: {es: "Alguien acomodó piedras en círculos sobre la arena, junto a los acantilados del Pacífico.", en: "Someone laid out stones in circles on the sand, next to the Pacific cliffs."}
+      alt: {es: "Círculos de piedras sobre la arena de una playa con un acantilado al fondo.", en: "Circles of stones on a sandy beach with a cliff behind."}
+      autor: "Skye Dreamer"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Twisting_Through_Time_-_Beach_(51858597854).jpg"
+      recortada: false
+  historia:
+    es:
+      - "En la década de 1880 una compañía inglesa soñó con convertir San Quintín en un imperio del trigo. Llegaron alrededor de cien colonos, sembraron, levantaron un molino, hicieron un muelle y empezaron un ferrocarril."
+      - "Una sequía acabó con una de las primeras cosechas. Para 1900 los colonos se habían ido. Junto a la bahía todavía quedan restos del molino, del muelle y del camino del tren, además de un cementerio inglés."
+      - "El campo volvió por otro camino. Hoy San Quintín es un centro agrícola importante y en sus aguas se crían ostiones, mejillones y abulón. Desde 2020 es municipio propio."
+    en:
+      - "In the 1880s an English company dreamed of turning San Quintín into a wheat empire. About a hundred colonists arrived, planted, built a mill and a pier, and started a railway."
+      - "A drought ruined one of the first harvests. By 1900 the colonists were gone. Around the bay you can still find remains of the mill, the pier and the railway bed, plus an English cemetery."
+      - "Farming came back another way. Today San Quintín is an important farm center, and oysters, mussels and abalone are raised in its waters. It became its own municipality in 2020."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/San_Quintín,_Baja_California"
+el_rosario:
+  tipo: pueblo
+  nota: {es: "Saludé al Pacífico desde El Rosario.", en: "I said hi to the Pacific at El Rosario."}
+  fotos:
+    - archivo: el_rosario-1.jpg
+      titulo: {es: "Una ventana al mar", en: "A window to the sea"}
+      texto: {es: "Frente a El Rosario, el mar le abrió un hueco a la roca. Cerca del pueblo se fundó en 1774 la primera misión dominica de Baja California.", en: "Off El Rosario the sea has opened a hole in the rock. Near the town the first Dominican mission in Baja California was founded in 1774."}
+      alt: {es: "Roca con un arco en medio del oleaje, frente a una costa de cerros.", en: "A rock arch in the surf off a hilly coast."}
+      autor: "Julio Rodríguez"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Ventana_al_Mar._Oc%C3%A9ano_Pac%C3%ADfico._2011.jpg"
+      recortada: true
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Misión_Nuestra_Señora_del_Santísimo_Rosario_de_Viñacado"
+    - "https://commons.wikimedia.org/wiki/File:Ventana_al_Mar._Océano_Pacífico._2011.jpg"
+catavina:
+  nota: {es: "Aquí los árboles parecen de cuento.", en: "The trees here look made up."}
+  fotos:
+    - archivo: catavina-1.jpg
+      titulo: {es: "El valle de los cirios", en: "The valley of the cirios"}
+      texto: {es: "Flacos, altos y con flores en la punta: así se ven los cirios entre matorrales y flores del desierto.", en: "Thin, tall and flowering at the tip: that is how cirios look among desert scrub and blooms."}
+      alt: {es: "Desierto con matorrales, flores rosas y cirios altos y delgados.", en: "Desert scrub with pink flowers and tall thin cirios."}
+      autor: "panza-rayada"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Valle_de_los_Cirios_-_panoramio_(1).jpg"
+      recortada: true
+    - archivo: catavina-2.jpg
+      titulo: {es: "El cirio de cerca", en: "A cirio up close"}
+      texto: {es: "Su tronco claro está lleno de ramitas cortas. A su lado crecen cactus y biznagas.", en: "Its pale trunk bristles with short twigs. Cacti and barrel cacti grow beside it."}
+      alt: {es: "Troncos de cirio junto a una biznaga roja en una ladera seca.", en: "Cirio trunks beside a red barrel cactus on a dry slope."}
+      autor: "T.Voekler"
+      licencia: "CC0"
+      liga: "https://commons.wikimedia.org/wiki/File:Dry_land.jpg"
+      recortada: true
+    - archivo: catavina-3.jpg
+      titulo: {es: "Rocas gigantes", en: "Giant boulders"}
+      texto: {es: "Alrededor de Cataviña hay un campo de rocas enormes mezcladas con plantas del desierto.", en: "Around Cataviña there is a field of huge boulders mixed with desert plants."}
+      alt: {es: "Cactus y cirios altos entre grandes rocas redondas con luz de tarde.", en: "Cacti and tall cirios among big round rocks in evening light."}
+      autor: "Chrislorenz9"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Catavina_boulders_and_cactus.jpg"
+      recortada: false
+  historia:
+    es:
+      - "El cirio casi solo crece en la península de Baja California; fuera de ella hay apenas un grupo pequeño en Sonora. Puede llegar a 20 metros, pero sin prisa: a los cincuenta años quizá mide metro y medio."
+      - "Su nombre en inglés es «boojum». Se lo puso Godfrey Sykes, de un laboratorio del desierto en Tucson, tomándolo de un poema de Lewis Carroll, el autor de «Alicia»."
+      - "Cataviña es un pueblo pequeño en medio de ese paisaje. Cerca hay pinturas rupestres, y toda la región forma parte del Valle de los Cirios, un área protegida desde 1980."
+    en:
+      - "The cirio grows almost only on the Baja California peninsula, with just a small group in Sonora. It can reach 20 meters, but it takes its time: at fifty years it may stand a meter and a half."
+      - "Its English name is “boojum”. Godfrey Sykes, of a desert laboratory in Tucson, took it from a poem by Lewis Carroll, the author of “Alice”."
+      - "Cataviña is a small town in the middle of that landscape. There are cave paintings nearby, and the whole region belongs to the Valle de los Cirios, protected since 1980."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Fouquieria_columnaris"
+    - "https://en.wikipedia.org/wiki/Cataviña"
+    - "https://en.wikipedia.org/wiki/Valle_de_los_Cirios"
+punta_prieta:
+  tipo: pueblo
+  nota: {es: "Crucé el desierto hasta el crucero.", en: "I crossed the desert to the junction."}
+  fotos:
+    - archivo: punta_prieta-1.jpg
+      titulo: {es: "El crucero de Punta Prieta", en: "The Punta Prieta junction"}
+      texto: {es: "Aquí la carretera 12 sale hacia Bahía de los Ángeles, del lado del golfo. Los letreros ya anuncian el paralelo 28.", en: "Highway 12 branches off here toward Bahía de los Ángeles, on the gulf side. The signs already point to the 28th parallel."}
+      alt: {es: "Carretera en el desierto con letreros verdes y cerros al fondo.", en: "A desert road with green road signs and hills behind."}
+      autor: "Cdw1952"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Mexico_Highway_12_at_Parador_Punta_Prieta.jpg"
+      recortada: false
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Cataviña"
+    - "https://commons.wikimedia.org/wiki/File:Mexico_Highway_12_at_Parador_Punta_Prieta.jpg"
+guerrero_negro:
+  nota: {es: "Vine hasta donde nacen las ballenas.", en: "I came all the way to where whales are born."}
+  fotos:
+    - archivo: guerrero_negro-1.jpg
+      titulo: {es: "Ballena gris", en: "Gray whale"}
+      texto: {es: "Una ballena gris asoma la cabeza fuera del agua, con su cría cerca. Cada invierno llegan a las lagunas de Baja California Sur.", en: "A gray whale lifts its head out of the water, with its calf nearby. Every winter they come to the lagoons of Baja California Sur."}
+      alt: {es: "Cabeza de una ballena gris saliendo en vertical del mar.", en: "The head of a gray whale rising straight out of the sea."}
+      autor: "José Eugenio Gómez Rodríguez"
+      licencia: "CC BY 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Ballena_gris_adulta_con_su_ballenato.jpg"
+      recortada: true
+    - archivo: guerrero_negro-2.jpg
+      titulo: {es: "Montañas de sal", en: "Mountains of salt"}
+      texto: {es: "En las salinas, camiones enormes jalan varios vagones cargados de sal blanca.", en: "At the salt works, giant trucks pull several wagons loaded with white salt."}
+      alt: {es: "Camión naranja con varios remolques llenos de sal sobre una planicie blanca.", en: "An orange truck with several trailers full of salt on a white flat."}
+      autor: "Tomascastelazo"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Salt_production_in_Guerrero_Negro.jpg"
+      recortada: true
+    - archivo: guerrero_negro-3.jpg
+      titulo: {es: "Atardecer en la salinera", en: "Dusk at the salt works"}
+      texto: {es: "El agua de mar se queda en estanques poco hondos y, con el sol y el viento, deja la sal.", en: "Seawater sits in shallow ponds and, with sun and wind, leaves the salt behind."}
+      alt: {es: "Estanques de sal reflejando un cielo de atardecer.", en: "Salt ponds mirroring an evening sky."}
+      autor: "Comisión Mexicana de Filmaciones"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:La_Salinera_de_Guerrero_Negro,_Muleg%C3%A9,_Baja_California_Sur_(21117042725).jpg"
+      recortada: true
+  historia:
+    es:
+      - "Guerrero Negro nació en 1957, cuando Daniel Ludwig montó una salinera junto a la laguna Ojo de Liebre para aprovechar su agua tan salada. Con los años se volvió una de las salineras más grandes del mundo."
+      - "La misma laguna es casa de invierno de las ballenas grises. Bajan desde las aguas de Alaska y aquí, en agua tibia y tranquila, tienen a sus crías, casi todas alrededor de mediados de enero."
+      - "Un recién nacido ya mide más de cuatro metros y pesa media tonelada. El pueblo celebra la llegada de las ballenas cada año, en la primera quincena de febrero."
+    en:
+      - "Guerrero Negro was born in 1957, when Daniel Ludwig set up salt works next to the Ojo de Liebre lagoon to use its very salty water. Over the years they became some of the largest in the world."
+      - "The same lagoon is a winter home for gray whales. They travel down from the waters off Alaska and here, in warm calm water, have their calves, most of them around mid January."
+      - "A newborn is already over four meters long and weighs half a ton. The town celebrates the whales’ arrival every year, in the first half of February."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Guerrero_Negro"
+    - "https://en.wikipedia.org/wiki/Ojo_de_Liebre_Lagoon"
+    - "https://en.wikipedia.org/wiki/Gray_whale"
+vizcaino:
+  tipo: pueblo
+  nota: {es: "Puro desierto y yo en medio.", en: "Nothing but desert, and me in it."}
+  fotos:
+    - archivo: vizcaino-1.jpg
+      titulo: {es: "El desierto del Vizcaíno", en: "The Vizcaíno desert"}
+      texto: {es: "La reserva del Vizcaíno se creó en 1988 y va del Pacífico al golfo de California. Aquí viven berrendos, borregos cimarrones y muchas aves.", en: "The Vizcaíno reserve was created in 1988 and stretches from the Pacific to the Gulf of California. Pronghorn, bighorn sheep and many birds live here."}
+      alt: {es: "Llano pedregoso con arbustos secos y un cerro al fondo.", en: "A stony plain with dry shrubs and a hill behind."}
+      autor: "Amante Darmanin"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Viscaino,_Baja_California_Sur_(5782803506).jpg"
+      recortada: false
+  fuentes:
+    - "https://en.wikipedia.org/wiki/El_Vizcaíno_Biosphere_Reserve"
+san_ignacio:
+  tipo: pueblo
+  nota: {es: "Palmeras en pleno desierto. ¡Qué gusto!", en: "Palm trees in the middle of the desert!"}
+  fotos:
+    - archivo: san_ignacio-1.jpg
+      titulo: {es: "La misión de San Ignacio", en: "San Ignacio mission"}
+      texto: {es: "Los jesuitas fundaron la misión en 1728 y los dominicos levantaron esta iglesia en 1786. El pueblo está en un oasis de palmas datileras.", en: "Jesuits founded the mission in 1728 and Dominicans built this church in 1786. The town sits in an oasis of date palms."}
+      alt: {es: "Fachada de piedra clara de la iglesia, con escalinata y adornos labrados.", en: "The pale stone front of the church, with steps and carved details."}
+      autor: "Farwestern Photo (Gregg M. Erickson)"
+      licencia: "CC BY 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:San_Ignacio_Mission.jpg"
+      recortada: true
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Misión_San_Ignacio_Kadakaamán"
+    - "https://en.wikipedia.org/wiki/San_Ignacio,_Baja_California_Sur"
+santa_rosalia:
+  nota: {es: "Hay una iglesia de metal. De verdad.", en: "There is a metal church. Really."}
+  fotos:
+    - archivo: santa_rosalia-1.jpg
+      titulo: {es: "La iglesia de metal", en: "The metal church"}
+      texto: {es: "Santa Bárbara está armada con láminas de acero. Se le atribuye a Gustave Eiffel, aunque no hay planos que lo confirmen.", en: "Santa Bárbara is assembled from steel sheets. It is credited to Gustave Eiffel, though no plans confirm it."}
+      alt: {es: "Iglesia blanca de lámina con torrecita roja y cielo azul.", en: "A white sheet-metal church with a small red steeple under a blue sky."}
+      autor: "Wonderlane"
+      licencia: "CC BY 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Iglesia_Santa_Barbara_de_Santa_Rosalia_(3609333411).jpg"
+      recortada: true
+    - archivo: santa_rosalia-2.jpg
+      titulo: {es: "El puerto", en: "The harbor"}
+      texto: {es: "Lanchas amarradas junto a una vieja estructura oxidada. El pueblo creció pegado a su mina y a su muelle.", en: "Boats tied up next to an old rusty structure. The town grew up right beside its mine and its docks."}
+      alt: {es: "Lanchas en el puerto y una alta estructura oxidada a la orilla.", en: "Small boats in the harbor and a tall rusty structure on the shore."}
+      autor: "Adam Jones"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Harbor_Scene_-_Santa_Rosalia_-_Baja_California_Sur_-_Mexico_(23965262952)_(2).jpg"
+      recortada: true
+    - archivo: santa_rosalia-3.jpg
+      titulo: {es: "Los pelícanos", en: "The pelicans"}
+      texto: {es: "Un muelle en desuso tiene nuevos inquilinos: decenas de pelícanos tomando el sol.", en: "A disused dock has new tenants: dozens of pelicans soaking up the sun."}
+      alt: {es: "Muchos pelícanos juntos sobre un muelle frente al mar.", en: "Many pelicans crowded on a dock by the sea."}
+      autor: "Adam Jones"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Pelicans_on_Disused_Dock_-_Santa_Rosalia_-_Baja_California_Sur_-_Mexico_(24073328325)_(2).jpg"
+      recortada: false
+  historia:
+    es:
+      - "Santa Rosalía nació en 1884 como pueblo de una compañía francesa, El Boleo, que venía por el cobre. La empresa construyó las casas y trajo un aire francés que todavía se nota en su arquitectura."
+      - "La iglesia llegó en piezas. Según la tradición se exhibió en la Exposición de París de 1889; el director de la mina la compró desarmada en Bélgica y a fines de 1897 ya estaba instalada aquí."
+      - "Los franceses explotaron la mina hasta 1954 y luego siguió en manos mexicanas hasta los años ochenta. Por las calles aún se ven locomotoras y maquinaria de aquella época."
+    en:
+      - "Santa Rosalía was born in 1884 as a company town of the French firm El Boleo, which came for copper. The company built the houses and brought a French air that still shows in the architecture."
+      - "The church arrived in pieces. Tradition says it was shown at the 1889 Paris Exposition; the mine’s director bought it, disassembled, in Belgium, and by late 1897 it was up here."
+      - "The French worked the mine until 1954, and it then went on in Mexican hands into the 1980s. Old locomotives and machinery from those days still stand around town."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Santa_Rosalía,_Baja_California_Sur"
+    - "https://en.wikipedia.org/wiki/Iglesia_de_Santa_Bárbara_(Santa_Rosalía)"
+mulege:
+  tipo: pueblo
+  nota: {es: "Un río con palmeras. Aquí me quedaría.", en: "A river lined with palms. I could stay."}
+  fotos:
+    - archivo: mulege-1.jpg
+      titulo: {es: "El oasis de Mulegé", en: "The Mulegé oasis"}
+      texto: {es: "El río forma un oasis con palmas datileras, olivos y frutales. El pueblo tiene un museo en una antigua cárcel que no tenía rejas.", en: "The river makes an oasis with date palms, olive and fruit trees. The town has a museum in an old prison that had no bars."}
+      alt: {es: "Río que serpentea entre un palmar denso, con cerros secos al fondo.", en: "A river winding through a dense palm grove, with dry hills behind."}
+      autor: "Tomás Castelazo"
+      licencia: "CC BY-SA 2.5"
+      liga: "https://commons.wikimedia.org/wiki/File:Mulege_oasis.jpg"
+      recortada: false
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Mulegé"
+    - "https://en.wikipedia.org/wiki/Mulegé"
+loreto:
+  nota: {es: "Llegué a donde empezó mucha historia.", en: "I reached where a lot of history began."}
+  fotos:
+    - archivo: loreto-1.jpg
+      titulo: {es: "La misión de Loreto", en: "Loreto mission"}
+      texto: {es: "Frente a la misión, el campanario se ve desde la calle. Aquí empezó el pueblo en 1697.", en: "The bell tower of the mission shows from the street. The town began here in 1697."}
+      alt: {es: "Fachada de piedra de la misión con su campanario y banderines de colores.", en: "The mission’s stone front with its bell tower and colored bunting."}
+      autor: "Adam Jones"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Facade_of_Mision_de_Loreto_-_Loreto_-_Baja_California_Sur_-_Mexico_-_01_(23599242320).jpg"
+      recortada: false
+    - archivo: loreto-2.jpg
+      titulo: {es: "El arco del jardín", en: "The garden arch"}
+      texto: {es: "Un arco de piedra con cruz, entre palmeras y enredaderas, a un lado de la misión.", en: "A stone arch topped by a cross, among palms and vines, beside the mission."}
+      alt: {es: "Arco de piedra con una cruz arriba, rodeado de palmeras.", en: "A stone arch with a cross on top, surrounded by palms."}
+      autor: "Kirt Edblom"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Misi%C3%B3n_de_Nuestra_Se%C3%B1ora_de_Loreto_-_Baja_California_Sur_(14563323178).jpg"
+      recortada: true
+    - archivo: loreto-3.jpg
+      titulo: {es: "La capilla", en: "The chapel"}
+      texto: {es: "Adentro, la luz entra por ventanas pequeñas y cae sobre el altar lleno de flores.", en: "Inside, light comes through small windows and falls on an altar full of flowers."}
+      alt: {es: "Capilla en penumbra con altar, flores y dos ventanas.", en: "A dim chapel with an altar, flowers and two windows."}
+      autor: "Adam Jones"
+      licencia: "CC BY-SA 2.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Chapel_Interior_-_Mision_de_Loreto_-_Loreto_-_Baja_California_Sur_-_Mexico_(23895644085).jpg"
+      recortada: false
+  historia:
+    es:
+      - "En 1697 el jesuita Juan María de Salvatierra fundó aquí la misión de Nuestra Señora de Loreto, en un lugar con agua dulce. Fue el primer asentamiento colonial español en la península."
+      - "Durante 80 años Loreto fue la capital de las Californias. De aquí salió en 1769 la expedición de Gaspar de Portolá hacia el norte, a fundar misiones en lo que hoy es el estado de California."
+      - "En 1777 la capital se mudó a Monterey. Loreto siguió siendo capital de Baja California hasta 1829. Hoy es un pueblo tranquilo junto al golfo, con la sierra de La Giganta a la espalda."
+    en:
+      - "In 1697 the Jesuit Juan María de Salvatierra founded the mission of Nuestra Señora de Loreto here, where there was fresh water. It was the first Spanish colonial settlement on the peninsula."
+      - "For 80 years Loreto was the capital of the Californias. In 1769 Gaspar de Portolá’s expedition set out north from here to found missions in what is now the state of California."
+      - "In 1777 the capital moved to Monterey. Loreto stayed capital of Baja California until 1829. Today it is a quiet town on the gulf, with the La Giganta mountains behind it."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Loreto,_Baja_California_Sur"
+ciudad_insurgentes:
+  tipo: pueblo
+  nota: {es: "Pasé por un bulevar con palmeras.", en: "I came along a boulevard with palms."}
+  fotos:
+    - archivo: ciudad_insurgentes-1.jpg
+      titulo: {es: "El bulevar de Insurgentes", en: "The Insurgentes boulevard"}
+      texto: {es: "Se fundó en 1953 y primero se llamó La Toba, por el alférez que trajo a Baja California Sur la noticia de la Independencia.", en: "Founded in 1953, it was first called La Toba, after the officer who brought news of Mexico’s independence to Baja California Sur."}
+      alt: {es: "Calle ancha con palmeras, árboles y coches.", en: "A wide street with palms, trees and cars."}
+      autor: "Edfer"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Insur00005.JPG"
+      recortada: false
+  fuentes:
+    - "https://es.wikipedia.org/wiki/Ciudad_Insurgentes"
+ciudad_constitucion:
+  nota: {es: "Aquí le dicen «El Crucero».", en: "Locals call it “the Crossroads”."}
+  fotos:
+    - archivo: ciudad_constitucion-1.jpg
+      titulo: {es: "La entrada a la ciudad", en: "The way into town"}
+      texto: {es: "La carretera 1 entra a Ciudad Constitución entre árboles y palmeras.", en: "Highway 1 comes into Ciudad Constitución between trees and palms."}
+      alt: {es: "Carretera con un letrero de Ciudad Constitución y árboles a los lados.", en: "A road with a Ciudad Constitución sign and trees alongside."}
+      autor: "Ingenielfo"
+      licencia: "Public domain"
+      liga: "https://commons.wikimedia.org/wiki/File:Ciudad_Constitucion_Sign.jpg"
+      recortada: false
+    - archivo: ciudad_constitucion-2.jpg
+      titulo: {es: "La harinera", en: "The flour mill"}
+      texto: {es: "En el valle se siembra trigo, además de garbanzo, algodón, espárragos y cítricos.", en: "Wheat grows in the valley, along with chickpeas, cotton, asparagus and citrus."}
+      alt: {es: "Edificios blancos de una harinera con palmeras y cielo azul.", en: "White flour mill buildings with palms under a blue sky."}
+      autor: "panza.rayada"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Harinera_-_panoramio.jpg"
+      recortada: true
+    - archivo: ciudad_constitucion-3.jpg
+      titulo: {es: "El cactus que se arrastra", en: "The creeping cactus"}
+      texto: {es: "Hacia Bahía Magdalena, cerca de Puerto San Carlos, crece un cactus que vive acostado sobre la arena.", en: "Toward Magdalena Bay, near Puerto San Carlos, grows a cactus that lives lying down on the sand."}
+      alt: {es: "Cactus espinoso tendido sobre suelo arenoso bajo cielo azul.", en: "A spiny cactus sprawling on sandy ground under a blue sky."}
+      autor: "Grigory Heaton"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Creeping_devil_bcs_psc.jpg"
+      recortada: true
+  historia:
+    es:
+      - "Alrededor de 1940 empezó a poblarse el Valle de Santo Domingo. Junto a un cruce de caminos había un rancho llamado El Crucero; la gente se fue juntando alrededor y creció hasta ser un punto de comercio y parada de viajeros."
+      - "Luego se llamó Villa Constitución y después Ciudad Constitución, pero muchos vecinos todavía le dicen El Crucero. Cada 5 de febrero es la capital del estado por un día."
+      - "Vive sobre todo del campo y es la puerta de entrada a Bahía Magdalena, en el Pacífico."
+    en:
+      - "Settlement of the Santo Domingo Valley began around 1940. By a crossroads stood a ranch called El Crucero; people gathered around it and it grew into a trading spot and a stop for travelers."
+      - "It was later named Villa Constitución and then Ciudad Constitución, but many locals still call it El Crucero. Every February 5 it is the state capital for one day."
+      - "It lives mostly from farming and is the gateway to Magdalena Bay, on the Pacific."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Ciudad_Constitución"
+    - "https://commons.wikimedia.org/wiki/File:Creeping_devil_bcs_psc.jpg"
+    - "https://en.wikipedia.org/wiki/Stenocereus_eruca"
+el_centenario:
+  tipo: pueblo
+  nota: {es: "Ya huele a La Paz.", en: "I can almost smell La Paz."}
+  fotos:
+    - archivo: el_centenario-1.jpg
+      titulo: {es: "Una lancha en la orilla", en: "A boat at the shore"}
+      texto: {es: "El Centenario es una localidad costera a unos 15 km de La Paz. Del otro lado del agua se ve la orilla de la ensenada.", en: "El Centenario is a coastal town about 15 km from La Paz. Across the water you can see the far shore of the inlet."}
+      alt: {es: "Lancha blanca y azul varada en la orilla, con agua tranquila.", en: "A white and blue boat resting at the water’s edge."}
+      autor: "HaciendasPaloVerde"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:El_Centenario_Bay_Hillside.JPG"
+      recortada: true
+  fuentes:
+    - "https://es.wikipedia.org/wiki/El_Centenario_(Baja_California_Sur)"
+la_paz:
+  nota: {es: "El agua aquí es de un azul increíble.", en: "The water here is an unreal blue."}
+  fotos:
+    - archivo: la_paz-1.jpg
+      titulo: {es: "Balandra", en: "Balandra"}
+      texto: {es: "En la playa de Balandra hay una roca con forma de hongo que se sostiene sobre un cuello delgado.", en: "On Balandra beach stands a mushroom-shaped rock balanced on a thin neck."}
+      alt: {es: "Roca en forma de hongo junto al mar turquesa.", en: "A mushroom-shaped rock beside turquoise sea."}
+      autor: "ProtoplasmaKid"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Playa_Balandra,_Baja_California_Sur_5_4x3.jpg"
+      recortada: false
+    - archivo: la_paz-2.jpg
+      titulo: {es: "El malecón", en: "The waterfront"}
+      texto: {es: "El malecón corre unos 5 km junto a la bahía y es el paseo favorito para ver caer la tarde.", en: "The waterfront runs about 5 km along the bay, a favorite stroll as evening falls."}
+      alt: {es: "Playa y muelles de La Paz al atardecer, con un cerro al fondo.", en: "La Paz beach and piers at dusk, with a hill behind."}
+      autor: "Cvmontuy"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:La_Paz_malecon_1702_p2.jpg"
+      recortada: true
+    - archivo: la_paz-3.jpg
+      titulo: {es: "La bahía desde arriba", en: "The bay from above"}
+      texto: {es: "Desde el aire se ven los barcos de vela anclados frente a la ciudad.", en: "From the air you can see sailboats anchored off the city."}
+      alt: {es: "Vista aérea de la bahía con muelles y muchos veleros.", en: "Aerial view of the bay with docks and many sailboats."}
+      autor: "ProtoplasmaKid"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Vista_a%C3%A9rea_del_Malec%C3%B3n_de_La_Paz,_Baja_California_01.jpg"
+      recortada: true
+  historia:
+    es:
+      - "En 1533 Fortún Ximénez llegó a esta bahía. Creyó que había encontrado una isla y nunca supo que era una península enorme. Las noticias de perlas hicieron que Hernán Cortés viniera poco después."
+      - "Las perlas siguieron dando de qué hablar por mucho tiempo. El escritor John Steinbeck visitó la ciudad en 1940 y la describió en su novela «La perla»."
+      - "Hoy La Paz es la capital de Baja California Sur. En su bahía se puede nadar, remar en kayak y ver tiburones ballena, lobos marinos y peces de colores."
+    en:
+      - "In 1533 Fortún Ximénez reached this bay. He thought he had found an island and never knew it was a huge peninsula. Word of pearls brought Hernán Cortés here soon after."
+      - "The pearls stayed in the talk for a long time. The writer John Steinbeck visited the city in 1940 and described it in his novel “The Pearl”."
+      - "Today La Paz is the capital of Baja California Sur. In its bay you can swim, kayak and see whale sharks, sea lions and colorful fish."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/La_Paz,_Baja_California_Sur"
+    - "https://commons.wikimedia.org/wiki/File:Playa_Balandra,_Baja_California_Sur_5_4x3.jpg"
+todos_santos:
+  tipo: pueblo
+  nota: {es: "Palmeras en la plaza y casi llego.", en: "Palms in the plaza, and I am almost there."}
+  fotos:
+    - archivo: todos_santos-1.jpg
+      titulo: {es: "La plaza de Todos Santos", en: "Todos Santos plaza"}
+      texto: {es: "El pueblo está sobre el Trópico de Cáncer. A fines del siglo XIX tenía ocho molinos de caña de azúcar; el último cerró en 1965.", en: "The town sits on the Tropic of Cancer. In the late 1800s it had eight sugarcane mills; the last one closed in 1965."}
+      alt: {es: "Plaza con palmeras, bancas y casas de colores claros.", en: "A plaza with palm trees, benches and light-colored buildings."}
+      autor: "panza.rayada"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Plaza_Todos_Santos_BCS_-_panoramio.jpg"
+      recortada: true
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Todos_Santos,_Baja_California_Sur"
+los_cabos:
+  nota: {es: "¡Hasta la punta de la península!", en: "All the way to the tip of the peninsula!"}
+  fotos:
+    - archivo: los_cabos-1.jpg
+      titulo: {es: "El Arco", en: "El Arco"}
+      texto: {es: "Este arco de roca marca la punta de la península. Aquí el océano Pacífico se convierte en el golfo de California.", en: "This rock arch marks the tip of the peninsula. Here the Pacific Ocean becomes the Gulf of California."}
+      alt: {es: "Gran arco de roca sobre el mar azul.", en: "A large rock arch over the blue sea."}
+      autor: "Diego Delso"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:El_Arco,_Cabo_San_Lucas,_M%C3%A9xico,_2024-12-22,_DD_03.jpg"
+      recortada: true
+    - archivo: los_cabos-2.jpg
+      titulo: {es: "Lobos marinos", en: "Sea lions"}
+      texto: {es: "Sobre las rocas del extremo de la península, los lobos marinos toman la siesta.", en: "On the rocks at the end of the peninsula, sea lions take their nap."}
+      alt: {es: "Dos lobos marinos descansando sobre rocas claras.", en: "Two sea lions resting on pale rocks."}
+      autor: "Thelmadatter"
+      licencia: "CC BY-SA 4.0"
+      liga: "https://commons.wikimedia.org/wiki/File:LandsEndCSL16.JPG"
+      recortada: true
+    - archivo: los_cabos-3.jpg
+      titulo: {es: "La bahía de Cabo", en: "Cabo’s bay"}
+      texto: {es: "Lanchas, casas en los cerros y roca junto al mar en Cabo San Lucas.", en: "Boats, houses up the hills and rock by the sea in Cabo San Lucas."}
+      alt: {es: "Bahía con lanchas, hoteles y casas en la ladera.", en: "A bay with boats, hotels and houses on the hillside."}
+      autor: "Stan Shebs"
+      licencia: "CC BY-SA 3.0"
+      liga: "https://commons.wikimedia.org/wiki/File:Cabo_San_Lucas_bay.jpg"
+      recortada: false
+  historia:
+    es:
+      - "Antes de que llegaran los europeos, aquí vivían los pericúes, que se alimentaban de semillas, raíces y mariscos. Llamaban a este lugar Yenecamú."
+      - "Hace apenas dos siglos casi no había nada: un náufrago japonés contó que en 1842 encontró dos casas y unas veinte personas. Después fue pueblo de pescadores y, en 1917, una empresa puso una plataforma para pescar atún."
+      - "Hoy Cabo San Lucas y San José del Cabo forman Los Cabos. En invierno se ven ballenas, que llegan desde Alaska y Siberia a tener a sus crías en aguas tibias. Y aquí se acaba la carretera: llegaste."
+    en:
+      - "Before Europeans arrived, the Pericú lived here on seeds, roots and shellfish. They called this place Yenecamú."
+      - "Just two centuries ago there was almost nothing: a Japanese castaway said that in 1842 he found two houses and about twenty people. It became a fishing village, and in 1917 a company set up a platform to catch tuna."
+      - "Today Cabo San Lucas and San José del Cabo make up Los Cabos. In winter whales show up, traveling from Alaska and Siberia to calve in warm water. And this is where the road ends: you made it."
+  fuentes:
+    - "https://en.wikipedia.org/wiki/Cabo_San_Lucas"
+    - "https://en.wikipedia.org/wiki/El_Arco_de_Cabo_San_Lucas"
