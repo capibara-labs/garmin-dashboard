@@ -1,0 +1,649 @@
+# Postcards of the Camino de Santiago trip (docs/PLAN_POSTALES_Y_RESUMEN.md, phases 4 and 5). Key = place id.
+grado:
+  tipo: pueblo
+  nota:
+    es: Grado es villa de mercado desde hace mucho.
+    en: Grado has been a market town for a long time.
+  fotos:
+  - archivo: grado-1.jpg
+    titulo:
+      es: Una villa en el Camino
+      en: A town on the Way
+    texto:
+      es: Grado creció a lo largo del Camino. Su mercado se pone los miércoles y los domingos, y se le considera el más antiguo de Asturias.
+      en: Grado grew up along the Way. Its market sets up on Wednesdays and Sundays, and it is said to be the oldest in Asturias.
+    alt:
+      es: Edificio blanco de tres pisos junto a una palmera, bajo un cielo azul.
+      en: White three-story building next to a palm tree under a blue sky.
+    autor: Xuliu Pombar
+    licencia: CC0
+    liga: https://commons.wikimedia.org/wiki/File:Conxuntu_historicu_de_Grau_(34).jpg
+    recortada: true
+  fuentes:
+  - https://es.wikipedia.org/wiki/Grado_(Asturias)
+salas:
+  nota:
+    es: Pasé bajo el arco, junto a la torre de Salas.
+    en: I walked under the arch by the Salas tower.
+  fotos:
+  - archivo: salas-1.jpg
+    titulo:
+      es: La torre y el palacio
+      en: The tower and the palace
+    texto:
+      es: La torre es del siglo XIV y el palacio, del XVI. Un arco los une, y por ahí se pasa caminando.
+      en: The tower dates from the 14th century and the palace from the 16th. An arch joins them, and you can walk right through.
+    alt:
+      es: Torre de piedra con almenas unida por un arco a un palacio.
+      en: Stone tower with battlements joined by an arch to a palace.
+    autor: Marc Darkin
+    licencia: CC BY-SA 3.0 es
+    liga: https://commons.wikimedia.org/wiki/File:TORRE_Y_PALACIO_DE_SALAS_1.jpg
+    recortada: true
+  - archivo: salas-2.jpg
+    titulo:
+      es: La Colegiata
+      en: The collegiate church
+    texto:
+      es: Santa María la Mayor se construyó en el siglo XVI. Adentro está el sepulcro de alabastro de Fernando de Valdés.
+      en: Santa María la Mayor was built in the 16th century. Inside is the alabaster tomb of Fernando de Valdés.
+    alt:
+      es: Iglesia de piedra con campanario alto en una plaza soleada.
+      en: Stone church with a tall bell gable on a sunny square.
+    autor: jacinta lluch valero from madrid * barcelona...., (España-Spain)
+    licencia: CC BY-SA 2.0
+    liga: https://commons.wikimedia.org/wiki/File:Colegiata_Santa_Maria_la_Mayor_-_Salas,_Asturias,_Spain.jpg
+  - archivo: salas-3.jpg
+    titulo:
+      es: El casco antiguo
+      en: The old town
+    texto:
+      es: El centro histórico de Salas está protegido como Bien de Interés Cultural. Sus casas se juntan alrededor de la torre.
+      en: The historic center of Salas is a protected heritage site. Its houses gather around the tower.
+    alt:
+      es: La torre de Salas asomando entre casas, junto a un arroyo.
+      en: The Salas tower rising among houses next to a stream.
+    autor: Marc Darkin
+    licencia: CC BY-SA 3.0 es
+    liga: https://commons.wikimedia.org/wiki/File:TORRE_DE_LA_VILLA_-_SALAS.jpg
+    recortada: true
+  historia:
+    es:
+    - En un documento del año 896 ya aparece una iglesia de estas tierras. En 1277, el rey Alfonso X le dio a Salas su carta de fundación como villa.
+    - Aquí nació la familia de Fernando de Valdés, que fue inquisidor general y fundó la Universidad de Oviedo. Su sepulcro, hecho por el escultor Pompeyo
+      Leoni, está en la Colegiata.
+    - El pueblo queda en el camino del interior hacia Santiago. Por eso los peregrinos pasan por aquí desde hace siglos.
+    en:
+    - A document from the year 896 already mentions a church in these lands. In 1277, King Alfonso X granted Salas its town charter.
+    - This was home to the family of Fernando de Valdés, who was inquisitor general and founded the University of Oviedo. His tomb, by the sculptor Pompeyo
+      Leoni, is in the collegiate church.
+    - The town sits on the inland way to Santiago. That is why pilgrims have been passing through for centuries.
+  fuentes:
+  - https://es.wikipedia.org/wiki/Salas_(Asturias)
+tineo:
+  nota:
+    es: Subí hasta Tineo. ¡Puro cerro!
+    en: I climbed up to Tineo. Hills everywhere!
+  fotos:
+  - archivo: tineo-1.jpg
+    titulo:
+      es: Calles en lo alto
+      en: Streets up high
+    texto:
+      es: 'Tineo es tierra de montaña: casi todo el concejo está a más de 400 metros de altura. Desde sus calles se ven los cerros.'
+      en: 'Tineo is mountain country: most of the municipality lies above 400 meters. From its streets you can see the hills.'
+    alt:
+      es: Plaza con casas de colores y montañas al fondo, en un día nublado.
+      en: Square with colorful houses and mountains behind, on a cloudy day.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Tineo,_Asturias_03.jpg
+    recortada: true
+  - archivo: tineo-2.jpg
+    titulo:
+      es: Piedra y escaleras
+      en: Stone and stairs
+    texto:
+      es: La iglesia de San Pedro fue parte de un convento franciscano de finales del siglo XIII. Guarda restos de una torre románica.
+      en: The church of San Pedro was part of a Franciscan friary from the late 13th century. It keeps remains of a Romanesque tower.
+    alt:
+      es: Escaleras que suben a una iglesia de piedra entre casas.
+      en: Steps leading up to a stone church among houses.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Tineo,_Asturias_07.jpg
+  - archivo: tineo-3.jpg
+    titulo:
+      es: El campo de Tineo
+      en: The Tineo countryside
+    texto:
+      es: Alrededor hay aldeas pequeñas como La Pereda, con casas entre prados. Por estos montes viven lobos, osos y nutrias.
+      en: Around town there are small hamlets like La Pereda, with houses among meadows. Wolves, bears and otters live in these hills.
+    alt:
+      es: Casas y una capilla junto a un prado verde, bajo un cielo azul.
+      en: Houses and a chapel by a green meadow under a blue sky.
+    autor: Carmenmoran
+    licencia: CC BY 4.0
+    liga: https://commons.wikimedia.org/wiki/File:La_Pereda_(Tineo,_Asturias).jpg
+    recortada: true
+  historia:
+    es:
+    - El nombre de Tineo aparece en un documento del año 899, firmado cuando se consagró la catedral de Santiago.
+    - En 1222 una orden real mandó que los peregrinos pasaran por Tineo, frente al monasterio de Obona, que tenía el derecho de darles posada.
+    - 'En la mesa manda lo de la montaña: el chosco, un embutido de lomo y lengua de cerdo, el pote de berzas y los chorizos.'
+    en:
+    - The name of Tineo appears in a document from the year 899, signed when the cathedral of Santiago was consecrated.
+    - In 1222 a royal order had pilgrims pass through Tineo, in front of the Obona monastery, which held the right to lodge them.
+    - 'Mountain food rules the table: chosco, a sausage of pork loin and tongue, cabbage stew and chorizo.'
+  fuentes:
+  - https://es.wikipedia.org/wiki/Tineo
+  - https://commons.wikimedia.org/wiki/File:Tineo,_Asturias_07.jpg
+pola_allande:
+  nota:
+    es: Pola de Allande, metida entre montañas.
+    en: Pola de Allande, tucked among mountains.
+  fotos:
+  - archivo: pola_allande-1.jpg
+    titulo:
+      es: Entre laderas verdes
+      en: Among green slopes
+    texto:
+      es: Pola de Allande es la capital del concejo de Allande. Está a unos 520 metros de altura, rodeada de montes.
+      en: Pola de Allande is the capital of the Allande municipality. It sits about 520 meters up, surrounded by hills.
+    alt:
+      es: El pueblo visto de lejos, al pie de una ladera con prados y árboles.
+      en: The town seen from afar, at the foot of a slope with meadows and trees.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Pola_de_Allande,_Asturias_16.jpg
+  - archivo: pola_allande-2.jpg
+    titulo:
+      es: Casonas con historia
+      en: Grand old houses
+    texto:
+      es: A principios del siglo XX, algunos que habían emigrado a América volvieron y construyeron casas grandes en la villa.
+      en: In the early 20th century, some who had moved to the Americas came back and built grand houses in town.
+    alt:
+      es: Casona con torre y una reja junto a la carretera.
+      en: Grand house with a tower and an iron fence by the road.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Pola_de_Allande,_Asturias_01.jpg
+  - archivo: pola_allande-3.jpg
+    titulo:
+      es: Prados junto al pueblo
+      en: Meadows by the town
+    texto:
+      es: La ganadería sigue siendo el sustento de la zona, con la vaca asturiana. Los prados empiezan donde acaban las casas.
+      en: Cattle farming is still the local livelihood, with the Asturian breed. The meadows begin where the houses end.
+    alt:
+      es: Un camino que bordea un prado, con montañas al fondo.
+      en: A path along a meadow with mountains behind.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Pola_de_Allande,_Asturias_21.jpg
+  historia:
+    es:
+    - 'Esta tierra tiene memoria larga: hay dólmenes y un castro donde los romanos sacaban oro.'
+    - El Camino de Santiago pasaba por aquí, y un privilegio del rey Alfonso IX ayudó a que creciera la villa. Desde 1515, la familia Cienfuegos fue señora
+      del concejo.
+    - Su palacio está en una loma que mira al pueblo. Tiene tres torres y su origen es del siglo XIV.
+    en:
+    - 'This land has a long memory: there are dolmens and a hillfort where the Romans mined gold.'
+    - The Way of Saint James came through here, and a privilege from King Alfonso IX helped the town grow. From 1515, the Cienfuegos family ruled the district.
+    - Their palace stands on a hill overlooking the town. It has three towers and dates back to the 14th century.
+  fuentes:
+  - https://es.wikipedia.org/wiki/Pola_de_Allande
+  - https://es.wikipedia.org/wiki/Allande
+grandas:
+  nota:
+    es: Bajé al río Navia y volví a subir.
+    en: Down to the Navia river and back up.
+  fotos:
+  - archivo: grandas-1.jpg
+    titulo:
+      es: La iglesia de los portales
+      en: The church with porches
+    texto:
+      es: La iglesia de El Salvador está en el centro de Grandas. Conserva una portada románica, y la rodea un portal de arcos.
+      en: The church of El Salvador stands in the middle of Grandas. It keeps a Romanesque doorway and is wrapped in an arched porch.
+    alt:
+      es: Iglesia de piedra rodeada por una galería de arcos.
+      en: Stone church surrounded by an arched gallery.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Colegiata_de_El_Salvador,_Grandas_de_Salime_01.jpg
+  - archivo: grandas-2.jpg
+    titulo:
+      es: A la sombra de los arcos
+      en: In the shade of the arches
+    texto:
+      es: El portal es un buen lugar para descansar los pies. Desde aquí el Camino sigue hacia Galicia por el alto del Acebo.
+      en: The porch is a good place to rest your feet. From here the Way heads into Galicia over the Acebo pass.
+    alt:
+      es: Pasillo de piedra con arcos y techo de madera.
+      en: Stone walkway with arches and a wooden roof.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Colegiata_de_El_Salvador,_Grandas_de_Salime_30.jpg
+    recortada: true
+  - archivo: grandas-3.jpg
+    titulo:
+      es: El valle del Navia
+      en: The Navia valley
+    texto:
+      es: En los años cincuenta se levantó la presa de Salime. El embalse cubrió tierras, caminos, iglesias y cementerios.
+      en: The Salime dam was built in the 1950s. Its reservoir covered farmland, roads, churches and cemeteries.
+    alt:
+      es: Valle profundo con un río al fondo y un camino en la ladera.
+      en: Deep valley with a river below and a road along the slope.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Camino_Primitivo,_Embalse_de_Grandas_de_Salime_08.jpg
+  historia:
+    es:
+    - En la Edad Media, el paso de los peregrinos trajo prosperidad a esta zona. Es el último tramo asturiano del Camino Primitivo.
+    - En el siglo XX llegó la presa de Salime. Muchas familias se quedaron sin sus tierras y se fueron a vivir a otros lados.
+    - La vida de antes se cuenta en su museo etnográfico, abierto en 1986 en la antigua casa del cura. Guarda miles de objetos y ahí trabajan artesanos.
+    en:
+    - In the Middle Ages, passing pilgrims brought prosperity to the area. It is the last Asturian stretch of the Camino Primitivo.
+    - In the 20th century came the Salime dam. Many families lost their land and moved away.
+    - The old way of life lives on in its ethnographic museum, opened in 1986 in the former rectory. It holds thousands of objects, and craftspeople work
+      there.
+  fuentes:
+  - https://es.wikipedia.org/wiki/Grandas_de_Salime
+  - https://es.wikipedia.org/wiki/Embalse_de_Salime
+fonsagrada:
+  tipo: pueblo
+  nota:
+    es: Ya estoy en Galicia, y bien arriba.
+    en: I made it to Galicia, way up high.
+  fotos:
+  - archivo: fonsagrada-1.jpg
+    titulo:
+      es: La villa de la fuente sagrada
+      en: The town of the sacred spring
+    texto:
+      es: Se cree que su nombre viene de una fuente sagrada, con fama de curar. La villa está a 952 metros, y por aquí el Camino entra a Galicia.
+      en: Its name is thought to come from a sacred spring said to heal. The town sits at 952 meters, and here the Way enters Galicia.
+    alt:
+      es: Iglesia blanca con campanario de piedra oscura bajo un cielo con nubes.
+      en: White church with a dark stone bell tower under a cloudy sky.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Igrexa_de_Santa_Mar%C3%ADa,_Fonsagrada_24.jpg
+  fuentes:
+  - https://es.wikipedia.org/wiki/Fonsagrada
+cadavo:
+  tipo: pueblo
+  nota:
+    es: Una fuente en O Cádavo. ¡Qué bien cae!
+    en: A fountain in O Cádavo. Just what I needed!
+  fotos:
+  - archivo: cadavo-1.jpg
+    titulo:
+      es: Pausa en O Cádavo
+      en: A break in O Cádavo
+    texto:
+      es: O Cádavo es la capital del municipio de Baleira, en la montaña de Lugo. Por aquí se vive sobre todo del ganado.
+      en: O Cádavo is the seat of the Baleira municipality, in the mountains of Lugo. Life here revolves mostly around livestock.
+    alt:
+      es: Fuente de piedra con bancos a los lados.
+      en: Stone fountain with benches on both sides.
+    autor: Elisardojm
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Fonte,_O_C%C3%A1davo,_Baleira,_Lugo_01.JPG
+  fuentes:
+  - https://es.wikipedia.org/wiki/Baleira
+lugo:
+  nota:
+    es: Di la vuelta por arriba de la muralla romana.
+    en: I went all around on top of the Roman wall.
+  fotos:
+  - archivo: lugo-1.jpg
+    titulo:
+      es: Una muralla romana completa
+      en: A complete Roman wall
+    texto:
+      es: Los romanos la levantaron hacia el siglo III. Rodea todo el centro con poco más de 2 km.
+      en: The Romans built it around the 3rd century. It circles the whole center, a bit over 2 km.
+    alt:
+      es: La muralla de piedra de Lugo con sus torres.
+      en: The stone wall of Lugo with its towers.
+    autor: Fernando Pascullo
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Lugo_2023_-_Roman_Walls.jpg
+    recortada: true
+  - archivo: lugo-2.jpg
+    titulo:
+      es: Torre tras torre
+      en: Tower after tower
+    texto:
+      es: Conserva 71 torres y tiene diez puertas. Se puede caminar por arriba, y es Patrimonio de la Humanidad desde el año 2000.
+      en: It keeps 71 towers and has ten gates. You can walk on top, and it has been a World Heritage Site since 2000.
+    alt:
+      es: Torres redondas de la muralla romana.
+      en: Round towers of the Roman wall.
+    autor: Joseolgon
+    licencia: CC BY 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Ancient_Roman_walls_of_Lugo_06.jpg
+    recortada: true
+  - archivo: lugo-3.jpg
+    titulo:
+      es: La catedral
+      en: The cathedral
+    texto:
+      es: Queda dentro de la muralla, y el Camino Primitivo pasa junto a ella rumbo a Santiago.
+      en: It stands inside the wall, and the Camino Primitivo passes by it on the way to Santiago.
+    alt:
+      es: La fachada de la catedral de Lugo con sus torres.
+      en: The front of Lugo cathedral with its towers.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Catedral_de_Lugo,_Galicia_03.jpg
+  historia:
+    es:
+    - Lugo nació como Lucus Augusti, en tiempos del emperador Augusto. La fundó Paulo Fabio Máximo donde antes hubo un campamento militar.
+    - Hacia el siglo III los romanos la rodearon con la muralla, porque temían invasiones. Con los siglos se abrieron puertas nuevas, pero el anillo sigue
+      entero.
+    - En 1129 empezó la construcción de la catedral románica. Hoy la gente usa lo alto de la muralla como una calle más.
+    en:
+    - Lugo began as Lucus Augusti in the time of Emperor Augustus. Paulo Fabio Máximo founded it where a military camp had stood.
+    - Around the 3rd century the Romans surrounded it with the wall, fearing invasions. New gates were opened over the centuries, but the ring is still
+      whole.
+    - Work on the Romanesque cathedral began in 1129. Today people use the top of the wall like any other street.
+  fuentes:
+  - https://es.wikipedia.org/wiki/Lugo
+  - https://es.wikipedia.org/wiki/Muralla_romana_de_Lugo
+  - https://es.wikipedia.org/wiki/Camino_Primitivo
+san_romao:
+  tipo: pueblo
+  nota:
+    es: Una iglesia vieja y pura tranquilidad.
+    en: An old church and lots of quiet.
+  fotos:
+  - archivo: san_romao-1.jpg
+    titulo:
+      es: La iglesia de San Román
+      en: The church of San Román
+    texto:
+      es: Es románica, del siglo XII, aunque la cambiaron muchas veces. Cerca hay una copia de un miliario, las piedras que marcaban las calzadas romanas.
+      en: It is Romanesque, from the 12th century, though changed many times. Nearby stands a copy of a milestone that once marked a Roman road.
+    alt:
+      es: Pequeña iglesia de piedra con campanario, rodeada por un cementerio.
+      en: Small stone church with a bell gable, surrounded by a graveyard.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:San_Romao_da_Retorta_02.jpg
+  fuentes:
+  - https://www.pilgrim.es/camino-primitivo/san-romao-da-retorta/
+melide:
+  nota:
+    es: Llegué a Melide. ¡Tocaba pulpo!
+    en: I reached Melide. Octopus time!
+  fotos:
+  - archivo: melide-1.jpg
+    titulo:
+      es: Santa María de Melide
+      en: Santa María de Melide
+    texto:
+      es: Es una iglesia de finales del siglo XII, con pinturas del XVI. Está declarada monumento nacional.
+      en: This church dates from the late 12th century, with 16th-century paintings. It is a listed national monument.
+    alt:
+      es: Portada románica de una iglesia de piedra con puerta verde.
+      en: Romanesque doorway of a stone church with a green door.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Igrexa_de_Santa_Mar%C3%ADa_de_Melide_02.jpg
+  - archivo: melide-2.jpg
+    titulo:
+      es: La capilla y el cruceiro
+      en: The chapel and the stone cross
+    texto:
+      es: Junto a la capilla de San Roque hay un cruceiro, una cruz de piedra del siglo XIV. Se dice que es el más antiguo de Galicia.
+      en: Next to the San Roque chapel stands a cruceiro, a stone cross from the 14th century. It is said to be the oldest in Galicia.
+    alt:
+      es: Capilla de piedra junto a una palmera, en el centro del pueblo.
+      en: Stone chapel next to a palm tree in the town center.
+    autor: Simon Burchell
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Capela_de_San_Roque_de_Melide_03.jpg
+  - archivo: melide-3.jpg
+    titulo:
+      es: Pulpo a feira
+      en: Pulpo a feira
+    texto:
+      es: Se sirve en rodajas sobre un plato de madera, con sal gruesa, pimentón y aceite de oliva. Se come con palillo.
+      en: It is served in slices on a wooden plate, with coarse salt, paprika and olive oil. You eat it with a toothpick.
+    alt:
+      es: Plato de madera con pulpo en trozos, pimentón y palillos.
+      en: Wooden plate of sliced octopus with paprika and toothpicks.
+    autor: feelSacra
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:49-Pulpo_%C3%A1_feira,_Feira_de_Sober_(Lugo).jpg
+    recortada: true
+  historia:
+    es:
+    - En Melide el Camino Primitivo se junta con el Camino Francés. Desde aquí se comparte la ruta hasta Santiago.
+    - El Museo de la Tierra de Melide está en un antiguo hospital de peregrinos. Ahí se cuenta la historia y las costumbres de la comarca.
+    - 'Y está el pulpo a feira: cocido, cortado en rodajas y servido con sal, pimentón y aceite. Es el platillo que le da fama al pueblo.'
+    en:
+    - In Melide the Camino Primitivo meets the French Way. From here they share the road to Santiago.
+    - The Terra de Melide Museum sits in an old pilgrim hospital. It tells the history and customs of the area.
+    - 'And there is pulpo a feira: boiled octopus, sliced and served with salt, paprika and olive oil. It is the dish the town is known for.'
+  fuentes:
+  - https://es.wikipedia.org/wiki/Mellid
+  - https://es.wikipedia.org/wiki/Camino_Primitivo
+  - https://www.pilgrim.es/primitive-way/melide
+  - https://es.wikipedia.org/wiki/Pulpo_a_la_gallega
+arzua:
+  tipo: pueblo
+  nota:
+    es: Aquí huele a queso. Me quedo un ratito.
+    en: It smells like cheese here. I am staying a bit.
+  fotos:
+  - archivo: arzua-1.jpg
+    titulo:
+      es: Tierra de queso
+      en: Cheese country
+    texto:
+      es: Arzúa es famosa por su queso de leche de vaca, con denominación de origen Arzúa-Ulloa. Aquí se le hace una fiesta cada marzo.
+      en: Arzúa is famous for its cow’s milk cheese, with the Arzúa-Ulloa designation of origin. The town celebrates it every March.
+    alt:
+      es: Fuente con una escultura de piedra de una vaca y dos personas.
+      en: Fountain with a stone sculpture of a cow and two people.
+    autor: P.Lameiro
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Arz%C3%BAa_04-03.JPG
+    recortada: true
+  fuentes:
+  - https://es.wikipedia.org/wiki/Arzúa
+santiago:
+  nota:
+    es: ¡Llegué a la plaza! Ya soy peregrino.
+    en: I made it to the square! I am a pilgrim now.
+  fotos:
+  - archivo: santiago-1.jpg
+    titulo:
+      es: La fachada del Obradoiro
+      en: The Obradoiro front
+    texto:
+      es: Se terminó en 1750 y es el final del camino. En la plaza, los peregrinos se sientan a mirarla y a descansar.
+      en: It was finished in 1750 and marks the end of the way. Pilgrims sit in the square to gaze at it and rest.
+    alt:
+      es: La fachada de la catedral de Santiago iluminada por el sol bajo.
+      en: The front of Santiago cathedral lit by a low sun.
+    autor: Luis Miguel Bugallo Sánchez
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:2026_Fachada_do_Obradoiro_co_sol_baixo._S%C3%A9_de_Santiago_de_Compostela._Galiza.jpg
+    recortada: true
+  - archivo: santiago-2.jpg
+    titulo:
+      es: El botafumeiro
+      en: The botafumeiro
+    texto:
+      es: Es un incensario gigante que cuelga del techo. Ocho personas jalan la cuerda, y cruza la nave a unos 68 km por hora.
+      en: It is a giant censer hanging from the ceiling. Eight people pull the rope, and it swings across at about 68 km per hour.
+    alt:
+      es: El botafumeiro, un gran incensario plateado, dentro de la catedral.
+      en: The botafumeiro, a large silver censer, inside the cathedral.
+    autor: Bjørn Christian Tørrissen
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Botafumeiro-2021.jpg
+    recortada: true
+  - archivo: santiago-3.jpg
+    titulo:
+      es: Las torres sobre los tejados
+      en: Towers above the rooftops
+    texto:
+      es: La catedral guarda, según la tradición, los restos del apóstol Santiago. Por eso se camina hasta aquí desde hace unos mil años.
+      en: By tradition, the cathedral holds the remains of the apostle James. That is why people have walked here for about a thousand years.
+    alt:
+      es: Las torres de la catedral vistas desde la Alameda.
+      en: The cathedral towers seen from the Alameda park.
+    autor: Luis Miguel Bugallo Sánchez
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:2013_-_Fachada_do_Obradoiro_desde_a_Alameda._Catedral_de_Santiago_de_Compostela-2.jpg
+    recortada: true
+  historia:
+    es:
+    - Cuenta la tradición que, hacia el año 813, un ermitaño llamado Pelayo vio luces extrañas en un monte y avisó al obispo. Ahí se halló la tumba que
+      se atribuye al apóstol Santiago.
+    - El rey Alfonso II mandó levantar una iglesia pequeña. La catedral románica de hoy se empezó en 1075, y la fachada barroca se terminó en 1750.
+    - Alrededor creció la ciudad. Su casco antiguo es Patrimonio de la Humanidad desde 1985.
+    en:
+    - Tradition says that around the year 813 a hermit named Pelayo saw strange lights on a hill and told the bishop. There they found the tomb held to
+      be that of the apostle James.
+    - King Alfonso II had a small church built. The present Romanesque cathedral was begun in 1075, and its Baroque front was finished in 1750.
+    - The city grew up around it. Its old town has been a World Heritage Site since 1985.
+  fuentes:
+  - https://es.wikipedia.org/wiki/Catedral_de_Santiago_de_Compostela
+  - https://es.wikipedia.org/wiki/Botafumeiro
+negreira:
+  tipo: pueblo
+  nota:
+    es: Crucé el puente viejo sobre el Tambre.
+    en: I crossed the old bridge over the Tambre.
+  fotos:
+  - archivo: negreira-1.jpg
+    titulo:
+      es: A Ponte Maceira
+      en: A Ponte Maceira
+    texto:
+      es: Este puente de piedra cruza el río Tambre, entre Negreira y Ames. Es medieval, aprovecha pilares romanos y por él pasa el Camino a Fisterra.
+      en: This stone bridge spans the Tambre river between Negreira and Ames. It is medieval, reuses Roman piers, and the Way to Fisterra crosses it.
+    alt:
+      es: Puente de piedra con arcos sobre un río con rocas, junto a una aldea.
+      en: Arched stone bridge over a rocky river next to a hamlet.
+    autor: amaianos from Galicia
+    licencia: CC BY 2.0
+    liga: https://commons.wikimedia.org/wiki/File:Ponte_Maceira_(2307258047).jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/A_Ponte_Maceira
+  - https://es.wikipedia.org/wiki/Negreira
+olveiroa:
+  tipo: pueblo
+  nota:
+    es: Aldea de hórreos y río. Qué paz.
+    en: A village of granaries and a river. So calm.
+  fotos:
+  - archivo: olveiroa-1.jpg
+    titulo:
+      es: El río Xallas
+      en: The Xallas river
+    texto:
+      es: El puente sobre el Xallas es paso de los peregrinos. La aldea es conocida por sus hórreos de piedra, los graneros levantados del suelo.
+      en: Pilgrims cross the Xallas river by bridge. The village is known for its stone hórreos, granaries raised off the ground.
+    alt:
+      es: Puente de piedra con arcos sobre un río tranquilo.
+      en: Arched stone bridge over a calm river.
+    autor: Luis Miguel Bugallo Sánchez
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Ponte_Olveira_-_Olveiroa_-_Dumbr%C3%ADa_-_Galiza-4.jpg
+    recortada: true
+  fuentes:
+  - https://www.pilgrim.es/epilogo-fisterra-muxia/olveiroa/
+cee:
+  tipo: pueblo
+  nota:
+    es: ¡Ya huele a mar!
+    en: I can smell the sea!
+  fotos:
+  - archivo: cee-1.jpg
+    titulo:
+      es: Al fondo de la ría
+      en: At the head of the inlet
+    texto:
+      es: Cee está al fondo de la ría de Corcubión. Para muchos peregrinos, aquí el Camino se encuentra con el mar. Fisterra queda a unos 16 km.
+      en: Cee sits at the head of the Corcubión inlet. For many pilgrims, this is where the Way meets the sea. Fisterra is about 16 km on.
+    alt:
+      es: Esculturas triangulares de mosaico en un parque, con casas y un monte.
+      en: Triangular mosaic sculptures in a park with houses and a hill.
+    autor: Lameiro
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Cami%C3%B1o_de_Fisterra_05-24g,_Cee.jpg
+    recortada: true
+  fuentes:
+  - https://www.hola.com/viajes/20250818850366/cee-pueblo-a-coruna-galicia-camino-santiago-playas/
+  - https://vivecamino.com/cee/
+fisterra:
+  nota:
+    es: Llegué al fin de la tierra. ¡Lo logré!
+    en: I reached the end of the earth. I did it!
+  fotos:
+  - archivo: fisterra-1.jpg
+    titulo:
+      es: El faro
+      en: The lighthouse
+    texto:
+      es: El faro está en la punta del cabo, frente al Atlántico. Para muchos peregrinos es el kilómetro cero, el final de todo el viaje.
+      en: The lighthouse stands at the tip of the cape, facing the Atlantic. For many pilgrims it is kilometer zero, the end of the whole trip.
+    alt:
+      es: El edificio blanco del faro de Fisterra bajo un cielo azul.
+      en: The white Fisterra lighthouse building under a blue sky.
+    autor: Basotxerri
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Cabo_de_Fisterra_-_Faro_-BT-_01.jpg
+  - archivo: fisterra-2.jpg
+    titulo:
+      es: El cabo
+      en: The cape
+    texto:
+      es: Es una lengua de roca que se mete en el mar. Para los romanos, aquí se acababa el mundo conocido.
+      en: It is a tongue of rock reaching into the sea. To the Romans, this was where the known world ended.
+    alt:
+      es: El cabo rocoso con el faro arriba y el mar alrededor.
+      en: The rocky cape with the lighthouse on top and the sea around.
+    autor: amaianos
+    licencia: CC BY 2.0
+    liga: https://commons.wikimedia.org/wiki/File:Faro_de_Fisterra,_Galiza_(Spain).jpg
+  - archivo: fisterra-3.jpg
+    titulo:
+      es: El puerto
+      en: The harbor
+    texto:
+      es: Abajo está el pueblo marinero, con su puerto lleno de barcas. Ahí se subasta el pescado en la lonja.
+      en: Below is the fishing town, its harbor full of boats. The catch is auctioned at the fish market there.
+    alt:
+      es: Puerto con barcas de colores y montes al fondo.
+      en: Harbor with colorful boats and hills behind.
+    autor: Luis Miguel Bugallo Sánchez
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Porto_de_Fisterra_-_Galicia-3.jpg
+    recortada: true
+  historia:
+    es:
+    - El nombre viene del latín «finis terrae», el fin de la tierra. Cuentan que los romanos hallaron en el cabo un altar al sol, levantado por pueblos
+      anteriores.
+    - Los peregrinos medievales ya llegaban hasta aquí. En 1469 se fundó un hospital para atenderlos, frente a la iglesia de Santa María das Areas, que
+      es de finales del siglo XII.
+    - En el siglo XVIII, el rey Carlos III mandó construir el castillo de San Carlos para defender la costa. Hoy es un museo de la pesca.
+    en:
+    - The name comes from the Latin “finis terrae”, the end of the land. It is said the Romans found an altar to the sun on the cape, raised by earlier
+      peoples.
+    - Medieval pilgrims were already coming this far. In 1469 a hospital was founded to care for them, across from the church of Santa María das Areas,
+      from the late 12th century.
+    - In the 18th century King Charles III had the San Carlos castle built to defend the coast. Today it is a fishing museum.
+  fuentes:
+  - https://es.wikipedia.org/wiki/Fisterra
+  - https://es.wikipedia.org/wiki/Cabo_Finisterre
