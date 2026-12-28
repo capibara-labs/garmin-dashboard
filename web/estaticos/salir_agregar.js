@@ -69,7 +69,8 @@
     titulo.className = "dl-t";
     titulo.textContent = T.titulo;
     var texto = document.createElement("p");
-    texto.textContent = form.dataset.confirmar;
+    // the plain confirmation starts with the same question the title already asks
+    texto.textContent = form.dataset.confirmar.replace(T.titulo, "").trim();
     var pregunta = document.createElement("p");
     pregunta.textContent = T.pregunta;
     var lista = document.createElement("ul");

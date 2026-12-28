@@ -127,7 +127,13 @@ def test_handle_visible_only_to_people_who_can_see_the_profile(web_ctx):
     cc = entrar(web_ctx, web_ctx.cliente(), "c@x.com")
     assert cb.get(f"/api/juntos/persona/{a}").json()["usuario"] == handle(web_ctx, a)
     assert ca.get(f"/api/juntos/persona/{a}").json()["usuario"] == handle(web_ctx, a)
-    assert cc.get(f"/api/juntos/persona/{a}").status_code == 404   # no shared group: no profile, so no handle
+    ajeno = cc.get(f"/api/juntos/persona/{a}").json()   # no group, no friendship: only the card the people search already shows
+    assert set(ajeno) == {"limitada", "relacion", "id", "usuario", "nombre", "viste", "yo"} and ajeno["limitada"] is True and ajeno["viste"] == []
+    with web_ctx.sesiones() as db:
+        db.get(Usuario, a).buscable_por_nombre = False
+        db.commit()
+    assert cc.get(f"/api/juntos/persona/{a}").status_code == 404   # not findable by name: no handle for a stranger
+    assert cb.get(f"/api/juntos/persona/{a}").status_code == 200
 
 
 def test_download_includes_handle(web_ctx):
