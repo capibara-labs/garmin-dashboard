@@ -1,31 +1,38 @@
-/* The first-start welcome (/empezar): one full screen, one slide per width. Every slide is as tall as the tallest one. */
-body.pagina > .caja.emp { flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; gap: var(--space-12); padding-block: var(--space-12) var(--space-24); }
+/* The first-start welcome (/empezar): three full screens, one per width, like an app. The drawing takes all the height the text leaves,
+   from edge to edge, and only looks (no taps). */
+body.pagina > .caja.emp { position: relative; flex: 1; max-width: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: var(--space-16); padding-block: 0 var(--space-24); }
 body.pagina > .caja.emp-pie { display: none; }
-.emp-arriba { display: flex; justify-content: flex-end; }
-.emp-arriba form { margin: 0; }
-.emp-pista { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.emp-arriba { position: absolute; z-index: 1; inset: var(--space-12) 0 auto auto; }
+.emp-arriba form, .emp-abajo form { margin: 0; display: grid; }
+.emp-arriba .boton { background: var(--surface); border-radius: var(--radius-pill); padding-inline: var(--space-16); box-shadow: var(--shadow-card); }
+.emp-pista { display: flex; margin-inline: calc(-1 * var(--space-16)); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; }
 .emp-pista::-webkit-scrollbar { display: none; }
-.emp-hoja { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: grid; align-content: start; gap: var(--space-12); padding: var(--space-4); text-align: center; }
+.emp-hoja { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: grid;
+  grid-template-rows: minmax(240px, 1fr) auto; gap: var(--space-24); text-align: center; }
+.emp-texto { display: grid; gap: var(--space-12); width: 100%; max-width: 480px; box-sizing: border-box; margin-inline: auto; padding-inline: var(--space-24); }
 .emp-hoja h2, .emp-hoja p { margin: 0; overflow-wrap: anywhere; }
-/* The drawings are only to look at (no taps), in a box of fixed height that they never stretch. */
-.emp-arte { height: 240px; overflow: hidden; pointer-events: none; }
-.emp-arte .v-mapa { height: 100%; max-width: 100%; margin-inline: auto; border-radius: var(--radius-inner); }
+.emp-hoja h2 { font-size: 28px; line-height: 34px; }
+.emp-hoja p { font-size: var(--text-l); line-height: 26px; }
+.emp-arte { position: relative; overflow: hidden; pointer-events: none; background: var(--viaje-tierra); }
+/* The map is as wide as the screen, so no name is cut; on a tall screen the sea and the land go on above and below it. */
+.emp-arte .v-mapa { position: absolute; inset: 0; aspect-ratio: auto; display: grid; align-items: center; background: none; }
+.emp-arte .v-mapa > svg { width: 100%; height: auto; overflow: visible; }
 .emp-arte .v-rep { display: none; }
-.emp-mono { display: block; height: 100%; aspect-ratio: 100 / 96; max-width: 100%; margin-inline: auto; background: var(--viaje-tierra); border-radius: var(--radius-inner); }
-.emp-reloj { justify-self: center; }
-.emp-cierre { align-content: center; }
-.emp-cierre form { margin: 0; }
-.boton.emp-opcion { display: grid; justify-items: start; gap: var(--space-4); width: 100%; padding: var(--space-16); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--grid); text-align: left; }
-.emp-opcion-t { font: 600 var(--text-l)/22px var(--font-sans); }
-.emp-opcion-x { color: var(--muted); font: 400 var(--text-s)/18px var(--font-sans); }
+.emp-mono { position: absolute; inset: 0; width: 100%; height: 100%; }
 .emp-puntos { display: flex; justify-content: center; gap: var(--space-8); visibility: hidden; }
 .emp-punto { width: var(--space-8); height: var(--space-8); border-radius: var(--radius-pill); background: var(--grid); }
 .emp-punto.actual { background: var(--accent); }
-.emp-abajo { display: grid; }
+.emp-abajo { display: grid; width: 100%; max-width: 480px; margin-inline: auto; }
 .emp-abajo > * { grid-area: 1 / 1; }
-/* Without JS there is only swiping: no dots, no «Siguiente», and «Listo» (the second time around) stays in sight. */
+.emp-listo { display: grid; }
+/* Without JS there is only swiping: no dots, no «Siguiente», and «Listo» stays in sight. */
 .emp-siguiente { visibility: hidden; }
 .emp.con-js .emp-puntos, .emp.con-js .emp-siguiente { visibility: visible; }
 .emp.con-js .emp-listo { visibility: hidden; }
 .emp.con-js.en-ultima .emp-siguiente { visibility: hidden; }
 .emp.con-js.en-ultima .emp-listo { visibility: visible; }
+@media (min-width: 700px) {
+  body.pagina > .caja.emp { max-width: 560px; }
+}

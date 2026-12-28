@@ -1,74 +1,36 @@
 {% extends "base.html" %}
-{% from "componentes.html" import boton %}
 {% block titulo %}{{ t("empezar.titulo") }}{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{{ '/viaje.css'|est }}"><link rel="stylesheet" href="{{ '/estaticos/empezar.css'|est }}">{% endblock %}
 {% block clase %}emp{% endblock %}
 {% block clase_pie %}emp-pie{% endblock %}
 {% block contenido %}
-<div class="emp-arriba">
-{% if otra %}
-  <a class="boton texto chico" href="/">{{ t("empezar.saltar") }}</a>
-{% else %}
-  <form method="post" action="/empezar" data-un-envio>
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="hidden" name="quiero" value="ver">
-    <button class="boton texto chico" type="submit">{{ t("empezar.saltar") }}</button>
-  </form>
-{% endif %}
-</div>
+{% macro salida(clase, texto) %}
+{% if otra %}<a class="{{ clase }}" href="/">{{ texto }}</a>
+{% else %}<form method="post" action="/empezar" data-un-envio>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="{{ clase }}" type="submit">{{ texto }}</button>
+</form>{% endif %}
+{% endmacro %}
+<div class="emp-arriba">{{ salida("boton texto chico", t("empezar.saltar")) }}</div>
 <div class="emp-pista">
+{% for n in (1, 2, 3) %}
   <section class="emp-hoja">
-    <div class="emp-arte" id="emp-arte-1" aria-hidden="true"></div>
-    <h2 class="pag-t">{{ t("empezar.s1_t") }}</h2>
-    <p>{{ t("empezar.s1_x") }}</p>
+    <div class="emp-arte" id="emp-arte-{{ n }}" aria-hidden="true"></div>
+    <div class="emp-texto">
+      <h2 class="pag-t">{{ t("empezar.s" ~ n ~ "_t") }}</h2>
+      <p>{{ t("empezar.s" ~ n ~ "_x") }}</p>
+    </div>
   </section>
-  <section class="emp-hoja">
-    <div class="emp-arte" id="emp-arte-2" aria-hidden="true"></div>
-    <h2 class="pag-t">{{ t("empezar.s2_t") }}</h2>
-    <p>{{ t("empezar.s2_x") }}</p>
-  </section>
-  <section class="emp-hoja">
-    <div class="emp-arte" id="emp-arte-3" aria-hidden="true"></div>
-    <h2 class="pag-t">{{ t("empezar.s3_t") }}</h2>
-    <p>{{ t("empezar.s3_x") }}</p>
-    <button class="boton sec emp-reloj" type="button" hidden>{{ t("empezar.s3_b") }}</button>
-  </section>
-{% if cierre and cierre.tipo == "invita" %}
-  <section class="emp-hoja emp-cierre">
-    <h2 class="pag-t">
-      {%- if cierre.quien %}{{ t("empezar.invita_t", quien=cierre.quien, grupo=cierre.grupo) }}
-      {%- else %}{{ t("empezar.invita_t_sin", grupo=cierre.grupo) }}{% endif -%}
-    </h2>
-    <p>{{ t("empezar.invita_x") }}</p>
-    <form class="pila" method="post" action="/empezar" data-un-envio>
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      {{ boton(t("empezar.unirme"), tipo="submit") }}
-    </form>
-  </section>
-{% elif cierre %}
-  <section class="emp-hoja emp-cierre">
-    <h2 class="pag-t">{{ t("empezar.pregunta_t") }}</h2>
-    {% for quiero in ("amigos", "solo", "ver") %}
-    <form class="pila" method="post" action="/empezar" data-un-envio>
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <input type="hidden" name="quiero" value="{{ quiero }}">
-      <button class="boton emp-opcion" type="submit">
-        <span class="emp-opcion-t">{{ t("empezar." ~ quiero ~ "_t") }}</span>
-        <span class="emp-opcion-x">{{ t("empezar." ~ quiero ~ "_x") }}</span>
-      </button>
-    </form>
-    {% endfor %}
-  </section>
-{% endif %}
+{% endfor %}
 </div>
 <div class="emp-puntos" aria-hidden="true">
-{% for n in range(3 if otra else 4) %}
+{% for n in range(3) %}
   <span class="emp-punto{% if loop.first %} actual{% endif %}"></span>
 {% endfor %}
 </div>
 <div class="emp-abajo">
   <button class="boton emp-siguiente" type="button">{{ t("empezar.siguiente") }}</button>
-  {% if otra %}<a class="boton emp-listo" href="/">{{ t("empezar.listo") }}</a>{% endif %}
+  <div class="emp-listo">{{ salida("boton", t("empezar.unirme_a", grupo=invitacion.grupo) if invitacion else t("empezar.listo")) }}</div>
 </div>
 {% endblock %}
 {% block scripts %}

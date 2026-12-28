@@ -824,11 +824,11 @@ def test_the_welcome_draws_its_three_slides_and_the_carousel_moves(web_ctx, lang
         return box.innerHTML.includes("<svg");
       });
       const steps = [];
-      for (let tap = 0; tap < 4; tap++) {
+      for (let tap = 0; tap < 3; tap++) {
         const dots = [...document.querySelectorAll(".emp-punto")];
         steps.push([dots.findIndex((dot) => dot.classList.contains("actual")), document.querySelector(".emp").classList.contains("en-ultima")]);
         document.querySelector(".emp-siguiente").click();
-        track.scrollLeft = Math.min(track.scrollLeft, 3 * track.clientWidth);
+        track.scrollLeft = Math.min(track.scrollLeft, 2 * track.clientWidth);
         track.dispatchEvent({ type: "scroll" });
       }
       return { art, steps };
@@ -841,4 +841,4 @@ def test_the_welcome_draws_its_three_slides_and_the_carousel_moves(web_ctx, lang
     seen = json.loads(result.stdout.strip().splitlines()[-1])
     assert seen["errores"] == [] and seen["faltan"] == [] and seen["posts"] == [], seen
     assert seen["guion"]["art"] == [True, True, True]
-    assert seen["guion"]["steps"] == [[0, False], [1, False], [2, False], [3, True]]
+    assert seen["guion"]["steps"] == [[0, False], [1, False], [2, True]]

@@ -1,5 +1,5 @@
 // /empezar: the carousel scrolls by itself (CSS scroll-snap); this only keeps the dots and the bottom button in step with it,
-// moves on «Siguiente» and offers «Conectar mi reloj» inside the native apps.
+// moves on «Siguiente». The apps ask to connect the watch by themselves right after signing in.
 (function () {
   "use strict";
   var page = document.querySelector(".emp");
@@ -32,16 +32,4 @@
   window.addEventListener("resize", sync);
   page.classList.add("con-js");
   sync();
-
-  var watchButton = document.querySelector(".emp-reloj");
-  if (watchButton && window.AhiApp && window.AhiApp.conectarReloj) {
-    watchButton.hidden = false;
-    watchButton.addEventListener("click", function () {
-      try {
-        window.AhiApp.conectarReloj();
-      } catch (error) {
-        // no bridge after all: nothing to do
-      }
-    });
-  }
 })();
