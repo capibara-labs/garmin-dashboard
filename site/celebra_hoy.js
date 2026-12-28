@@ -1,25 +1,17 @@
-// Celebrations on Entrenamiento (Hoy), Grupos (Viajes) and Progreso > Cuerpo: what is new for THIS phone, what it says, when it opens.
+// Celebrations on Entrenamiento (Hoy), Grupos (Viajes) and Progreso > Cuerpo: what is new for THIS account, what it says, when it opens.
 // Python decides what is celebrated (`datos.celebraciones.hoy` and `.cuerpo`, the trips of `ui`); here it is compared with what was seen.
 // The trainings' and the trips' celebrations are ONE queue at the top of BOTH tabs until each card is closed (✕) or its days pass (`DIAS`):
-// arrivals and prizes first, then the trainings. InBody shows only on Cuerpo. Memory in localStorage `celebrado-<key>`:
-// { hoy: {id: date}, viajes: {thing: 1}, cuerpo: "date of the last InBody seen", jugadas: { dia, ids } (what played its animation today),
-// primera: {id: local day this phone first showed it} (only of what is still waiting for its ✕) }.
-// Without a key (coach, local build) or storage there is nothing. The pure logic goes apart from the DOM.
+// arrivals and prizes first, then the trainings. InBody shows only on Cuerpo. The memory is `VISTOS` (vistos.js): `c:<id>` per thing
+// (closed = seen), `i:hoy` (the first visit was noted) and `i:cuerpo` (date of the last InBody seen).
+// Without an account key (coach, local build) there is nothing. The pure logic goes apart from the DOM.
 const CELEBRA_HOY = (() => {
-  const DIAS_VISTOS = 21;
   const ESPERA_MS = 1000;
-  /** How many local days each kind stays if nobody closes it, from the day THIS phone first showed it (that day is the first).
+  /** How many local days each kind stays if nobody closes it, from the day the account was first shown it (that day is the first).
    *  The kind is what the id starts with; an arrival or a thing won has no kind in its id. */
   const DIAS = { sesion: 1, record: 2, larga: 2, carrera: 2, semana: 2, plan: 3, inbody: 7 };
   const DIAS_VIAJES = 3;
 
   // ---------- lógica pura ----------
-
-  /** Quita de `vistos` ({id: fecha}) lo de hace más de 21 días respecto a `hoy` (AAAA-MM-DD). */
-  const podar = (vistos, hoy) => {
-    const limite = new Date(Date.parse(`${hoy}T00:00:00Z`) - DIAS_VISTOS * 86400000).toISOString().slice(0, 10);
-    return Object.fromEntries(Object.entries(vistos).filter(([, fecha]) => String(fecha) >= limite));
-  };
 
   /** {id: fecha} de todo lo de la lista, con las sesiones que cubre cada semana (con la fecha de la semana). */
   const marcas = (lista) => {
@@ -35,7 +27,7 @@ const CELEBRA_HOY = (() => {
   /** True if `id`, first shown on `primera`, had its last day before `dia` (both local days, YYYY-MM-DD). */
   const caduco = (id, primera, dia) => (Date.parse(dia) - Date.parse(primera)) / 86400000 >= (DIAS[tipoDe(id)] || DIAS_VIAJES);
 
-  /** Lo de la lista que este teléfono no ha visto (el id de una semana vista no hace falta: sus sesiones van en `cubre`). */
+  /** Lo de la lista que esta cuenta no ha visto (el id de una semana vista no hace falta: sus sesiones van en `cubre`). */
   const nuevas = (lista, vistos) => lista.filter((x) => !(x.id in vistos));
 
   /** Lo que dice la tarjeta: { escena, titulo, lineas, marcas, datos } o null si no hay nada. `nuevas` ya viene en orden de prioridad
@@ -90,7 +82,7 @@ const CELEBRA_HOY = (() => {
 
   /** Lo que se ganó en Viajes: `items` = [{ paso, grupo?, zona, fuente: {viste, foto, reloj} }] (un paso por viaje; `paso.nuevo` = lo cruzaste esta semana) y
    *  `llegadas` = [{ llegada, grupo?, fuente }] (`ui.viaje.llegada` y la de cada `ui.viajes_grupo`, ya elegidas por Python). Solo los `nuevo`, uno por `cosa` y sin los ya
-   *  vistos en este teléfono (`vistos` = {cosa o id de llegada: 1}). Una sola tarjeta: la llegada primero («¡Llegaste a <ruta>!» o, si repites, «¡Ganaste otra vez el sello de <ruta>! ×N»),
+   *  vistos (`vistos` = {cosa o id de llegada: 1}). Una sola tarjeta: la llegada primero («¡Llegaste a <ruta>!» o, si repites, «¡Ganaste otra vez el sello de <ruta>! ×N»),
    *  y una fila por cosa ganada con su botón «Ver»: el sello (con su dibujo) → pasaporte, lo demás → Mi monito.
    *  -> { escena: "cosa", titulo, lineas (the dato, only with one thing and no arrival), filas [{id, texto, href, ver, sello?}], marcas, datos } o null. */
   const contenidoViajes = (items, vistos = {}, llegadas = []) => {
@@ -197,94 +189,59 @@ const CELEBRA_HOY = (() => {
     return salida;
   };
 
-  // ---------- memoria del teléfono ----------
+  // ---------- what was seen (the account's memory: vistos.js) ----------
 
-  const llaveDe = () => {
-    const l = ((((typeof ui === "function" ? ui() : {}).primer_inicio || {}).barras) || {}).llave;
-    return l === undefined || l === null ? null : `celebrado-${l}`;
+  /** The account key; null without one (coach, local build) or when nothing can be remembered. */
+  const llaveDe = () => (VISTOS.listo() ? VISTOS.cuenta() : null);
+  const marca = (id) => VISTOS.leer(`c:${id}`);
+  /** {hoy?: {id: day}, viajes: {id: day}, cuerpo?: "date", primera?: {id: day}}: `hoy` only after the first visit of the account,
+   *  `primera` only of what is still waiting for its ✕. */
+  const leer = () => {
+    const vistas = {}, primera = {};
+    for (const k of VISTOS.claves("c:")) {
+      const m = VISTOS.leer(k), id = k.slice(2);
+      if (m.cerrada) vistas[id] = m.cerrada;
+      else if (m.primera) primera[id] = m.primera;
+    }
+    const cuerpo = VISTOS.leer("i:cuerpo");
+    return { hoy: VISTOS.leer("i:hoy") ? vistas : undefined, viajes: vistas, cuerpo: cuerpo ? cuerpo.valor || "" : undefined, primera };
   };
-  /** { hoy?: {id: fecha}, cuerpo?: "fecha", viajes?: {cosa: 1} } | null (primera vez: sin registro, o roto) | undefined (el teléfono no deja leer).
-   *  Un registro de antes sin `cuerpo` es primera vez para cuerpo; uno sin `hoy` (lo creó Cuerpo), primera vez para Hoy. */
-  const leer = (llave) => {
-    let texto;
-    try { texto = localStorage.getItem(llave); } catch (e) { return undefined; }
-    try {
-      const v = JSON.parse(texto);
-      const objeto = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-      const conocido = objeto(v) && (typeof v.cuerpo === "string"
-        || [v.hoy, v.viajes, v.viajes_primera, v.jugadas, v.primera].some(objeto));
-      return conocido ? v : null;
-    } catch (e) { return null; }
-  };
-  const guardar = (llave, v) => { try { localStorage.setItem(llave, JSON.stringify(v)); return true; } catch (e) { return false; } };
-  /** Mezcla en el registro lo que devuelve `parche(registro)`. */
-  const actualizar = (llave, parche) => {
-    const reg = leer(llave);
-    if (reg !== undefined) guardar(llave, { ...(reg || {}), ...parche(reg || {}) });
-  };
+  const cerrarTodas = (ids) => ids.forEach((id) => VISTOS.marcar(`c:${id}`, { cerrada: true }));
   /** Quita las llaves de la animación anterior (semana-vista-*). */
   const limpiarViejas = () => {
     try {
       for (const k of Object.keys(localStorage).filter((x) => x.startsWith("semana-vista-"))) localStorage.removeItem(k);
     } catch (e) { /* sin almacenamiento: nada que limpiar */ }
   };
-  const hoyIso = (d) => ((d && d.generado) || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
-  const anotar = (llave, nuevasMarcas, hoy) => actualizar(llave, (r) => ({ hoy: podar({ ...(r.hoy || {}), ...nuevasMarcas }, hoy) }));
-  const anotarCuerpo = (llave, fecha) => actualizar(llave, () => ({ cuerpo: fecha }));
-  const anotarViajes = (llave, nuevasMarcas) => actualizar(llave, (r) => ({ viajes: { ...(r.viajes || {}), ...nuevasMarcas } }));
-  /** The phone's local date (YYYY-MM-DD): a card plays its animation the first time each local day. */
+  const anotar = (nuevasMarcas) => {
+    cerrarTodas(Object.keys(nuevasMarcas));
+    VISTOS.marcar("i:hoy", { cerrada: true });
+  };
+  const anotarCuerpo = (fecha) => VISTOS.marcar("i:cuerpo", { cerrada: true, valor: fecha });
+  const anotarViajes = (nuevasMarcas) => cerrarTodas(Object.keys(nuevasMarcas));
+  /** The phone's local date (YYYY-MM-DD). */
   const diaLocal = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
-  /** True (and remembers it) if any of `ids` has not played its animation today; if they all did, the card enters on its final frame. */
-  const juegaHoy = (llave, ids) => {
-    const dia = diaLocal(), antes = (leer(llave) || {}).jugadas;
-    const ya = antes && antes.dia === dia && Array.isArray(antes.ids) ? antes.ids : [];
-    if (ids.every((id) => ya.includes(id))) return false;
-    actualizar(llave, () => ({ jugadas: { dia, ids: [...new Set([...ya, ...ids])] } }));
-    return true;
-  };
-  /** An older record dropped by itself the trip things of an earlier day (`viajes_primera`): they stay seen; it is not used any more. */
-  const pasarViejo = (llave) => {
-    const primera = (leer(llave) || {}).viajes_primera;
-    if (!primera) return;
-    const dia = diaLocal();
-    const caducas = Object.entries(primera).filter(([, visto]) => visto < dia).map(([id]) => [id, 1]);
-    actualizar(llave, (r) => ({ viajes: { ...(r.viajes || {}), ...Object.fromEntries(caducas) }, viajes_primera: undefined }));
-  };
-  /** Notes the day this phone first showed each id (the first one stays). */
-  const anotarPrimera = (llave, ids) => actualizar(llave, (r) => {
-    const dia = diaLocal();
-    return { primera: { ...Object.fromEntries(ids.map((id) => [id, dia])), ...(r.primera || {}) } };
-  });
-  /** What had its last day counts as seen, as if it had been closed: it never comes back. What is seen needs no first day. */
-  const caducar = (llave) => {
-    const r = leer(llave), dia = diaLocal();
-    if (!r || !r.primera) return;
-    const hoy = { ...(r.hoy || {}) }, viajes = { ...(r.viajes || {}) }, quedan = {};
-    let cuerpo = r.cuerpo;
+  /** A card plays its animation only the first time the account is shown it; after that it enters on its final frame. */
+  const estrena = (ids) => !ids.every(marca);
+  /** Notes the day the account was first shown each id (the first one stays). */
+  const anotarPrimera = (ids) => ids.forEach((id) => VISTOS.marcar(`c:${id}`));
+  /** What had its last day counts as seen, as if it had been closed: it never comes back. */
+  const caducar = () => {
+    const r = leer(), dia = diaLocal();
     for (const [id, visto] of Object.entries(r.primera)) {
       const tipo = tipoDe(id), fecha = id.slice("inbody:".length);
-      const yaVista = tipo === "inbody" ? fecha <= (cuerpo || "") : id in (tipo ? hoy : viajes);
-      if (yaVista) continue;
-      if (!caduco(id, visto, dia)) quedan[id] = visto;
-      else if (tipo === "inbody") cuerpo = fecha;
-      else if (tipo) hoy[id] = dia;
-      else viajes[id] = 1;
+      if ((tipo === "inbody" && fecha <= (r.cuerpo || "")) || !caduco(id, visto, dia)) continue;
+      if (tipo === "inbody") anotarCuerpo(fecha);
+      else cerrarTodas([id]);
     }
-    if (Object.keys(quedan).length === Object.keys(r.primera).length) return;
-    const lleno = (x) => (Object.keys(x).length ? x : undefined);
-    actualizar(llave, () => ({ hoy: r.hoy && hoy, viajes: r.viajes ? viajes : lleno(viajes), cuerpo, primera: lleno(quedan) }));
   };
   /** The map scene of an arrival was seen: the Hoy card of that same arrival is seen too
    *  (`id` = `<p|g<id>>-<route>-<direction>-<times>`, the same as `ui.*.llegada.id`). */
   const marcarLlegada = (id) => {
-    const llave = llaveDe();
-    if (llave) anotarViajes(llave, { [id]: 1 });
+    if (llaveDe() !== null) anotarViajes({ [id]: 1 });
   };
-  /** True if this phone has not celebrated `llegada` (`ui.viaje.llegada`, id per arrival) yet; false without a key or storage (nothing to remember with). */
-  const llegadaSinVer = (llegada) => {
-    const llave = llegada && llegada.id ? llaveDe() : null, reg = llave ? leer(llave) : undefined;
-    return reg !== undefined && !((reg || {}).viajes || {})[llegada.id];
-  };
+  /** True if the account has not celebrated `llegada` (`ui.viaje.llegada`, id per arrival) yet; false without anything to remember with. */
+  const llegadaSinVer = (llegada) => !!(llegada && llegada.id) && llaveDe() !== null && !(marca(llegada.id) || {}).cerrada;
   /** Fecha de la última medición InBody que trae el data.json ("" si no hay: cualquier medición futura será nueva). */
   const fechaCuerpo = (d) => ((d.celebraciones || {}).cuerpo || {}).fecha || "";
 
@@ -311,7 +268,7 @@ const CELEBRA_HOY = (() => {
     else donde.prepend(t.nodo);
     if (juega) vibrarApp("festejo");
     t.abrir({ jugar: juega });
-    anotarPrimera(llaveDe(), Object.keys(c.marcas));
+    anotarPrimera(Object.keys(c.marcas));
   }
 
   // ---- Entrenamiento and Grupos: one queue, one card, in both tabs ----
@@ -329,27 +286,26 @@ const CELEBRA_HOY = (() => {
   const deViajes = (reg) => {
     if (!FESTEJO.viajes) return null;
     const u = typeof ui === "function" ? ui() : {};
-    const c = contenidoViajes(pasosViajes(u), { ...(reg || {}).viajes, ...FESTEJO.cerradas }, llegadasViajes(u));
+    const c = contenidoViajes(pasosViajes(u), { ...reg.viajes, ...FESTEJO.cerradas }, llegadasViajes(u));
     return c && { ...c, fuente: "viajes" };
   };
   const deHoy = (reg) => {
     const d = FESTEJO.datos;
-    if (!d || !d.celebraciones || !reg || !reg.hoy) return null;
+    if (!d || !d.celebraciones || !reg.hoy) return null;
     const c = contenido(nuevas(d.celebraciones.hoy || [], { ...reg.hoy, ...FESTEJO.cerradas }));
     return c && { ...c, fuente: "hoy" };
   };
-  /** What this phone has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time. */
+  /** What the account has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time. */
   const cola = () => {
-    const llave = llaveDe(), reg = llave ? leer(llave) : undefined;
-    return reg === undefined ? [] : [deViajes(reg), deHoy(reg)].filter(Boolean);
+    if (llaveDe() === null) return [];
+    const reg = leer();
+    return [deViajes(reg), deHoy(reg)].filter(Boolean);
   };
   const anotarCerrada = (c) => {
     Object.assign(FESTEJO.cerradas, c.marcas);
-    const llave = llaveDe();
-    if (!llave) return;
-    if (c.fuente === "viajes") anotarViajes(llave, c.marcas);
-    else anotar(llave, c.marcas, hoyIso(FESTEJO.datos));
-    caducar(llave);   // its first day is not needed any more
+    if (llaveDe() === null) return;
+    if (c.fuente === "viajes") anotarViajes(c.marcas);
+    else anotar(c.marcas);
   };
   /** The trip card draws the runner and the stamp: those files load first. If one fails, that part simply has no drawing. */
   const dibujosListos = () => {
@@ -366,14 +322,15 @@ const CELEBRA_HOY = (() => {
   };
   /** The ids of the open card that are over: seen, past their last day, or (the trainings) no longer sent by Python. */
   const pasadas = () => {
-    const a = FESTEJO.actual, llave = llaveDe(), reg = llave ? leer(llave) || {} : null, d = FESTEJO.datos;
-    if (!reg) return a.ids;   // not this person's any more
-    const vistas = { ...(reg.viajes || {}), ...(reg.hoy || {}) };
+    const a = FESTEJO.actual, d = FESTEJO.datos;
+    if (llaveDe() === null) return a.ids;   // not this person's any more
+    const vistas = leer().viajes;
     const manda = a.fuente === "hoy" && d && d.celebraciones ? marcas(d.celebraciones.hoy || []) : null;
     return a.ids.filter((id) => id in vistas || (manda && !(id in manda)));
   };
   /** What should open next: null with nothing new, or when the open card already says exactly what is left. */
   const porAbrir = (lista) => {
+    if (VISTOS.esCopia()) return null;   // an old copy of the data opens nothing new: the fresh answer does
     if (!abiertaEn(FESTEJO)) return lista[0] || null;
     const a = FESTEJO.actual, misma = lista.find((c) => c.fuente === a.fuente);
     return misma && (pasadas().length || !idsDe(misma).every((id) => a.ids.includes(id))) ? misma : null;
@@ -386,14 +343,14 @@ const CELEBRA_HOY = (() => {
     FESTEJO.espera = 0;
     const donde = dondeFestejo(), c = donde ? porAbrir(cola()) : null;
     if (!c || (c.fuente === "viajes" && !dibujosListos())) return;
-    abrir(FESTEJO, donde, c, { juega: juegaHoy(llaveDe(), idsDe(c)), alFin: () => {},
+    abrir(FESTEJO, donde, c, { juega: estrena(idsDe(c)), alFin: () => {},
       alCerrar: () => { anotarCerrada(c); abrirFestejo(); contarMas(cola()); } });   // closing one opens the next at once
     contarMas(cola());
   }
 
   /** Puts the open card at the top of the tab in view (the same node: it never plays again) and waits to open what is next. */
   function revisarFestejo() {
-    if (llaveDe()) caducar(llaveDe());
+    if (llaveDe() !== null) caducar();
     const donde = dondeFestejo(), lista = cola();
     if (abiertaEn(FESTEJO)) {
       const a = FESTEJO.actual;
@@ -411,21 +368,20 @@ const CELEBRA_HOY = (() => {
   }
 
   let limpias = false;
-  /** After painting Hoy or Viajes with `d` (data.json): the first visit of a phone only notes what there is; then the card, if any. */
+  /** After painting Hoy or Viajes with `d` (data.json): the first visit of an account only notes what there is; then the card, if any. */
   function pintar(d) {
     if (!limpias) { limpias = true; limpiarViejas(); }
-    const llave = llaveDe(), reg = llave ? leer(llave) : undefined;
     FESTEJO.viajes = true;
-    if (reg !== undefined) pasarViejo(llave);
     if (d && d.celebraciones) {
       FESTEJO.datos = d;
-      const lista = d.celebraciones.hoy || [], hoy = hoyIso(d);
-      if (reg !== undefined) {
-        if (!reg || reg.cuerpo === undefined) anotarCuerpo(llave, fechaCuerpo(d));   // the first visit to the app already notes InBody
-        if (!reg || !reg.hoy) anotar(llave, marcas(lista), hoy);
+      const lista = d.celebraciones.hoy || [];
+      if (llaveDe() !== null && !VISTOS.esCopia()) {
+        const reg = leer();
+        if (reg.cuerpo === undefined) anotarCuerpo(fechaCuerpo(d));   // the first visit to the app already notes InBody
+        if (!reg.hoy) anotar(marcas(lista));
         else {
           const nuevo = nuevas(lista, reg.hoy);
-          if (nuevo.length && !contenido(nuevo)) anotar(llave, marcas(nuevo), hoy);   // only sessions another week already covers
+          if (nuevo.length && !contenido(nuevo)) anotar(marcas(nuevo));   // only sessions another week already covers
         }
       }
     } else if (d) FESTEJO.datos = null;
@@ -449,14 +405,13 @@ const CELEBRA_HOY = (() => {
   function abrirCuerpo() {
     CUERPO.espera = 0;
     if (!CUERPO.pendiente || !cuerpoSeVe()) return;
-    const { contenido: c, fecha, llave } = CUERPO.pendiente;
+    const { contenido: c, fecha } = CUERPO.pendiente;
     CUERPO.pendiente = null;
-    abrir(CUERPO, $("prog-cuerpo"), c, { juega: juegaHoy(llave, idsDe(c)), alFin: () => {}, alCerrar: () => anotarCuerpo(llave, fecha) });
+    abrir(CUERPO, $("prog-cuerpo"), c, { juega: estrena(idsDe(c)), alFin: () => {}, alCerrar: () => anotarCuerpo(fecha) });
   }
   function revisarCuerpo() {
-    const llave = llaveDe();
-    if (llave) caducar(llave);
-    const visto = ((llave && leer(llave)) || {}).cuerpo || "", pasada = (ids) => ids.every((id) => id.slice("inbody:".length) <= visto);
+    if (llaveDe() !== null) caducar();
+    const visto = (llaveDe() !== null && leer().cuerpo) || "", pasada = (ids) => ids.every((id) => id.slice("inbody:".length) <= visto);
     if (abiertaEn(CUERPO) && pasada(CUERPO.actual.ids)) {   // its days passed with the page open
       CUERPO.actual.cerrada = true;
       CUERPO.actual.nodo.remove();
@@ -466,16 +421,15 @@ const CELEBRA_HOY = (() => {
   }
   /** Al pintar Progreso > Cuerpo. Solo celebra una medición más nueva que la última vista. */
   function pintarCuerpo(d) {
-    if (llaveDe()) caducar(llaveDe());
-    const llave = llaveDe(), reg = llave && d.celebraciones ? leer(llave) : undefined;
+    if (llaveDe() !== null) caducar();
     CUERPO.pendiente = null;
-    if (reg !== undefined) {
-      const cuerpo = d.celebraciones.cuerpo, fecha = fechaCuerpo(d), primera = !reg || reg.cuerpo === undefined;
+    if (llaveDe() !== null && d.celebraciones && !VISTOS.esCopia()) {
+      const reg = leer(), cuerpo = d.celebraciones.cuerpo, fecha = fechaCuerpo(d), primera = reg.cuerpo === undefined;
       const c = !primera && fecha > reg.cuerpo ? contenidoCuerpo(cuerpo) : null;
-      if (primera || (fecha > reg.cuerpo && !c)) anotarCuerpo(llave, fecha);   // first time here, or nothing better: only noted
+      if (primera || (fecha > reg.cuerpo && !c)) anotarCuerpo(fecha);   // first time here, or nothing better: only noted
       if (!primera && abiertaEn(CUERPO)) $("prog-cuerpo").prepend(CUERPO.actual.nodo);
       const yaDicho = !!c && !!CUERPO.actual && Object.keys(c.marcas).every((id) => CUERPO.actual.ids.includes(id));
-      if (c && !yaDicho) CUERPO.pendiente = { contenido: c, fecha, llave };
+      if (c && !yaDicho) CUERPO.pendiente = { contenido: c, fecha };
     }
     clearTimeout(CUERPO.espera);
     CUERPO.espera = 0;
@@ -492,6 +446,6 @@ const CELEBRA_HOY = (() => {
     || (cuerpoSeVe() && (!!CUERPO.pendiente || abiertaEn(CUERPO)));
 
   return {
-    hayTarjeta, podar, marcas, nuevas, contenido, contenidoCuerpo, contenidoViajes, pasosViajes, llegadasViajes,
+    hayTarjeta, marcas, nuevas, contenido, contenidoCuerpo, contenidoViajes, pasosViajes, llegadasViajes,
     llegadaSinVer, marcarLlegada, pintar, pintarCuerpo, pintarViajes, quitarViajes, revisar };
 })();

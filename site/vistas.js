@@ -607,6 +607,7 @@ async function iniciar() {
       if (!resp.ok) throw new Error(`data.json: ${resp.status}`);
       datos = await resp.json();
       datosDesde = Date.now();
+      VISTOS.respuesta(resp);
       // Idioma: el de data.json (lo manda la web); sin él, el del navegador.
       const idioma = idiomaDe(datos.idioma || navigator.language);
       avisarTemaApp(temaActual());
@@ -672,8 +673,10 @@ async function recargarDatos(soloViaje = false) {
   try {
     const resp = await pedirDatosNuevos();
     if (!resp.ok) return;
+    VISTOS.respuesta(resp);
     if (soloViaje === true) {
       const nuevo = await resp.json();
+      if (nuevo.ui && nuevo.ui.vistos) datos.ui.vistos = nuevo.ui.vistos;
       if (nuevo.ui && nuevo.ui.viaje) datos.ui.viaje = nuevo.ui.viaje;
       else delete datos.ui.viaje;
       datos.ui.novedades = (nuevo.ui && nuevo.ui.novedades) || [];
@@ -726,6 +729,7 @@ async function refrescarTodo() {
   const resp = await pedirDatosNuevos();
   if (!resp.ok) return false;
   const nuevos = await resp.json();
+  VISTOS.respuesta(resp);
   const hayGrupos = Number((nuevos.ui || {}).grupos || 0) > 0 || nGrupos() > 0;
   const lista = hayGrupos ? await (pedidoLista || grupoGet("/api/grupos").catch(() => null)) : null;
   amigosOlvidar();   // the people lists are old now; the direct chats are asked again beside the groups (only with friends)

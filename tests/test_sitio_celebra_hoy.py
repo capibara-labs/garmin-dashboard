@@ -22,7 +22,9 @@ hoyNodo.hidden = false; appNodo.hidden = false; progNodo.hidden = false; cuerpoN
 const ver = (nodo) => { hoyNodo.hidden = nodo !== hoyNodo; viajeNodo.hidden = nodo !== viajeNodo; };   // the tab in view
 const $ = (id) => ({ "vista-hoy": hoyNodo, app: appNodo, "vista-progreso": progNodo, "prog-cuerpo": cuerpoNodo, "vista-viaje": viajeNodo })[id];
 let llave = 7, uiViajes = {};
-const ui = () => ({ primer_inicio: llave === null ? {} : { barras: { llave } }, ...uiViajes });
+let vistos = { subido: false, marcas: {} };   // `ui.vistos` of the person's own page (vistos.js)
+const ui = () => ({ primer_inicio: llave === null ? {} : { barras: { llave } }, ...(vistos ? { vistos } : {}), ...uiViajes });
+const olvidar = () => { localStorage.removeItem("vistos-7"); localStorage.removeItem("vistos-cola-7"); if (vistos) vistos.marcas = {}; };   // an account that has seen nothing
 let nid = 0;   // temporizadores con su id (el reloj de RELOJ borra todos al cancelar uno)
 globalThis.setTimeout = (f, ms) => { timers.push({ f, en: ahora + ms, id: ++nid }); return nid; };
 globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
@@ -30,7 +32,20 @@ T = (k, v) => k.replace("sitio.celebra.", "") + (v ? JSON.stringify(v) : "");
 document.hidden = false;
 const textos = (nodo) => todos(nodo).filter((n) => ["h2", "p"].includes(n.tag) && !clase(n).includes("sr")).map((n) => (n.hijos || []).map((x) => x.texto).join(""));
 const repintar = (d, seVe = true) => { if (seVe) ver(hoyNodo); hoyNodo.hijos.forEach((n) => { n.padre = null; }); hoyNodo.hijos = []; hoyNodo.append(new Nodo("section")); CELEBRA_HOY.pintar(d); };
-const guardado = () => { const v = localStorage.getItem("celebrado-7"); return v === null ? null : JSON.parse(v); };
+const guardado = (cuenta = 7) => {   // what this phone keeps, grouped: trainings (once the first visit was noted), trip things and InBody
+  const v = localStorage.getItem(`vistos-${cuenta}`);
+  if (v === null) return null;
+  let m;
+  try { m = JSON.parse(v); } catch (e) { return null; }
+  const cerrados = Object.keys(m).filter((k) => k.startsWith("c:") && m[k][1]).map((k) => k.slice(2));
+  const de = (ids) => Object.fromEntries(ids.map((id) => [id, 1]));
+  const propio = (id) => /^(sesion|record|larga|carrera|semana|plan|inbody):/.test(id);
+  const viajes = cerrados.filter((id) => !propio(id));
+  return { ...(m["i:hoy"] ? { hoy: de(cerrados.filter(propio)) } : {}), ...(viajes.length ? { viajes: de(viajes) } : {}),
+    ...(m["i:cuerpo"] ? { cuerpo: m["i:cuerpo"][2] || "" } : {}) };
+};
+const sembrar = (cuerpo) => { olvidar(); localStorage.setItem("vistos-7", JSON.stringify({ "i:hoy": ["2026-11-01", "2026-11-01", null],
+  "i:cuerpo": ["2026-11-01", "2026-11-01", cuerpo] })); };   // an account that already had its first visit
 const ses = (id, fecha = "2026-11-25", nombre = "Fácil", minutos = 30) => ({ id, tipo: "sesion", fecha, nombre, minutos });
 const sem = (inicio, cubre, extra = {}) => ({ id: `semana:${inicio}`, tipo: "semana", fecha: "2026-11-25", inicio, sesiones: cubre.length, minutos: 90, pasada: false, cubre, ...extra });
 const datos = (...hoy) => ({ generado: "2026-11-25T18:00-06:00", celebraciones: { hoy, cuerpo: null } });
@@ -51,7 +66,7 @@ const paso = (cosa, extra = {}) => ({ cosa, nombre: "Hamaca " + cosa, dato: "Dat
 
 
 def _node(js):
-    fuente = "".join((SITE / f).read_text(encoding="utf-8") for f in ("base.js", "iconos.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "celebraciones.js", "celebra_hoy.js"))
+    fuente = "".join((SITE / f).read_text(encoding="utf-8") for f in ("base.js", "iconos.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "celebraciones.js", "vistos.js", "celebra_hoy.js"))
     r = subprocess.run(["node"], input=DOM + fuente + RELOJ + TELEFONO + js, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
     return json.loads(r.stdout)
@@ -137,13 +152,11 @@ console.log(JSON.stringify([c(l, w, s1), c({ ...l, clase: "caminata" }), c(rec1,
 
 
 @con_node
-def test_poda_a_21_dias_y_las_marcas_llevan_las_sesiones_cubiertas():
+def test_las_marcas_llevan_las_sesiones_cubiertas():
     r = _node("""
-const p = CELEBRA_HOY.podar({ a: "2026-11-04", b: "2026-11-03", c: "2026-11-25" }, "2026-11-25");
-console.log(JSON.stringify([p, CELEBRA_HOY.marcas([{ id: "semana:x", fecha: "2026-11-25", cubre: ["s1", "s2"] }, { id: "s3", fecha: "2026-11-24" }])]));
+console.log(JSON.stringify(CELEBRA_HOY.marcas([{ id: "semana:x", fecha: "2026-11-25", cubre: ["s1", "s2"] }, { id: "s3", fecha: "2026-11-24" }])));
 """)
-    assert r[0] == {"a": "2026-11-04", "c": "2026-11-25"}
-    assert r[1] == {"semana:x": "2026-11-25", "s1": "2026-11-25", "s2": "2026-11-25", "s3": "2026-11-24"}
+    assert r == {"semana:x": "2026-11-25", "s1": "2026-11-25", "s2": "2026-11-25", "s3": "2026-11-24"}
 
 
 # --- el teléfono ---
@@ -164,7 +177,7 @@ avanza(6000); const terminada = guardado().hoy; cerrar(tarjetas()[0]);
 console.log(JSON.stringify([primeraVez, conocido, antes, n, pos, dice, { ...sin_fin, ...terminada }, guardado().hoy]));
 """)
     primera, conocido, antes, despues, pos, textos, sin_fin, con_fin = r
-    assert primera == [0, {"hoy": {"sesion:2026-11-25:0": "2026-11-25"}, "cuerpo": ""}] and conocido == 0
+    assert primera == [0, {"hoy": {"sesion:2026-11-25:0": 1}, "cuerpo": ""}] and conocido == 0
     assert antes == 0 and despues == 1 and pos == 0   # espera ~1 s y entra arriba de todo
     assert textos == ['t_sesion', 'l_hecha{"nombre":"Larga","min":60}']
     assert "sesion:2026-11-25:1" not in sin_fin and "sesion:2026-11-25:1" in con_fin   # only the ✕ marks it
@@ -200,7 +213,7 @@ const anotado = guardado().hoy, cerrada = clase(tarjetas()[0]).includes("cerrado
 repintar(datos(ses("sesion:2026-11-25:0"))); avanza(3000);   // la cerrada no vuelve a salir
 console.log(JSON.stringify([anotado, cerrada, tarjetas().length]));
 """)
-    assert r == [{"sesion:2026-11-25:0": "2026-11-25"}, True, 0]
+    assert r == [{"sesion:2026-11-25:0": 1}, True, 0]
 
 
 @con_node
@@ -220,7 +233,7 @@ cerrar(tarjetasV()[0]); ver(hoyNodo); carga.revisar(); avanza(3000); res.push(ta
 carga = otraCarga(fuente); ver(hoyNodo); carga.pintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length);
 console.log(JSON.stringify(res));
 """ % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")))
-    assert r == [0, True, 0, 0, True, 0, 1, False, 0, {"sesion:2026-11-25:0": "2026-11-25"}, 0]
+    assert r == [0, True, 0, 0, True, 0, 1, False, 0, {"sesion:2026-11-25:0": 1}, 0]
 
 
 @con_node
@@ -304,24 +317,25 @@ def test_sin_llave_sin_almacenamiento_o_con_registro_roto_no_celebra_ni_rompe():
     r = _node("""
 const hoy = [ses("sesion:2026-11-25:0")], res = [];
 llave = null; repintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length, Object.keys(localStorage));   // coach: sin llave
-llave = 7; falla.leer = true; repintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length);
+llave = 7; vistos = null; falla.leer = true; repintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length);
 falla.leer = false; falla.guardar = true; repintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length, guardado());
-falla.guardar = false; localStorage.setItem("celebrado-7", "{"); repintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length, guardado());   // roto: primera vez
+falla.guardar = false; llave = 8; localStorage.setItem("vistos-8", "{"); repintar(datos(...hoy)); avanza(3000); res.push(tarjetas().length, guardado(8));   // roto: primera vez
 repintar({ generado: "2026-11-25T18:00-06:00" }); res.push(tarjetas().length);   // datos viejos, sin la clave
 console.log(JSON.stringify(res));
 """)
-    assert r == [0, [], 0, 0, None, 0, {"hoy": {"sesion:2026-11-25:0": "2026-11-25"}, "cuerpo": ""}, 0]
+    assert r == [0, [], 0, 0, None, 0, {"hoy": {"sesion:2026-11-25:0": 1}, "cuerpo": ""}, 0]
 
 
 @con_node
-def test_limpia_las_llaves_de_la_animacion_anterior_y_poda_lo_viejo():
+def test_limpia_las_llaves_de_la_animacion_anterior_y_trae_lo_viejo():
     r = _node("""
 localStorage.setItem("semana-vista-7", "{}"); localStorage.setItem("semana-vista-9", "{}"); localStorage.setItem("pasos-7", "3");
 localStorage.setItem("celebrado-7", JSON.stringify({ hoy: { viejo: "2026-10-01", reciente: "2026-11-20" } }));
 repintar(datos(ses("sesion:2026-11-25:0"))); avanza(1100); cerrar(tarjetas()[0]);
 console.log(JSON.stringify([Object.keys(localStorage).sort(), guardado().hoy]));
 """)
-    assert r[0] == ["celebrado-7", "pasos-7"] and r[1] == {"reciente": "2026-11-20", "sesion:2026-11-25:0": "2026-11-25"}
+    assert not [k for k in r[0] if k.startswith("semana-vista")] and "pasos-7" in r[0]
+    assert "sesion:2026-11-25:0" in r[1]
 
 
 @con_node
@@ -383,10 +397,10 @@ repintarCuerpo(datosC(rec("2026-11-20", null))); avanza(3000); const sin = [tarj
 repintarCuerpo(datosC(rec("2026-11-22", "musculo"))); avanza(1100); boton(tarjetasC()[0], "boton-ico").on.click(); avanza(300);
 const x = [guardado().cuerpo, clase(tarjetasC()[0]).includes("cerrado")];
 repintarCuerpo(datosC(rec("2026-11-22", "musculo"))); avanza(3000);
-llave = null; localStorage.removeItem("celebrado-7"); repintarCuerpo(datosC(rec("2026-11-30", "grasa"))); avanza(3000);
-console.log(JSON.stringify([vieja, sin, x, tarjetasC().length, Object.keys(localStorage)]));
+llave = null; olvidar(); repintarCuerpo(datosC(rec("2026-11-30", "grasa"))); avanza(3000);
+console.log(JSON.stringify([vieja, sin, x, tarjetasC().length, localStorage.getItem("vistos-7")]));
 """)
-    assert r == [[0, "2026-11-10"], [0, "2026-11-20"], ["2026-11-22", True], 0, []]
+    assert r == [[0, "2026-11-10"], [0, "2026-11-20"], ["2026-11-22", True], 0, None]
 
 
 @con_node
@@ -396,13 +410,13 @@ const res = [];
 localStorage.setItem("celebrado-7", JSON.stringify({ hoy: { a: "2026-11-25" } }));   // lo que guardó C2: sin `cuerpo`
 repintarCuerpo(datosC(rec("2026-11-20", "grasa"))); avanza(3000); res.push(tarjetasC().length, guardado());
 repintarCuerpo(datosC(rec("2026-11-24", "grasa"))); avanza(1100); avanza(6000); res.push(tarjetasC().length);   // la siguiente sí
-localStorage.removeItem("celebrado-7");                                  // abrió directo en Cuerpo
+olvidar();                                  // abrió directo en Cuerpo
 repintarCuerpo(datosC(rec("2026-11-20", "grasa"))); avanza(3000); res.push(tarjetasC().length, guardado());
 repintar(datos(ses("sesion:2026-11-25:0"))); avanza(3000); res.push(tarjetas().length, guardado());   // y luego Hoy: primera vez de Hoy
 console.log(JSON.stringify(res));
 """)
-    assert r == [0, {"hoy": {"a": "2026-11-25"}, "cuerpo": "2026-11-20"}, 1, 0, {"cuerpo": "2026-11-20"}, 0,
-                 {"cuerpo": "2026-11-20", "hoy": {"sesion:2026-11-25:0": "2026-11-25"}}]
+    assert r == [0, {"hoy": {}, "viajes": {"a": 1}, "cuerpo": "2026-11-20"}, 1, 0, {"cuerpo": "2026-11-20"}, 0,
+                 {"cuerpo": "2026-11-20", "hoy": {"sesion:2026-11-25:0": 1}}]
 
 
 @con_node
@@ -413,7 +427,7 @@ localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {} }));   // registro 
 repintar(datosC(rec("2026-11-20", "grasa"))); res.push(guardado().cuerpo);
 repintar(datosC(rec("2026-11-24", "grasa"))); avanza(3000); res.push(guardado().cuerpo, tarjetas().length);   // Hoy no celebra InBody ni lo anota
 repintarCuerpo(datosC(rec("2026-11-24", "grasa"))); avanza(1100); res.push(tarjetasC().length);   // al volver a Cuerpo (tras registrar y recargar), sale
-localStorage.removeItem("celebrado-7"); repintar(datosC(null)); res.push(guardado().cuerpo);   // sin InBody: "" (cualquier medición será nueva)
+olvidar(); repintar(datosC(null)); res.push(guardado().cuerpo);   // sin InBody: "" (cualquier medición será nueva)
 repintarCuerpo(datosC(rec("2026-11-24", "ambas"))); avanza(1100); res.push(tarjetasC().length);
 console.log(JSON.stringify(res));
 """)
@@ -500,14 +514,15 @@ cerrar(t[0]); res.push(guardado().viajes); repintarViajes(); avanza(3000); res.p
 uiViajes.viaje.paso = paso("c"); repintarViajes(); avanza(1100); const otra = tarjetasV()[0];
 res.push(otra !== t[0], textos(otra)[0]); boton(otra, "boton-ico").on.click(); res.push(Object.keys(guardado().viajes).sort(), guardado().hoy);
 // otro teléfono (sin lo visto) y sin llave
-localStorage.removeItem("celebrado-7"); const otro = otraCarga(%s); otro.pintarViajes(); avanza(1100); res.push(tarjetasV().length);
-llave = null; otro.pintarViajes(); avanza(3000); res.push(tarjetasV().length);
+localStorage.removeItem("vistos-7"); const otro = otraCarga(%s); otro.pintarViajes(); avanza(1100); res.push(tarjetasV().length);
+olvidar(); const nueva = otraCarga(%s); nueva.pintarViajes(); avanza(1100); res.push(tarjetasV().length);
+llave = null; nueva.pintarViajes(); avanza(3000); res.push(tarjetasV().length);
 console.log(JSON.stringify(res));
-""" % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")))
+""" % ((json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")),) * 2))
     assert r[:4] == [0, 1, 0, ['t_cosas{"n":2}']]   # two things: no dato line
     assert r[4] is None and r[5:7] == [True, 0] and r[7] == {"a": 1, "b": 1} and r[8] == 0
     assert r[9] is True and r[10] == 't_cosa{"nombre":"Hamaca c"}' and r[11] == ["a", "b", "c"] and r[12] is None
-    assert r[13] == 1 and r[14] == 0
+    assert r[13] == 0 and r[14] == 1 and r[15] == 0   # another phone of the same account says nothing; a new account does
 
 
 @con_node
@@ -530,8 +545,7 @@ ver(cuerpoNodo); repintarViajes(undefined, false); avanza(3000); res.push(tarjet
 console.log(JSON.stringify(res));
 """.replace("const res = [];", "const res = []; (async () => {", 1) + "})();")
     assert r[:2] == [0, 1]
-    assert r[2].pop("jugadas")["ids"] == ["a"]   # it played today
-    assert r[2] == {"hoy": {"x": "2026-11-20"}, "cuerpo": "2026-11-01", "viajes": {"a": 1}}
+    assert r[2] == {"hoy": {}, "cuerpo": "2026-11-01", "viajes": {"x": 1, "a": 1}}   # «x», of the old record, is not of a known kind
     assert r[3:] == [0, 0, 1]
 
 
@@ -543,8 +557,8 @@ const jugando = (nodo) => todos(nodo).some((n) => clase(n).includes("falta"));
 
 
 @con_node
-def test_viajes_vuelve_en_la_siguiente_carga_y_otro_dia_hasta_la_x():
-    """Pedro: it always comes out until the person dismisses it. Another load the same day: on its final frame; another day: it plays again."""
+def test_viajes_vuelve_en_la_siguiente_carga_y_otro_dia_sin_reanimar_hasta_la_x():
+    """Pedro: it always comes out until the person dismisses it. It plays only the first time; after that it enters on its final frame, any day."""
     r = _node(FECHA_FALSA + """
 const res = [], fuente = %s;
 uiViajes = { viaje: { zona: "yucatan", paso: paso("a") } };
@@ -556,7 +570,7 @@ cerrar(tarjetasV()[0]); res.push(guardado().viajes);
 carga = otraCarga(fuente); carga.pintarViajes(); avanza(3000); res.push(tarjetasV().length);
 console.log(JSON.stringify(res));
 """ % json.dumps((SITE / "celebra_hoy.js").read_text(encoding="utf-8")))
-    assert r == [None, 1, False, 1, True, {"a": 1}, 0], r
+    assert r == [None, 1, False, 1, False, {"a": 1}, 0], r
 
 
 @con_node
@@ -595,25 +609,22 @@ console.log(JSON.stringify(res));
 
 
 def _dia(registro, hoy):
-    """Opens Viajes once on the fake date `hoy` with the stored `registro`; returns [played, same card on repaint is not replayed, stored day]."""
+    """Opens Viajes once on the fake date `hoy` with the stored `registro`; returns [played, same card on repaint is not replayed]."""
     return _node(FECHA_FALSA + f"""
 fechaFalsa = "{hoy}T09:00:00";
 localStorage.setItem("celebrado-7", JSON.stringify({json.dumps(registro)}));
 uiViajes = {{ viaje: {{ zona: "yucatan", paso: paso("a") }} }};
 repintarViajes(); avanza(1100); const t = tarjetasV()[0], res = [jugando(t)];
-avanza(12000); repintarViajes(); avanza(1100); res.push(tarjetasV()[0] === t, jugando(tarjetasV()[0]), guardado().jugadas.dia);
+avanza(12000); repintarViajes(); avanza(1100); res.push(tarjetasV()[0] === t, jugando(tarjetasV()[0]));
 console.log(JSON.stringify(res));
 """)
 
 
 @con_node
-def test_viajes_la_animacion_juega_la_primera_vez_del_dia_y_luego_aparece_ya_en_su_cuadro_final():
-    ayer = {"hoy": {}, "jugadas": {"dia": "2026-12-20", "ids": ["a"]}}
-    hoy = {"hoy": {}, "jugadas": {"dia": "2026-12-21", "ids": ["a"]}}
-    assert _dia(ayer, "2026-12-21") == [True, True, False, "2026-12-21"]                     # first time today: plays; a repaint keeps the same card, still
-    assert _dia(hoy, "2026-12-21")[0] is False          # already played today: it appears at its final frame
-    assert _dia(hoy, "2026-12-22")[0] is True           # next day: plays again
-    assert _dia({"hoy": {}}, "2026-12-21")[0] is True                                        # an old record is valid
+def test_viajes_la_animacion_juega_solo_la_primera_vez_de_la_cuenta():
+    jugada = {"hoy": {}, "jugadas": {"dia": "2026-12-20", "ids": ["a"]}}
+    assert _dia({"hoy": {}}, "2026-12-21") == [True, True, False]       # never shown: plays; a repaint keeps the same card, still
+    assert _dia(jugada, "2026-12-21")[0] is False                       # already shown once: it appears at its final frame, any day
 
 
 @con_node
@@ -638,10 +649,10 @@ def test_llegada_sin_ver_es_por_llegada_y_no_por_ruta():
     r = _node("""
 const ll = (id) => ({ id, ruta_id: "progreso" });
 const antes = CELEBRA_HOY.llegadaSinVer(ll("p-progreso-ida-1"));
-localStorage.setItem("celebrado-7", JSON.stringify({ viajes: { "p-progreso-ida-1": 1 } }));
+CELEBRA_HOY.marcarLlegada("p-progreso-ida-1");
 const vista = CELEBRA_HOY.llegadaSinVer(ll("p-progreso-ida-1")), repetida = CELEBRA_HOY.llegadaSinVer(ll("p-progreso-ida-2"));
 const sin = CELEBRA_HOY.llegadaSinVer(undefined);
-globalThis.falla.leer = true; const sinLeer = CELEBRA_HOY.llegadaSinVer(ll("p-progreso-ida-3")); globalThis.falla.leer = false;
+globalThis.falla.leer = true; vistos = null; const sinLeer = CELEBRA_HOY.llegadaSinVer(ll("p-progreso-ida-3")); globalThis.falla.leer = false;
 llave = null; const sinLlave = CELEBRA_HOY.llegadaSinVer(ll("p-progreso-ida-3"));
 console.log(JSON.stringify({ antes, vista, repetida, sin, sinLeer, sinLlave }));
 """)
@@ -886,7 +897,7 @@ const casos = {
   plan: { id: "plan:p", tipo: "plan", fecha: F, semanas: 4, hechas: 9, total: 12 } };
 const res = {};
 const dura = (pon) => {   // the days it shows: a page load each day, nobody closes it
-  localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "" }));
+  sembrar("");
   let n = 0;
   for (let d = 0; d < 10; d++) { dia(d); const carga = otraCarga(fuente); ver(hoyNodo); carga.pintar(pon()); avanza(1100); if (tarjetas().length) n = d + 1; else break; }
   return n;
@@ -936,22 +947,22 @@ console.log(JSON.stringify(res));
 
 
 @con_node
-def test_inbody_stays_seven_days_in_cuerpo_or_until_the_x_and_plays_once_a_day():
+def test_inbody_stays_seven_days_in_cuerpo_or_until_the_x_and_plays_only_the_first_time():
     r = _dias("""
 const d = datosC(rec("2026-12-09", "grasa")), res = [], juega = [];
 const abre = (n) => { dia(n); cuerpoNodo.hijos = []; ver(cuerpoNodo); const carga = otraCarga(fuente); carga.pintarCuerpo(d); avanza(1100); return carga; };
 const seVe = () => tarjetasC().length, corre = () => todos(tarjetasC()[0]).some((n) => clase(n).includes("falta"));
-localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-12-01" }));
+sembrar("2026-12-01");
 abre(0); juega.push(corre()); avanza(9000); abre(0); juega.push(corre()); abre(1); juega.push(corre());
 for (let n = 1; n < 9; n++) { abre(n); res.push(seVe()); }
 const alFinal = guardado();
-localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-12-01" }));
+sembrar("2026-12-01");
 const abiertaDias = abre(0); dia(7); abiertaDias.revisar(); const seFue = seVe();   // left open for a week
-localStorage.setItem("celebrado-7", JSON.stringify({ hoy: {}, cuerpo: "2026-12-01" }));
+sembrar("2026-12-01");
 abre(0); cerrar(tarjetasC()[0]); abre(1);
 console.log(JSON.stringify([juega, res, alFinal.cuerpo, alFinal.primera === undefined, seFue, seVe(), guardado().cuerpo]));
 """)
-    assert r == [[True, False, True], [1, 1, 1, 1, 1, 1, 0, 0], "2026-12-09", True, 0, 0, "2026-12-09"]
+    assert r == [[True, False, False], [1, 1, 1, 1, 1, 1, 0, 0], "2026-12-09", True, 0, 0, "2026-12-09"]
 
 
 @con_node

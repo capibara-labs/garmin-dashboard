@@ -2,7 +2,7 @@
    La copia de data.json se borra al salir, al borrar la cuenta, al entrar y cuando la sesión ya no vale (`olvidar`).
    Nunca responde un POST (los de entrar y salir solo los mira), ni toca archivos con `?v=`
    (los guarda el navegador) ni /api, /oauth, /mcp, /admin, ni las páginas (llevan datos de la sesión). Sube VERSION con cada cambio del sitio: así la app que ya estaba abierta ofrece actualizar. */
-const VERSION = "v436";
+const VERSION = "v437";
 const ESTATICOS = ["/dibujo-github.svg", "/i18n/es.json", "/i18n/en.json", "/fuentes/Lexend-latin.woff2", "/icono-192.png", "/icono-512.png", "/icono-aviso.png", "/logo.svg", "/logo-carga.svg", "/logo-suelto.svg", "/logo-carga-suelto.svg"];   // solo lo que no lleva versión
 const PROHIBIDO = /^\/(api|oauth|mcp|admin)(\/|$)/;
 const FIJOS = /^\/(fuentes\/|icono-)/;
@@ -14,6 +14,13 @@ function olvidar() {
   borrados++;
   return caches.keys().then((ks) => Promise.all(ks.map((k) => caches.open(k).then((c) => c.keys().then((rs) =>
     Promise.all(rs.filter((x) => new URL(x.url).pathname.endsWith("/data.json")).map((x) => c.delete(x))))))));
+}
+
+/** The data.json of the copy says so: the page shows it but takes nothing in it as news (vistos.js). */
+function marcada(hit) {
+  const headers = new Headers(hit.headers);
+  headers.set("X-Copia", "1");
+  return new Response(hit.body, { status: hit.status, headers });
 }
 
 self.addEventListener("install", (e) => {
@@ -89,5 +96,5 @@ self.addEventListener("fetch", (e) => {
     else if (esData && (resp.status === 403 || resp.status === 404)) return caches.open(VERSION).then((c) => c.delete(r)).catch(() => {}).then(() => resp);   // ya no puede verlo
     else if (!url.pathname.endsWith("/data.json") && resp.status >= 500) return caches.match(r).then((hit) => hit || resp);   // el servidor falla (p. ej. al desplegar): sirve la copia
     return resp;
-  }).catch(() => caches.match(r, esData ? { cacheName: VERSION } : {})));
+  }).catch(() => caches.match(r, esData ? { cacheName: VERSION } : {}).then((hit) => (esData && hit && hit.headers ? marcada(hit) : hit))));
 });
