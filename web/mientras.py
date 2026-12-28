@@ -3,7 +3,10 @@ window (`premios.DIAS_AUSENTE`: the newer ones play by themselves) would never b
 trainings (`celebraciones.pasadas`: races, the plan finished, the records that still stand; never sessions nor full weeks). Python decides the rows (plain text, newest
 first, `MAXIMO` rows and «y N más»); the site paints them and «Ocultar» (`/avisos/ocultar`, fingerprint = the listed things) hides them.
 The previous visit is the latest day before today with an `abrir` count in `uso_diario`: the next day's visit moves it forward, so the same
-things never show twice. No visit on record: no card. Never breaks the data.json."""
+things never show twice. No visit on record: no card. Never breaks the data.json.
+A person away `DIAS_TODO` days or more gets ONE card with everything since the previous visit, up to today (arrivals, prizes, the big things of the trainings,
+the postcards that came, what the groups advanced) and `todo: True`: the site then plays none of those celebrations (it marks them seen) and `ui.postales`
+loses the unopened cards the card already told. Under that, the old rules stand (the festejos play by themselves, the card only tells the older things)."""
 import hashlib
 import logging
 from datetime import date, timedelta
@@ -22,10 +25,12 @@ from .modelos import Grupo, MiembroGrupo, Premio, Sello, UsoDiario, Viaje, Viaje
 log = logging.getLogger("ahi.mientras")
 
 MAXIMO = 5
+MAXIMO_TODO = 8   # the one card of a long absence holds more rows
+DIAS_TODO = 3   # away this many days (or more): one card with everything, no stacked celebrations
 HREF = "#viaje/mio/pasaporte"
 HREF_ENTRENO = "#progreso"   # with nothing of a trip on the card: the records live there
 ID_AVISO = "mientras"
-DIAS_LINEA = 3   # a previous visit this many days ago (or more) with no rows: one line about the groups' advance, if any
+DIAS_LINEA = 3   # the groups' advance is told only to who was away this many days (or more)
 ATRAS_MAX = 60   # never reach further back than this many days, whatever the last visit says
 
 
@@ -87,8 +92,12 @@ def _reloj(seg: int) -> str:
     return f"{seg // 3600}:{seg % 3600 // 60:02d}:{seg % 60:02d}" if seg >= 3600 else f"{seg // 60}:{seg % 60:02d}"
 
 
+BIG_THINGS = ("plan", "carrera", "record", "larga")   # the kinds of `celebraciones.hoy` a long-absence card also tells (never sessions nor full weeks)
+
+
 def _de_entreno(pasadas: list, desde: date, idioma: str, unidad: str) -> list[tuple[date, int, str]]:
-    """The rows of `celebraciones.pasadas` earned from `desde` on (Python already left out what still plays by itself)."""
+    """The rows of `celebraciones.pasadas` earned from `desde` on (Python already left out what still plays by itself). With a long absence `pasadas`
+    also carries the big things of `celebraciones.hoy` (a record there has its own translated `nombre` and no `marca`)."""
     out = []
     with i18n.usar_unidad(unidad):
         for x in pasadas:
@@ -101,16 +110,16 @@ def _de_entreno(pasadas: list, desde: date, idioma: str, unidad: str) -> list[tu
             elif x["tipo"] == "carrera":
                 out.append((d, -3, i18n.t("mientras.carrera", idioma, km=f"{round(x['km'], 1):g}", tiempo=_reloj(round(x["tiempo_s"])), cuando=cuando_)))
             elif x["tipo"] == "record":
-                marca = i18n.t(f"motor.marca.{x['marca']}", idioma)
+                marca = i18n.t(f"motor.marca.{x['marca']}", idioma) if x.get("marca") else x["nombre"]
                 out.append((d, -2, i18n.t("mientras.record", idioma, marca=marca, tiempo=_reloj(x["ahora_s"]), cuando=cuando_)))
             elif x["tipo"] == "larga":
                 out.append((d, -1, i18n.t(f"mientras.larga_{x['clase']}", idioma, km=f"{x['km']:g}", cuando=cuando_)))
     return out
 
 
-def _linea_de_grupo(db: Session, uid: int, anterior: date, hoy: date, idioma: str, unidad: str) -> dict | None:
-    """The card with ONE line («Los Pech avanzó 23 km») when there are no rows: the group of the person that advanced most since the previous visit,
-    counting only the km of the OTHER members who share (an open tramo of the trip in progress) from the day after that visit. None: no group or 0 km.
+def _avance_de_grupo(db: Session, uid: int, anterior: date, hoy: date, idioma: str, unidad: str) -> tuple[int, str, str] | None:
+    """(group id, «Los Pech avanzó 23 km», link text) of the group of the person that advanced most since the previous visit, counting only the km of the
+    OTHER members who share (an open tramo of the trip in progress) from the day after that visit. None: no group, under `DIAS_LINEA` days, or 0 km.
     Four queries at most (groups with their tramos, then the activities of the others); none when the person has no group trip in progress."""
     if (hoy - anterior).days < DIAS_LINEA:
         return None
@@ -133,25 +142,66 @@ def _linea_de_grupo(db: Session, uid: int, anterior: date, hoy: date, idioma: st
     if km[gid] < 0.5:   # «0 km» would round to nothing
         return None
     with i18n.usar_unidad(unidad):
-        linea = i18n.t("mientras.grupo_avanzo", idioma, grupo=nombres[gid], km=str(round(km[gid])))
-        enlace = i18n.t("mientras.ver_viaje", idioma)
-    huella = hashlib.sha1(f"g{gid}|{anterior.isoformat()}".encode()).hexdigest()[:16]   # one per group and previous visit: the km growing never brings it back
-    return {"titulo": i18n.t("mientras.titulo", idioma), "filas": [linea], "mas": None, "href": f"#juntos/{gid}/viaje", "enlace": enlace, "huella": huella}
+        return gid, i18n.t("mientras.grupo_avanzo", idioma, grupo=nombres[gid], km=str(round(km[gid]))), i18n.t("mientras.ver_viaje", idioma)
 
 
-def de(db: Session, uid: int, hoy: date, idioma: str, unidad: str = "km", pasadas: list = ()) -> dict | None:
+def postales_sin_abrir(cartas: list) -> list[dict]:
+    """The postcards of `ui.postales` nobody opened yet."""
+    return [c for c in cartas or [] if not c.get("abierta")]
+
+
+def _fila_postales(cartas: list, idioma: str) -> str | None:
+    """One row about the postcards that came: «Te llegó una postal: Mérida» or «Te llegaron 3 postales»."""
+    if not cartas:
+        return None
+    if len(cartas) == 1:
+        return i18n.t("mientras.postal_una", idioma, lugar=cartas[0].get("lugar") or "")
+    return i18n.t("mientras.postales_n", idioma, n=len(cartas))
+
+
+def _de_larga_ausencia(db: Session, uid: int, anterior: date, hoy: date, idioma: str, unidad: str, pasadas: list, recientes: list,
+                       cartas: list) -> dict | None:
+    """The one card of an absence of `DIAS_TODO` days or more: everything since the previous visit up to today, each thing once. None: nothing to tell."""
+    desde = max(anterior + timedelta(days=1), hoy - timedelta(days=ATRAS_MAX))
+    del_viaje = _filas(db, uid, desde, hoy, idioma)
+    de_entreno = _de_entreno([*pasadas, *(x for x in recientes if x.get("tipo") in BIG_THINGS)], desde, idioma, unidad)
+    logros = sorted([*del_viaje, *de_entreno], key=lambda x: (x[0], -x[1]), reverse=True)
+    avance = _avance_de_grupo(db, uid, anterior, hoy, idioma, unidad)
+    extras = [t for t in (_fila_postales(cartas, idioma), avance and avance[1]) if t]   # told last, and never cut by the cap
+    if not logros and not extras:
+        return None
+    sitio = MAXIMO_TODO - len(extras)
+    textos = [t for _, _, t in logros]
+    corte = len(textos) - sitio
+    fija = [f"g{avance[0]}|{anterior.isoformat()}"] if avance else []   # the group's km growing never brings a hidden card back
+    huella = hashlib.sha1("|".join([*textos, *extras[:len(extras) - len(fija)], *fija]).encode()).hexdigest()[:16]
+    tarjeta = {"titulo": i18n.t("mientras.titulo", idioma), "filas": [*textos[:sitio], *extras],
+               "mas": i18n.t("viaje.novedades_mas", idioma, n=corte) if corte > 0 else None, "todo": True, "huella": huella}
+    if del_viaje:
+        return {**tarjeta, "href": HREF}
+    if de_entreno:
+        return {**tarjeta, "href": HREF_ENTRENO, "enlace": i18n.t("mientras.ver_progreso", idioma)}
+    if avance:
+        return {**tarjeta, "href": f"#juntos/{avance[0]}/viaje", "enlace": avance[2]}
+    return {**tarjeta, "href": HREF}   # only postcards: the passport (the site's default link)
+
+
+def de(db: Session, uid: int, hoy: date, idioma: str, unidad: str = "km", pasadas: list = (), recientes: list = (), cartas: list = ()) -> dict | None:
     """{titulo, filas: [text, up to MAXIMO], mas: «y 3 más» | None, href, huella} or None. `huella` = what the rows are made of (the fingerprint
-    for «Ocultar»; it never reaches the site as such: `calculo` puts it in `ui.avisos`). `pasadas`: the big things of the trainings, already computed."""
+    for «Ocultar»; it never reaches the site as such: `calculo` puts it in `ui.avisos`). `pasadas`: the big things of the trainings, already computed;
+    `recientes`: `celebraciones.hoy` and `cartas`: the unopened postcards of `ui.postales`, both only for a long absence (`DIAS_TODO`)."""
     try:
         anterior = visita_anterior(db, uid, hoy)
         if anterior is None:
             return None
+        if (hoy - anterior).days >= DIAS_TODO:
+            return _de_larga_ausencia(db, uid, anterior, hoy, idioma, unidad, list(pasadas), list(recientes), list(cartas))
         desde = max(anterior + timedelta(days=1), hoy - timedelta(days=ATRAS_MAX))
         hasta = hoy - timedelta(days=premios.DIAS_AUSENTE + 1)   # newer than this plays by itself
         del_viaje = _filas(db, uid, desde, hasta, idioma) if desde <= hasta else []   # somebody who comes daily asks nothing
         todas = sorted([*del_viaje, *_de_entreno(pasadas, desde, idioma, unidad)], key=lambda x: (x[0], -x[1]), reverse=True)
         if not todas:
-            return _linea_de_grupo(db, uid, anterior, hoy, idioma, unidad)
+            return None
         textos = [t for _, _, t in todas]
         extra = len(textos) - MAXIMO
         huella = hashlib.sha1("|".join(textos).encode()).hexdigest()[:16]

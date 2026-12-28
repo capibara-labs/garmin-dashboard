@@ -51,22 +51,30 @@ def test_arrival_after_the_last_visit_and_older_than_the_window_is_listed(web_ct
     assert datos(cl)["ui"]["avisos"]["mientras"]   # the fingerprint that «Ocultar» stores
 
 
-def test_what_still_animates_or_was_already_seen_is_not_listed(web_ctx):
+def test_a_long_absence_tells_even_what_would_still_play_and_not_what_was_seen(web_ctx):
     uid, cl = listo(web_ctx)
     visita(web_ctx, uid, dia(6))
-    sello(web_ctx, uid, dia(2), "izamal")   # its third day: the festejo still plays by itself
+    sello(web_ctx, uid, dia(2), "izamal")   # its third day: with six days away the card tells it (the site plays no festejo then)
     sello(web_ctx, uid, dia(7), "chichen")   # before the last visit: it was seen
+    m = datos(cl)["ui"]["mientras"]
+    assert [f.split(" · ")[0] for f in m["filas"]] == ["Llegaste a Izamal"] and m["todo"] is True
+
+
+def test_under_three_days_the_festejos_play_by_themselves_and_no_card(web_ctx):
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(2))
+    sello(web_ctx, uid, dia(1), "izamal")
     assert "mientras" not in datos(cl)["ui"]
 
 
-def test_prize_row_and_newest_first_with_a_cap_of_five(web_ctx):
+def test_prize_row_and_newest_first_with_a_cap_of_eight(web_ctx):
     uid, cl = listo(web_ctx)
     visita(web_ctx, uid, dia(30))
     premio(web_ctx, uid, dia(4))
     for n, ruta in enumerate(("progreso", "izamal", "chichen", "campeche", "cancun", "bacalar", "vuelta"), start=3):
         sello(web_ctx, uid, dia(n + 2), ruta)
     m = datos(cl)["ui"]["mientras"]
-    assert len(m["filas"]) == 5 and m["filas"][0].startswith("Ganaste: ") and m["mas"] == "y 3 más"
+    assert len(m["filas"]) == 8 and m["filas"][0].startswith("Ganaste: ") and m["mas"] is None
     assert "¡" not in m["filas"][0] and "Ganaste: Ganaste" not in " ".join(m["filas"])   # plain rows, never the word twice
 
 
@@ -174,22 +182,63 @@ def test_two_weeks_away_tell_the_big_things_newest_first_and_no_sessions(web_ctx
     assert d["ui"]["mientras"]["href"] == "#viaje/mio/pasaporte"
 
 
-def test_what_was_done_two_days_ago_is_told_once(web_ctx):
-    """Away two days: a run of the day before yesterday no longer plays by itself (today and yesterday), so the card tells it; yesterday's is only live;
-    an arrival of two days ago is still live, so the card does not repeat it."""
+def test_what_was_done_yesterday_is_told_once_in_the_card_and_not_in_the_festejo_list_twice(web_ctx):
+    """Away three days: the longest run of yesterday (still in `celebraciones.hoy`) and an arrival go in the ONE card, each once; the sessions and weeks never."""
     uid, cl = listo(web_ctx)
     visita(web_ctx, uid, dia(3))
     for n, km in ((60, 6.0), (50, 7.0), (40, 5.5)):
         corrida(web_ctx, uid, n, km)
     corrida(web_ctx, uid, 2, 8.0)
     sello(web_ctx, uid, dia(2), "izamal")
+    corrida(web_ctx, uid, 1, 9.0)   # yesterday's beats it: it is in `hoy`, the 8 km no longer stands
     d = datos(cl)
-    assert [f.split(" · ")[0] for f in d["ui"]["mientras"]["filas"]] == ["Tu corrida más larga: 8 km"]
-    assert d["ui"]["mientras"]["href"] == "#progreso" and d["ui"]["mientras"]["enlace"] == "Ver mi progreso"
-    assert not [x for x in d["celebraciones"]["hoy"] if x["tipo"] == "larga"]
-    corrida(web_ctx, uid, 1, 9.0)   # yesterday's beats it: it plays by itself and the older one does not stand any more
-    d = datos(cl)
-    assert [x["km"] for x in d["celebraciones"]["hoy"] if x["tipo"] == "larga"] == [9.0] and "mientras" not in d["ui"]
+    filas = [f.split(" · ")[0] for f in d["ui"]["mientras"]["filas"]]
+    assert filas == ["Tu corrida más larga: 9 km", "Llegaste a Izamal"] and len(set(filas)) == len(filas)
+    assert d["ui"]["mientras"]["href"] == "#viaje/mio/pasaporte"
+
+
+def test_the_big_things_alone_point_to_progress(web_ctx):
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(4))
+    for n, km in ((60, 6.0), (50, 7.0), (40, 5.5)):
+        corrida(web_ctx, uid, n, km)
+    corrida(web_ctx, uid, 1, 9.0)
+    m = datos(cl)["ui"]["mientras"]
+    assert [f.split(" · ")[0] for f in m["filas"]] == ["Tu corrida más larga: 9 km"]
+    assert m["href"] == "#progreso" and m["enlace"] == "Ver mi progreso" and m["todo"] is True
+
+
+def test_the_cap_cuts_the_oldest_and_keeps_the_postcards_and_the_group_line(web_ctx, monkeypatch):
+    from web import calculo, mientras
+    monkeypatch.setattr(mientras, "MAXIMO_TODO", 3)
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(20))
+    for n, ruta in enumerate(("progreso", "izamal", "chichen", "campeche"), start=3):
+        sello(web_ctx, uid, dia(n), ruta)
+    salida = {"ui": {"postales": [{"id": "a", "lugar": "Mérida", "abierta": False}]}}
+    with web_ctx.sesiones() as db:
+        calculo._ui_mientras(db, uid, salida, HOY, "es")
+    m = salida["ui"]["mientras"]
+    assert len(m["filas"]) == 3 and m["filas"][-1] == "Te llegó una postal: Mérida" and m["mas"] == "y 2 más"
+
+
+def test_postcards_that_came_move_into_the_card_and_leave_hoy(web_ctx):
+    from web import calculo
+    uid, cl = listo(web_ctx)
+    visita(web_ctx, uid, dia(8))
+    cartas = [{"id": "a", "lugar": "Mérida", "abierta": False}, {"id": "b", "lugar": "Progreso", "abierta": False}, {"id": "c", "lugar": "Izamal", "abierta": True}]
+    salida = {"ui": {"postales": list(cartas)}}
+    with web_ctx.sesiones() as db:
+        calculo._ui_mientras(db, uid, salida, HOY, "es")
+    assert salida["ui"]["mientras"]["filas"] == ["Te llegaron 2 postales"] and salida["ui"]["mientras"]["todo"] is True
+    assert salida["ui"]["postales"] == [cartas[2]]   # the opened one stays where it was
+    corta = {"ui": {"postales": cartas[:1]}}
+    with web_ctx.sesiones() as db:   # under three days nothing moves
+        db.execute(UsoDiario.__table__.delete())
+        db.add(UsoDiario(usuario_id=uid, dia=dia(1), evento="abrir", veces=1))
+        db.commit()
+        calculo._ui_mientras(db, uid, corta, HOY, "es")
+    assert "mientras" not in corta["ui"] and corta["ui"]["postales"] == cartas[:1]
 
 
 def test_somebody_who_comes_daily_sees_no_card_and_costs_no_query(web_ctx, monkeypatch):

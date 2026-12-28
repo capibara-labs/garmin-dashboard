@@ -483,7 +483,7 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     if avisos:
         salida["avisos"] = avisos
     if viaje and not pref:   # only the person's own data.json on the site
-        _ui_mientras(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")), pasadas)
+        _ui_mientras(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")), pasadas, celebra.get("hoy") or [])
         _ui_mes(db, uid, salida, hora.hoy_de(ahora_naive, cfg))
         _ui_sin_pulso(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")))
         farewell = tube_farewell.reminder(db, usuario, ahora_naive, base.get("idioma") or "es")
@@ -496,15 +496,23 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     return con_prefijo(salida, pref) if pref else salida
 
 
-def _ui_mientras(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str = "km", pasadas: list = ()) -> None:
+def _ui_mientras(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str = "km", pasadas: list = (), recientes: list = ()) -> None:
     """`ui.mientras` («Mientras no estabas», web/mientras.py) and its «Ocultar» fingerprint in `ui.avisos`; absent when there is nothing to tell.
-    `ui.avisos` comes from the shared cache: copied before adding."""
-    tarjeta = mientras.de(db, uid, hoy, idioma, unidad, pasadas)
+    `ui.avisos` comes from the shared cache: copied before adding. After a long absence (`todo`) the card tells the postcards that came, so `ui.postales`
+    loses those (the others, already opened, stay)."""
+    cartas = mientras.postales_sin_abrir((salida["ui"] or {}).get("postales"))
+    tarjeta = mientras.de(db, uid, hoy, idioma, unidad, pasadas, recientes, cartas)
     if tarjeta is None:
         return
     huella_ = tarjeta.pop("huella")
     salida["ui"]["mientras"] = tarjeta
     salida["ui"]["avisos"] = {**(salida["ui"].get("avisos") or {}), mientras.ID_AVISO: huella_}
+    if tarjeta.get("todo") and cartas:
+        resto = [c for c in salida["ui"]["postales"] if c.get("abierta")]
+        if resto:
+            salida["ui"]["postales"] = resto
+        else:
+            del salida["ui"]["postales"]
 
 
 def _ui_sin_pulso(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str) -> None:

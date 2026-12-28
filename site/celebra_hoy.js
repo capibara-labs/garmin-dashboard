@@ -298,11 +298,20 @@ const CELEBRA_HOY = (() => {
     const c = contenido(nuevas(d.celebraciones.hoy || [], { ...reg.hoy, ...FESTEJO.cerradas }));
     return c && { ...c, fuente: "hoy" };
   };
-  /** What the account has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time. */
+  /** True when «Mientras no estabas» is the one card of a long absence (`ui.mientras.todo`, Python decides): it tells everything, so none of it plays. */
+  const ausenciaLarga = () => {
+    const u = typeof ui === "function" ? ui() : {};
+    return !!(u && u.mientras && u.mientras.todo);
+  };
+  /** What the account has not closed yet, in order: the arrival and the prizes, then the trainings. Read each time.
+   *  After a long absence none of it opens: it is marked as seen (the card said it), so it never plays on the next visit either. */
   const cola = () => {
     if (llaveDe() === null) return [];
     const reg = leer();
-    return [deViajes(reg), deHoy(reg)].filter(Boolean);
+    const lista = [deViajes(reg), deHoy(reg)].filter(Boolean);
+    if (!lista.length || !ausenciaLarga()) return lista;
+    if (!VISTOS.esCopia()) lista.forEach(anotarCerrada);
+    return [];
   };
   const anotarCerrada = (c) => {
     Object.assign(FESTEJO.cerradas, c.marcas);

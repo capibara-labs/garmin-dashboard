@@ -988,3 +988,24 @@ falla.guardar = true; cerrar(tarjetasV()[0]); avanza(3000); res.push(tarjetasV()
 console.log(JSON.stringify(res));
 """)
     assert r == [1, 0, 1, 0]
+
+
+@con_node
+def test_after_a_long_absence_no_celebration_plays_and_what_it_covers_is_marked_seen():
+    """`ui.mientras.todo`: the one card tells everything; the festejos do not stack on top of it and do not come back the next visit."""
+    r = _node("""
+primera();
+uiViajes = { mientras: { todo: true, filas: ["x"] } };
+const nueva = ses("sesion:2026-11-25:1", "2026-11-25", "Larga", 60);
+repintar(datos(nueva)); avanza(3000);
+const durante = [tarjetas().length, (guardado() || {}).hoy];
+uiViajes = {};   // the next visit: the card is gone and the festejo would play if it had not been marked
+repintar(datos(nueva)); avanza(3000);
+const despues = tarjetas().length;
+uiViajes = {};   // control: another new thing without a long absence does play
+repintar(datos(nueva, ses("sesion:2026-11-25:2", "2026-11-25", "Z2", 40))); avanza(3000);
+console.log(JSON.stringify([durante, despues, tarjetas().length]));
+""")
+    durante, despues, control = r
+    assert durante[0] == 0 and "sesion:2026-11-25:1" in durante[1] and despues == 0
+    assert control == 1
