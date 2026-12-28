@@ -76,3 +76,7 @@ grupo solo calla en ese grupo: un amigo sí ve. Reaccionar o comentar revisa a e
 3. Servidor: perfil, frase, liga `/@usuario` y textos de privacidad («tus grupos» → «tus grupos y amigos»).
 4. Pantalla: pestaña y perfil (propio, de amigo, de alguien del grupo, limitado, editar).
 5. Pantalla: Chats en tres partes, directos, solicitudes, buscador y agregar al salir de un grupo.
+
+## Cambios después de publicar
+- 2026-12-28: el perfil enseña todos los viajes en curso (`viajes`, el que se movió al último primero), no solo uno; `viaje` sigue siendo el primero.
+  Quien pidió o a quien le pidieron amistad conserva su foto si ya comparten grupo.

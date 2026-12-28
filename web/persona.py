@@ -134,7 +134,7 @@ def perfil(db: Session, viewer: Usuario, dueno_id: int, secret: str, request: Re
            "interruptores": {"plan": bool(dueno.compartir_plan), "actividades": bool(dueno.compartir_actividades)},
            "semana": None, "plan": None, "progreso": None, "logros": None, "actividades": None,
            "relacion": amigos.YO if mia else amigos.relacion(db, viewer.id, dueno.id), "frase": dueno.frase or None,
-           "amigos_n": len(permisos.amigos_de(db, dueno.id)), "km_total": None, "sellos": None, "sellos_n": 0, "viaje": None, "viste": [],
+           "amigos_n": len(permisos.amigos_de(db, dueno.id)), "km_total": None, "sellos": None, "sellos_n": 0, "viaje": None, "viajes": [], "viste": [],
            "hechos": _facts(None, False, False, [])}
     data = None if pausa and not mia else _datos(db, dueno)
     if data and (data.get("plan") or {}).get("nivel") in NIVELES:
@@ -170,7 +170,8 @@ def perfil(db: Session, viewer: Usuario, dueno_id: int, secret: str, request: Re
     if show_act:
         out["km_total"] = km_vida.total_de(db, dueno.id)
         out["sellos"], out["sellos_n"] = profile_trip.stamps_of(db, request, viewer, dueno) if request is not None else ([], 0)
-        out["viaje"] = profile_trip.trip_of(db, request, viewer, dueno) if request is not None else None
+        out["viajes"] = profile_trip.trips_of(db, request, viewer, dueno) if request is not None else []
+        out["viaje"] = out["viajes"][0] if out["viajes"] else None   # the one that moved last (an already open page reads only this one)
         out["viste"] = _worn(db, out["viaje"], dueno)
         f = feed.feed(db, viewer, secret, persona=dueno.id, por_pagina=ACTIVIDADES_PERFIL, datos=data, solo="run")
         otras = any(x["cat"] != "run" for x in feed.actividades_de(db, dueno, secret, False, data))   # para el selector Corridas | Todas

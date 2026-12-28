@@ -127,13 +127,19 @@ def test_trip_of_a_group_names_the_group_only_to_its_members_and_never_other_mem
         assert otro not in cuerpo
 
 
-def test_the_trip_shown_is_the_one_that_moved_last(m):
+def test_every_trip_under_way_is_shown_the_one_that_moved_last_first(m):
     viaje_en_camino(m)   # personal first
     assert perfil(m, "Beto", "Ana").json()["viaje"]["grupo"] is None
     time.sleep(0.01)
     assert m.elegir("izamal").status_code == 200   # then the group's
     v = perfil(m, "Beto", "Ana").json()["viaje"]
     assert v["grupo"] == "Los Fieras" and v["rumbo"] == "Izamal"
+    viajes = perfil(m, "Beto", "Ana").json()["viajes"]   # every trip under way, not only the last one
+    assert [x["grupo"] for x in viajes] == ["Los Fieras", None] and viajes[0] == v
+    fuera(m, "Dani")
+    hacer_amigos(m, "Dani", "Ana")
+    ajenos = perfil(m, "Dani", "Ana").json()["viajes"]
+    assert len(ajenos) == 2 and all(x["grupo"] is None for x in ajenos)   # both trips, no group name for somebody outside
 
 
 # --- privacy ---

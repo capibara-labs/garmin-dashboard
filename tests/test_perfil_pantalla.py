@@ -487,3 +487,13 @@ return out;
     assert out["desconocida"] is False
     assert out["pidio"] == ["Reportar a esta persona", "Bloquear a esta persona", "Cancelar"]
     assert out["cache_tras_bloqueo"] is False
+
+
+def test_the_scene_never_cuts_the_monito_and_the_name_stays_under_the_photo():
+    """`slice` scaled the drawing to the width and cut the head; the photo had its own (bigger) em and ran over the name."""
+    from pathlib import Path
+    sitio = Path(__file__).resolve().parents[1] / "site"
+    js, css = (sitio / "vista_perfil.js").read_text(), (sitio / "componentes.css").read_text()
+    escena = js[js.index("function perfilEscena"):js.index("function perfilNumero(")]
+    assert '"xMidYMax meet"' in escena and "slice" not in escena
+    assert ".pf-foto .avatar { width: 100%; height: 100%;" in css

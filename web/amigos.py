@@ -233,7 +233,8 @@ def _persona(u: Usuario, fotos: dict[int, str]) -> dict:
 
 
 def _fotos_visibles(db: Session, yo: Usuario, ids) -> dict[int, str]:
-    """Photos only of whom `yo` can already see socially (the photo route checks the same rule); a requester has none yet."""
+    """Photos only of whom `yo` can already see socially (the photo route checks the same rule): a group mate keeps theirs while a
+    request waits; somebody who shares no group shows initials."""
     ver = permisos.ve_social(db, yo, ids)
     return perfil.urls_foto(db, list(ver))
 
@@ -267,11 +268,11 @@ def lista(db: Session, yo: Usuario) -> dict:
         r = relacion_de_fila(f, yo.id, ahora_)
         {AMIGO: amigos, PIDIO: recibidas, ENVIADA: enviadas}.get(r, []).append((f, u))
     sugeridas = _sugeridas(db, yo, tratadas | ocultos)
-    fotos = _fotos_visibles(db, yo, [u.id for _, u in amigos] + [u.id for u, _ in sugeridas])
+    fotos = _fotos_visibles(db, yo, [u.id for _, u in [*amigos, *recibidas, *enviadas]] + [u.id for u, _ in sugeridas])
     por_nombre = lambda par_: grupos.nombre_de(par_[1]).lower()   # noqa: E731
     return {"amigos": [{**_persona(u, fotos), "chat": f.chat_id, "rumbo": None} for f, u in sorted(amigos, key=por_nombre)],
-            "solicitudes": [_persona(u, {}) for _, u in sorted(recibidas, key=lambda x: x[0].creada, reverse=True)],
-            "enviadas": [_persona(u, {}) for _, u in sorted(enviadas, key=lambda x: x[0].creada, reverse=True)],
+            "solicitudes": [_persona(u, fotos) for _, u in sorted(recibidas, key=lambda x: x[0].creada, reverse=True)],
+            "enviadas": [_persona(u, fotos) for _, u in sorted(enviadas, key=lambda x: x[0].creada, reverse=True)],
             "sugeridas": [{**_persona(u, fotos), "grupo": g} for u, g in sugeridas],
             "max": MAX_AMIGOS}
 

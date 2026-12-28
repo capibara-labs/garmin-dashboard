@@ -50,32 +50,32 @@ def _result(request: Request, viaje: Viaje, route: dict, km: float, group_name: 
             "grupo": group_name}
 
 
-def trip_of(db: Session, request: Request, viewer: Usuario, owner: Usuario) -> dict | None:
-    """{zona, zona_id, rumbo, km, de, grupo}: the trip the person moved last (their own or one of a group). `grupo` (its name) only when the viewer is
-    in that group too; of a group trip somebody outside it gets the route and the progress, nothing about the other members. None: none under way."""
+def trips_of(db: Session, request: Request, viewer: Usuario, owner: Usuario) -> list[dict]:
+    """[{zona, zona_id, rumbo, km, de, grupo}] of every trip under way of the person (their own and those of their groups), the one that moved last
+    first. `grupo` (its name) only when the viewer is in that group too; of a group trip somebody outside it gets the route and the progress, nothing
+    about the other members."""
     options = []   # [(last move, viaje, group)]
     own = _personal(db, owner)
     if own is not None:
         options.append((_last_move(db, own), own, None))
     for viaje, grupo in _groups(db, owner):
         options.append((_last_move(db, viaje), viaje, grupo))
-    if not options:
-        return None
-    _, viaje, grupo = max(options, key=lambda o: o[0])
-    if grupo is None:
-        t = viaje_estado.tramo_abierto(db, viaje)
-        route = viaje_largo.de_tramo(viaje.pais, t, False, request.state.idioma) if t is not None else None
-        if route is None:
-            return None
-        return _result(request, viaje, route, viaje_estado.km_actual(db, owner, viaje), None)
-    data = viaje_grupo._Datos(db, viaje, grupo.id)
-    sentido = viaje_estado.sentido_de(viaje)
-    lap = viaje_grupo._de_la_ruta(data.tramos, viaje.ruta, sentido)
-    route = viaje_largo.de_tramo(viaje.pais, lap[-1], True, request.state.idioma) if lap else None
-    if route is None:
-        return None
-    inside = db.scalar(sa.select(MiembroGrupo.id).where(MiembroGrupo.grupo_id == grupo.id, MiembroGrupo.usuario_id == viewer.id)) is not None
-    return _result(request, viaje, route, sum(data.km_vivo(t) for t in lap), grupo.nombre if inside else None)
+    ids = [grupo.id for _, _, grupo in options if grupo is not None]
+    shared = set(db.scalars(sa.select(MiembroGrupo.grupo_id).where(MiembroGrupo.usuario_id == viewer.id, MiembroGrupo.grupo_id.in_(ids)))) if ids else set()
+    out = []
+    for _, viaje, grupo in sorted(options, key=lambda o: o[0], reverse=True):
+        if grupo is None:
+            t = viaje_estado.tramo_abierto(db, viaje)
+            route = viaje_largo.de_tramo(viaje.pais, t, False, request.state.idioma) if t is not None else None
+            if route is not None:
+                out.append(_result(request, viaje, route, viaje_estado.km_actual(db, owner, viaje), None))
+            continue
+        data = viaje_grupo._Datos(db, viaje, grupo.id)
+        lap = viaje_grupo._de_la_ruta(data.tramos, viaje.ruta, viaje_estado.sentido_de(viaje))
+        route = viaje_largo.de_tramo(viaje.pais, lap[-1], True, request.state.idioma) if lap else None
+        if route is not None:
+            out.append(_result(request, viaje, route, sum(data.km_vivo(x) for x in lap), grupo.nombre if grupo.id in shared else None))
+    return out
 
 
 def _rows(db: Session, owner: Usuario) -> tuple[list, dict[int, int]]:
