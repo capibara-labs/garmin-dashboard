@@ -233,4 +233,7 @@
     <string name="reloj_otherapps">Health Connect has workouts from %1$s, but none from your watch\'s app. Its app step is missing: tap “See the steps again”.</string>
     <string name="reloj_otherapps_settings">Health Connect has workouts from %1$s, but none from your watch\'s app. Tap “See my watch\'s steps”.</string>
     <string name="reloj_nothing">We see no workout from the last 30 days in Health Connect. If you have trained with your watch, its app is not saving them there: tap “See my watch\'s steps”.</string>
+    <string name="reloj_check">Check now</string>
+    <string name="reloj_checking">Checking…</string>
+    <string name="reloj_checked">We just checked: there are no workouts from your watch in Health Connect yet.</string>
 </resources>

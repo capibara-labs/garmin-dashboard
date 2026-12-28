@@ -234,4 +234,7 @@
     <string name="reloj_otherapps">En Health Connect hay entrenos de %1$s, pero ninguno de la app de tu reloj. Falta el paso de su app: toca «Ver otra vez los pasos».</string>
     <string name="reloj_otherapps_settings">En Health Connect hay entrenos de %1$s, pero ninguno de la app de tu reloj. Toca «Ver los pasos de mi reloj».</string>
     <string name="reloj_nothing">No vemos ningún entreno de los últimos 30 días en Health Connect. Si ya entrenaste con tu reloj, su app no los está guardando ahí: toca «Ver los pasos de mi reloj».</string>
+    <string name="reloj_check">Revisar ahora</string>
+    <string name="reloj_checking">Revisando…</string>
+    <string name="reloj_checked">Acabamos de revisar: todavía no hay entrenos de tu reloj en Health Connect.</string>
 </resources>

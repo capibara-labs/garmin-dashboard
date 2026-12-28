@@ -24,6 +24,9 @@ final class ConnectViewModel: ObservableObject {
     }
     private static let brandKey = "watch.brand"
     private var readNumber = 0
+    /// «Check now» is running, and it already ran once (the line then says it was just checked).
+    @Published var checking = false
+    @Published var checked = false
     /// First-start offer: the person said «yes, connect it» (false = the question is showing).
     @Published var wantsConnect = false
     /// The last connect attempt did not go through (denied, offline or signed out).
@@ -68,6 +71,22 @@ final class ConnectViewModel: ObservableObject {
             busy = false
             refresh()
             testRead()
+        }
+    }
+
+    /// «Check now»: syncs and reads Apple Health again, on the person's request.
+    func check() {
+        guard !checking else { return }
+        checking = true
+        readNumber += 1   // an older read must not overwrite this one
+        Task {
+            await Sources.runOnce(reason: "check")
+            refresh()
+            let rows = await Sources.askedRows()
+            asked = rows
+            read = await Sources.testRead(rows)
+            checking = false
+            checked = true
         }
     }
 
@@ -261,6 +280,7 @@ struct ConnectView: View {
                 Text(String(format: tr("connect.error"), errorText(kind))).font(.system(size: 15)).foregroundStyle(p.error)
             }
             verdictLine
+            if !WatchSetup.done(model.verdict) { checkButton }
             Button { model.disconnect() } label: {
                 Text(tr("connect.disconnect")).foregroundStyle(p.ink).frame(maxWidth: .infinity, minHeight: 48)
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(p.ink2, lineWidth: 1))
@@ -278,6 +298,13 @@ struct ConnectView: View {
         case .nothing: warning(tr("watch.nothing"))
         case .reading: body2(tr("connect.apps.none"))
         }
+    }
+
+    private var checkButton: some View {
+        Button { model.check() } label: {
+            Text(tr(model.checking ? "connect.result.reading" : "watch.check")).font(.system(size: 16, weight: .semibold)).foregroundStyle(p.accent)
+                .frame(maxWidth: .infinity, minHeight: 48).overlay(RoundedRectangle(cornerRadius: 12).stroke(p.accent, lineWidth: 1))
+        }.disabled(model.checking).accessibilityIdentifier("watch.check")
     }
 
     private func names(_ apps: [String]) -> String {
@@ -355,7 +382,10 @@ struct ConnectView: View {
             stepLabel(WatchSetup.testPosition(brand))
             title("watch.test.title")
             card { steps(brand == .apple ? "watch.test.steps.apple" : "watch.test.steps") }
-            if case .otherApps(let apps) = verdict { warning(String(format: tr("watch.otherapps"), names(apps))) } else { warning(tr("connect.apps.none")) }
+            if case .otherApps(let apps) = verdict { warning(String(format: tr("watch.otherapps"), names(apps))) } else {
+                warning(tr(model.checked && !model.checking ? "watch.checked" : "connect.apps.none"))
+            }
+            checkButton
             body2(tr("watch.test.later"))
             if brand.needsOwnApp {
                 card {

@@ -121,6 +121,9 @@ class ConnectActivity : ComponentActivity() {
     private var reviewing by mutableStateOf(false)
     private var testRead by mutableStateOf<TestRead?>(null)
     private var readJob: Job? = null
+    /** «Check now» is running, and it already ran once (the line then says it was just checked). */
+    private var checking by mutableStateOf(false)
+    private var checked by mutableStateOf(false)
 
     private val requestPermissions =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { result -> onPermissions(result) }
@@ -234,6 +237,26 @@ class ConnectActivity : ComponentActivity() {
         brand = b
         getPreferences(MODE_PRIVATE).edit().putString(PREF_BRAND, b.name).apply()
         stage = WatchSetup.afterPicking(b)
+    }
+
+    /** «Check now»: syncs and reads Health Connect again, on the person's request. */
+    private fun check() {
+        if (checking) return
+        checking = true
+        if (connected) Sources.onAppOpen(this)
+        refresh()
+        lifecycleScope.launch {
+            readJob?.join()
+            delay(2_000)   // the sync runs apart: give its upload a moment before reading what arrived
+            snapshot = ConnectSnapshot.of(PrefsSyncStore(applicationContext))
+            checking = false
+            checked = true
+        }
+    }
+
+    @Composable
+    private fun CheckButton() = OutlinedButton(onClick = { check() }, Modifier.fillMaxWidth().height(48.dp), enabled = !checking) {
+        Text(stringResource(if (checking) R.string.reloj_checking else R.string.reloj_check), color = Paleta.acento, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 
     private fun appNames(apps: List<String>): String = apps.map { ConnectModel.appLabel(it) }.distinct().joinToString(", ")
@@ -383,7 +406,11 @@ class ConnectActivity : ComponentActivity() {
             StepLabel(WatchSetup.testPosition)
             Title(R.string.reloj_test_title)
             Card { Steps(R.string.reloj_test_steps) }
-            Warning(if (v is WatchVerdict.OtherApps) stringResource(R.string.reloj_otherapps, appNames(v.apps)) else stringResource(R.string.fuentes_apps_ninguna))
+            Warning(
+                if (v is WatchVerdict.OtherApps) stringResource(R.string.reloj_otherapps, appNames(v.apps))
+                else stringResource(if (checked && !checking) R.string.reloj_checked else R.string.fuentes_apps_ninguna),
+            )
+            CheckButton()
             Body(stringResource(R.string.reloj_test_later))
             brand?.let { b ->
                 Card {
@@ -460,6 +487,7 @@ class ConnectActivity : ComponentActivity() {
                 WatchVerdict.Nothing -> Warning(stringResource(R.string.reloj_nothing))
                 WatchVerdict.Reading -> Body(stringResource(R.string.fuentes_apps_ninguna))
             }
+            if (!WatchSetup.done(verdict)) CheckButton()
             OutlinedButton(onClick = { disconnect() }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.fuentes_desconectar), color = Paleta.tinta) }
             Text(stringResource(R.string.fuentes_desconectar_nota), color = Paleta.tinta2, fontSize = 13.sp)
         }

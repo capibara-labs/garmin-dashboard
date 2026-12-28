@@ -2976,6 +2976,40 @@
           }
         }
       }
+    },
+    "watch.check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar ahora"
+          }
+        }
+      }
+    },
+    "watch.checked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We just checked: there are no workouts from your watch in Apple Health yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acabamos de revisar: todavía no hay entrenos de tu reloj en Apple Salud."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
