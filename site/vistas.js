@@ -600,8 +600,13 @@ async function iniciar() {
     document.addEventListener("pointerdown", (ev) => {
       if (menuAbierto && !ev.target.closest(`#menu-pop, ${selBotonMenu()}`)) ponerMenu(false, false);
     });
+    // a row of the menu that goes somewhere inside the app (a «#» link) or does something closes it: it never stays over the new screen
+    document.addEventListener("click", (ev) => {
+      const fila = ev.target.closest("a, button");
+      if (menuAbierto && fila && ev.target.closest("#menu-pop")) ponerMenu(false, false);
+    });
     leerSemanaInicial();
-    window.addEventListener("hashchange", mostrarVista);
+    window.addEventListener("hashchange", () => { if (menuAbierto) ponerMenu(false, false); mostrarVista(); });
     let resizeT;
     window.addEventListener("resize", () => {
       clearTimeout(resizeT);
