@@ -24,7 +24,7 @@ from . import memoria
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
 log = logging.getLogger("web.calculo")
-MINUTOS_CACHE = 30
+MINUTOS_CACHE = 6 * 60   # only a safety net: the result depends on the day and on what `huella` watches, and every recompute reads the person's whole history
 
 
 AJUSTES_URL = "/ajustes/inicio"   # the single Ajustes screen (profile, notifications, training, advanced)
@@ -658,7 +658,7 @@ def _ui_pausa(cfg: dict, hoy: date, pref: str, editable: bool, idioma: str) -> d
 
 def _calcular_cacheado(db: Session, usuario: Usuario, ahora_utc: datetime | None = None, idioma: str | None = None,
                        aj=_CARGAR, cfg: dict | None = None) -> dict:
-    """De la caché si la huella no cambió y tiene menos de 30 min; si no, recalcula.
+    """De la caché si la huella no cambió y tiene menos de `MINUTOS_CACHE`; si no, recalcula.
     Con AHI_SIN_CACHE (la web local, `./run_web.sh`) ni la lee ni la escribe: la huella no cubre web/, así que verías datos
     viejos y producción podría servir los calculados con código a medias. `aj` y `cfg`: los ajustes y la config ya leídos por `calcular`."""
     if aj is _CARGAR:

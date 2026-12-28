@@ -114,3 +114,46 @@ def test_precargar_rows_are_not_read_again_one_by_one(web_ctx):
         for u in usuarios:
             calculo.calcular_base(db, u)
         assert len(vistas) == 1   # one IN query for all, no read per person
+
+
+def test_an_hour_later_nothing_is_read_again_but_new_heart_rate_samples_are_seen_at_once(web_ctx, monkeypatch):
+    """Recomputing reads the person's whole history from the database: it happens when something changed, not every half hour."""
+    from datetime import timedelta
+    from web.modelos import ActividadManual
+    from web.sources import store
+    uid, _ = listo(web_ctx, "a@x.com")
+    armados = []
+    original = calculo._armar
+    monkeypatch.setattr(calculo, "_armar", lambda *a, **k: armados.append(1) or original(*a, **k))
+
+    def leer():
+        with web_ctx.sesiones() as db:
+            calculo.calcular_base(db, db.get(Usuario, uid))
+        return len(armados)
+    assert leer() == 1
+    real = calculo.ahora
+    monkeypatch.setattr(calculo, "ahora", lambda: real() + timedelta(hours=1))
+    assert leer() == 1
+    monkeypatch.setattr(calculo, "ahora", lambda: real() + timedelta(hours=7))
+    assert leer() == 2   # the safety net
+    monkeypatch.setattr(calculo, "ahora", real)
+    actividad = {**{k: None for k in (*store.FIELDS, *store.PAUSE_FIELDS, *store.RAW_FIELDS)}, "id": "s1", "fc": None, "tipo": "correr",
+                 "fecha": real().date(), "duracion_s": 1800, "distancia_m": 5000}
+    with web_ctx.sesiones() as db:
+        store.upsert_activity(db, uid, "health_connect", actividad)
+        db.commit()
+    assert leer() == 3
+    with web_ctx.sesiones() as db:
+        fila = db.query(ActividadManual).filter_by(usuario_id=uid, source_id="s1").one()
+        antes = fila.actualizada
+        con_latidos = {**actividad, "fc": [[0, 120], [60, 150]], "fc_prom": 135}
+        fila.fc_prom = 135   # the average was already there: only the samples are new
+        db.commit()
+        store.upsert_activity(db, uid, "health_connect", con_latidos)
+        db.commit()
+        assert fila.actualizada > antes
+        antes = fila.actualizada
+        assert store.upsert_activity(db, uid, "health_connect", con_latidos) == "same"
+        db.commit()
+        assert fila.actualizada == antes   # the phone re-sends the same samples: nothing is redone
+    assert leer() == 4
