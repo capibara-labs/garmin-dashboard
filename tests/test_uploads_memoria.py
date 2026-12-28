@@ -5,7 +5,7 @@ import zipfile
 import pytest
 from PIL import Image
 
-from web import fotos_chat, inbody_lectura
+from web import fotos_chat, inbody_lectura, perfil, photo_limits
 
 
 def _png(mode, size, color=0):
@@ -14,12 +14,33 @@ def _png(mode, size, color=0):
     return out.getvalue()
 
 
-def test_chat_photo_over_the_pixel_budget_is_refused():
-    side = int((fotos_chat.MAX_PIXELES + 2_000_000) ** 0.5) + 1
-    assert side * side < 60_000_000   # the old limit let this through
+def _file(mode, size, kind):
+    out = io.BytesIO()
+    Image.new(mode, size).save(out, kind)
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("mode, size, kind", [("RGBA", (5000, 5000), "WEBP"), ("RGBA", (5000, 5000), "PNG"), ("RGB", (3100, 3100), "PNG"),
+                                              ("RGB", (20000, 1000), "JPEG")])   # the last one is too narrow for a JPEG to open reduced
+def test_a_tiny_file_with_a_huge_canvas_is_refused_in_both_uploads_before_decoding(monkeypatch, mode, size, kind):
+    """One 46 KB WebP of 5000x5000 took 570 MB: more than the whole server."""
+    data = _file(mode, size, kind)
+    assert len(data) < 1_000_000
+    monkeypatch.setattr(photo_limits, "DECODING", None)   # reaching the decode would fail differently in the chat
     with pytest.raises(fotos_chat.FotoInvalida) as error:
-        fotos_chat.recodificar(_png("1", (side, side)))
+        fotos_chat.recodificar(data)
     assert error.value.args[0] == "foto_grande"
+    monkeypatch.undo()
+    if kind != "JPEG":   # the profile photo is small: a JPEG opens even more reduced there
+        with pytest.raises(perfil.FotoInvalida) as error:
+            perfil.procesar_foto(data)
+        assert error.value.args[0] == "perfil.err_grande"
+
+
+def test_honest_big_photos_still_go_in_both_uploads():
+    for data in (_file("RGB", (8064, 6048), "JPEG"), _file("RGBA", (2732, 2048), "PNG"), _file("RGB", (1440, 3200), "WEBP")):
+        assert max(fotos_chat.recodificar(data)[1:]) == fotos_chat.LADO
+        assert Image.open(io.BytesIO(perfil.procesar_foto(data))).size == (perfil.LADO, perfil.LADO)
 
 
 def test_chat_photo_keeps_orientation_alpha_and_palette_after_the_cheap_path():

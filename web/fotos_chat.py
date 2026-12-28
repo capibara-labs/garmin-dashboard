@@ -11,10 +11,11 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from . import photo_limits
+
 log = logging.getLogger(__name__)
 
 MAX_BYTES = 10 * 1024 * 1024
-MAX_PIXELES = 50_000_000   # as decoded (a JPEG decodes already reduced); a 48 MP phone photo fits
 LADO = 1600
 CALIDAD = 80
 FORMATOS = ("JPEG", "MPO", "PNG", "WEBP", "HEIF")
@@ -41,10 +42,10 @@ def recodificar(datos: bytes) -> tuple[bytes, int, int]:
             if im.format not in FORMATOS:
                 raise FotoInvalida("foto_formato")
             im.draft("RGB", (LADO, LADO))   # a JPEG is decoded at the smallest scale that still covers LADO; others ignore it
-            if im.width * im.height > MAX_PIXELES:
+            if photo_limits.too_big(im):
                 raise FotoInvalida("foto_grande")
             im.verify()
-        with Image.open(io.BytesIO(datos)) as im:
+        with photo_limits.DECODING, Image.open(io.BytesIO(datos)) as im:
             im.draft("RGB", (LADO, LADO))
             # Memory: only the decoded image is ever held at full size. Reduce first, then turn and flatten the small one.
             if im.mode == "P":   # a palette cannot be resampled
