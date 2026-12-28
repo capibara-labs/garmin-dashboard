@@ -113,7 +113,7 @@ object ConnectModel {
      */
     fun shouldOpenSettings(asked: Set<String>, result: Set<String>): Boolean = asked.none { it in result }
 
-    /** The first-start offer: once ever, only when there is something to connect and the person has not already. */
+    /** The offer after signing in: once per sign-in, only when there is something to connect and the person has not already. */
     fun shouldOffer(offered: Boolean, connected: Boolean, availability: HcAvailability): Boolean =
         !offered && !connected && availability != HcAvailability.UNAVAILABLE
 
@@ -134,6 +134,7 @@ object ConnectModel {
     /** «No tengo»: the offer stays marked as shown and the screen closes (returns true = finish). */
     fun noWatch(store: SyncStore): Boolean {
         store.offered = true
+        store.wasConnected = false
         return true
     }
 

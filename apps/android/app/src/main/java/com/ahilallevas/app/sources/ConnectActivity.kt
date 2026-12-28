@@ -114,6 +114,8 @@ class ConnectActivity : ComponentActivity() {
     private var connecting by mutableStateOf(false)
     private var connectFailed by mutableStateOf(false)
     private var offer = false
+    /** Signing out dropped a working connection: the offer asks to connect it again instead of asking whether there is a watch. */
+    private var reconnect = false
     /** What the pending request asked for, and whether it was the «Give all» button. */
     private var asked: Set<String> = emptySet()
     private var askedAll = false
@@ -134,6 +136,7 @@ class ConnectActivity : ComponentActivity() {
         TemaApp.barras(this)
         offer = intent.getBooleanExtra(EXTRA_OFFER, false)
         brand = getPreferences(MODE_PRIVATE).getString(PREF_BRAND, null)?.let { name -> WatchBrand.entries.find { it.name == name } }
+        reconnect = PrefsSyncStore(applicationContext).wasConnected
         if (offer) PrefsSyncStore(applicationContext).offered = true   // an offer is shown once, whatever the person does
         setContent { BarrasDelTema(this); Screen() }
     }
@@ -324,7 +327,7 @@ class ConnectActivity : ComponentActivity() {
                 }
                 ConnectStep.INTRO, ConnectStep.NEEDS_BACKGROUND, ConnectStep.CONNECTED -> {
                     // Settings: the diagnosis first (what arrives, and «Check now»), then what can still be asked for.
-                    if (!offer && step != ConnectStep.INTRO) Status()
+                    if (!offer) Status()
                     if (offer) StepLabel(WatchSetup.permissionsPosition) else StepsButton()
                     Checklist(step)
                     if (offer && step != ConnectStep.INTRO) Status()
@@ -342,13 +345,21 @@ class ConnectActivity : ComponentActivity() {
     @Composable
     private fun Question() {
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.fuentes_pregunta_t), color = Paleta.tinta, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Body(stringResource(R.string.fuentes_pregunta_texto))
+        Text(stringResource(if (reconnect) R.string.fuentes_otra_vez_t else R.string.fuentes_pregunta_t), color = Paleta.tinta, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Body(stringResource(if (reconnect) R.string.fuentes_otra_vez_texto else R.string.fuentes_pregunta_texto))
         if (permissionMissing) Text(stringResource(R.string.fuentes_permiso_falta), color = Paleta.error, fontSize = 15.sp)
         if (connectFailed) Text(stringResource(R.string.fuentes_err_conectar), color = Paleta.error, fontSize = 15.sp)
-        Primary(stringResource(R.string.fuentes_si_conectar)) { connectFailed = false; stage = SetupStage.BRANDS; wantsConnect = true }
+        Primary(stringResource(if (reconnect) R.string.fuentes_conectar else R.string.fuentes_si_conectar)) {
+            connectFailed = false
+            stage = if (reconnect) SetupStage.PERMISSIONS else SetupStage.BRANDS
+            wantsConnect = true
+            // The permissions of the last time are usually still there: then one tap is enough.
+            if (reconnect && availability == HcAvailability.AVAILABLE) {
+                if (ConnectModel.shouldConnect(granted)) connect() else ask(Permissions.ALL - granted, all = true)
+            }
+        }
         OutlinedButton(onClick = { if (ConnectModel.noWatch(PrefsSyncStore(applicationContext))) finish() }, Modifier.fillMaxWidth().height(52.dp)) {
-            Text(stringResource(R.string.fuentes_no_tengo), color = Paleta.tinta, fontSize = 16.sp)
+            Text(stringResource(if (reconnect) R.string.fuentes_ahora_no else R.string.fuentes_no_tengo), color = Paleta.tinta, fontSize = 16.sp)
         }
     }
 
@@ -479,17 +490,35 @@ class ConnectActivity : ComponentActivity() {
         val s = snapshot
         Card {
             Text(stringResource(R.string.fuentes_estado_t), color = Paleta.acento, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            s.connectedAt?.let { Body(stringResource(R.string.fuentes_desde, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(it.atZone(ZoneId.systemDefault())))) }
-            Body(s.lastSuccess?.let { stringResource(R.string.fuentes_ultima, agoText(ConnectModel.ago(now, it))) } ?: stringResource(R.string.fuentes_ultima_nunca))
-            ConnectModel.errorKind(s.lastError)?.let { Text(stringResource(R.string.fuentes_error, errorText(it)), color = Paleta.error, fontSize = 15.sp) }
-            when (val v = verdict) {
-                is WatchVerdict.Arrived -> Body(stringResource(R.string.fuentes_apps, appNames(v.apps)))
-                is WatchVerdict.Seen -> Body(stringResource(R.string.reloj_seen_text, appNames(v.apps)))
-                is WatchVerdict.OtherApps -> Warning(stringResource(R.string.reloj_otherapps_settings, appNames(v.apps)))
-                WatchVerdict.Nothing -> Warning(stringResource(R.string.reloj_nothing))
-                WatchVerdict.Reading -> Body(stringResource(R.string.fuentes_apps_ninguna))
-            }
+            if (connected) Arrivals(s, now) else NotConnected()
             CheckButton()
+        }
+    }
+
+    /** Nothing is connected: say so, and what the phone already has. */
+    @Composable
+    private fun NotConnected() {
+        Warning(stringResource(R.string.fuentes_no_conectado))
+        when (val v = verdict) {
+            is WatchVerdict.Arrived -> Body(stringResource(R.string.fuentes_no_conectado_hay, appNames(v.apps)))
+            is WatchVerdict.Seen -> Body(stringResource(R.string.fuentes_no_conectado_hay, appNames(v.apps)))
+            is WatchVerdict.OtherApps -> Body(stringResource(R.string.reloj_otherapps_settings, appNames(v.apps)))
+            WatchVerdict.Nothing -> Body(stringResource(R.string.reloj_nothing))
+            WatchVerdict.Reading -> Unit
+        }
+    }
+
+    @Composable
+    private fun Arrivals(s: ConnectSnapshot, now: Instant) {
+        s.connectedAt?.let { Body(stringResource(R.string.fuentes_desde, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(it.atZone(ZoneId.systemDefault())))) }
+        Body(s.lastSuccess?.let { stringResource(R.string.fuentes_ultima, agoText(ConnectModel.ago(now, it))) } ?: stringResource(R.string.fuentes_ultima_nunca))
+        ConnectModel.errorKind(s.lastError)?.let { Text(stringResource(R.string.fuentes_error, errorText(it)), color = Paleta.error, fontSize = 15.sp) }
+        when (val v = verdict) {
+            is WatchVerdict.Arrived -> Body(stringResource(R.string.fuentes_apps, appNames(v.apps)))
+            is WatchVerdict.Seen -> Body(stringResource(R.string.reloj_seen_text, appNames(v.apps)))
+            is WatchVerdict.OtherApps -> Warning(stringResource(R.string.reloj_otherapps_settings, appNames(v.apps)))
+            WatchVerdict.Nothing -> Warning(stringResource(R.string.reloj_nothing))
+            WatchVerdict.Reading -> Body(stringResource(R.string.fuentes_apps_ninguna))
         }
     }
 

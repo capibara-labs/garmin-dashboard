@@ -68,6 +68,9 @@ class PrefsSyncStore(context: Context) : SyncStore {
     override var offered: Boolean
         get() = prefs.getBoolean("offered", false)
         set(v) = prefs.edit().putBoolean("offered", v).apply()
+    override var wasConnected: Boolean
+        get() = prefs.getBoolean("was_connected", false)
+        set(v) = prefs.edit().putBoolean("was_connected", v).apply()
 
     override var sleepSent: Boolean
         get() = prefs.getBoolean("sleep_sent", false)

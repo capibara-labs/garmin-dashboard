@@ -125,4 +125,18 @@ class ConnectModelTest {
         assertTrue(store.offered)
         assertFalse(store.connected)
     }
+
+    @Test fun signingOutWithAWatchAsksToConnectItAgain() {
+        val store = FakeStore()
+        store.connected = true; store.offered = true
+        ConnectionLifecycle.signOut(store)
+        assertTrue(store.wasConnected)
+        assertTrue(ConnectModel.shouldOffer(store.offered, store.connected, HcAvailability.AVAILABLE))
+        ConnectionLifecycle.signOut(store)   // a second sign-out without connecting does not forget it
+        assertTrue(store.wasConnected)
+        ConnectModel.noWatch(store)   // «Not now»
+        assertFalse(store.wasConnected)
+        ConnectionLifecycle.signOut(store)   // never connected: the plain question
+        assertFalse(store.wasConnected)
+    }
 }

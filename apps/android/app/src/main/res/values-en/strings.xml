@@ -139,6 +139,10 @@
     </plurals>
     <string name="fuentes_leemos_solo">Workouts only from the moment you connect; sleep and HRV also from the last 30 days. Nothing else: no steps, no location. It is best to give every permission.</string>
     <string name="fuentes_conectar">Connect</string>
+    <string name="fuentes_otra_vez_t">Connect your watch again</string>
+    <string name="fuentes_otra_vez_texto">Signing out disconnected it. Connect it again so your workouts and sleep keep arriving.</string>
+    <string name="fuentes_no_conectado">Your watch is not connected: your workouts are not arriving.</string>
+    <string name="fuentes_no_conectado_hay">Health Connect does have workouts from %1$s. Just connect below.</string>
     <string name="fuentes_pregunta_t">Do you have a smartwatch?</string>
     <string name="fuentes_pregunta_texto">If you use one (Garmin, Samsung, Pixel Watch...), you can bring your workouts into the app. If not, you go straight in.</string>
     <string name="fuentes_si_conectar">Yes, connect it</string>

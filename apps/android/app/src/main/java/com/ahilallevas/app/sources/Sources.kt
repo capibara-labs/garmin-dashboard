@@ -68,6 +68,7 @@ object Sources {
         store.reset()
         store.connectionKey = key
         store.connected = true
+        store.wasConnected = false
         store.connectedAt = Instant.now()
         schedule(c)
     }

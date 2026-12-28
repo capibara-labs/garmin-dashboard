@@ -41,6 +41,7 @@ class FakeStore : SyncStore {
     override var origins: List<String> = emptyList()
     override var connectionKey: String? = null
     override var offered: Boolean = false
+    override var wasConnected: Boolean = false
     override var sleepSent: Boolean = false
     override var sleepKinds: String? = null
     override var sleepSignature: String? = null

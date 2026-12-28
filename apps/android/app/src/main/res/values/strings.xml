@@ -140,6 +140,10 @@
     </plurals>
     <string name="fuentes_leemos_solo">Los entrenos, solo desde que conectas; el sueño y el HRV, también los últimos 30 días. Nada más: ni pasos, ni ubicación. Lo mejor es dar todos los permisos.</string>
     <string name="fuentes_conectar">Conectar</string>
+    <string name="fuentes_otra_vez_t">Vuelve a conectar tu reloj</string>
+    <string name="fuentes_otra_vez_texto">Al cerrar sesión se desconectó. Conéctalo otra vez para que tus entrenos y tu sueño sigan llegando.</string>
+    <string name="fuentes_no_conectado">Tu reloj no está conectado: tus entrenos no están llegando.</string>
+    <string name="fuentes_no_conectado_hay">En Health Connect sí hay entrenos de %1$s. Solo falta conectar aquí abajo.</string>
     <string name="fuentes_pregunta_t">¿Tienes un reloj inteligente?</string>
     <string name="fuentes_pregunta_texto">Si usas uno (Garmin, Samsung, Pixel Watch...), puedes traer tus entrenos a la app. Si no, entras directo.</string>
     <string name="fuentes_si_conectar">Sí, conectarlo</string>

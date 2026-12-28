@@ -37,6 +37,7 @@ final class FakeStore: SyncStore {
     var origins: [String] = []
     var connectionKey: String?
     var offered = false
+    var wasConnected = false
     var sleepSent = false
 }
 

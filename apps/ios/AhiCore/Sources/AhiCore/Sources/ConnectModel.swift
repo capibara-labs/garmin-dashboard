@@ -65,7 +65,7 @@ public enum ConnectModel {
     /// (a denied workout permission shows up as `permissionDenied` after the first run).
     public static func shouldConnect(requested: Bool) -> Bool { requested }
 
-    /// The first-start offer: once ever, only when there is something to connect and the person has not already.
+    /// The offer after signing in: once per sign-in, only when there is something to connect and the person has not already.
     public static func shouldOffer(offered: Bool, connected: Bool, availability: HkAvailability) -> Bool {
         !offered && !connected && availability != .unavailable
     }
@@ -87,6 +87,7 @@ public enum ConnectModel {
     /// «No tengo»: the offer stays marked as shown and the screen closes (returns true = finish).
     public static func noWatch(store: SyncStore) -> Bool {
         store.offered = true
+        store.wasConnected = false
         return true
     }
 

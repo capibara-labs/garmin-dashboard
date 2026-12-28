@@ -61,6 +61,8 @@ interface SyncStore {
     var connectionKey: String?
     /** The first-start watch offer was shown for this account. Survives a plain disconnect; cleared on logout / other account. */
     var offered: Boolean
+    /** Signing out (or a key of another account) dropped a working connection: the next offer asks to connect it again. */
+    var wasConnected: Boolean
 
     /** A sleep upload got a 2xx since the sleep or HRV permission was (re)granted: from then on the window is short. */
     var sleepSent: Boolean

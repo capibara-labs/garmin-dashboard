@@ -395,12 +395,11 @@ class MainActivity : ComponentActivity() {
         if (w != null) w.loadUrl(destino) else destinoAviso = destino
     }
 
-    /** Once ever, when there is something to connect (docs/PLAN_FUENTES.md, F4b); the screen itself marks the offer as shown. */
+    /** Once per sign-in, when there is something to connect (docs/PLAN_FUENTES.md, F4b); the screen itself marks the offer as shown. */
     private fun ofrecerReloj() {
         val store = com.ahilallevas.app.sources.PrefsSyncStore(applicationContext)
         val disponibilidad = com.ahilallevas.app.sources.HcAvailability.of(com.ahilallevas.app.sources.Sources.status(this))
         if (com.ahilallevas.app.sources.ConnectModel.shouldOffer(store.offered, store.connected, disponibilidad)) {
-            store.offered = true   // never twice, whatever the person does
             startActivity(com.ahilallevas.app.sources.ConnectActivity.intent(this, offer = true))
         }
     }

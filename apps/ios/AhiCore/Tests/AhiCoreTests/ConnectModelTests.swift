@@ -101,6 +101,20 @@ final class ConnectModelTests: XCTestCase {
         XCTAssertTrue(ConnectModel.wantsConnectAfter(requested: true, before: true))
     }
 
+    func testSigningOutWithAWatchAsksToConnectItAgain() {
+        let store = FakeStore()
+        store.connected = true; store.offered = true
+        ConnectionLifecycle.signOut(store)
+        XCTAssertTrue(store.wasConnected)
+        XCTAssertTrue(ConnectModel.shouldOffer(offered: store.offered, connected: store.connected, availability: .available))
+        ConnectionLifecycle.signOut(store)   // a second sign-out without connecting does not forget it
+        XCTAssertTrue(store.wasConnected)
+        _ = ConnectModel.noWatch(store: store)   // «Not now»
+        XCTAssertFalse(store.wasConnected)
+        ConnectionLifecycle.signOut(store)   // never connected: the plain question
+        XCTAssertFalse(store.wasConnected)
+    }
+
     func testNoWatchMarksOfferedAndFinishes() {
         let store = FakeStore()
         store.connected = false

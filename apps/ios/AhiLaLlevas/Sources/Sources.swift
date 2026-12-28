@@ -63,6 +63,8 @@ enum Sources {
     static var isOffered: Bool { store.offered }
     /// Marks the first-start offer as shown: it is never shown twice for an account, whatever the person does.
     static func markOffered() { store.offered = true }
+    /// The last sign-out dropped a working connection.
+    static var wasConnected: Bool { store.wasConnected }
     /// «No tengo»: the offer stays marked as shown (true = close the screen).
     static func noWatch() -> Bool { ConnectModel.noWatch(store: store) }
     static var currentKey: String? { store.connectionKey }
@@ -84,6 +86,7 @@ enum Sources {
         store.reset()
         store.connectionKey = key
         store.connected = true
+        store.wasConnected = false
         store.connectedAt = Date()
         ActivityNotifier.requestPermission()
         startTriggers()

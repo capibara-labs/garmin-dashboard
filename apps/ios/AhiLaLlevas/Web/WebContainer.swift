@@ -113,6 +113,9 @@ final class WebViewController: UIViewController {
         NotificationCenter.default.addObserver(forName: PushManager.alertsAnswered, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.offerWatchIfNeeded() }
         }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.offerWatchIfNeeded() }
+        }
         NotificationCenter.default.addObserver(forName: PushManager.opened, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let url = PushManager.takePending() else { return }
@@ -142,16 +145,21 @@ final class WebViewController: UIViewController {
         OutingSync.syncMonito()
     }
 
-    /// First start: offer «Connect your watch» once, after the system alerts dialog was answered (never over it).
-    func offerWatchIfNeeded() {
-        guard presentedViewController == nil, AppModel.shared.screen == .web,
+    /// After signing in with nothing connected: offer «Connect your watch», after the system alerts dialog was answered (never over
+    /// it). The sign-in sheet may still be closing: UIKit then drops the presentation without an error, so it is tried again until
+    /// the offer is really on screen, and only then marked as shown.
+    func offerWatchIfNeeded(tries: Int = 10) {
+        guard AppModel.shared.screen == .web,
               ConnectModel.canOfferWatch(web: true, alertsScreen: false, alertsDialogOpen: PushManager.alertsDialogOpen),
               ConnectModel.shouldOffer(offered: Sources.isOffered, connected: Sources.isConnected,
                                        availability: HkAvailability.of(healthDataAvailable: Sources.status() == .available)) else { return }
-        Sources.markOffered()   // never twice, whatever the person does
+        if tries > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in self?.offerWatchIfNeeded(tries: tries - 1) }
+        }
+        guard presentedViewController == nil, viewIfLoaded?.window != nil else { return }
         let screen = UIHostingController(rootView: ConnectView(offer: true, close: { [weak self] in self?.dismiss(animated: true) }))
         screen.modalPresentationStyle = .fullScreen
-        present(screen, animated: true)
+        present(screen, animated: true) { Sources.markOffered() }   // never twice, whatever the person does
     }
 
     private var openedPendingOuting = false

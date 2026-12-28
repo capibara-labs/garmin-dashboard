@@ -64,6 +64,8 @@ public protocol SyncStore: AnyObject {
     var connectionKey: String? { get set }
     /// The first-start watch offer was shown for this account. Survives a plain disconnect; cleared on logout / other account.
     var offered: Bool { get set }
+    /// Signing out (or a key of another account) dropped a working connection: the next offer asks to connect it again.
+    var wasConnected: Bool { get set }
     /// One sleep upload got through: from then on only the last days are sent.
     var sleepSent: Bool { get set }
 }

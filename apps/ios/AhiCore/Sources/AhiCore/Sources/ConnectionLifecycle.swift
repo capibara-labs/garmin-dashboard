@@ -11,6 +11,7 @@ public enum ConnectionLifecycle {
 
     /// Logout or «key of another account»: disconnect and let the next (or current) account be offered the connection.
     public static func signOut(_ store: SyncStore) {
+        if store.connected { store.wasConnected = true }
         disconnect(store)
         store.offered = false
     }

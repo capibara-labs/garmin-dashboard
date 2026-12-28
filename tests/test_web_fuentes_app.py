@@ -22,3 +22,10 @@ def test_fila_tambien_sin_plan_y_sin_pistas_en_el_navegador(ctx):
     h = cl.get("/ajustes", headers=APP_UA).text   # no config saved: the no-plan page
     assert 'id="fuentes-fila"' in h
     assert "fuentes-fila" not in cl.get("/ajustes").text
+
+
+def test_first_settings_screen_has_the_watch_row_only_in_the_app(ctx):
+    cl, _ = sesion(ctx)
+    assert "fuentes-fila" not in cl.get("/ajustes/inicio").text
+    h = cl.get("/ajustes/inicio", headers=APP_UA).text
+    assert 'id="fuentes-fila"' in h and "Conecta tu reloj y diagnóstico" in h and 'name="f-reloj"' in h and "fuentes_app.js" in h

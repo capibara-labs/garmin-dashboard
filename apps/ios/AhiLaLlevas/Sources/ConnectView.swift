@@ -31,6 +31,8 @@ final class ConnectViewModel: ObservableObject {
     @Published var wantsConnect = false
     /// The last connect attempt did not go through (denied, offline or signed out).
     @Published var connectFailed = false
+    /// Signing out dropped a working connection: the offer asks to connect it again instead of asking whether there is a watch.
+    let reconnect = Sources.wasConnected
 
     var step: ConnectStep { ConnectModel.step(availability: availability, connected: connected, lastError: lastError) }
 
@@ -132,7 +134,7 @@ struct ConnectView: View {
                     } else {
                         if offer, let brand = model.brand { stepLabel(WatchSetup.permissionsPosition(brand)) }
                         // Settings: the diagnosis first (what arrives, and «Check now»), then what can still be asked for.
-                        if !offer && model.step != .intro { status }
+                        if !offer { status }
                         checklist
                         if offer && model.step != .intro { status }
                         help
@@ -158,11 +160,15 @@ struct ConnectView: View {
                 testOrProof
                 primary(tr("connect.next"), action: close).accessibilityIdentifier("connect.next")
             } else {
-                Text(tr("connect.question.title")).font(.system(size: 28, weight: .bold)).foregroundStyle(p.ink)
-                body2(tr("connect.question.text"))
-                primary(tr("connect.yes")) { model.stage = .brands; model.wantsConnect = true }.accessibilityIdentifier("connect.yes")
+                Text(tr(model.reconnect ? "connect.again.title" : "connect.question.title")).font(.system(size: 28, weight: .bold)).foregroundStyle(p.ink)
+                body2(tr(model.reconnect ? "connect.again.text" : "connect.question.text"))
+                primary(tr(model.reconnect ? "connect.connect" : "connect.yes")) {
+                    model.stage = model.reconnect ? .permissions : .brands
+                    model.wantsConnect = true
+                    if model.reconnect { model.grant(PermissionChecklist.missing(asked: model.asked), offer: true) }
+                }.accessibilityIdentifier("connect.yes")
                 Button { if Sources.noWatch() { close() } } label: {
-                    Text(tr("connect.no")).font(.system(size: 16)).foregroundStyle(p.ink)
+                    Text(tr(model.reconnect ? "connect.later" : "connect.no")).font(.system(size: 16)).foregroundStyle(p.ink)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(p.ink2, lineWidth: 1))
                 }.accessibilityIdentifier("connect.no")
@@ -278,13 +284,28 @@ struct ConnectView: View {
             if let at = model.connectedAt {
                 body2(String(format: tr("connect.since"), at.formatted(date: .abbreviated, time: .omitted)))
             }
-            body2(model.lastSuccess.map { String(format: tr("connect.last"), agoText(ConnectModel.ago(now: Date(), then: $0))) } ?? tr("connect.last.never"))
-            if let kind = ConnectModel.errorKind(model.lastError) {
-                Text(String(format: tr("connect.error"), errorText(kind))).font(.system(size: 15)).foregroundStyle(p.error)
-            }
-            verdictLine
+            if model.connected { arrivals } else { notConnected }
             checkButton
         }
+    }
+
+    /// Nothing is connected: say so, and what the phone already has.
+    @ViewBuilder private var notConnected: some View {
+        warning(tr("connect.off"))
+        switch model.verdict {
+        case .arrived(let apps), .seen(let apps): body2(String(format: tr("connect.off.seen"), names(apps)))
+        case .otherApps(let apps): body2(String(format: tr("watch.otherapps.settings"), names(apps)))
+        case .nothing: body2(tr("watch.nothing"))
+        case .reading: EmptyView()
+        }
+    }
+
+    @ViewBuilder private var arrivals: some View {
+        body2(model.lastSuccess.map { String(format: tr("connect.last"), agoText(ConnectModel.ago(now: Date(), then: $0))) } ?? tr("connect.last.never"))
+        if let kind = ConnectModel.errorKind(model.lastError) {
+            Text(String(format: tr("connect.error"), errorText(kind))).font(.system(size: 15)).foregroundStyle(p.error)
+        }
+        verdictLine
     }
 
     @ViewBuilder private var disconnectBlock: some View {

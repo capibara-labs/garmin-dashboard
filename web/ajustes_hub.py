@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from . import primer_inicio
+from . import app_nativa, hora, primer_inicio, watch_warnings
+from .atleta import crudo_de
 from .deps import actual, get_db, render
 
 router = APIRouter()
@@ -32,4 +33,6 @@ def ajustes_inicio(request: Request, usuario=Depends(actual), db: Session = Depe
     con_plan = primer_inicio.tiene_plan(db, usuario)
     grupos = grupos_de(entreno=primer_inicio.entreno(db, usuario, con_plan), con_plan=con_plan)
     pista_millas = request.state.idioma == "en" and usuario.unidades is None   # English and never chose: km stay, but the units row is pointed at
-    return render(request, "ajustes_hub.html", grupos=grupos, pista_millas=pista_millas)
+    watch_row = app_nativa.es_app(request)   # the watch connects in the phone app only
+    watch_dot = watch_row and watch_warnings.something_missing(db, usuario.id, hora.hoy_de(request.app.state.reloj, crudo_de(db, usuario)))
+    return render(request, "ajustes_hub.html", grupos=grupos, pista_millas=pista_millas, watch_row=watch_row, watch_dot=watch_dot)

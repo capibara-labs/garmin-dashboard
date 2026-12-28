@@ -3,6 +3,91 @@
   "strings" : {
     "⚠︎" : {},
     "Ahí la Llevas" : {},
+    "connect.again.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your watch again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a conectar tu reloj"
+          }
+        }
+      }
+    },
+    "connect.again.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out disconnected it. Connect it again so your workouts and sleep keep arriving."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al cerrar sesión se desconectó. Conéctalo otra vez para que tus entrenos y tu sueño sigan llegando."
+          }
+        }
+      }
+    },
+    "connect.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no"
+          }
+        }
+      }
+    },
+    "connect.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch is not connected: your workouts are not arriving."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu reloj no está conectado: tus entrenos no están llegando."
+          }
+        }
+      }
+    },
+    "connect.off.seen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health does have workouts from %@. Just connect below."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Apple Salud sí hay entrenos de %@. Solo falta conectar aquí abajo."
+          }
+        }
+      }
+    },
     "connect.perms.workouts" : {
       "localizations" : {
         "en" : {
