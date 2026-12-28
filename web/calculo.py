@@ -411,7 +411,7 @@ def _ui_viaje_en(db: Session, usuario: Usuario, salida: dict, base: dict, cfg: d
                                               unidades.normalize(cfg.get("unidades")), diseno)
     if diseno:
         salida["ui"]["diseno_grupos"] = {"chats": salida["ui"]["sencillo"].pop("chats", []), **diseno_grupos.amistades(db, usuario),
-                                          "invitaciones": len(invitaciones_persona.pendientes_de(db, usuario))}   # group invitations waiting: the Chats number counts them
+                                          "invitaciones": invitaciones_persona.cuantas_pendientes(db, usuario)}   # group invitations waiting: the Chats number counts them
     if (pendiente := pendientes_hoy.de(db, usuario, hoy_viaje, cfg["idioma"], estado_viaje, salida["ui"]["sencillo"], unidades.normalize(cfg.get("unidades")), filas_premios, callado[0])):
         salida["ui"]["pendiente"] = pendiente   # the one thing waiting on Hoy (web/pendientes.py)
     if hechos.plan:   # la línea de hoy de Viajes (V2); pura, nunca tumba el data.json

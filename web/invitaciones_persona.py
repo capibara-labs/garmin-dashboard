@@ -114,6 +114,18 @@ def pendientes_de(db: Session, usuario: Usuario) -> list[dict]:
     return out
 
 
+def cuantas_pendientes(db: Session, usuario: Usuario) -> int:
+    """How many of `pendientes_de` there are, for the number on every page load: one read (the blocked people are only asked when somebody invited),
+    and it never writes (the expired ones are left out by date)."""
+    de = db.scalars(select(InvitacionPersona.de_id).join(Grupo, Grupo.id == InvitacionPersona.grupo_id).join(Usuario, Usuario.id == InvitacionPersona.de_id)
+                    .where(InvitacionPersona.para_id == usuario.id, InvitacionPersona.estado == "pendiente", InvitacionPersona.vence > ahora(),
+                           Usuario.borrado.is_(None), Usuario.suspendido.is_(None))).all()
+    if not de:
+        return 0
+    ocultos = blocked_with(db, usuario.id)
+    return sum(1 for uid in de if uid not in ocultos)
+
+
 def propia_pendiente(db: Session, usuario: Usuario, inv_id: int) -> InvitacionPersona | None:
     """The invitation if it is pending, not expired and addressed to `usuario` (and the sender is live, not suspended and not blocked); else None."""
     vencer(db)

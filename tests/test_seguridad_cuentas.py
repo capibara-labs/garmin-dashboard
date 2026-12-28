@@ -119,10 +119,10 @@ def test_the_invitation_of_a_suspended_person_is_gone(web_ctx):
         db.add(inv)
         db.commit()
         yo = db.get(Usuario, b)
-        assert ip.pendientes_de(db, yo) and ip.propia_pendiente(db, yo, inv.id)
+        assert ip.pendientes_de(db, yo) and ip.cuantas_pendientes(db, yo) == 1 and ip.propia_pendiente(db, yo, inv.id)
         db.get(Usuario, a).suspendido = ahora()
         db.commit()
-        assert ip.pendientes_de(db, yo) == [] and ip.propia_pendiente(db, yo, inv.id) is None
+        assert ip.pendientes_de(db, yo) == [] and ip.cuantas_pendientes(db, yo) == 0 and ip.propia_pendiente(db, yo, inv.id) is None
 
 
 def test_names_are_one_plain_line():
