@@ -9,10 +9,12 @@ import sqlalchemy as sa
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import Response
 
@@ -246,6 +248,21 @@ class _WriteCap:
         await self.app(scope, receive, send)
 
 
+SIN_PAGINA = ("/api/", "/oauth/", "/mcp", "/estaticos/", "/admin/")   # what is never a page for a person: these keep the plain 404
+
+
+async def _no_encontrada(request: Request, exc):
+    """A 404 asked for by a browser (it wants HTML) shows a plain «page not found» with a way home; every other answer is what it always was."""
+    ruta = request.url.path
+    quiere_pagina = "text/html" in request.headers.get("accept", "") and not ruta.startswith(SIN_PAGINA) and not ruta.endswith(".json")
+    if exc.status_code == 404 and quiere_pagina:
+        t = request.state.t
+        resp = await run_in_threadpool(deps.render, request, "mensaje.html", 404, titulo=t("err.no_encontrada_t"), texto=t("err.no_encontrada"))
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    return await http_exception_handler(request, exc)
+
+
 def _muchos_cambios(request: Request, exc):
     if request.url.path.startswith("/api/"):
         return JSONResponse({"error": "limite"}, status_code=429)
@@ -285,6 +302,7 @@ def crear_app(settings: Settings | None = None, motor=None, enviar=None, reloj=N
     app.mount("/estaticos", StaticFiles(directory=str(WEB / "estaticos")), name="estaticos")
     app.add_exception_handler(deps.ReglasPendientes, _reglas_pendientes)
     app.add_exception_handler(cambios.DemasiadosCambios, _muchos_cambios)
+    app.add_exception_handler(StarletteHTTPException, _no_encontrada)
     app.add_exception_handler(OverflowError, _numero_enorme)
     app.add_exception_handler(sa.exc.DataError, _numero_enorme)
     app.add_middleware(_UnoALaVez)   # el primero que se agrega queda pegado a las rutas

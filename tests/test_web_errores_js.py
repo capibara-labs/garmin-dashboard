@@ -121,3 +121,14 @@ console.log(JSON.stringify({ n: enviados.length, url: enviados[0][0], primero })
     o = json.loads(r.stdout)
     assert o["n"] == 5 and o["url"] == "/api/error"
     assert o["primero"] == {"archivo": "app.js", "linea": 5, "columna": 1, "pantalla": "plan", "mensaje": "a"}
+
+
+def test_an_unknown_address_gives_a_plain_page_to_browsers_and_the_same_404_to_the_api(web_ctx):
+    cl = web_ctx.cliente()
+    page = cl.get("/chats", headers={"Accept": "text/html,application/xhtml+xml"})
+    assert page.status_code == 404 and "No encontramos esta página" in page.text and 'href="/"' in page.text
+    en = cl.get("/chats", headers={"Accept": "text/html", "Accept-Language": "en"})
+    assert "We could not find this page" in en.text
+    assert cl.get("/chats").text == '{"detail":"Not Found"}'   # no HTML requested: the same answer as ever
+    api = cl.get("/api/no-existe", headers={"Accept": "text/html"})
+    assert api.status_code == 404 and api.text == '{"detail":"Not Found"}'
