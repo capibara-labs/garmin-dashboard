@@ -867,13 +867,18 @@ function abrirReloj() {
   return () => { try { window.AhiApp.conectarReloj(); } catch (e) { /* no bridge: nothing */ } };
 }
 
-/** The one line of Hoy about the watch (`ui.avisos_reloj.hoy`, Python decides): a permission is missing or nothing arrives any more.
+/** The one line of Hoy about the watch (`ui.avisos_reloj.hoy`, Python decides): a permission is missing, no workout ever arrived or nothing arrives any more.
  *  «Ahora no» hides that reason for good. Null on the web. */
 function avisoReloj() {
   const aviso = (ui().avisos_reloj || {}).hoy, abrir = abrirReloj(), csrf = $("app").dataset.csrf;
   if (!aviso || !abrir) return null;
-  const texto = aviso.motivo === "permiso" ? T(aviso.n === 1 ? "sitio.reloj.permiso_1" : "sitio.reloj.permiso_n", { n: aviso.n })
-    : T(aviso.todo ? "sitio.reloj.parado_todo" : "sitio.reloj.parado_act", { n: aviso.n });
+  const nunca = aviso.motivo === "nunca";
+  const parado = T(aviso.todo ? "sitio.reloj.parado_todo" : "sitio.reloj.parado_act", { n: aviso.n });
+  const permiso = T(aviso.n === 1 ? "sitio.reloj.permiso_1" : "sitio.reloj.permiso_n", { n: aviso.n });
+  const texto = nunca ? T("sitio.reloj.nunca", { n: aviso.n }) : aviso.motivo === "permiso" ? permiso : parado;
+  // the guide works in every app version; the native screen of an old one has no steps
+  const verPasos = () => { location.href = "/aprende/conectar-reloj"; };
+  const boton = nunca ? { texto: T("sitio.reloj.ver_pasos"), onclick: verPasos } : { texto: T("sitio.reloj.revisar"), onclick: abrir };
   const ahoraNo = async () => {
     el.remove();   // gone at once; if it could not be saved it comes back on the next load
     const res = await accion(null, () => fetchRed("/avisos/ocultar", { method: "POST",
@@ -884,7 +889,7 @@ function avisoReloj() {
     repintarVistas();   // the other screen with the line drops it too
   };
   const el = DS.aviso({ clase: "warn", simbolo: "!", extra: "ancha reloj-aviso", texto,
-    accion: { texto: T("sitio.reloj.revisar"), onclick: abrir }, textoEntendido: T("sitio.reloj.ahora_no"), onEntendido: csrf ? ahoraNo : null });
+    accion: boton, textoEntendido: T("sitio.reloj.ahora_no"), onEntendido: csrf ? ahoraNo : null });
   return el;
 }
 

@@ -30,8 +30,9 @@ def _phone(db: Session, user_id: int) -> tuple[list | None, bool]:
 
 def state(db: Session, user_id: int, today: date) -> dict | None:
     """`watch.warnings` plus `ios_never_asked_sleep` and `has_workouts`; None without an active phone connection."""
-    active = select(ConexionFuente.id).where(ConexionFuente.usuario_id == user_id, ConexionFuente.revoked_at.is_(None)).limit(1)
-    if db.scalar(active) is None:
+    active = select(ConexionFuente.created_at).where(ConexionFuente.usuario_id == user_id, ConexionFuente.revoked_at.is_(None))
+    connected = db.scalar(active.order_by(ConexionFuente.created_at).limit(1))
+    if connected is None:
         return None
     permissions, never_asked = _phone(db, user_id)
     rows = db.execute(select(ActividadManual.fecha, ActividadManual.id, ActividadManual.fc_prom)
@@ -44,7 +45,7 @@ def state(db: Session, user_id: int, today: date) -> dict | None:
     hidden = set(db.scalars(select(AvisoOculto.aviso_id).where(AvisoOculto.usuario_id == user_id)))
     out = watch.warnings(today, [(day, f"m{i}", bpm is not None) for day, i, bpm in rows],
                          [day for day, seconds, _ in nights if seconds], [day for day, _, ms in nights if ms is not None],
-                         resting, permissions, hidden)
+                         resting, permissions, hidden, connected_days=(today - connected.date()).days)
     return {**out, "permissions": permissions, "ios_never_asked_sleep": never_asked, "has_workouts": bool(rows)}
 
 
@@ -80,4 +81,4 @@ def apply(db: Session, user_id: int, data: dict, today: date) -> dict:
 def something_missing(db: Session, user_id: int, today: date) -> bool:
     """The dot of Ajustes: it stays even after «Ahora no»."""
     found = state(db, user_id, today)
-    return bool(found and (found["missing"] or found["stopped"] or found["sleep_nights"] is not None or found["heart"]))
+    return bool(found and (found["missing"] or found["stopped"] or found["never"] or found["sleep_nights"] is not None or found["heart"]))

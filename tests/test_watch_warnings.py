@@ -15,9 +15,10 @@ def ago(n):
     return TODAY - timedelta(days=n)
 
 
-def check(workouts=(), sleep=(), hrv=(), resting=(), permissions=None, hidden=frozenset()):
+def check(workouts=(), sleep=(), hrv=(), resting=(), permissions=None, hidden=frozenset(), connected_days=None):
     rows = [(ago(n), f"m{n}", heart) for n, heart in workouts]
-    return watch.warnings(TODAY, rows, [ago(n) for n in sleep], [ago(n) for n in hrv], [ago(n) for n in resting], permissions, hidden)
+    return watch.warnings(TODAY, rows, [ago(n) for n in sleep], [ago(n) for n in hrv], [ago(n) for n in resting], permissions, hidden,
+                          connected_days=connected_days)
 
 
 def test_android_missing_permissions_give_one_counted_line():
@@ -30,7 +31,22 @@ def test_android_missing_permissions_give_one_counted_line():
 def test_a_kind_that_never_arrived_with_permission_never_warns():
     for permissions in (ALL, None):
         out = check(workouts=[(1, False), (2, False), (3, False), (4, False)], permissions=permissions)
-        assert out == {"missing": [], "summary": None, "stopped": False, "sleep_nights": None, "heart": None}
+        assert out == {"missing": [], "summary": None, "stopped": False, "never": False, "sleep_nights": None, "heart": None}
+
+
+@pytest.mark.parametrize("days, expected", [(2, None), (3, 3), (None, None)])
+def test_no_workout_ever_days_after_connecting_says_check_the_steps(days, expected):
+    out = check(sleep=[1], permissions=ALL, connected_days=days)
+    assert out["never"] is (expected is not None)
+    assert out["summary"] == (expected and {"motivo": "nunca", "id": "reloj_nunca", "n": expected, "todo": False})
+
+
+def test_one_workout_is_enough_and_not_now_hides_the_never_line():
+    assert check(workouts=[(1, True)], connected_days=30)["summary"] is None
+    hidden = check(connected_days=30, hidden={"reloj_nunca"})
+    assert hidden["summary"] is None and hidden["never"] is True   # the dot of Ajustes stays
+    missing = check(permissions=[], connected_days=30)
+    assert missing["summary"]["motivo"] == "permiso"   # a missing permission is the more exact reason
 
 
 @pytest.mark.parametrize("days, expected", [(6, None), (7, 7)])
@@ -144,3 +160,23 @@ return { line: line && line.textContent, detail: detail && detail.textContent, o
     assert "Faltan 2 permisos de tu reloj" in inside["line"] and "Revisar" in inside["line"] and "Ahora no" in inside["line"]
     assert "Sin pulso" in inside["detail"] and "Dar permiso" in inside["detail"] and inside["other"] is None
     assert paint(False) == {"line": None, "detail": None, "other": None}
+    answers["/data.json"]["ui"]["avisos_reloj"] = {"hoy": {"motivo": "nunca", "id": "reloj_nunca", "n": 4, "todo": False}, "sin_pulso": None}
+    never = pintar(answers, ["#hoy"], guion="""$('app').dataset.csrf = 'c'; window.AhiApp = { conectarReloj() {} }; renderHoy(datos); await asentar(40);
+return document.querySelector(".reloj-aviso").textContent;""")
+    assert never["errores"] == [], "\n".join(never["errores"])[:3000]
+    assert "Conectaste tu reloj hace 4 días y no ha llegado ningún entreno" in never["guion"] and "Ver los pasos" in never["guion"]
+
+
+def test_connected_days_ago_without_a_workout_warns_in_the_data_json(web_ctx):
+    from datetime import datetime
+    from sqlalchemy import delete, update
+    _, uid, client = person(web_ctx, ALL)
+    with web_ctx.sesiones() as db:
+        db.execute(delete(ActividadManual).where(ActividadManual.usuario_id == uid))
+        db.commit()
+    assert data_of(client)["ui"]["avisos_reloj"]["hoy"] is None   # connected just now
+    with web_ctx.sesiones() as db:
+        old = datetime.combine(today_of_the_app() - timedelta(days=5), datetime.min.time())
+        db.execute(update(ConexionFuente).where(ConexionFuente.usuario_id == uid).values(created_at=old))
+        db.commit()
+    assert data_of(client)["ui"]["avisos_reloj"]["hoy"] == {"motivo": "nunca", "id": "reloj_nunca", "n": 5, "todo": False}

@@ -1,12 +1,13 @@
 """What is missing from the watch data, seen from what reached the web (pure). Tells «permission missing» (only Android says
 what was granted) from «it used to arrive and stopped»; a kind that never arrived with its permission given is the watch's business
-and never warns."""
+and never warns, except when no workout ever arrived days after connecting: then the person is told to check the steps."""
 from datetime import date
 
 KINDS = ("workouts", "heart", "sleep", "hrv")   # the rows of the connect screen
 ANDROID_PERMISSIONS = {"workouts": ("READ_EXERCISE", "READ_DISTANCE"), "heart": ("READ_HEART_RATE", "READ_RESTING_HEART_RATE"),
                        "sleep": ("READ_SLEEP",), "hrv": ("READ_HEART_RATE_VARIABILITY",)}
-PERMISSION_ID, STOPPED_ID = "reloj_permiso", "reloj_parado"   # `avisos_ocultos`: «Ahora no», one per reason
+PERMISSION_ID, STOPPED_ID, NEVER_ID = "reloj_permiso", "reloj_parado", "reloj_nunca"   # `avisos_ocultos`: «Ahora no», one per reason
+NEVER_DAYS = 3   # connected this long without a single workout: most likely the watch's own app is not sharing
 WORKOUT_DAYS = 7
 SLEEP_NIGHTS = 3
 HEART_WORKOUTS = 3
@@ -25,10 +26,10 @@ def _since(days: list, today: date) -> int | None:
 
 
 def warnings(today: date, workouts: list, sleep: list, hrv: list, resting: list, permissions: list | None = None,
-             hidden: frozenset | set = frozenset()) -> dict:
+             hidden: frozenset | set = frozenset(), connected_days: int | None = None) -> dict:
     """`workouts`: [(date, id, has_heart_rate)] oldest first; `sleep`, `hrv`, `resting`: dates with data; `permissions`: what Android
-    granted, None when unknown. Returns {missing, summary, stopped, sleep_nights, heart}:
-    summary: the one line of Hoy, {motivo: permiso|parado, id, n, todo} or None («Ahora no» hides a reason for good);
+    granted, None when unknown; `connected_days`: days since the phone connected. Returns {missing, summary, stopped, never, sleep_nights, heart}:
+    summary: the one line of Hoy, {motivo: permiso|nunca|parado, id, n, todo} or None («Ahora no» hides a reason for good);
     sleep_nights: nights without sleep when it stopped, else None; heart: {ids, permiso} for the workouts without heart rate, or None."""
     missing = missing_groups(permissions)
     workout_days = [d for d, _, _ in workouts]
@@ -39,9 +40,12 @@ def warnings(today: date, workouts: list, sleep: list, hrv: list, resting: list,
         stopped = {"n": quiet_all, "todo": True}
     elif "workouts" not in missing and quiet_workouts is not None and quiet_workouts >= WORKOUT_DAYS:
         stopped = {"n": quiet_workouts, "todo": False}
+    never = not workouts and connected_days is not None and connected_days >= NEVER_DAYS
     summary = None
     if missing and PERMISSION_ID not in hidden:
         summary = {"motivo": "permiso", "id": PERMISSION_ID, "n": len(missing), "todo": False}
+    elif never and NEVER_ID not in hidden:
+        summary = {"motivo": "nunca", "id": NEVER_ID, "n": connected_days, "todo": False}
     elif stopped and STOPPED_ID not in hidden:
         summary = {"motivo": "parado", "id": STOPPED_ID, **stopped}
     quiet_sleep = _since(list(sleep), today)
@@ -56,4 +60,4 @@ def warnings(today: date, workouts: list, sleep: list, hrv: list, resting: list,
             ids = [i for _, i, _ in workouts[since + 1:]]
         if ids:
             heart = {"ids": ids[-MAX_IDS:], "permiso": "heart" in missing}
-    return {"missing": missing, "summary": summary, "stopped": stopped is not None, "sleep_nights": sleep_nights, "heart": heart}
+    return {"missing": missing, "summary": summary, "stopped": stopped is not None, "never": never, "sleep_nights": sleep_nights, "heart": heart}

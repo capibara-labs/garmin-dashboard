@@ -82,6 +82,8 @@ enum class KnownApp(val label: String) {
     POLAR("Polar Flow"),
     ZEPP("Zepp (Amazfit)"),
     XIAOMI("Mi Fitness"),
+    HUAWEI("Huawei Health"),
+    SUUNTO("Suunto"),
 }
 
 /** The decisions of the connect screen, free of Android so the JVM tests cover them. */
@@ -165,7 +167,9 @@ object ConnectModel {
         pkg.startsWith("com.yf.smart.coros") -> KnownApp.COROS
         pkg.startsWith("fi.polar") -> KnownApp.POLAR
         pkg.startsWith("com.huami") -> KnownApp.ZEPP
-        pkg.startsWith("com.xiaomi") -> KnownApp.XIAOMI
+        pkg.startsWith("com.xiaomi") || pkg.startsWith("com.mi.health") -> KnownApp.XIAOMI
+        pkg.startsWith("com.huawei") -> KnownApp.HUAWEI
+        pkg.startsWith("com.stt.android") -> KnownApp.SUUNTO
         else -> null
     }
 

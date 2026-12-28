@@ -18,7 +18,11 @@ final class ConnectViewModel: ObservableObject {
     @Published var reviewing = false
     /// Which watch, and what to turn on in its own app (first start, or from the steps button).
     @Published var stage = SetupStage.permissions
-    @Published var brand: WatchBrand?
+    /// Kept between visits: the status card judges what arrives against this watch's own app.
+    @Published var brand: WatchBrand? = UserDefaults.standard.string(forKey: ConnectViewModel.brandKey).flatMap(WatchBrand.init(rawValue:)) {
+        didSet { UserDefaults.standard.set(brand?.rawValue, forKey: Self.brandKey) }
+    }
+    private static let brandKey = "watch.brand"
     private var readNumber = 0
     /// First-start offer: the person said «yes, connect it» (false = the question is showing).
     @Published var wantsConnect = false
@@ -26,6 +30,9 @@ final class ConnectViewModel: ObservableObject {
     @Published var connectFailed = false
 
     var step: ConnectStep { ConnectModel.step(availability: availability, connected: connected, lastError: lastError) }
+
+    /// Without the workouts row asked, a read that finds nothing says nothing.
+    var verdict: WatchVerdict { WatchSetup.verdict(brand: brand, origins: origins, read: asked.contains(.workouts) ? read : nil) }
 
     func refresh() {
         availability = HkAvailability.of(healthDataAvailable: Sources.status() == .available)
@@ -253,14 +260,33 @@ struct ConnectView: View {
             if let kind = ConnectModel.errorKind(model.lastError) {
                 Text(String(format: tr("connect.error"), errorText(kind))).font(.system(size: 15)).foregroundStyle(p.error)
             }
-            body2(model.origins.isEmpty ? tr("connect.apps.none")
-                  : String(format: tr("connect.apps"), model.origins.map(ConnectModel.appLabel).joined(separator: ", ")))
+            verdictLine
             Button { model.disconnect() } label: {
                 Text(tr("connect.disconnect")).foregroundStyle(p.ink).frame(maxWidth: .infinity, minHeight: 48)
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(p.ink2, lineWidth: 1))
             }.accessibilityIdentifier("connect.disconnect")
             Text(tr("connect.disconnect.note")).font(.system(size: 13)).foregroundStyle(p.ink2)
         }
+    }
+
+    /// What arrives, or the link of the chain that is missing.
+    @ViewBuilder private var verdictLine: some View {
+        switch model.verdict {
+        case .arrived(let apps): body2(String(format: tr("connect.apps"), names(apps)))
+        case .seen(let apps): body2(String(format: tr("watch.seen.text"), names(apps)))
+        case .otherApps(let apps): warning(String(format: tr("watch.otherapps.settings"), names(apps)))
+        case .nothing: warning(tr("watch.nothing"))
+        case .reading: body2(tr("connect.apps.none"))
+        }
+    }
+
+    private func names(_ apps: [String]) -> String {
+        var seen = Set<String>()
+        return apps.map(ConnectModel.appLabel).filter { seen.insert($0).inserted }.joined(separator: ", ")
+    }
+
+    private func warning(_ text: String) -> some View {
+        Text(text).font(.system(size: 15, weight: .semibold)).foregroundStyle(p.ink).fixedSize(horizontal: false, vertical: true)
     }
 
     /// Which watch, then what to turn on in its own app: without that Apple Health never gets the workouts.
@@ -305,6 +331,7 @@ struct ConnectView: View {
         card { steps("watch.\(brand.rawValue).steps") }
         if brand.canConnect {
             primary(tr("watch.did")) { model.stage = .permissions }.accessibilityIdentifier("watch.did")
+            if offer { outlined("watch.nowatch") { if Sources.noWatch() { close() } } }
         } else if offer {
             primary(tr("watch.nowatch")) { if Sources.noWatch() { close() } }.accessibilityIdentifier("watch.nowatch")
         }
@@ -317,14 +344,18 @@ struct ConnectView: View {
     /// The end of the first start: the test, or the proof once a workout arrived. Granted permissions alone prove nothing.
     @ViewBuilder private var testOrProof: some View {
         let brand = model.brand ?? .other
-        if WatchSetup.proven(origins: model.origins) {
+        let verdict = model.verdict
+        if case .arrived(let apps) = verdict {
             title("watch.proven.title")
-            body2(String(format: tr("watch.proven.text"), model.origins.map(ConnectModel.appLabel).joined(separator: ", ")))
+            body2(String(format: tr("watch.proven.text"), names(apps)))
+        } else if case .seen(let apps) = verdict {
+            title("watch.seen.title")
+            body2(String(format: tr("watch.seen.text"), names(apps)))
         } else {
             stepLabel(WatchSetup.testPosition(brand))
             title("watch.test.title")
             card { steps(brand == .apple ? "watch.test.steps.apple" : "watch.test.steps") }
-            Text(tr("connect.apps.none")).font(.system(size: 15, weight: .semibold)).foregroundStyle(p.ink)
+            if case .otherApps(let apps) = verdict { warning(String(format: tr("watch.otherapps"), names(apps))) } else { warning(tr("connect.apps.none")) }
             body2(tr("watch.test.later"))
             if brand.needsOwnApp {
                 card {

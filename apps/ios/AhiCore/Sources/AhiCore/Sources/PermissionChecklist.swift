@@ -24,10 +24,12 @@ public struct TestRead: Equatable {
     public var restingDays: Int
     public var nights: Int
     public var hrvNights: Int
+    /// The apps that saved those workouts (source identifiers, first seen first): they tell whether the watch's own app writes here.
+    public var apps: [String]
 
-    public init(workouts: Int = 0, workoutsWithHeart: Int = 0, restingDays: Int = 0, nights: Int = 0, hrvNights: Int = 0) {
+    public init(workouts: Int = 0, workoutsWithHeart: Int = 0, restingDays: Int = 0, nights: Int = 0, hrvNights: Int = 0, apps: [String] = []) {
         self.workouts = workouts; self.workoutsWithHeart = workoutsWithHeart; self.restingDays = restingDays
-        self.nights = nights; self.hrvNights = hrvNights
+        self.nights = nights; self.hrvNights = hrvNights; self.apps = apps
     }
 
     /// Reads only what the asked rows allow; a type that cannot be read counts as nothing found.
@@ -37,6 +39,7 @@ public struct TestRead: Equatable {
         var read = TestRead()
         let sessions = rows.contains(.workouts) ? (try? await hk.sessionsModifiedSince(from, now: now, extras: [])) ?? [] : []
         read.workouts = sessions.count
+        for s in sessions where !read.apps.contains(s.origin) { read.apps.append(s.origin) }
         if rows.contains(.heart) {
             for s in sessions where !((try? await hk.heartSamples(s)) ?? []).isEmpty { read.workoutsWithHeart += 1 }
             let resting = (try? await hk.restingSince(from, now: now)) ?? []

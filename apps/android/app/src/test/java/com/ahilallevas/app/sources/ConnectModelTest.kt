@@ -92,6 +92,9 @@ class ConnectModelTest {
         assertEquals("Google Health", ConnectModel.appLabel("com.fitbit.FitbitMobile"))
         assertEquals("Polar Flow", ConnectModel.appLabel("fi.polar.polarflow"))
         assertEquals("Zepp (Amazfit)", ConnectModel.appLabel("com.huami.watch.hmwatchmanager"))
+        assertEquals("Huawei Health", ConnectModel.appLabel("com.huawei.health"))
+        assertEquals("Suunto", ConnectModel.appLabel("com.stt.android.suunto"))
+        assertEquals("Mi Fitness", ConnectModel.appLabel("com.mi.health"))
         assertEquals("com.example.app", ConnectModel.appLabel("com.example.app"))
     }
 

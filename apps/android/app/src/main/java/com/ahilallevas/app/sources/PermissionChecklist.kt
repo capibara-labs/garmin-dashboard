@@ -11,6 +11,8 @@ data class TestRead(
     val restingDays: Int = 0,
     val nights: Int = 0,
     val hrvNights: Int = 0,
+    /** The apps that saved those workouts (data origins, first seen first): they tell whether the watch's own app writes here. */
+    val apps: List<String> = emptyList(),
 ) {
     companion object {
         const val DAYS = 30L
@@ -38,6 +40,7 @@ data class TestRead(
                 restingDays = resting.map { it.time.atZone(zone).toLocalDate() }.distinct().size,
                 nights = nights(read(Kind.SLEEP) { hc.sleepSessions(from, now) }, zone),
                 hrvNights = hrvNights(read(Kind.HRV) { hc.hrvSamples(from, now) }, zone),
+                apps = sessions.map { it.origin }.distinct(),
             )
         }
 

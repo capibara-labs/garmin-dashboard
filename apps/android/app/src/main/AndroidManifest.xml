@@ -26,6 +26,9 @@
         <package android:name="com.huami.watch.hmwatchmanager" />
         <package android:name="fi.polar.polarflow" />
         <package android:name="com.yf.smart.coros.dist" />
+        <package android:name="com.huawei.health" />
+        <package android:name="com.xiaomi.wearable" />
+        <package android:name="com.stt.android.suunto" />
     </queries>
 
     <application

@@ -91,7 +91,7 @@ final class PermissionChecklistTests: XCTestCase {
         sleep.hrv = [HrvSample(time: at("2026-12-22T08:00:00Z"), ms: 40)]
 
         let all = await TestRead.run(rows: Set(PermissionRow.allCases), hk: hk, sleep: sleep, now: now, zone: zone)
-        XCTAssertEqual(all, TestRead(workouts: 2, workoutsWithHeart: 2, hrvNights: 1))
+        XCTAssertEqual(all, TestRead(workouts: 2, workoutsWithHeart: 2, hrvNights: 1, apps: ["com.garmin.connect"]))
 
         let onlyHrv = await TestRead.run(rows: [.hrv], hk: hk, sleep: sleep, now: now, zone: zone)
         XCTAssertEqual(onlyHrv, TestRead(hrvNights: 1))

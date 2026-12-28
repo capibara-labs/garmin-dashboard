@@ -84,17 +84,18 @@
       }
     },
     "connect.question.text" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you use one (Garmin, Apple Watch, Fitbit...), you can bring your workouts into the app. If not, you go straight in."
+            "value" : "If you use one (Apple Watch, Garmin, Huawei...), you can bring your workouts into the app. If not, you go straight in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si usas uno (Garmin, Apple Watch, Fitbit...), puedes traer tus entrenos a la app. Si no, entras directo."
+            "value" : "Si usas uno (Apple Watch, Garmin, Huawei...), puedes traer tus entrenos a la app. Si no, entras directo."
           }
         }
       }
@@ -503,18 +504,18 @@
       }
     },
     "connect.help.apple" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Health > Sharing > Apps > Ahí la Llevas and turn everything on. Then open your watch's app so it syncs."
+            "value" : "Open the Health app, tap your picture (top right) > Apps > Ahí la Llevas and turn everything on. Then open your watch's app so it syncs."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Salud > Compartir > Apps > Ahí la Llevas y activa todo. Después abre la app de tu reloj para que sincronice."
+            "value" : "Abre la app Salud, toca tu foto (arriba a la derecha) > Apps > Ahí la Llevas y activa todo. Después abre la app de tu reloj para que sincronice."
           }
         }
       }
@@ -2438,13 +2439,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Record a walk of 5 to 10 minutes on your watch and save it.\n2. Open your watch's app and wait until it shows up there.\n3. Come back here. It can take a few minutes."
+            "value" : "1. Record a 5 to 10 minute walk on your watch and save it.\n2. Open your watch's app and keep it open until the walk shows up there.\n3. Come back here. It can take a few minutes."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Graba en tu reloj una caminata de 5 a 10 minutos y guárdala.\n2. Abre la app de tu reloj y espera a que aparezca ahí.\n3. Vuelve aquí. Puede tardar unos minutos."
+            "value" : "1. Graba en tu reloj una caminata de 5 a 10 minutos y guárdala.\n2. Abre la app de tu reloj y déjala abierta hasta que aparezca ahí la caminata.\n3. Vuelve aquí. Puede tardar unos minutos."
           }
         }
       }
@@ -2557,13 +2558,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Garmin Connect and tap More > Settings.\n2. Tap Connected Apps > Apple Health.\n3. Turn on workouts and heart rate, and allow."
+            "value" : "1. Open Garmin Connect and tap More (bottom right) > Settings.\n2. Tap Connected Apps > Apple Health.\n3. Turn on every category, above all Workouts, and tap Allow.\n\nGarmin only saves to Apple Health when you open Garmin Connect and the watch syncs. Workouts arrive without the map."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Garmin Connect y toca Más > Configuración.\n2. Toca Apps conectadas > Apple Salud.\n3. Activa los entrenamientos y la frecuencia cardiaca, y acepta."
+            "value" : "1. Abre Garmin Connect y toca Más (abajo a la derecha) > Configuración.\n2. Toca Apps conectadas > Apple Health.\n3. Activa todas las categorías, sobre todo Entrenamientos, y toca Permitir.\n\nGarmin solo guarda en Apple Salud cuando abres Garmin Connect y el reloj sincroniza. Los entrenos llegan sin el mapa."
           }
         }
       }
@@ -2591,13 +2592,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Update and open Google Health (formerly Fitbit).\n2. Tap Connections > Apps and services > Add connections > Apple Health.\n3. Turn on all categories and allow."
+            "value" : "1. Update and open Google Health (formerly Fitbit).\n2. Tap Connections > Apps and services > Apple Health > Get started.\n3. Turn on every category and tap Allow."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Actualiza y abre Google Health (antes Fitbit).\n2. Toca Conexiones > Apps y servicios > Agregar conexiones > Apple Salud.\n3. Activa todas las categorías y acepta."
+            "value" : "1. Actualiza y abre Google Health (antes Fitbit).\n2. Toca Conexiones > Apps y servicios > Salud de Apple > Comenzar.\n3. Activa todas las categorías y toca Permitir."
           }
         }
       }
@@ -2625,13 +2626,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Zepp and tap Profile.\n2. Tap Add accounts (or Connected Apps) > Apple Health.\n3. Turn everything on and allow."
+            "value" : "1. Open Zepp and tap Profile.\n2. Tap Add accounts > Apple Health.\n3. Turn everything on and accept.\n\nHeads up: Zepp usually sends only outdoor GPS workouts."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Zepp y toca Perfil.\n2. Toca Agregar cuentas (o Apps conectadas) > Apple Salud.\n3. Activa todo y acepta."
+            "value" : "1. Abre Zepp y toca Perfil.\n2. Toca Agregar cuentas > Apple Health.\n3. Activa todo y acepta.\n\nOjo: Zepp suele mandar solo los entrenos al aire libre con GPS."
           }
         }
       }
@@ -2659,13 +2660,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Polar Flow and tap More > General settings.\n2. Turn on Apple Health.\n3. Turn on all categories and allow."
+            "value" : "1. Open Polar Flow and tap More > General settings.\n2. Turn on Apple Health.\n3. Tap Turn All Categories On and Allow."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Polar Flow y toca Más > Ajustes generales.\n2. Enciende Apple Health.\n3. Activa todas las categorías y acepta."
+            "value" : "1. Abre Polar Flow y toca Más > Ajustes generales.\n2. Enciende Apple Health.\n3. Toca Activar todas las categorías y Permitir."
           }
         }
       }
@@ -2693,13 +2694,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open COROS and go to your profile.\n2. Look for third-party apps and choose Apple Health.\n3. Turn everything on and allow."
+            "value" : "1. Open COROS and tap Profile > Settings.\n2. Tap 3rd Party Apps > Apple Health.\n3. Turn everything on and accept."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre COROS y entra a tu perfil.\n2. Busca las apps de terceros y elige Apple Salud (Apple Health).\n3. Activa todo y acepta."
+            "value" : "1. Abre COROS y toca Perfil > Ajustes.\n2. Toca Apps de terceros > Apple Health.\n3. Activa todo y acepta."
           }
         }
       }
@@ -2761,13 +2762,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Pixel Watch and the Galaxy Watch4 or later do not work with iPhone. Older Samsung watches do, but they do not save their workouts to Apple Health.\n\nYou are not left out: record your outings with this app, with just your phone. If your watch is paired to an Android phone, install Ahí la Llevas there and connect it."
+            "value" : "Pixel Watch and Galaxy Watch4 or newer do not work with iPhone. Older Samsung watches do pair, but Samsung Health does not save their workouts to Apple Health.\n\nThere is no official way to connect them. You are not left out: record your outings with this app, with just the phone. If your watch is paired to an Android phone, install Ahí la Llevas there and connect it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los Pixel Watch y los Galaxy Watch4 en adelante no funcionan con iPhone. Los Samsung anteriores sí, pero no guardan sus entrenos en Apple Salud.\n\nNo te quedas fuera: registra tus salidas con esta app, solo con el teléfono. Si tu reloj está conectado a un Android, instala ahí Ahí la Llevas y conéctalo."
+            "value" : "Los Pixel Watch y los Galaxy Watch4 o más nuevos no funcionan con iPhone. Los Samsung más viejos sí se enlazan, pero Samsung Health no guarda sus entrenos en Apple Salud.\n\nNo hay forma oficial de conectarlos. No te quedas fuera: registra tus salidas con esta app, solo con el teléfono. Si tu reloj está enlazado a un Android, instala ahí Ahí la Llevas y conéctalo."
           }
         }
       }
@@ -2795,13 +2796,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open your watch's app and look for Apple Health in its settings, accounts or connected apps.\n2. Turn on workouts and heart rate, and allow.\n\nIf its app does not have Apple Health, that watch cannot be connected. You can record your outings with this app."
+            "value" : "1. Open your watch's app (WHOOP, Oura, Wahoo or another) and look for Apple Health in its settings, integrations or connected apps.\n2. Turn everything on, above all workouts, and accept.\n\nIf its app has no Apple Health, that watch cannot be connected. You can record your outings with this app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre la app de tu reloj y busca Apple Salud (Apple Health) en sus ajustes, cuentas o apps conectadas.\n2. Activa los entrenamientos y la frecuencia cardiaca, y acepta.\n\nSi su app no tiene Apple Salud, ese reloj no se puede conectar. Puedes registrar tus salidas con esta app."
+            "value" : "1. Abre la app de tu reloj (WHOOP, Oura, Wahoo u otra) y busca Apple Health o Salud en sus ajustes, integraciones o apps conectadas.\n2. Activa todo, sobre todo los entrenamientos, y acepta.\n\nSi su app no tiene Apple Health, ese reloj no se puede conectar. Puedes registrar tus salidas con esta app."
           }
         }
       }
@@ -2819,6 +2820,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son dos permisos: la app de tu reloj guarda en Apple Salud y nosotros leemos de ahí. Este es el primero."
+          }
+        }
+      }
+    },
+    "watch.huawei.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huawei"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huawei"
+          }
+        }
+      }
+    },
+    "watch.huawei.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Huawei Health and tap Me > Privacy management.\n2. Tap Data sharing and authorization > Apple Health.\n3. Turn everything on and accept.\n\nHeads up: for some people Huawei only sends steps and heart rate, not workouts. The test at the end tells you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Huawei Health y toca Yo > Gestión de privacidad.\n2. Toca Compartir y autorizar datos > Apple Health.\n3. Activa todo y acepta.\n\nOjo: a algunas personas Huawei solo les manda pasos y pulso, no los entrenos. La prueba del final te dice si a ti sí."
+          }
+        }
+      }
+    },
+    "watch.xiaomi.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xiaomi or Redmi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xiaomi o Redmi"
+          }
+        }
+      }
+    },
+    "watch.xiaomi.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Mi Fitness and tap Profile.\n2. Tap Third-party data > Health.\n3. Turn everything on and accept.\n\nHeads up: Mi Fitness does not always send workouts; sometimes only steps. The test at the end tells you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Mi Fitness y toca Perfil.\n2. Toca Datos de terceros > Salud.\n3. Activa todo y acepta.\n\nOjo: Mi Fitness no siempre manda los entrenos; a veces solo pasos. La prueba del final te dice si a ti sí."
+          }
+        }
+      }
+    },
+    "watch.seen.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done! Your watch is connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Listo! Tu reloj ya está conectado"
+          }
+        }
+      }
+    },
+    "watch.seen.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health already has workouts from %@ and we can read them. The ones from before connecting are not brought in: the next one you save arrives by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Apple Salud ya hay entrenos de %@ y los podemos leer. Los de antes de conectar no se traen: el próximo que guardes llega solo."
+          }
+        }
+      }
+    },
+    "watch.otherapps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health has workouts from %@, but none from your watch's app. Its app step is missing: tap “See the steps again”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Apple Salud hay entrenos de %@, pero ninguno de la app de tu reloj. Falta el paso de su app: toca «Ver otra vez los pasos»."
+          }
+        }
+      }
+    },
+    "watch.otherapps.settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health has workouts from %@, but none from your watch's app. Tap “See my watch's steps”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Apple Salud hay entrenos de %@, pero ninguno de la app de tu reloj. Toca «Ver los pasos de mi reloj»."
+          }
+        }
+      }
+    },
+    "watch.nothing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We see no workout from the last 30 days in Apple Health. If you have trained with your watch, a permission is missing: tap “See my watch's steps”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No vemos ningún entreno de los últimos 30 días en Apple Salud. Si ya entrenaste con tu reloj, falta un permiso: toca «Ver los pasos de mi reloj»."
           }
         }
       }

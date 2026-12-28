@@ -108,6 +108,9 @@ class ConnectActivity : ComponentActivity() {
     /** Which watch, and what to turn on in its own app (first start, or from the steps button). */
     private var stage by mutableStateOf(SetupStage.PERMISSIONS)
     private var brand by mutableStateOf<WatchBrand?>(null)
+    /** What arrives, judged against the watch's own app; without the workouts permission a read that finds nothing says nothing. */
+    private val verdict: WatchVerdict
+        get() = WatchSetup.verdict(brand, snapshot.origins, testRead.takeIf { Kind.SESSION.permission in granted })
     private var connecting by mutableStateOf(false)
     private var connectFailed by mutableStateOf(false)
     private var offer = false
@@ -127,6 +130,7 @@ class ConnectActivity : ComponentActivity() {
         TemaApp.cargar(this)
         TemaApp.barras(this)
         offer = intent.getBooleanExtra(EXTRA_OFFER, false)
+        brand = getPreferences(MODE_PRIVATE).getString(PREF_BRAND, null)?.let { name -> WatchBrand.entries.find { it.name == name } }
         if (offer) PrefsSyncStore(applicationContext).offered = true   // an offer is shown once, whatever the person does
         setContent { BarrasDelTema(this); Screen() }
     }
@@ -225,6 +229,15 @@ class ConnectActivity : ComponentActivity() {
         }
     }
 
+    /** Kept between visits: the status card judges what arrives against this watch's own app. */
+    private fun pick(b: WatchBrand) {
+        brand = b
+        getPreferences(MODE_PRIVATE).edit().putString(PREF_BRAND, b.name).apply()
+        stage = WatchSetup.afterPicking(b)
+    }
+
+    private fun appNames(apps: List<String>): String = apps.map { ConnectModel.appLabel(it) }.distinct().joinToString(", ")
+
     private fun watchApp(brand: WatchBrand): Intent? = brand.pkg?.let { packageManager.getLaunchIntentForPackage(it) }
 
     private fun goBack() {
@@ -320,7 +333,7 @@ class ConnectActivity : ComponentActivity() {
         Column(Modifier.fillMaxWidth()) {
             for (b in WatchBrand.entries) {
                 Row(
-                    Modifier.fillMaxWidth().clickable { brand = b; stage = WatchSetup.afterPicking(b) }.heightIn(min = 52.dp),
+                    Modifier.fillMaxWidth().clickable { pick(b) }.heightIn(min = 52.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(brandName(b)), color = Paleta.tinta, fontSize = 17.sp)
@@ -344,8 +357,14 @@ class ConnectActivity : ComponentActivity() {
                 Text(stringResource(R.string.reloj_open), color = Paleta.tinta, fontSize = 16.sp)
             }
         }
-        if (b.canConnect) Primary(stringResource(R.string.reloj_did)) { stage = SetupStage.PERMISSIONS }
-        else if (offer) Primary(stringResource(R.string.reloj_nowatch)) { if (ConnectModel.noWatch(PrefsSyncStore(applicationContext))) finish() }
+        if (b.canConnect) {
+            Primary(stringResource(R.string.reloj_did)) { stage = SetupStage.PERMISSIONS }
+            if (offer) {
+                OutlinedButton(onClick = { if (ConnectModel.noWatch(PrefsSyncStore(applicationContext))) finish() }, Modifier.fillMaxWidth().height(48.dp)) {
+                    Text(stringResource(R.string.reloj_nowatch), color = Paleta.tinta, fontSize = 15.sp)
+                }
+            }
+        } else if (offer) Primary(stringResource(R.string.reloj_nowatch)) { if (ConnectModel.noWatch(PrefsSyncStore(applicationContext))) finish() }
     }
 
     /** The end of the first start: the test, or the proof once a workout arrived. Granted permissions alone prove nothing. */
@@ -353,14 +372,18 @@ class ConnectActivity : ComponentActivity() {
     private fun Done() {
         var open by remember { mutableStateOf(false) }
         Spacer(Modifier.height(24.dp))
-        if (WatchSetup.proven(snapshot.origins)) {
+        val v = verdict
+        if (v is WatchVerdict.Arrived) {
             Title(R.string.reloj_proven_title)
-            Body(stringResource(R.string.reloj_proven_text, snapshot.origins.joinToString(", ") { ConnectModel.appLabel(it) }))
+            Body(stringResource(R.string.reloj_proven_text, appNames(v.apps)))
+        } else if (v is WatchVerdict.Seen) {
+            Title(R.string.reloj_seen_title)
+            Body(stringResource(R.string.reloj_seen_text, appNames(v.apps)))
         } else {
             StepLabel(WatchSetup.testPosition)
             Title(R.string.reloj_test_title)
             Card { Steps(R.string.reloj_test_steps) }
-            Text(stringResource(R.string.fuentes_apps_ninguna), color = Paleta.tinta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Warning(if (v is WatchVerdict.OtherApps) stringResource(R.string.reloj_otherapps, appNames(v.apps)) else stringResource(R.string.fuentes_apps_ninguna))
             Body(stringResource(R.string.reloj_test_later))
             brand?.let { b ->
                 Card {
@@ -381,6 +404,9 @@ class ConnectActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun Warning(text: String) = Text(text, color = Paleta.tinta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+
+    @Composable
     private fun Title(text: Int) = Text(stringResource(text), color = Paleta.tinta, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
 
     @Composable
@@ -394,6 +420,9 @@ class ConnectActivity : ComponentActivity() {
         WatchBrand.GARMIN -> R.string.reloj_garmin_name
         WatchBrand.SAMSUNG -> R.string.reloj_samsung_name
         WatchBrand.PIXEL -> R.string.reloj_pixel_name
+        WatchBrand.HUAWEI -> R.string.reloj_huawei_name
+        WatchBrand.XIAOMI -> R.string.reloj_xiaomi_name
+        WatchBrand.SUUNTO -> R.string.reloj_suunto_name
         WatchBrand.AMAZFIT -> R.string.reloj_amazfit_name
         WatchBrand.POLAR -> R.string.reloj_polar_name
         WatchBrand.COROS -> R.string.reloj_coros_name
@@ -405,6 +434,9 @@ class ConnectActivity : ComponentActivity() {
         WatchBrand.GARMIN -> R.string.reloj_garmin_steps
         WatchBrand.SAMSUNG -> R.string.reloj_samsung_steps
         WatchBrand.PIXEL -> R.string.reloj_pixel_steps
+        WatchBrand.HUAWEI -> R.string.reloj_huawei_steps
+        WatchBrand.XIAOMI -> R.string.reloj_xiaomi_steps
+        WatchBrand.SUUNTO -> R.string.reloj_suunto_steps
         WatchBrand.AMAZFIT -> R.string.reloj_amazfit_steps
         WatchBrand.POLAR -> R.string.reloj_polar_steps
         WatchBrand.COROS -> R.string.reloj_coros_steps
@@ -421,10 +453,13 @@ class ConnectActivity : ComponentActivity() {
             s.connectedAt?.let { Body(stringResource(R.string.fuentes_desde, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(it.atZone(ZoneId.systemDefault())))) }
             Body(s.lastSuccess?.let { stringResource(R.string.fuentes_ultima, agoText(ConnectModel.ago(now, it))) } ?: stringResource(R.string.fuentes_ultima_nunca))
             ConnectModel.errorKind(s.lastError)?.let { Text(stringResource(R.string.fuentes_error, errorText(it)), color = Paleta.error, fontSize = 15.sp) }
-            Body(
-                if (s.origins.isEmpty()) stringResource(R.string.fuentes_apps_ninguna)
-                else stringResource(R.string.fuentes_apps, s.origins.joinToString(", ") { ConnectModel.appLabel(it) }),
-            )
+            when (val v = verdict) {
+                is WatchVerdict.Arrived -> Body(stringResource(R.string.fuentes_apps, appNames(v.apps)))
+                is WatchVerdict.Seen -> Body(stringResource(R.string.reloj_seen_text, appNames(v.apps)))
+                is WatchVerdict.OtherApps -> Warning(stringResource(R.string.reloj_otherapps_settings, appNames(v.apps)))
+                WatchVerdict.Nothing -> Warning(stringResource(R.string.reloj_nothing))
+                WatchVerdict.Reading -> Body(stringResource(R.string.fuentes_apps_ninguna))
+            }
             OutlinedButton(onClick = { disconnect() }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.fuentes_desconectar), color = Paleta.tinta) }
             Text(stringResource(R.string.fuentes_desconectar_nota), color = Paleta.tinta2, fontSize = 13.sp)
         }
@@ -599,6 +634,7 @@ class ConnectActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OFFER = "offer"
+        private const val PREF_BRAND = "watch_brand"
         const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
 
         fun intent(context: Context, offer: Boolean = false): Intent =
