@@ -468,6 +468,7 @@ const VIAJE_ORDEN = (() => {
     async function mandar(ruta, version) {
       if (enviando) return;
       enviando = true;
+      const starting = !trip.activo;
       aviso.textContent = "";
       raiz.classList.add("ocupado");
       try {
@@ -478,6 +479,10 @@ const VIAJE_ORDEN = (() => {
         estado.version = null;
         ops.alElegir(nuevo);
         ops.repintar(nuevo);
+        // who starts a trip sees it once: no other moment opens the summary by itself, and nothing is remembered
+        if (starting && !(typeof deCoach === "function" && deCoach())) {
+          abrirResumen(urlResumen(ops.quien, trip.pais), { saltar: true, silencioso: true });
+        }
       } catch (e) {
         enviando = false;
         raiz.classList.remove("ocupado");
@@ -635,7 +640,8 @@ const VIAJE_ORDEN = (() => {
       const pieza = trip.pieza_actual;
       const rica = typeof MAPA_GRANDE !== "undefined" && MAPA_GRANDE.tiene(trip.pais);   // a trip with a scene gets the layered big map
       // one map: it opens where the runner is, with «Ver todo» in it; a trip not under way opens on the whole of it
-      const unico = rica ? MAPA_GRANDE.obtener(trip, { ...opsPantalla, whole: !trip.activo }).box : mapa(trip, null, opsPantalla).svg;
+      const unico = rica ? MAPA_GRANDE.obtener(trip, { ...opsPantalla, whole: !trip.activo, resumen: "pastilla" }).box
+        : mapa(trip, null, opsPantalla).svg;
       const piezaMeta = trip.piezas[pieza].meta.nombre;
       const llego = trip.activo && trip.llego_meta ? llegadaNodo(trip, opsPantalla) : null;
       return h("div", { class: "v-raiz vo-raiz" },

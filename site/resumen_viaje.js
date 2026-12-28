@@ -320,7 +320,8 @@ const RESUMEN = (() => {
 
   // ---------- the screen ----------
 
-  /** Opens the summary of the answer `d` of /api/viaje/resumen (or a group's). `ops`: {volver (where the focus goes back), alCerrar()}.
+  /** Opens the summary of the answer `d` of /api/viaje/resumen (or a group's). `ops`: {volver (where the focus goes back), alCerrar(),
+   *  saltar (the close button reads «Saltar»)}.
    *  False if one is already open. */
   function abrir(d, ops = {}) {
     if (open) return false;
@@ -336,7 +337,8 @@ const RESUMEN = (() => {
     let now = 0, playing = false, frame = 0, clock = 0, resume = false, closed = false;
 
     const button = (cls, text, label) => h("button", { type: "button", class: cls, ...(label ? { "aria-label": label } : {}) }, text);
-    const close = button("resumen-cerrar", "✕", T("sitio.resumen.cerrar"));
+    const close = ops.saltar ? button("resumen-cerrar resumen-saltar", T("sitio.resumen.saltar"))
+      : button("resumen-cerrar", "✕", T("sitio.resumen.cerrar"));
     const svg = svgEl("svg", { viewBox: "0 0 400 519", role: "img",
       "aria-label": T("sitio.resumen.mapa", { origen: d.origen.nombre, meta: d.meta.nombre }) });
     const title = h("h2", {}), detail = h("p", { class: "resumen-detalle" });

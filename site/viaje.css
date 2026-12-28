@@ -508,12 +508,16 @@
 .mg-sel[hidden] { display: none; }
 .mg-mono-box { pointer-events: none; }
 .mg-mono .v-yo, .mg-mono .v-yo * { pointer-events: all; }   /* only the viewer's monito is touched */
-.mg-caja > .mg-repeat { top: auto; left: auto; }
-.mg-caja > .mg-repeat[hidden] { display: none; }
-.mg-caja > .mg-repeat.mg-column { bottom: calc(88px + 3 * var(--space-8)); }   /* the third of the column, over «center» */
-.mg-caja > .mg-repeat.mg-left { bottom: var(--space-8); left: var(--space-8); right: auto; }
-.mg-caja > .mg-repeat.mg-top { bottom: auto; top: var(--space-8); }
-.mg-caja > .mg-repeat.mg-top-left { bottom: auto; top: var(--space-8); left: var(--space-8); right: auto; }
+.mg-caja > .mg-resumen { top: auto; left: auto; }   /* «Ver resumen»: the map picks its place (REPEAT_SPOTS in mapa_grande.js) */
+.mg-caja > .mg-resumen[hidden] { display: none; }
+.mg-caja > .mg-resumen.mg-pastilla { display: flex; align-items: center; justify-content: center; gap: var(--space-4); width: auto;
+  padding: 0 var(--space-12); font: 600 var(--text-xs)/1 var(--font-sans); white-space: nowrap; }
+.mg-caja > .mg-resumen.mg-pastilla svg { width: 16px; height: 16px; }
+.mg-caja > .mg-resumen.mg-column { bottom: calc(88px + 3 * var(--space-8)); }   /* the third of the column, over «center» */
+.mg-caja > .mg-resumen.mg-left { bottom: var(--space-8); left: var(--space-8); right: auto; }
+.mg-caja > .mg-resumen.mg-top { bottom: auto; top: var(--space-8); }
+.mg-caja > .mg-resumen.mg-top-left { bottom: auto; top: var(--space-8); left: var(--space-8); right: auto; }
+.mg-caja > .mg-resumen.mg-pastilla:is(.mg-top, .mg-top-left) { top: calc(44px + 2 * var(--space-8)); }   /* under the sign of the run */
 .mg-caja > .mg-paso { top: var(--space-8); bottom: auto; left: 60px; right: 60px; }   /* the sides stay free for a button */
 .mg-mono-box > * { position: absolute; left: 0; top: 0; }
 .mg-todo .mg-c.mv-react { pointer-events: all; }

@@ -409,3 +409,41 @@ return { states: map.trip.etapas.map((e) => e.estado).slice(0, 3), done: count(/
 """)
     assert out["states"][:2] == ["hecha", "en_curso"], out
     assert out["done"] == 1 and out["dotted"] == 2, out   # one trail behind; dotted, the stage under way and the next one, nothing farther
+
+
+@pytest.mark.parametrize("how", ["history.back()", 'key("Escape")', 'q(".resumen-cerrar")[0].click()'])
+def test_each_map_of_a_group_has_its_summary_button_and_leaving_it_keeps_the_full_map(web_ctx, how):
+    m, uid, cl = _montar(web_ctx, orden=True, pais="yucatan_orden")
+    m.cb = None
+    url = f"/api/grupos/{m.gid}/viaje/resumen?pais=yucatan_orden"
+    captured = m.capturar(cl)
+    r = cl.get(url)
+    assert r.status_code == 200, r.text
+    captured[url] = r.json()
+    res = pintar(captured, ["#viaje"], guion=GO + DUMP + """
+const entries = [null];
+history.pushState = (s) => { entries.push(s); history.state = s; };
+history.back = () => { entries.pop(); history.state = entries[entries.length - 1]; window.dispatchEvent({ type: "popstate" }); };
+const key = (k) => (document.escuchas.keydown || []).slice().forEach((f) => f({ type: "keydown", key: k, preventDefault() {} }));
+let asked = 0; const real = globalThis.fetch;
+globalThis.fetch = (u, o) => { if (String(u).includes("/viaje/resumen")) asked += 1; return real(u, o); };
+const shown = (s) => q(s).filter((b) => !b.hidden).map((b) => [b.getAttribute("aria-label"), b.textContent]);
+await go("#viaje"); await asentar(60);
+const out = { small: shown(".dg-mapa .mg-resumen") };
+q(".dg-mapa-toque")[0].click(); await asentar(20);
+out.full = shown(".dg-pleno .mg-resumen");
+const button = q(".dg-pleno .mg-resumen")[0];
+button.click(); button.click(); await asentar(80);
+out.open = [q(".resumen-capa").length, asked];
+""" + how + """; await asentar(20);
+out.after = [q(".resumen-capa").length, q(".dg-pleno").length];
+key("Escape"); await asentar(20);
+out.end = q(".dg-pleno").length;
+await go("#hoy"); await asentar(40);
+out.hoy = shown("#hoy .mg-resumen, #v-hoy .mg-resumen");
+return out;
+""")
+    assert res["errores"] == [], "\n".join(res["errores"])[:3000]
+    out = res["guion"]
+    assert out["small"] == [["Ver resumen", ""]] and out["full"] == [["Ver resumen", "Ver resumen"]], out
+    assert out["open"] == [1, 1] and out["after"] == [0, 1] and out["end"] == 0 and out["hoy"] == [], out

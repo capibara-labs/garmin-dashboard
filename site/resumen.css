@@ -14,6 +14,7 @@ body.resumen-abierto { overflow: hidden; }
 .resumen-capa button:focus-visible, .resumen-capa input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .resumen-barra { display: flex; justify-content: flex-end; width: 100%; max-width: 420px; color: var(--postal-velo-texto); }
 .resumen-capa .resumen-cerrar { width: 44px; font-size: 22px; }
+.resumen-capa .resumen-saltar { width: auto; padding: 0 12px; font-size: 15px; font-weight: 600; }
 .resumen-escenario { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;
   container-type: size; }
 .resumen-cine { position: relative; width: min(100cqw, 56.25cqh, 420px); aspect-ratio: 360 / 640; container-type: size; overflow: hidden;

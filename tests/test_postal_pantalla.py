@@ -59,7 +59,7 @@ def test_the_passport_opens_it_and_closing_goes_back_to_the_same_stamp(web_ctx):
 const stamp = await open("{STAMP}");
 track();
 const out = {{ leaves: all(".postal-hoja").length, dots: all(".postal-puntos i").length, message: q(".postal-mano").textContent,
-  stamp: !!q(".postal-timbre"), more: !!q(".postal-mas"), trip: q(".postal-viaje").hidden, labels: [label()], inert: !!q("#app").inert,
+  stamp: !!q(".postal-timbre"), more: !!q(".postal-mas"), trip: q(".postal-viaje").textContent, labels: [label()], inert: !!q("#app").inert,
   scene: !!q(".postal-dibujo").children.length }};
 for (let i = 0; i < 4; i++) {{ q(".postal-sig").click(); out.labels.push(label()); }}
 q(".postal-sig").click(); out.labels.push(label());
@@ -67,7 +67,7 @@ q(".postal-cerrar").click();
 out.closed = !q(".postal-capa"); out.focus = document.activeElement === stamp; out.free = !q("#app").inert;
 return out;
 """)
-    assert r["leaves"] == r["dots"] == 5 and r["stamp"] and r["more"] and r["trip"] and r["inert"] and r["scene"]
+    assert r["leaves"] == r["dots"] == 5 and r["stamp"] and r["more"] and r["trip"] == "Ver el viaje" and r["inert"] and r["scene"]
     assert "¡Ya llegué a Progreso!" in r["message"] and r["message"].endswith("Ana")
     assert r["labels"] == ["Ver fotos reales ›", "Siguiente ›", "Siguiente ›", "Leer su historia ›", "Volver al dibujo", "Ver fotos reales ›"]
     assert r["closed"] and r["focus"] and r["free"]
@@ -160,3 +160,68 @@ def test_the_font_and_the_files_are_served_and_only_loaded_on_opening(web_ctx):
     index = (SITE / "index.html").read_text(encoding="utf-8")
     assert '<script src="postal.js"' not in index and 'rel="stylesheet" href="postal.css"' not in index and "Caveat" not in index
     assert "Caveat" not in (SITE / "styles.css").read_text(encoding="utf-8") + (SITE / "tokens.css").read_text(encoding="utf-8")
+
+
+SUMMARY = f"/api/viaje/resumen?pais={ZONE}&etapa={STAGE}"
+# a history that really goes back, as the browser's: the node one only remembers the hash
+HISTORY = """
+const entries = [null]; const log = [];
+history.pushState = (s) => { entries.push(s); history.state = s; log.push(Object.keys(s)[0]); };
+history.back = () => { entries.pop(); history.state = entries[entries.length - 1]; log.push("back"); window.dispatchEvent({ type: "popstate" }); };
+const key = (k) => (document.escuchas.keydown || []).slice().forEach((f) => f({ type: "keydown", key: k, preventDefault() {} }));
+const layers = () => [!!q(".resumen-capa"), !!q(".postal-capa")];
+let asked = 0; const real = globalThis.fetch;
+globalThis.fetch = (u, o) => { if (String(u).includes("/viaje/resumen")) asked += 1; return real(u, o); };
+"""
+
+
+def with_summary(web_ctx):
+    """The world of `world` with the answer of the summary of that stage (the finished one of the server, made by hand)."""
+    m, cl, answers = world(web_ctx)
+    place = {"nombre": "Mérida", "dibujo": "casa", "lon": -89.6, "lat": 20.97, "km": 0, "sello": True}
+    answers[SUMMARY] = {"estado": "llegada", "pais": ZONE, "viaje": "Yucatán", "origen": {"nombre": "Mérida"}, "meta": {"nombre": "Progreso"},
+                        "grupo": False, "caminar": False, "total": 36, "km": 36, "antes": None, "contar": False,
+                        "paradas": [place, {**place, "nombre": "Progreso", "lat": 21.28, "km": 36}],
+                        "costa": [[-90, 21.4], [-89, 21.4], [-89, 20.5], [-90, 20.5]], "sigue": None, "faltan_meta": 0,
+                        "reparto": [{"color": 1, "km": 36, "nombre": "Ana"}], "corredores": [{"yo": True, "color": 1, "viste": []}],
+                        "resto": 0, "escena_salida": "salida", "escena_llegada": "llegada-progreso", "postal": STAMP}
+    return m, cl, answers
+
+
+@pytest.mark.parametrize("how", ["history.back()", 'key("Escape")', 'q(".resumen-cerrar").click()'])
+def test_the_trip_opens_over_the_postcard_and_leaving_closes_only_the_top_layer(web_ctx, how):
+    _, _, answers = with_summary(web_ctx)
+    r = tap(answers, HELPERS + HISTORY + f"""
+await open("{STAMP}");
+const pista = track(); q(".postal-sig").click();
+const trip = q(".postal-viaje");
+trip.click(); trip.click(); await asentar(80);
+const out = {{ open: layers(), one: all(".resumen-capa").length, asked, under: !!q(".postal-capa").inert }};
+{how}; await asentar(5);
+out.top = layers(); out.same = [q(".postal-pista") === pista, pista.scrollLeft === pista.clientWidth, document.activeElement === trip];
+out.free = !q(".postal-capa").inert;
+key("Escape"); await asentar(5);
+out.both = layers(); out.log = log;
+return out;
+""")
+    assert r["open"] == [True, True] and r["one"] == 1 and r["asked"] == 1 and r["under"]
+    assert r["top"] == [False, True] and r["same"] == [True, True, True] and r["free"]
+    assert r["both"] == [False, False] and r["log"] == ["postal", "resumen", "back", "back"]
+
+
+def test_a_change_of_screen_closes_both_and_the_last_picture_opens_no_second_postcard(web_ctx):
+    _, _, answers = with_summary(web_ctx)
+    r = tap(answers, HELPERS + HISTORY + f"""
+await open("{STAMP}");
+track();
+q(".postal-viaje").click(); await asentar(80);
+q(".resumen-abrir").click(); await asentar(40);
+const out = {{ back: layers(), postcards: all(".postal-capa").length, log: log.slice() }};
+q(".postal-viaje").click(); await asentar(80);
+history.state = null; window.dispatchEvent({{ type: "popstate" }}); window.dispatchEvent({{ type: "hashchange" }});
+await asentar(20);
+out.gone = layers(); out.free = !q("#app").inert;
+return out;
+""")
+    assert r["back"] == [False, True] and r["postcards"] == 1 and r["log"] == ["postal", "resumen", "back"]
+    assert r["gone"] == [False, False] and r["free"]

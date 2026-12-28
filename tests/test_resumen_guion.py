@@ -2,6 +2,7 @@
 trips with the same projection and curves the screen uses: the km never go down, the runners never leave the picture nor jump, the names do not
 lie on each other and the lengths and taps are those of the approved sample."""
 import json
+import re
 import shutil
 import subprocess
 
@@ -213,3 +214,16 @@ console.log(JSON.stringify({ keys: s.cues.top.map((c) => c[1].key), named: s.sto
 """)
     assert any(k.endswith((".ya_n", ".ya_1")) for k in out["keys"]) and not any(k.endswith(".ya_pase") for k in out["keys"])
     assert out["named"] == ["Oviedo", "Lugo"] and out["close"] == 4 and out["towns"] == len(d["paradas"]) - 6
+
+
+def test_a_walking_trip_never_says_it_was_run():
+    ids = orden.pieces("yucatan_orden")[0]
+    d = piece("yucatan_orden", ids, state="llegada", postcard="yucatan_orden/x/p")
+    out = node({"solo": {**d, "caminar": True}, "group": {**d, "caminar": True, "grupo": True}}, """
+console.log(JSON.stringify(scripts.map(([, , s]) => JSON.stringify(s.cues) + JSON.stringify(s.card))));
+""")
+    assert "carta_camine" in out[0] and "carta_caminamos" in out[1] and not any("carta_corri" in text for text in out)
+    for code, ran in (("es", r"\b[Cc]orr"), ("en", r"\b[Rr](an|un)\b")):
+        texts = json.loads((SITE / "i18n" / f"{code}.json").read_text(encoding="utf-8"))
+        said = {k for k, v in texts.items() if k.startswith("sitio.resumen.") and re.search(ran, v)}
+        assert said == {"sitio.resumen.carta_corri", "sitio.resumen.carta_corrimos"}, (code, said)

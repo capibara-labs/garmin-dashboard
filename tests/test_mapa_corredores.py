@@ -231,29 +231,25 @@ return { bad, total, above, noSpot };
     assert out["noSpot"] <= out["total"] * 0.25, out
 
 
-def test_the_button_runs_again_from_the_last_day_added_even_the_first_time_on_a_phone(web_ctx):
+def test_the_summary_button_takes_the_shape_of_its_map_and_the_old_repeat_is_gone(web_ctx):
     out = pantalla(web_ctx, """
-const button = (map) => map.box.querySelector("#mg-repeat");
-const trip = (km, before) => { const t = withKm(0, km); t.km_antes = before; return t; };
-const none = withKm(0, 14); delete none.km_antes;
-const nothing = button(openMap(none)).hidden;
-const map = openMap(trip(14, 9)); pass(100);
-const first = { run: !!map.run, hidden: button(map).hidden, name: button(map).getAttribute("aria-label") };
-button(map).click(); pass(1500);
-const half = { run: !!map.run, moved: moved(map), trail: trail(map, 0) };
-button(map).click();   // already running: nothing
-const same = map.run.ms > 0;
-pass(5000);
-const end = { run: map.run, moved: moved(map), trail: trail(map, 0), km: memory().km };
-map.box.querySelector("#mg-cerca").click();
-const far = button(map).hidden;
-map.show("near");
-return { nothing, first, half, same, end, far };
+const trip = (more) => ({ ...withKm(0, 14), km_antes: 9, resumen: true, ...more });
+const button = (map) => map.box.querySelector(".mg-resumen");
+const at = (shape, more) => MAPA_GRANDE.obtener(trip(more), { ...ops, resumen: shape, estado: { sel: null } });
+const look = (map) => ({ hidden: button(map).hidden, name: button(map).getAttribute("aria-label"), words: button(map).textContent,
+  pill: button(map).classList.contains("mg-pastilla"), icon: !!button(map).querySelector("svg") });
+const pill = at("pastilla"), round = at("redondo");
+const res = { pill: look(pill), round: look(round), nothing: button(at("pastilla", { resumen: undefined })).hidden,
+  plain: button(at(undefined)).hidden, repeat: !!round.box.querySelector("#mg-repeat") };
+round.box.querySelector("#mg-cerca").click(); res.far = button(round).hidden;
+round.show("near"); round.box.querySelector("#mg-cerca").click(); round.box.querySelector("#mg-cerca").click();
+res.back = button(round).hidden;
+return res;
 """)
-    assert out["nothing"] is True and out["first"] == {"run": False, "hidden": False, "name": "Repetir la carrera de los monitos"}
-    assert out["half"]["run"] and out["half"]["moved"] and out["same"] and 0 < out["half"]["trail"] < out["end"]["trail"]
-    assert out["end"]["run"] is None and out["end"]["moved"] == "" and out["end"]["km"] == 14
-    assert out["far"] is True
+    assert out["pill"] == {"hidden": False, "name": "Ver resumen", "words": "Ver resumen", "pill": True, "icon": True}
+    assert out["round"] == {"hidden": False, "name": "Ver resumen", "words": "", "pill": False, "icon": True}
+    assert out["nothing"] is True and out["plain"] is True and out["repeat"] is False
+    assert out["far"] is True and out["back"] is False
 
 
 def test_the_sign_says_each_town_passed_and_they_celebrate_at_the_end_of_a_stage(web_ctx):
@@ -303,29 +299,35 @@ return { mine: mine.length, hidden, dragged, opened, total: menus.length, menu: 
 
 
 @pytest.mark.parametrize("zona", ["yucatan_orden", "baja_california", "camino_santiago", "holanda_orden"])
-def test_the_repeat_button_covers_no_name_nor_the_runners_as_the_map_opens(web_ctx, zona):
+def test_the_summary_button_covers_no_name_runner_nor_the_center_button_as_the_map_opens(web_ctx, zona):
     from test_mapa_grande import persona_en
     from test_viaje_orden_pantalla import abrir
     m, cl = persona_en(web_ctx, zona, 20.0)
     out = abrir(m, cl, "#viaje/mio", """
 const base = MAPA_GRANDE.ultimo.trip, scene = MAPA_GRANDE.scenes[base.pais];
 const bad = []; let total = 0;
-const spots = { "mg-column": (w, h) => [w - 52, h - 156, w - 8, h - 112], "mg-left": (w, h) => [8, h - 52, 52, h - 8],
-  "mg-top": (w) => [w - 52, 8, w - 8, 52], "mg-top-left": () => [8, 8, 52, 52] };
+const spots = { "mg-column": (w, h, s) => [w - 8 - s.wide, h - 156, w - 8, h - 112], "mg-left": (w, h, s) => [8, h - 52, 8 + s.wide, h - 8],
+  "mg-top": (w, h, s) => [w - 8 - s.wide, s.top, w - 8, s.top + 44], "mg-top-left": (w, h, s) => [8, s.top, 8 + s.wide, s.top + 44] };
 const used = {};
-[[288, 224], [360, 280], [390, 660]].forEach((frame) => base.etapas.forEach((stage) => [0.1, 0.5, 0.9].forEach((share) => {
+// the small map of a group (round, the stage under way), and the pill of the trip page and the full screen, at 360 px of phone
+const shapes = [[{ wide: 44, top: 8 }, true, [[288, 224], [336, 262], [360, 280]]],
+  [{ wide: 136, top: 60 }, false, [[328, 440], [360, 600], [390, 660]]]];
+shapes.forEach(([size, small, frames]) => frames.forEach((frame) => base.etapas.forEach((stage) => [0.1, 0.5, 0.9].forEach((share) => {
   const trip = JSON.parse(JSON.stringify(base));
   trip.ruta_actual = stage.id;
   trip.etapas.find((e) => e.id === stage.id).km_hechos = stage.km * share;
-  const built = MAPA_GRANDE.plan(trip, scene, { ...MAPA_GRANDE.NEAR, only: [stage.id] }, frame);
+  const built = MAPA_GRANDE.plan(trip, scene, { ...MAPA_GRANDE.NEAR, only: small ? [stage.id] : null }, frame);
   const middle = built.geo.reach.project(...MAPA_GRANDE.homeView(built, frame));
-  const name = MAPA_GRANDE.repeatSpot(built, middle, frame);
+  const name = MAPA_GRANDE.summarySpot(built, middle, frame, size);
   used[name] = (used[name] || 0) + 1; total += 1;
   const [dx, dy] = [middle[0] - frame[0] / 2, middle[1] - frame[1] / 2];
-  const box = spots[name](...frame).map((v, i) => v + (i % 2 ? dy : dx));
+  const box = spots[name](...frame, size).map((v, i) => v + (i % 2 ? dy : dx));
   built.planner.taken.filter((t) => ["label", "runner"].includes(t.kind) && MAPA_GRANDE.overlaps(t.box, box))
     .forEach((t) => bad.push(`${frame} ${stage.id} ${share} ${t.kind}:${t.id}`));
-})));
+  const center = [frame[0] - 52, frame[1] - 104, frame[0] - 8, frame[1] - 60];
+  const here = spots[name](...frame, size);
+  if (MAPA_GRANDE.overlaps(here, center)) bad.push(`${frame} ${stage.id} ${share} over the center button`);
+}))));
 return { bad, total, used };
 """)
     print(zona, out["used"], len(out["bad"]), "/", out["total"])

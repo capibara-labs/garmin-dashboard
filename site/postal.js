@@ -199,6 +199,7 @@ const POSTAL = (() => {
       if (ops.alCerrar) ops.alCerrar();
     };
     const alAtras = () => {
+      if (history.state && history.state.postal) return;   // back from what was on top (the summary) lands on this entry again
       const dialogo = document.querySelector("dialog[open]");   // back closes what is on top first (a video, the Compostela)
       if (!dialogo) {
         terminar();
@@ -219,6 +220,7 @@ const POSTAL = (() => {
     const actual = () => Math.round((pista.scrollLeft || 0) / (pista.clientWidth || 1));
     const alTeclado = (ev) => {
       if (document.querySelector("dialog[open]")) return;   // while a sheet is open, its keys belong to it
+      if (typeof RESUMEN !== "undefined" && RESUMEN.abierto()) return;   // and the summary's to the summary
       if (ev.key === "Escape") {
         ev.preventDefault();
         cerrar();
@@ -275,11 +277,17 @@ const POSTAL = (() => {
         actualizarPie();
         revisar();
       }, { passive: true });
-      // «Ver el viaje» waits for the animated summary (phase 13): it is there, hidden
-      const viaje = h("button", { type: "button", class: "postal-viaje", hidden: "hidden", "data-resumen": d.resumen ? "1" : null },
-        T("sitio.postal.ver_viaje"));
+      // «Ver el viaje»: the summary of this stage, over the postcard; closing it comes back to the same leaf
+      const viaje = d.resumen ? h("button", { type: "button", class: "postal-viaje" }, T("sitio.postal.ver_viaje")) : null;
+      if (viaje) {
+        viaje.addEventListener("click", () => {
+          const [pais, etapa, clave] = id.split("/");
+          abrirResumen(urlResumen(clave, pais, etapa), { volver: viaje, vigente: () => !cerrada });
+        });
+      }
       cuerpo.replaceChildren(h("article", { class: "postal-papel" }, pista,
-        h("div", { class: "postal-pie" }, antes, h("div", { class: "postal-puntos", "aria-hidden": "true" }, ...puntos), despues)), viaje);
+        h("div", { class: "postal-pie" }, antes, h("div", { class: "postal-puntos", "aria-hidden": "true" }, ...puntos), despues)),
+        ...(viaje ? [viaje] : []));
       actualizarPie();
       pintar(quieto() ? ESCENA_MS : 0);
       seguir();

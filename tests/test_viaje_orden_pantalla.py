@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 
+import pytest
 
 from ayudas import csrf_de
 from viaje import orden
@@ -132,6 +133,69 @@ return { clasico, arranque, modos, otro, vuelve, registro };
     assert out["otro"][0] == 1 and out["vuelve"] == [1, 1]
     assert out["modos"] == ["far", "Acercar", "near", "Ver todo"]   # a trip not started opens on the whole of it, and the same map comes closer
     assert out["registro"][0][1].endswith("&pais=baja_california&ruta=&version=correr")
+
+
+# the answers of a choice and of the summary: `fail` = "post" | "summary" breaks that one
+START = """
+const asked = []; let fail = null;
+const before = globalThis.fetch;
+globalThis.fetch = (u, o) => {
+  if (String(u).includes("/viaje/resumen")) {
+    asked.push(String(u));
+    return fail === "summary" ? Promise.reject(new Error("net")) : before(u, o);
+  }
+  if (o && o.method === "POST" && fail === "post") return Promise.reject(new Error("net"));
+  return before(u, o);
+};
+const start = async () => { const b = q("#vo-empezar")[0]; b.click(); b.click(); await asentar(80); };
+const seen = () => ({ asked: asked.length, open: q(".resumen-capa").length, close: texto(".resumen-cerrar"),
+  toast: q("#aviso-accion, .aviso-accion").filter((n) => !n.hidden).map((n) => n.textContent).join("") });
+"""
+
+
+@pytest.mark.parametrize("fail", [None, "post", "summary"])
+def test_starting_a_trip_opens_its_summary_once_and_an_error_opens_nothing(web_ctx, fail):
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Empieza", con_datos=True)
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, True)
+    csrf = csrf_de(cl.get("/grupos/nuevo").text)
+    captured = m.capturar(cl)
+    captured[f"/api/viaje?pais={ZONA}"] = cl.get(f"/api/viaje?pais={ZONA}").json()
+    assert cl.post("/api/viaje/elegir", data={"csrf": csrf, "pais": ZONA, "ruta": ""}).status_code == 200
+    started = cl.get("/api/viaje").json()
+    url = f"/api/viaje/resumen?pais={ZONA}"
+    captured[url] = cl.get(url).json()
+    res = pintar(captured, ["#viaje/mio"], guion=GRABA_POST + START + f"""
+const chosen = {json.dumps(started)};
+const post = globalThis.fetch;
+globalThis.fetch = (u, o) => (o && o.method === "POST" && fail !== "post"
+  ? Promise.resolve({{ ok: true, status: 200, json: () => Promise.resolve(chosen) }}) : post(u, o));
+fail = {json.dumps(fail)};
+q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
+await start();
+return {{ ...seen(), url: asked[0] || null, button: q("#vo-empezar").length, pill: q(".mg-resumen").filter((n) => !n.hidden).length }};
+""")
+    assert res["errores"] == [], res["errores"]
+    out = res["guion"]
+    if fail == "post":
+        assert out["asked"] == 0 and out["open"] == 0 and out["button"] == 1, out
+        return
+    assert out["asked"] == 1 and out["url"] == url and out["button"] == 0 and out["pill"] == 1, out
+    if fail == "summary":
+        assert out["open"] == 0 and out["toast"] == "", out
+    else:
+        assert out["open"] == 1 and out["close"] == "Saltar", out
+
+
+def test_changing_stage_opens_nothing(web_ctx):
+    m, cl = persona_en_baja(web_ctx, km=40.0, repite=True)
+    out = abrir(m, cl, "#viaje/mio", START + """
+q('.vo-fila[data-etapa="bc_san_quintin"]')[0].click(); await asentar(5);
+q("#vo-accion")[0].click(); await asentar(40);
+return seen();
+""")
+    assert out["asked"] == 0 and out["open"] == 0, out
 
 
 def test_a_group_member_sees_who_may_choose_and_the_admin_confirms_the_change(web_ctx):

@@ -78,18 +78,32 @@ function cargarFondos(pais) {
   return pedirGuion(liga).then(() => { fondosPedidos.add(zona); }).catch(() => null);
 }
 
-/** Opens the summary that `url` answers (/api/viaje/resumen or a group's); `ops` as in RESUMEN.abrir. */
+/** The summary of a trip: the person's own (`quien` "p") or a group's ("g<id>"); `etapa` ends it at that stage. */
+function urlResumen(quien, pais, etapa) {
+  const base = quien && quien !== "p" ? `/api/grupos/${encodeURIComponent(quien.slice(1))}/viaje/resumen` : "/api/viaje/resumen";
+  return `${base}?pais=${encodeURIComponent(pais)}${etapa ? `&etapa=${encodeURIComponent(etapa)}` : ""}`;
+}
+
+let abriendoResumen = false;   // one at a time: a double tap asks once
+/** Opens the summary that `url` answers; `ops` as in RESUMEN.abrir, plus {silencioso (no message if it fails), vigente() (false: what
+ *  asked for it is gone)}. Nothing opens if the person went to another screen while it loaded. */
 async function abrirResumen(url, ops = {}) {
+  if (abriendoResumen || (typeof RESUMEN !== "undefined" && RESUMEN.abierto())) return false;
+  abriendoResumen = true;
+  const pantalla = location.hash;
   try {
     const pedido = fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } });
     const [resp] = await Promise.all([pedido, cargarResumen()]);
     if (!resp.ok) throw new Error(String(resp.status));
     const d = await resp.json();
     await cargarFondos(d.pais);
+    if (location.hash !== pantalla || (ops.vigente && !ops.vigente())) return false;
     return RESUMEN.abrir(d, ops);
   } catch (error) {
-    avisarAccion(T("sitio.resumen.error_red"), true);
+    if (!ops.silencioso) avisarAccion(T("sitio.resumen.error_red"), true);
     return false;
+  } finally {
+    abriendoResumen = false;
   }
 }
 

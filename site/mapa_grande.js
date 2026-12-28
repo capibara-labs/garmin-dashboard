@@ -67,11 +67,13 @@ const MAPA_GRANDE = (() => {
   const NEAR_CORNERS = [[126, 60], [60, 112]];
   // where the ↻ may go, the best first: over «center», the other corners. [class, its box in a window of w x h]
   const REPEAT_SPOTS = [
-    ["mg-column", (w, h2) => [w - 52, h2 - 156, w - 8, h2 - 112]],
-    ["mg-left", (w, h2) => [8, h2 - 52, 52, h2 - 8]],
-    ["mg-top", (w) => [w - 52, 8, w - 8, 52]],
-    ["mg-top-left", () => [8, 8, 52, 52]],
+    ["mg-column", (w, h2, size) => [w - 8 - size.wide, h2 - 156, w - 8, h2 - 112]],
+    ["mg-left", (w, h2, size) => [8, h2 - 52, 8 + size.wide, h2 - 8]],
+    ["mg-top", (w, h2, size) => [w - 8 - size.wide, size.top, w - 8, size.top + 44]],
+    ["mg-top-left", (w, h2, size) => [8, size.top, 8 + size.wide, size.top + 44]],
   ];
+  // the two shapes of «Ver resumen»: the px it takes across and, at the top of the window, how far down (the pill goes under the sign)
+  const SUMMARY_SIZES = { redondo: { wide: 44, top: 8 }, pastilla: { wide: 136, top: 60 } };
   const RUN_WAIT_MS = 600;
   const RUN_MS = 2800;
   const SIGN_ROOM = 56;   // px at the top of the window that the sign of the run takes: the heads go under it
@@ -1301,17 +1303,6 @@ const MAPA_GRANDE = (() => {
     return { index: 0, km: stretches[0].from };
   }
 
-  // from where each trip was last run on this page ({[key]: {seen, e, km}}): the ↻ repeats the same run while nothing new is added
-  const lastRuns = {};
-  /** The stretches the ↻ runs again: the last run seen on this page or, without one, the last day added (`trip.km_antes`) or null. */
-  function repeatStretches(trip, ops) {
-    const here = stageUnderWay(trip);
-    if (!here) return null;
-    const last = lastRuns[seenKey(trip, ops)];
-    if (last && last.e === here.id && last.km === here.km_hechos) return newStretches(trip, last.seen);
-    return typeof trip.km_antes === "number" ? newStretches(trip, { e: here.id, km: trip.km_antes }) : null;
-  }
-
   /** The advance of one map: `ctl.run` is what is left to run (null = nothing). Only the close map runs, only in sight. */
   function wireRun(ctl, flush) {
     const { box, camera } = ctl;
@@ -1431,28 +1422,13 @@ const MAPA_GRANDE = (() => {
       frame = requestAnimationFrame(tick);
     };
     /** What there is to run with the trip as it is now (when the map is built and when a new answer comes). */
-    const runOf = (stretches, noted) => (stretches && !still() ? { stretches, clock: runClock(stretches), ms: 0, previous: null,
-      follow: true, offset: null, noted, told: 0, toldAt: null } : null);
+    const runOf = (stretches) => (stretches && !still() ? { stretches, clock: runClock(stretches), ms: 0, previous: null,
+      follow: true, offset: null, noted: false, told: 0, toldAt: null } : null);
     ctl.setRun = () => {
       halt();
       say(null);
-      const [key, seen, here] = [seenKey(ctl.trip, ctl.ops), readSeen(seenKey(ctl.trip, ctl.ops)), stageUnderWay(ctl.trip)];
-      ctl.run = runOf(newStretches(ctl.trip, seen), false);
-      if (ctl.run) lastRuns[key] = { seen, e: here.id, km: here.km_hechos };
-    };
-    ctl.canRepeat = () => !still() && ctl.trip.activo !== false && !!repeatStretches(ctl.trip, ctl.ops);
-    /** The ↻: they run again from the km before the last ones added, with the window; nothing while they are running. */
-    ctl.repeat = () => {
-      if (ctl.run || ctl.mode !== "near") return;
-      ctl.run = runOf(repeatStretches(ctl.trip, ctl.ops), true);
-      if (!ctl.run) return;
-      cancelAnimationFrame(ctl.glide);
-      if (typeof MAPA_VIDA !== "undefined") MAPA_VIDA.close();
-      const [x, y] = ctl.runHome();
-      camera.centerOn({ x, y });
-      flush();
-      picture();
-      ctl.kick();
+      const seen = readSeen(seenKey(ctl.trip, ctl.ops));
+      ctl.run = runOf(newStretches(ctl.trip, seen));
     };
     /** The dance of the viewer's monito stops where it is (a run starts, or the map goes away). */
     ctl.stopDance = () => {
@@ -1497,6 +1473,7 @@ const MAPA_GRANDE = (() => {
   // ── the controller of one map ──
   /** What the fixed layer shows: the walked line of every stage, where the runner is and what the runner wears. */
   const signatureOf = (trip, ops) => [trip.pais, trip.ruta_actual, JSON.stringify([ops.corredor || {}, trip.peloton || null]),
+    !!trip.resumen,
     ...trip.etapas.map((e) => `${e.id}:${e.estado}:${e.km_hechos}:${JSON.stringify(e.reparto || 0)}`)].join("|");
   const shapeOf = (trip) => [trip.pais, trip.ruta_actual, ...trip.etapas.map((e) => `${e.id}/${e.pieza}`)].join("|");
   const pieceSignatureOf = (trip, ops, piece) => `${signatureOf(trip, ops)}|piece${piece}`;
@@ -1520,15 +1497,15 @@ const MAPA_GRANDE = (() => {
     return runner;
   }
 
-  /** Where the ↻ goes: the first of its places that covers, in the window as it opens (its middle at `middle`), no name, city, drawing
-   *  of a city nor the runners; else the one that covers least. */
-  function repeatSpot({ planner }, middle, [w, h2]) {
+  /** Where «Ver resumen» goes: the first of its places that covers, in the window as it opens (its middle at `middle`), no name, city,
+   *  drawing of a city nor the runners; else the one that covers least. `size` = one of SUMMARY_SIZES. */
+  function summarySpot({ planner }, middle, [w, h2], size = SUMMARY_SIZES.redondo) {
     const kinds = ["label", "node", "place", "town", "dot", "runner"];
     const heavy = ["label", "runner"];
     const things = planner.taken.filter((thing) => kinds.includes(thing.kind)).map(({ kind, box }) => ({
       weight: heavy.includes(kind) ? 3 : 1, box: moveBox(box, w / 2 - middle[0], h2 / 2 - middle[1]) }));
     const covered = REPEAT_SPOTS.map(([name, boxIn]) => ({ name,
-      cost: things.filter((thing) => overlaps(boxIn(w, h2), thing.box)).reduce((sum, thing) => sum + thing.weight, 0) }));
+      cost: things.filter((thing) => overlaps(boxIn(w, h2, size), thing.box)).reduce((sum, thing) => sum + thing.weight, 0) }));
     return covered.reduce((best, x) => (x.cost < best.cost ? x : best)).name;
   }
 
@@ -1678,8 +1655,27 @@ const MAPA_GRANDE = (() => {
     center.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"'
       + ' stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>'
       + '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>';
-    const repeat = h("button", { type: "button", id: "mg-repeat", class: "v-center mg-repeat", hidden: "hidden",
-      "aria-label": T("sitio.viaje.repetir"), title: T("sitio.viaje.repetir"), onclick: () => ctl.repeat() }, icono("repetir", 22));
+    const summary = h("button", { type: "button", class: "v-center mg-resumen", hidden: "hidden", onclick: () => {
+      const url = urlResumen(ctl.ops.quien, ctl.trip.pais);
+      abrirResumen(url, { volver: summary, vigente: () => box.isConnected !== false });
+    } });
+    /** Shape, words and place of «Ver resumen», on the close map of a trip with something to tell. */
+    function placeSummary() {
+      const shape = SUMMARY_SIZES[ctl.ops.resumen] ? ctl.ops.resumen : null;
+      const coach = typeof deCoach === "function" && deCoach();
+      summary.hidden = ctl.mode !== "near" || !shape || !ctl.trip.resumen || !!coach;
+      if (summary.hidden) return;
+      const round = shape === "redondo";
+      const label = T("sitio.resumen.boton");
+      summary.classList.toggle("mg-pastilla", !round);
+      summary.setAttribute("aria-label", label);
+      summary.replaceChildren(...[icono("play", round ? 22 : 16), round ? null : h("span", {}, label)].filter(Boolean));
+      REPEAT_SPOTS.forEach(([name]) => summary.classList.remove(name));
+      const { built } = ctl.built.near;
+      const middle = built.geo.reach ? built.geo.reach.project(...home()) : home();   // the window stays inside what can be reached
+      summary.classList.add(summarySpot(built, middle, frameSize(), SUMMARY_SIZES[shape]));
+    }
+    ctl.placeSummary = placeSummary;
     function refreshButtons() {
       const near = ctl.mode === "near";
       toggle.textContent = T(near ? "sitio.viaje.cerca_todo" : "sitio.viaje.cerca_acercar");
@@ -1688,15 +1684,9 @@ const MAPA_GRANDE = (() => {
       center.setAttribute("aria-label", T(key));
       center.setAttribute("title", T(key));
       center.hidden = !near;
-      repeat.hidden = !near || !ctl.canRepeat();
-      if (!repeat.hidden) {
-        REPEAT_SPOTS.forEach(([name]) => repeat.classList.remove(name));
-        const { built } = ctl.built.near;
-        const middle = built.geo.reach ? built.geo.reach.project(...home()) : home();   // the window stays inside what can be reached
-        repeat.classList.add(repeatSpot(built, middle, frameSize()));
-      }
+      placeSummary();
     }
-    box.append(repeat, center, toggle);
+    box.append(summary, center, toggle);
 
     function glideTo(point) {
       cancelAnimationFrame(ctl.glide);
@@ -1976,6 +1966,7 @@ const MAPA_GRANDE = (() => {
         const first = width === 0;
         width = next;
         height = nextHeight;
+        if (first && ctl.placeSummary) ctl.placeSummary();   // now the real width is known
         const { frame } = ctl.ops;
         const asBuilt = !frame || (Math.abs(next - frame[0]) < 2 && Math.abs(nextHeight - frame[1]) < 2);
         if (first && asBuilt) return;
@@ -2024,7 +2015,7 @@ const MAPA_GRANDE = (() => {
   }
 
   return { registrar, tiene, obtener, pieza, plan, artOf, geometry, seeded, insidePolygon, landTest, overlaps, sampleLines, awakeIndexes,
-    createPlanner, homeView, newStretches, alongStretches, squadOf, runClock, townPassed, repeatSpot,
+    createPlanner, homeView, newStretches, alongStretches, squadOf, runClock, townPassed, summarySpot,
     ultimo: null, ultimoPieza: null, NEAR, FAR, PIECE, BOX_SIZE,
     WAKE_MARGIN, scenes };
 })();

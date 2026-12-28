@@ -343,14 +343,14 @@ function disenoMapaOrden(m, trip) {
   const rica = typeof MAPA_GRANDE !== "undefined" && MAPA_GRANDE.tiene(trip.pais);
   m.estCerca = m.estCerca || { sel: null };
   m.estGrande = m.estGrande || { sel: null };
-  const opsGrande = disenoOps(m, m.estGrande);
+  const opsGrande = { ...disenoOps(m, m.estGrande), resumen: "pastilla" };
   m.completo = (frame) => {   // `frame` = [width, height] of the free screen: the layered map is built to fill it
     m.grande = rica ? MAPA_GRANDE.obtener(trip, { ...opsGrande, frame }) : null;
     return rica ? m.grande.box : VIAJE_ORDEN.mapa(trip, null, opsGrande).svg;
   };
   m.devolver = null;
   m.tipo = "orden";
-  const opsCerca = disenoOps(m, m.estCerca);
+  const opsCerca = { ...disenoOps(m, m.estCerca), resumen: "redondo" };
   if (!rica) return VIAJE_ORDEN.mapa(trip, trip.pieza_actual, opsCerca).svg;
   const frame = [m.caja.clientWidth || 360, m.caja.clientHeight || 280];
   m.cerca = MAPA_GRANDE.obtener(trip, { ...opsCerca, frame, onlyCurrent: true });
@@ -435,11 +435,14 @@ function disenoAbrirCompleto(m) {
   const nodo = m.completo(cuerpo.clientWidth && cuerpo.clientHeight ? [cuerpo.clientWidth, cuerpo.clientHeight] : undefined);
   cuerpo.append(nodo);
   m.abierto = true;
+  // the postcard and the summary open on top of this layer with their own history entry: going back from them lands on ours again
+  const alAtras = () => { if (!(history.state && history.state.dgMapa)) cerrarYa(); };
+  const encima = () => (typeof RESUMEN !== "undefined" && RESUMEN.abierto()) || (typeof POSTAL !== "undefined" && POSTAL.abierta());
   const cerrarYa = () => {
     if (!m.abierto) return;
     m.abierto = false;
     hojasAbiertas().forEach((hoja) => hoja.close());   // never leave a sheet orphaned over the page
-    window.removeEventListener("popstate", cerrarYa);
+    window.removeEventListener("popstate", alAtras);
     document.removeEventListener("keydown", alTeclado, true);
     if (m.devolver) m.devolver(nodo);
     capa.remove();
@@ -456,7 +459,7 @@ function disenoAbrirCompleto(m) {
     else cerrarYa();
   };
   const alTeclado = (ev) => {
-    if (hojasAbiertas().length) return;   // while a sheet is open, Escape and Tab belong to it
+    if (hojasAbiertas().length || encima()) return;   // while a sheet or a layer is on top, Escape and Tab belong to it
     if (ev.key === "Escape") {
       ev.preventDefault();
       cerrarAl();
@@ -474,7 +477,7 @@ function disenoAbrirCompleto(m) {
     }
   };
   if (history.pushState) history.pushState({ dgMapa: m.clave }, "");
-  window.addEventListener("popstate", cerrarYa);
+  window.addEventListener("popstate", alAtras);
   document.addEventListener("keydown", alTeclado, true);
   cerrar.addEventListener("click", cerrarAl);
   cerrar.focus({ preventScroll: true });
