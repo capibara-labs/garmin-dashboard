@@ -175,7 +175,7 @@ const x=graficaVolumen({progreso:{semanas:%s}},300); console.log(JSON.stringify(
 
 @pytest.mark.skipif(not shutil.which("node"), reason="sin node")
 def test_volumen_pinta_las_corridas_sin_desglose():
-    s = {"inicio": "2026-11-02", "minutos": 55, "km": 7, "min_trote": 20, "min_camina": 10, "min_sin_desglose": 25}
+    s = {"inicio": "2026-11-02", "minutos": 55, "km": 7, "min_trote": 20, "min_camina": 10, "min_sin_desglose": 25, "plan_min": 60}
     r = _volumen([s])
     assert r["clases"] == ["s1", "walk", "s2"] and r["valores"] == [[20, 10, 25]]
     assert r["texto"] == "sitio.vol.txtsitio.vol.txt_trote=20sitio.vol.txt_camina=10sitio.vol.txt_corrida=25"
@@ -186,7 +186,7 @@ def test_volumen_pinta_las_corridas_sin_desglose():
 @pytest.mark.skipif(not shutil.which("node"), reason="sin node")
 @pytest.mark.parametrize("extra", [{}, {"min_sin_desglose": 0}])   # datos viejos (sin la clave) o sin corridas sueltas
 def test_volumen_sin_corridas_sueltas_queda_como_antes(extra):
-    r = _volumen([{"inicio": "2026-11-02", "minutos": 30, "km": 4, "min_trote": 20, "min_camina": 10, **extra}])
+    r = _volumen([{"inicio": "2026-11-02", "minutos": 30, "km": 4, "min_trote": 20, "min_camina": 10, "plan_min": 40, **extra}])
     assert r["valores"] == [[20, 10, 0]] and "sitio.vol.corrida" not in r["leyenda"]
     assert "sitio.vol.txt_corrida" not in r["texto"] and "sitio.vol.corrida" not in r["tabla"]["cols"]
     assert len(r["tabla"]["filas"][0]) == 6
@@ -196,3 +196,9 @@ def test_volumen_sin_corridas_sueltas_queda_como_antes(extra):
 def test_volumen_a_walks_only_week_says_so_instead_of_zeros():
     r = _volumen([{"inicio": "2026-11-02", "minutos": 0, "km": 0, "min_trote": 0, "min_camina": 0, "min_todo": 95, "km_todo": 6.2}])
     assert r["texto"] == "sitio.vol.txt_caminatas"   # not «0' · 0 km»
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="sin node")
+def test_volumen_without_a_plan_has_no_plan_line_legend_or_column():
+    r = _volumen([{"inicio": "2026-11-02", "minutos": 30, "km": 4, "min_trote": 20, "min_camina": 10}])
+    assert "sitio.vol.plan_l" not in r["leyenda"] and len(r["tabla"]["filas"][0]) == 5

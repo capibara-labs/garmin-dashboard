@@ -435,9 +435,10 @@ function graficaVolumen(d, ancho) {
     ["sitio.vol.txt_camina", s.min_camina],
     ["sitio.vol.txt_corrida", s.min_sin_desglose],
   ].filter(([, v]) => v > 0).map(([k, v]) => T(k, { n: fmt(v, 0) })).join("");
-  const cols = Tm("sitio.vol.cols").split(",");
-  return h("div", {}, h("p", { class: "nota" }, T("sitio.vol.nota")),
-    barChart({ ancho, semanas: barras, clases: ["s1", "walk", "s2"], etiqueta: T("sitio.vol.et"),
+  const conPlan = semanas.some((s) => s.plan_min);   // without a plan: no line, no note about it, no «Plan» in the legend nor the table
+  const cols = Tm("sitio.vol.cols").split(",").filter((_, i) => conPlan || i !== 2);
+  return h("div", {}, h("p", { class: "nota" }, T(conPlan ? "sitio.vol.nota" : "sitio.vol.nota_sin_plan")),
+    barChart({ ancho, semanas: barras, clases: ["s1", "walk", "s2"], etiqueta: T(conPlan ? "sitio.vol.et" : "sitio.vol.et_sin_plan"),
       entrenos: semanas.some((s) => (s.entrenos || []).length) ? (b) => b.s.entrenos || [] : null,
       texto: (b) => b.s.minutos === 0 && b.s.min_todo > 0
         ? T("sitio.vol.txt_caminatas", { f: fechaLarga(b.inicio), m: fmt(b.s.min_todo, 0), k: fmt(U.dist(b.s.km_todo)) })
@@ -450,9 +451,10 @@ function graficaVolumen(d, ancho) {
         e: textoEntrenos(b.s.entrenos),
       }) }),
     leyendaIconos(semanas, [[COLOR_CLASE.s1, T("sitio.vol.trote")], [COLOR_CLASE.walk, T("sitio.vol.camina")],
-      ...(sueltas ? [[COLOR_CLASE.s2, T("sitio.vol.corrida")]] : []), ["raya", T("sitio.vol.plan_l")]]),
+      ...(sueltas ? [[COLOR_CLASE.s2, T("sitio.vol.corrida")]] : []), ...(conPlan ? [["raya", T("sitio.vol.plan_l")]] : [])]),
     tablaDatos(sueltas ? [...cols, T("sitio.vol.corrida")] : cols, semanas.slice().reverse().map((s) =>
-      [fechaLarga(s.inicio), fmt(s.minutos, 0), s.plan_min ?? "—", fmt(U.dist(s.km)), fmt(s.min_trote, 0), fmt(s.min_camina, 0),
+      [fechaLarga(s.inicio), fmt(s.minutos, 0), ...(conPlan ? [s.plan_min ?? "—"] : []),
+        fmt(U.dist(s.km)), fmt(s.min_trote, 0), fmt(s.min_camina, 0),
         ...(sueltas ? [fmt(s.min_sin_desglose || 0, 0)] : [])]), T("sitio.vol.tabla")));
 }
 
