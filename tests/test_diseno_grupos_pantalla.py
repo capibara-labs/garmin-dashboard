@@ -7,7 +7,7 @@ import pytest
 
 from ayudas import csrf_de, post_grupos
 from test_pantallas_node import GO, Mundo, pintar
-from web import diseno_grupos, viajes_en_orden
+from web import diseno_grupos, modelos, viajes_en_orden
 
 SITE = Path(__file__).resolve().parent.parent / "site"
 pytestmark = pytest.mark.usefixtures("web_ctx")
@@ -447,3 +447,20 @@ return out;
     out = res["guion"]
     assert out["small"] == [["Ver resumen", ""]] and out["full"] == [["Ver resumen", "Ver resumen"]], out
     assert out["open"] == [1, 1] and out["after"] == [0, 1] and out["end"] == 0 and out["hoy"] == [], out
+
+
+def test_a_chat_opened_by_a_direct_link_gets_the_group_name_once_the_list_arrives(web_ctx):
+    """`#juntos/<id>/chat` as the first screen (as from a notice): the row is built before the list of groups, then corrected in place."""
+    m, uid, cl = _montar(web_ctx)
+    with web_ctx.sesiones() as db:
+        nombre = db.get(modelos.Grupo, m.gid).nombre
+    out = _correr(m, cl, f"""
+await go("#viaje"); await asentar(40);
+grupoCache.lista = null; grupoCache.grupos = {{}}; grupoMontado = null;   // a cold start: nothing known yet
+location.hash = "#juntos/{m.gid}/chat"; window.dispatchEvent(new window.Event("hashchange"));
+const antes = txt(".dg-atras-n");
+await asentar(80);
+return {{ antes, titulo: txt(".dg-atras-n"), mapa: q(".dg-atras a").map((a) => a.getAttribute("aria-label")) }};
+""")
+    assert out["antes"] in ([], [""]), out   # never the placeholder word «Grupos» while the name is unknown
+    assert out["titulo"] == [nombre] and all(nombre in a for a in out["mapa"]), (out, nombre)

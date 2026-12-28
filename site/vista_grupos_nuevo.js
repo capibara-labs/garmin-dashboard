@@ -207,21 +207,38 @@ function disenoAtrasChat(M, destino) {
     amigosAtrasDirecto(M, destino);
     return;
   }
-  const nombre = grupoNombreConocido(M.id) || T("sitio.tab.grupo");
+  const nombre = grupoNombreConocido(M.id);
+  const nombreAria = nombre || T("sitio.tab.grupo");
   const aLaLista = destino === "#chats";
   const aGrupo = destino === `#viaje/g/${M.id}`;
-  const aria = aLaLista ? T("sitio.dg.volver_chats") : aGrupo ? nombre : T("sitio.viajes.volver");
+  const aria = aLaLista ? T("sitio.dg.volver_chats") : aGrupo ? nombreAria : T("sitio.viajes.volver");
   const atras = DS.boton("←", { variante: "texto", chico: true, class: "boton texto chico dg-flecha", "aria-label": aria,
     onclick: () => { location.hash = destino; } });
   const mapa = DS.boton(T("sitio.dg.mapa"), { variante: "sec", chico: true, class: "boton sec chico", href: `#viaje/g/${M.id}`,
-    "aria-label": T("sitio.dg.mapa_aria", { grupo: nombre }) });
+    "aria-label": T("sitio.dg.mapa_aria", { grupo: nombreAria }) });
   const caras = h("span", { class: "fc-caras dg-atras-caras", "aria-hidden": "true", "data-grupo": String(M.id) });
-  const hijos = [atras, caras, h("b", { class: "dg-atras-n" }, nombre)];
+  const titulo = h("b", { class: "dg-atras-n" }, nombre);   // empty (not «Grupos») until the name is known: no flash of a wrong word
+  const hijos = [atras, caras, titulo];
   if (M.S) hijos.push(disenoCampana(M));
   M.atras.replaceChildren(...hijos, mapa);
+  M.atrasNombre = { titulo, mapa, atras, aGrupo, nombre };
   M.atras.classList.add("dg-atras");
   disenoCarasLlenar();
   M.cab.hidden = true;
+}
+
+/** A chat opened by a direct link can build its row before the list of groups arrives: when the name shows up, the title and the
+ *  labels of the «←» and «Mapa» buttons are corrected in place (same nodes, so nothing jumps). */
+function disenoAtrasNombreCorregir(M) {
+  const fila = M.atrasNombre;
+  if (!fila || M.directo !== undefined) return;
+  const nombre = grupoNombreConocido(M.id);
+  if (!nombre || nombre === fila.nombre) return;
+  fila.nombre = nombre;
+  fila.titulo.textContent = nombre;
+  fila.mapa.setAttribute("aria-label", T("sitio.dg.mapa_aria", { grupo: nombre }));
+  if (fila.aGrupo) fila.atras.setAttribute("aria-label", nombre);
+  if (M.titulo) M.titulo.textContent = nombre;
 }
 
 /** The mute bell: a small button that presses the chat's own (hidden) mute button and follows its state. That button may not exist yet
