@@ -678,3 +678,17 @@ def test_the_new_code_builds_with_nodes_only_and_its_texts_exist_in_both_languag
         textos = json.loads((SITE / "i18n" / f"{idioma}.json").read_text(encoding="utf-8"))
         assert not [clave for clave in usadas if clave not in textos], (idioma, usadas - set(textos))
     assert (ROOT / "diseno" / "iconos" / "buscar.svg").exists() and (ROOT / "diseno" / "iconos" / "fijar.svg").exists()
+
+
+def test_no_array_method_on_a_nodelist():
+    """A browser's NodeList has no `find`, `map`, `filter`... but the fake DOM of these tests returns arrays, so only this catches it
+    (it broke going to a quoted message that was not loaded yet)."""
+    malo = re.compile(r"querySelectorAll\((?:[^()]|\([^()]*\))*\)\.(?:find|map|filter|some|every|reduce|slice|includes|at)\b")
+    sitio = Path(__file__).resolve().parents[1] / "site"
+    assert [f"{f.name}: {m.group(0)}" for f in sorted(sitio.glob("*.js")) for m in malo.finditer(f.read_text())] == []
+
+
+def test_the_photo_viewer_owns_the_sideways_swipe():
+    """Without `touch-action` the browser takes the finger and `pointerup` never comes: the next photo would not show."""
+    css = (Path(__file__).resolve().parents[1] / "site" / "componentes.css").read_text()
+    assert re.search(r"\.vf \{[^}]*touch-action: pinch-zoom", css)

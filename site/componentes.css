@@ -1552,6 +1552,7 @@ body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { gr
 .cc-mini-x { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--page); color: var(--ink); }
 .cc-mini-x svg { width: 12px; height: 12px; }
 
+.vf { touch-action: pinch-zoom; }   /* a sideways swipe is ours (next photo): without it the browser takes the gesture */
 .vf-cuenta { top: max(var(--space-8), env(safe-area-inset-top)); left: var(--space-8); right: auto; width: auto; padding: 0 var(--space-12); cursor: default; font: 600 var(--text-s)/1 var(--font-sans); }
 .vf-nav { top: 50%; transform: translateY(-50%); }
 .vf-nav.ant { left: var(--space-8); right: auto; }

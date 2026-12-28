@@ -131,7 +131,8 @@ function chatAlbumMarcar(S, nodo, grupo) {
 function chatFilaDeAlbum(S, id) {
   if (!S.items) return null;
   const clave = String(id);
-  return S.items.querySelectorAll("[data-albumids]").find((fila) => fila.dataset.albumids.split(" ").includes(clave)) || null;
+  const filas = [...S.items.querySelectorAll("[data-albumids]")];   // a NodeList has no `find` in a browser
+  return filas.find((fila) => fila.dataset.albumids.split(" ").includes(clave)) || null;
 }
 
 /** Sends what the box had when it held several photos (or one, or none): the first carries the caption and the quote, all share `album`.
