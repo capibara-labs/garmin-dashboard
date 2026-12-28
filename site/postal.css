@@ -1,0 +1,62 @@
+/* The postcard full screen (postal.js), asked for only on opening. Paper and ink are the same in both themes: paper stays paper.
+   Every leaf measures the same; what does not fit scrolls inside its own leaf. */
+@font-face {
+  font-family: Caveat;
+  src: url("fuentes/Caveat-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+body.postal-abierta { overflow: hidden; }
+.postal-capa { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); background: var(--postal-velo);
+  overscroll-behavior: contain; }
+.postal-capa button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.postal-capa button:focus-visible, .postal-capa a:focus-visible, .postal-pista:focus-visible { outline: 3px solid var(--focus);
+  outline-offset: 2px; }
+.postal-barra { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 500px; padding-left: 6px;
+  color: var(--postal-velo-texto); font-size: 15px; }
+.postal-capa .postal-cerrar { width: 44px; font-size: 22px; }
+.postal-cuerpo { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 500px; }
+.postal-aviso { margin: 0; text-align: center; color: var(--postal-velo-texto); }
+.postal-capa .postal-viaje { align-self: center; margin-top: 8px; padding: 0 18px; color: var(--postal-velo-texto); font-weight: 600; }
+.postal-papel { flex: 1; min-height: 0; max-height: 820px; display: flex; flex-direction: column; padding: 8px 8px 2px; border-radius: 14px;
+  background: var(--postal-papel); color: var(--postal-tinta); }
+.postal-pista { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  scrollbar-width: none; border-radius: 6px; }
+.postal-pista::-webkit-scrollbar { display: none; }
+.postal-hoja { flex: 0 0 100%; min-width: 0; height: 100%; display: flex; flex-direction: column; margin: 0; scroll-snap-align: start;
+  scroll-snap-stop: always; }
+.postal-marco { position: relative; flex: none; aspect-ratio: 400 / 390; max-height: 62%; overflow: hidden; border-radius: 6px;
+  background: var(--postal-marco); }
+.postal-marco svg, .postal-marco img { display: block; width: 100%; height: 100%; }
+.postal-marco img { object-fit: cover; }
+.postal-marco img.postal-alta { object-fit: contain; }
+.postal-capa .postal-dibujo { display: block; width: 100%; height: 100%; padding: 0; }
+.postal-lugar { position: absolute; left: 12px; top: 10px; margin: 0; padding: 3px 11px; border-radius: 8px;
+  background: var(--postal-papel); font-size: 19px; font-weight: 700; pointer-events: none; }
+.postal-txt { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 10px 4px 4px; }
+.postal-txt h3 { margin: 0 0 4px; font-size: 17px; line-height: 1.25; }
+.postal-txt p { margin: 0; font-size: 15px; line-height: 1.45; }
+.postal-txt .postal-cred { margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--postal-suave); }
+.postal-cred a { color: inherit; }
+.postal-carta { flex: none; display: flex; gap: 10px; align-items: flex-start; }
+.postal-txt .postal-mano { flex: 1; min-width: 0; font: 600 23px/1.18 Caveat, "Bradley Hand", cursive; }
+.postal-mano b { display: block; margin-top: 6px; font-weight: 600; }
+.postal-timbre { flex: none; width: 82px; height: 96px; }
+.postal-txt.postal-cuento { padding: 10px 8px; }
+.postal-txt.postal-cuento h3 { margin-bottom: 8px; font-size: 21px; }
+.postal-txt.postal-cuento p { margin-bottom: 12px; font-size: 16px; line-height: 1.55; }
+/* «Más de este sello»: the old panel, on the theme's own surface so its text keeps its contrast */
+.postal-mas { flex: none; margin-top: 8px; }
+.postal-mas-caja { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border-radius: 12px;
+  background: var(--surface); color: var(--ink); }
+.postal-pie { flex: none; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; }
+.postal-pie button { padding: 0 8px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.postal-capa .postal-pie button:disabled { opacity: .3; cursor: default; }
+.postal-capa .postal-sig { min-width: 9.5em; text-align: right; }
+.postal-puntos { display: flex; justify-content: center; gap: 6px; }
+.postal-puntos i { width: 8px; height: 8px; border-radius: 50%; background: var(--postal-punto); }
+.postal-puntos i.on { background: var(--postal-tinta); }

@@ -461,6 +461,12 @@ function fundirVista(id) {
 function mostrarVista() {
   let ruta = location.hash.slice(1).split("?")[0];   // "#hoy?sem=+1" solo se lee al arrancar
   const conViaje = conViajes();
+  // #postal/<trip>/<stage>/<key>[/<place>] (a notice): the passport, with that postcard over it
+  const postal = datos && /^postal\/([a-z0-9_]+\/[a-z0-9_]+\/(?:p|g\d+)(?:\/[a-z0-9_]+)?)$/.exec(ruta);
+  if (postal) {
+    ruta = conViaje ? "viaje/mio/pasaporte" : "hoy";
+    history.replaceState(null, "", `#${ruta}`);
+  }
   if (conViaje) {   // Viajes: solo lo que no tiene dónde caer
     const nueva = rutaViajes(ALIAS_RUTA[ruta] || ruta);
     if (nueva !== ruta) { history.replaceState(null, "", `#${nueva}`); ruta = nueva; }
@@ -535,6 +541,7 @@ function mostrarVista() {
     if (datos) cargarMonito(/^[a-z_]{3,20}$/.test(sub || "") ? sub : null);
   }
   if (v === "persona") cargarPerfil(perfilRef(sub));
+  if (postal) abrirPostal(postal[1]);
   if (v === "grupo") {
     if (nGrupos() > 0 && /^\d+$/.test(sub || "") && sub2 === "viaje" && hayViaje()) cargarViajeGrupo(sub);
     else if (nGrupos() > 0 && /^\d+$/.test(sub || "") && sub2 === "corridas") cargarCorridasGrupo(sub);

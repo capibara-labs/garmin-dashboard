@@ -360,5 +360,5 @@ const ESCENAS = (() => {
       return pinta;
     };
   }
-  return { abrir, armar, registrar, propias, abierta: () => !!actual, util: { el, pon, entre, tramo, suave, comoMeta } };
+  return { abrir, armar, registrar, propias, fondo: fondoDe, abierta: () => !!actual, util: { el, pon, entre, tramo, suave, comoMeta } };
 })();

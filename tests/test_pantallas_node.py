@@ -371,10 +371,27 @@ def caso_t(web_ctx):
         "#viaje": {"tarjeta": ".viaje-ruta .vr-dib"}, f"#juntos/{g}/viaje": {"mapa_grande": ".mg-caja", "etapas": ".vo-etapas .vo-fila"}}
 
 
+def caso_u(web_ctx):
+    """Postcards (real content): a stamp and a town won this week, in the passport."""
+    from web import viajes_en_orden
+    from web.modelos import PasoLugar, Sello
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Postal", con_datos=True)
+    day = HOY.date()
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, True)
+        won = {"usuario_id": uid, "pais": "baja_california", "ruta": "bc_ensenada", "clave": "p", "fecha": day, "postal_desde": day}
+        db.add_all([Sello(**won, idas=1, ultima=day), PasoLugar(**won, lugar="rosarito")])
+        db.commit()
+    return m, cl, ["#viaje/mio/pasaporte"], {
+        "#viaje/mio/pasaporte": {"stamp": '.p-slot[aria-haspopup="dialog"]', "towns": ".p-pueblos"}}
+
+
 CASOS = {"a_sin_nada": caso_a, "b_con_plan": caso_b, "c_viaje_personal": caso_c, "d_grupo_con_viaje": caso_d,
          "e_sencillo": caso_e, "f_carrera": caso_f, "g_plan_terminado": caso_g, "h_lunes_tu_semana": caso_h,
          "i_barra_viajes": caso_i, "j_barra_sin_entreno": caso_j, "k_pastillas": caso_k, "l_coach": caso_l, "m_millas": caso_m, "n_invitacion": caso_n, "o_llegada": caso_o,
-         "p_caminata": caso_p, "q_selector_de_version": caso_q, "r_mientras_y_mes": caso_r, "s_baja_personal": caso_s, "t_baja_grupo": caso_t}
+         "p_caminata": caso_p, "q_selector_de_version": caso_q, "r_mientras_y_mes": caso_r, "s_baja_personal": caso_s, "t_baja_grupo": caso_t,
+         "u_postales": caso_u}
 
 
 @pytest.mark.parametrize("caso", CASOS)

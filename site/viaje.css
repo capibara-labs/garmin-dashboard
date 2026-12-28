@@ -543,3 +543,12 @@
   84% { transform: translate(18px, -6px) rotate(24deg); } 94%, 100% { transform: translate(24px, 2px); } }
 @keyframes mg-flap { from { transform: scaleY(1); } to { transform: scaleY(0.35); } }
 
+
+/* «Postales de los pueblos»: the ones won, as thumbnails inside a closed row of the passport */
+.p-pueblos-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12); padding-top: var(--space-8); }
+.p-pueblo { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: var(--space-8) 2px; border: 0;
+  border-radius: 12px; background: var(--page); color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.p-pueblo-arte svg { display: block; width: 60px; height: 52px; }
+.p-pueblo b { font-size: 13px; line-height: 1.25; }
+.p-pueblo small { color: var(--muted); font-size: 12px; }
+.p-pueblo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -7,6 +7,8 @@ La fuente de verdad visual es el artifact **Design System** de Pedro
   del artifact (versión 2, publicada el 2026-11-25).
 - `iconos/*.svg`: los íconos de línea del sistema (`project/assets/Iconos`).
 - La fuente Lexend vive en `site/fuentes/Lexend-latin.woff2` (`project/fonts`).
+- La letra a mano de las postales es Caveat 600 (subconjunto latino, de Google Fonts) en `site/fuentes/Caveat-latin.woff2`,
+  con licencia SIL Open Font License 1.1 (© The Caveat Project Authors). Solo se carga con la postal (`site/postal.css`).
 
 ## Cómo se usa
 

@@ -130,6 +130,16 @@
   --viaje-g10: #14211e;
   --viaje-g11: #b4e64c;
   --viaje-g12: #6fe3f5;
+  --postal-papel: #fdf6e6;
+  --postal-tinta: #2b3358;
+  --postal-suave: #5b5f78;
+  --postal-punto: #cbbf9f;
+  --postal-marco: #d9cfb8;
+  --postal-timbre: #fffdf9;
+  --postal-timbre-borde: #c9b98f;
+  --postal-timbre-km: #f7b538;
+  --postal-velo: rgba(8, 14, 20, 0.92);
+  --postal-velo-texto: #ffffff;
   --viaje-mono-halo: #ffffff;
   --viaje-mono-cabeza: #52cfc2;
   --viaje-mono-camiseta: #f7b538;

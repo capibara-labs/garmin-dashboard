@@ -555,9 +555,32 @@ const EMBLEMAS = {
         "aria-label": [q.detalle, q.version, q.cuentas, camino ? T("sitio.viaje.pas_en_camino") : ""].filter(Boolean).join(" "),
       }, h("span", { class: "p-arte" }), abajo);
       b.firstChild.innerHTML = selloSVG(q, giroDe(q.id));
-      b.addEventListener("click", () => alternar(b, panel, () => delSello(q)));
+      const postal = q.postal && !q.zona_oro && typeof abrirPostal === "function";
+      if (postal) {   // a stamp with a postcard opens it straight; what the panel said goes under «Más de este sello»
+        b.removeAttribute("aria-expanded");
+        b.setAttribute("aria-haspopup", "dialog");
+        b.addEventListener("click", () => {
+          cerrar();
+          abrirPostal(q.id, { volver: b, desde: "pasaporte", mas: () => delSello(q) });
+        });
+      } else b.addEventListener("click", () => alternar(b, panel, () => delSello(q)));
       return b;
     }
+    /** The postcards of the towns passed in one trip: a row closed by default with the ones won; the others are not named. */
+    const pueblos = hojas.filter((x) => x.pueblos && x.pueblos.ganadas.length && typeof abrirPostal === "function");
+    const filaPueblos = (x) => {
+      const miniaturas = x.pueblos.ganadas.map((p) => {
+        const arte = h("span", { class: "p-pueblo-arte", "aria-hidden": "true" });
+        arte.innerHTML = `<svg viewBox="-30 -46 60 52" focusable="false">${dib(p.dibujo)}</svg>`;
+        const boton = h("button", { type: "button", class: "p-pueblo", "data-id": p.id, "aria-haspopup": "dialog" },
+          arte, h("b", {}, p.lugar), h("small", {}, p.fecha));
+        boton.addEventListener("click", () => abrirPostal(p.id, { volver: boton, desde: "pasaporte" }));
+        return boton;
+      });
+      const cuenta = T("sitio.postal.pueblos", { n: x.pueblos.ganadas.length, total: x.pueblos.total });
+      return DS.desplegable({ titulo: pueblos.length > 1 ? `${cuenta} · ${x.nombre}` : cuenta, liga: true, clase: "p-pueblos" },
+        h("div", { class: "p-pueblos-rejilla" }, miniaturas));
+    };
     /** Los sellos de dos en dos y, tras cada par, el lugar de su panel. */
     const pares = (lista) => lista.flatMap((q, i) => {
       if (i % 2) return [];
@@ -594,7 +617,8 @@ const EMBLEMAS = {
       h("div", { class: "p-ley-tintas" }, puntoLey("jade", "jade"), puntoLey("maya", "maya"), puntoLey("rosa", "rosa"),
         puntoLey("plata", "plata"), puntoLey("oro", "oro")),
       h("p", {}, T("sitio.viaje.pas_ley_forma")));
-    const hoja = h("div", { class: "p-hoja" }, cab(T("sitio.viaje.pas_mio"), pas.texto_total, "p-t-mio"), mias, ...porGanar, ...todos, ley);
+    const hoja = h("div", { class: "p-hoja" }, cab(T("sitio.viaje.pas_mio"), pas.texto_total, "p-t-mio"), mias,
+      ...pueblos.map(filaPueblos), ...porGanar, ...todos, ley);
     return h("section", { class: "v-card p-card" }, hoja);
   }
 
