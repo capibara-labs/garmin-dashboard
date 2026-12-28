@@ -36,14 +36,15 @@ def _place(pais: str, lugar: str, idioma: str) -> tuple[str, str]:
     return (town["name_en"] if idioma == "en" else town["name"]), town["drawing"]
 
 
-def _first_name(user) -> str:
+def first_name(user) -> str:
     words = (user.nombre or grupos.nombre_de(user).split("@")[0]).split()   # never a whole e-mail address on a postcard
     return words[0] if words else ""
 
 
-def _people(db, usuario, clave: str, pais: str, outfit: list) -> tuple[list, int, list, int]:
+def people(db, usuario, clave: str, pais: str, outfit: list, km_of: dict | None = None) -> tuple[list, int, list, int]:
     """(runners to draw, how many more, names that sign, how many more). The person comes first, wearing `outfit` (the one of that day); in a group they
-    still belong to, the members who share and are not blocked follow with what they wear now. Outside the group: only the person."""
+    still belong to, the members who share and are not blocked follow with what they wear now (with `km_of` = {user id: km}, those with more km first).
+    Outside the group: only the person."""
     from .moderation.hidden import hidden_for
     from .viaje_grupo import colores_de, tramos_de_grupos
     members = grupos.miembros_de(db, int(clave[1:])) if clave != "p" else []
@@ -51,6 +52,8 @@ def _people(db, usuario, clave: str, pais: str, outfit: list) -> tuple[list, int
     active = sorted((m.id, u) for m, u in members if not m.pausado) if any(u.id == usuario.id for u in everybody) else []
     hidden = hidden_for(db, usuario.id).people if active else set()
     others = [u for _, u in active if u.id != usuario.id and u.id not in hidden]
+    if km_of is not None:
+        others.sort(key=lambda u: -km_of.get(u.id, 0.0))   # stable: ties keep the join order
     drawn = [usuario, *others][:MAX_PEOPLE]
     ids = [u.id for u in drawn]
     colors = (colores_de(tramos_de_grupos(db, [int(clave[1:])]).get(int(clave[1:]), []), [*(u.id for _, u in active), usuario.id])
@@ -59,7 +62,7 @@ def _people(db, usuario, clave: str, pais: str, outfit: list) -> tuple[list, int
     photos = perfil.urls_foto(db, ids)
     runners = [{"yo": u.id == usuario.id, "color": colors.get(u.id, 1), "viste": outfit if u.id == usuario.id else wears.get(u.id, []),
                 **({"foto": photos[u.id]} if u.id in photos else {})} for u in drawn]
-    names = [n for n in (_first_name(u) for u in [usuario, *others]) if n]
+    names = [n for n in (first_name(u) for u in [usuario, *others]) if n]
     more = 1 + len(others) - len(drawn)
     return runners, more, names[:MAX_PEOPLE], max(0, len(names) - MAX_PEOPLE)
 
@@ -119,7 +122,7 @@ def postcard(db, request: Request, usuario, pais: str, ruta: str, clave: str, lu
         if member:
             from .moderation.hidden import hidden_for
             stamp.update(sello_marca.caras_de_grupo(db, usuario.id, int(clave[1:]), hidden_for(db, usuario.id).people))
-    runners, more, names, more_names = _people(db, usuario, clave, pais, outfit)
+    runners, more, names, more_names = people(db, usuario, clave, pais, outfit)
     note = entry["nota"][idioma if idioma == "en" else "es"]
     code = "en" if idioma == "en" else "es"
     return {"tipo": content.TOWN if town else "lugar", "lugar": name, "dibujo": drawing, "fecha": web_viaje._fecha(request, row.fecha), "km": km,

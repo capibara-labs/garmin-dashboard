@@ -404,7 +404,8 @@ def construir(zona: str, idioma: str, *, activo: bool, propios: list[ViajeTramo]
         "siguiente_sello": {"id": proxima, "nombre": nombre_de[proxima], "faltan": round(restos[proxima], 1)},
         "siguiente_meta": None if meta is None else {"id": meta, "nombre": nombre_de[meta],
                                                       "faltan": _faltan_a(secuencia, done, proxima, meta, restos[proxima], largos)},
-        "ultima_llegada": ultima, "llego_meta": bool(ultima and ultima["meta"]) and banner}
+        "ultima_llegada": ultima, "llego_meta": bool(ultima and ultima["meta"]) and banner,
+        **({"resumen": True} if activo and abierto is not None else {})}   # there is something for the trip summary to count
 
 
 def _hoy(zona: str, etapas_json: list, piezas_ids: list, indice: int, actual: str, repite: dict | None = None) -> dict:
@@ -448,14 +449,17 @@ def poner_km_antes(viaje: dict, antes) -> None:
         viaje["km_antes"] = previo
 
 
-def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma: str = "es", zonas: tuple = orden.TRIPS, avisos: bool = True) -> dict:
+def estado(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date, idioma: str = "es", zonas: tuple = orden.TRIPS, avisos: bool = True,
+           entregar: bool = True) -> dict:
     """`orden` of GET /api/viaje for a person with the switch on: one entry per ordered trip. Python decides everything the screen paints:
     {viajes: [{pais, nombre, activo, version, ruta_actual, etapas: [{id, nombre, dato, km, km_equipo, meta, estado, hecha, veces, accion,
     terminar_primero, km_hechos, faltan, salida, pueblos}], completo, siguiente_sello: {id, nombre, faltan}, siguiente_meta: {id, nombre, faltan},
-    ultima_llegada: {id, nombre, meta}, llego_meta}]}. `avisos` False (the Hoy card): the notices (backfill, move) are neither built nor told. `estado`: en_curso (under way) | a_medias (left aside with km) | hecha | abierta | cerrada."""
+    ultima_llegada: {id, nombre, meta}, llego_meta}]}. `avisos` False (the Hoy card): the notices (backfill, move) are neither built nor told. `entregar` False (the
+    trip summary, read only): the backfill delivers nothing. `estado`: en_curso (under way) | a_medias (left aside with km) | hecha | abierta | cerrada."""
     salida = []
     tramos_todos = viaje_estado._tramos(db, viaje) if viaje is not None else []
-    viaje_relleno.asegurar(db, usuario.id, hoy)   # what they already had in the zone an ordered trip replaces
+    if entregar:
+        viaje_relleno.asegurar(db, usuario.id, hoy)   # what they already had in the zone an ordered trip replaces
     movidos = viaje_mover.pendientes(db, usuario.id, "p", hoy) if avisos else {}   # what the move of a route under way left to tell (one query)
     for zona in zonas:
         propios = [t for t in tramos_todos if orden.zone_of(t.ruta) == zona]
