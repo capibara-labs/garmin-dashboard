@@ -61,18 +61,10 @@ def test_towns_grow_and_end_at_the_stage_length(trip):
 
 def test_the_three_derived_lengths(trip):
     for stage in trip["stages"]:
-        lengths = orden.stage_lengths(stage)
-        assert lengths["team"] == stage["km"]
-        assert lengths["alone"] == pytest.approx(stage["km"] / 3)
-        assert lengths["walking"] == pytest.approx(stage["km"] / 2)
-        assert lengths["alone_walking"] == pytest.approx(stage["km"] / 6)
-        assert lengths["alone"] == stage_km(stage["km"], alone=True)
-        for alone in (False, True):
-            for walking in (False, True):
-                towns = orden.scaled_towns(stage, alone, walking)
-                total = stage_km(stage["km"], alone, walking)
-                assert towns[-1]["km"] == pytest.approx(total)
-                assert [t["km"] / total for t in towns] == pytest.approx([t["km"] / stage["km"] for t in stage["towns"]])
+        assert stage_km(stage["km"]) == stage["km"]
+        assert stage_km(stage["km"], alone=True) == pytest.approx(stage["km"] / 3)
+        assert stage_km(stage["km"], walking=True) == pytest.approx(stage["km"] / 2)
+        assert stage_km(stage["km"], alone=True, walking=True) == pytest.approx(stage["km"] / 6)
     total = sum(s["km"] for s in trip["stages"])
     assert total == sum(r["km"] for r in RAW[trip["zone"]]["stages"])
 

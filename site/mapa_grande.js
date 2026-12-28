@@ -133,7 +133,6 @@ const MAPA_GRANDE = (() => {
   const overlaps = (a, b, gap = 0) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] + gap && a[3] > b[1] - gap;
   const moveBox = (box, dx, dy) => [box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy];
   const growBox = (box, dx, dy) => [box[0] - dx, box[1] - dy, box[2] + dx, box[3] + dy];
-  const joinBoxes = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const scaleBox = (box, k) => box.map((value) => value * k);
 
   /** Points along the polylines `lines`, one every `step` px. */

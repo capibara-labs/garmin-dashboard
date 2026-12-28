@@ -57,10 +57,6 @@ def _fuera_de_pausas(t0: float, t1: float, pausas: list) -> float:
     return max(0.0, (t1 - t0) - dentro)
 
 
-def pausa_total_s(pausas: list, desde_s: float, hasta_s: float) -> float:
-    return (hasta_s - desde_s) - _fuera_de_pausas(desde_s, hasta_s, pausas)
-
-
 def analizar(puntos: list, pausas: list | None = None, total_s: float | None = None) -> dict:
     """{distancia_m, duracion_s, movimiento_s, ritmo_s_km, tipo, puntos}.
     `duracion_s`: tiempo total sin pausas (`total_s` = fin - inicio; sin él, del primer al último punto bueno).

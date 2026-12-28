@@ -148,8 +148,6 @@ function filaSesion(s, est, extra = {}) {
   return DS.filaSesion({ nombre: s.name, minutos: s.minutes, estado: estadoSesion(est), cuerpo: cuerpoPlan(s), ...extra });
 }
 
-const nombreSesion = (estado, id) => ((estado || []).find((e) => e.id === id) || {}).name;
-
 /** Saludo de Hoy. El nombre NUNCA viene en data.json: la web lo pone en `<main data-nombre>` (solo en tu propia página). La 2.ª línea la arma Python (`hoy.titular`); su ranura siempre existe. */
 function saludoHoy(d) {
   const nombre = ($("app") && $("app").dataset.nombre) || "";
@@ -359,16 +357,6 @@ function resumenSemanaPasada(d) {
 }
 
 // --- cómo vas mejorando ---
-
-const mesAnio = (iso) => { const f = parseFecha(iso); return `${f.getDate()} ${MESES[f.getMonth()]} ${f.getFullYear()}`; };
-
-/** Cambio respecto a la medición anterior: ▼/▲ con 1 decimal; verde si es bueno, tinta neutra si no (sin rojo). */
-function deltaInbody(delta, buenoSiBaja) {
-  if (delta === null || delta === undefined) return null;
-  if (delta === 0) return h("span", { class: "delta neutro" }, "= 0.0");
-  const bueno = buenoSiBaja ? delta < 0 : delta > 0;
-  return h("span", { class: `delta${bueno ? "" : " neutro"}` }, `${delta > 0 ? "▲" : "▼"}${Math.abs(delta).toFixed(1)}`);
-}
 
 /** Leyenda con los íconos de entreno que aparecen arriba de las barras (`semanas[].entrenos`), detrás de `base`. */
 function leyendaIconos(semanas, base) {

@@ -46,7 +46,8 @@ def test_two_pieces_ending_at_lugo_and_fisterra():
     lengths = [sum(next(s["km"] for s in orden.load(ZONE)["stages"] if s["id"] == i) for i in ids) for ids in pieces]
     assert [ids[-1] for ids in pieces] == ["cp_lugo", "cp_fisterra"] and lengths == [212, 188]
     assert max(len(s["towns"]) for s in orden.load(ZONE)["stages"]) <= 4 and len(pieces[0]) + len(pieces[1]) == 8
-    assert orden.scene_of(ZONE, "cp_lugo") == "cp_lugo" and orden.scene_of(ZONE, "cp_salas") == "salas"   # goals have their own scene id
+    scenes = {s["id"]: s["scene"] for s in orden.load(ZONE)["stages"]}
+    assert scenes["cp_lugo"] == "cp_lugo" and scenes["cp_salas"] == "salas"   # goals have their own scene id
 
 
 def test_prizes_by_number_of_stamps_dances_1_3_5_pet_7_gold_with_all():

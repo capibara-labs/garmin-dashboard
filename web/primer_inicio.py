@@ -111,11 +111,6 @@ def _cumplidos(hechos: Hechos) -> dict:
     return {"reloj": hechos.reloj, "plan": hechos.plan, "grupo": bool(hechos.grupos), "inbody": hechos.inbody}
 
 
-def saltados_ids(saltados: set) -> set:
-    """The steps (ids) the person skipped, from their hidden notices."""
-    return {paso for paso, aviso in SALTOS.items() if aviso in saltados}
-
-
 SALTOS_CAMINANTE = {"reloj": AVISO_RELOJ, "viaje": "paso_viaje", "notif": "paso_notif"}
 URLS_CAMINANTE = {"reloj": None, "viaje": "#viaje/mio", "notif": "/notificaciones"}
 

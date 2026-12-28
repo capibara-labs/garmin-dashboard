@@ -17,7 +17,6 @@ const VIAJE = (() => {
     icon.innerHTML = `<svg viewBox="-30 -52 60 60" focusable="false">${dib(nombre)}</svg>`;
     return icon;
   };
-  const enlazar = (cb) => (ev) => { ev.preventDefault(); cb(); };
 
   /** Lo que comparten Tu viaje y el del grupo. */
   // POST de «elegir» o «abandonar»; devuelve la respuesta nueva o lanza Error("<estado>")

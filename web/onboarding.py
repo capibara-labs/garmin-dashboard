@@ -163,15 +163,3 @@ def github(request: Request, form=Depends(formulario), usuario=Depends(actual), 
     usuario.github_owner = owner
     db.commit()
     return RedirectResponse("/bienvenida?paso=3", 303)
-
-
-@router.get("/api/estado")
-def api_estado(usuario=Depends(actual), db=Depends(get_db)):
-    from fastapi.responses import JSONResponse
-    if usuario is None:
-        return JSONResponse({"error": "Entra primero."}, status_code=401)
-    e = estado(db, usuario)
-    ultima = tubo.ultima_subida(db, usuario.id)
-    return {"vinculado": e["vinculado"], "repo": usuario.repo, "datos": e["datos"],
-            "ultima_subida": ultima.isoformat() + "Z" if ultima else None,
-            "consentimiento": e["consentimiento"], "plan": e["ajustes"]}

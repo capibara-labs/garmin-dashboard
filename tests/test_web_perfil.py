@@ -104,12 +104,10 @@ def test_quitar_foto_y_cobertura_de_zip_y_borrado(web_ctx):
         assert db.get(FotoPerfil, uid) is None
 
 
-def test_iniciales_y_color_estable():
+def test_iniciales():
     u = Usuario(id=7, correo="x@x.com", nombre="ana", apellido="López")
     assert perfil.iniciales(u) == "AL"
     assert perfil.iniciales(Usuario(id=1, correo="zeta@x.com")) == "Z"
-    assert perfil.color_de(7) == perfil.color_de(7) == 1 and perfil.color_de(13) == 1
-    assert {perfil.color_de(i) for i in range(1, 20)} == set(range(perfil.COLORES))
 
 
 def test_el_avatar_sin_foto_muestra_iniciales_y_clase_de_color(web_ctx):

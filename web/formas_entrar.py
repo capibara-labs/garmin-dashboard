@@ -89,14 +89,6 @@ def gastar_prueba(db, secret_key: str, usuario, correo: str, codigo: str, sesion
     return p
 
 
-def prueba_verificada(db, usuario, prueba_id: int) -> PruebaCorreo | None:
-    """A verified, unexpired, unused proof of this account (phase C3 uses it for the merge page)."""
-    p = db.get(PruebaCorreo, prueba_id)
-    if p is None or p.usuario_id != usuario.id or p.verificado_en is None or p.usada_en is not None or p.expira <= ahora():
-        return None
-    return p
-
-
 def puede_quitar_apple(db, usuario) -> bool:
     """Unlinking Apple must not strand the person: if every email is an Apple relay one, Apple is the only way in."""
     correos = [usuario.correo] + [c.correo for c in correos_de(db, usuario)]

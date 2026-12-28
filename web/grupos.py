@@ -637,11 +637,6 @@ def cambiar_admin(gid: int, uid: int, request: Request, form=Depends(formulario)
     return RedirectResponse(f"/grupos/{gid}", 303)
 
 
-def perfil_tiene_foto(db: Session, uid: int) -> bool:
-    from .perfil import tiene_foto
-    return tiene_foto(db, uid)
-
-
 def con_foto(db: Session, ids) -> dict[int, str]:
     from .perfil import con_foto as _con_foto
     return _con_foto(db, ids)

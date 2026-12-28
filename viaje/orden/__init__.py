@@ -142,11 +142,6 @@ def pieces(zone: str) -> list:
     return out
 
 
-def scene_of(zone: str, stage_id: str) -> str:
-    """The arrival scene id of a stage (`llegada-<this>` in site/escenas_*.js)."""
-    return next(s["scene"] for s in load(zone)["stages"] if s["id"] == stage_id)
-
-
 def replacement(old_zone: str | None) -> str | None:
     """The ordered trip that takes the place of a zone of `viaje.PAISES` (its routes are not offered with the switch on), or None."""
     return next((zone for zone in TRIPS if old_zone is not None and load(zone)["replaces"] == old_zone), None)
@@ -182,18 +177,6 @@ def backfill_stages(zone: str, reached: set[str]) -> list[str]:
             done.add(j)
             j -= 1
     return [stages[i]["id"] for i in sorted(done)]
-
-
-def stage_lengths(stage: dict) -> dict:
-    """The four lengths of a stage: team (as in the yaml), alone, walking and alone walking. Exact floats."""
-    return {"team": stage_km(stage["km"]), "alone": stage_km(stage["km"], alone=True), "walking": stage_km(stage["km"], walking=True),
-            "alone_walking": stage_km(stage["km"], alone=True, walking=True)}
-
-
-def scaled_towns(stage: dict, alone: bool = False, walking: bool = False) -> list:
-    """The towns of the stage for that length: same places, km in proportion (the last one at the stage length)."""
-    total = stage_km(stage["km"], alone, walking)
-    return [{**t, "km": t["km"] / stage["km"] * total} for t in stage["towns"]]
 
 
 # ---- Stages seen as routes: the rest of the app (tramos, sellos, places) only knows routes (docs/PLAN_VIAJES_EN_ORDEN.md, B2) ----

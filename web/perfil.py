@@ -39,11 +39,6 @@ def iniciales(u) -> str:
     return (u.correo or "?")[:1].upper()
 
 
-def color_de(usuario_id: int) -> int:
-    """Color estable (0..COLORES-1) derivado del id."""
-    return usuario_id % COLORES
-
-
 def tiene_foto(db: Session, usuario_id: int) -> bool:
     return db.get(FotoPerfil, usuario_id) is not None
 

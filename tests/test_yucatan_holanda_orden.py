@@ -73,7 +73,7 @@ def test_nine_stamp_stages_with_the_prefix_and_the_agreed_pieces(zone):
     assert sum(s["km"] for s in trip["stages"]) == spec["total"] and all(s["km"] == int(s["km"]) for s in trip["stages"])
     assert max(len(s["towns"]) for s in trip["stages"]) <= 4 and all(len([t for s in trip["stages"] if s["id"] in ids for t in s["towns"]]) <= 8
                                                                        for ids in pieces)   # at most 8 places a piece
-    assert all(orden.scene_of(zone, g) == g for g in spec["goals"])   # every goal has its own arrival scene id
+    assert all(s["scene"] == s["id"] for s in trip["stages"] if s["id"] in spec["goals"])   # every goal has its own arrival scene id
 
 
 @pytest.mark.parametrize("zone", ZONES)
