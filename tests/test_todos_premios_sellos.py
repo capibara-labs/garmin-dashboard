@@ -58,9 +58,9 @@ def test_stamps_and_prizes_of_a_group_with_a_paused_member_and_one_who_left_and_
     cuarta = _terminar_etapa(m, NOMBRES, 24)
     sellos = _sellos(m)
     assert sellos["Ana"] == sorted([primera, segunda, tercera, cuarta]) and sellos["Beto"] == sellos["Ana"]
-    assert sellos["Carla"] == sorted([primera, tercera, cuarta])   # not the one she was paused in
+    assert sellos["Carla"] == sorted([primera, segunda, tercera, cuarta])   # paused but she went out in the last month: pausing is still being in the group
     assert sellos["Dani"] == sorted([primera, segunda, cuarta])   # not the one he was out in; what he did before leaving stays
     por_sellos = {"baile1": 1, "lentes": 2, "baile2": 3, "guayabera": 4}
-    for nombre, hechos in (("Ana", 4), ("Beto", 4), ("Carla", 3), ("Dani", 3)):
+    for nombre, hechos in (("Ana", 4), ("Beto", 4), ("Carla", 4), ("Dani", 3)):
         assert _claves(m, nombre) == sorted(c for c, n in por_sellos.items() if n <= hechos), (nombre, _claves(m, nombre))
     assert not any(c in ("baile3", "mascota", "oro") for _, c in premios_de(m, ZONA))   # five, seven and every destination are far
