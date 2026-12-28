@@ -1,10 +1,9 @@
 """The in-process copy of each person's computed data.json (web/memoria.py): never another person's data, huella decides."""
-import pytest
 from sqlalchemy import event
 
 from web import calculo, cuenta, memoria
 from web.modelos import Ajustes, CacheData, Usuario
-from ayudas import crear_usuario, listo
+from ayudas import listo
 
 
 def contar_lecturas_de_cache(motor):
