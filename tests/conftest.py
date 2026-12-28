@@ -139,3 +139,10 @@ def _every_level_open_unless_testing_levels(request, monkeypatch):
     todos = set(range(1, 8))
     monkeypatch.setattr(viaje_niveles, "terminados_personal", lambda db, uid: todos)
     monkeypatch.setattr(viaje_niveles, "terminados_grupo", lambda db, grupo_id: todos)
+
+
+@pytest.fixture
+def long_by_hand(monkeypatch):
+    """Lifts the 10 km limit of the manual form: for tests that only use the form as a short way to move a trip many km."""
+    from web import manual
+    monkeypatch.setattr(manual, "MAX_KM_A_MANO", 1000)

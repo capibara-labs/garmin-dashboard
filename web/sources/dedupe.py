@@ -2,7 +2,7 @@
 Two activities are the same one when they overlap more than half of the shorter. Garmin always wins; among phone rows the one with
 heart rate wins, then hc/apple beat the ▶ button, then the earliest id. Rows of the same origin count too (two apps writing the same
 run to Apple Health / Health Connect, e.g. the Workout app and adidas Running); hand-typed rows are never touched. Losers get `oculta`; nothing is ever deleted.
-What cannot be believed (`not_credible`: impossible pace, over 10 km typed by hand, over 100 km with no heart rate) is hidden the same way: accepted,
+What cannot be believed (`not_credible`: impossible pace, over 10 km typed by hand or on foot with no heart rate) is hidden the same way: accepted,
 never counted."""
 from datetime import datetime, timedelta
 
@@ -31,15 +31,15 @@ def impossible_pace(row: ActividadManual) -> bool:
 
 def not_credible(row: ActividadManual) -> bool:
     """True when a phone-source activity must not count: a made-up upload could finish a whole group route with one run (security sweep, 2026-12-27).
-    The pace rule; the limit of the manual form when Apple Health says a person typed it; and an ultra-long run/walk without a single heartbeat.
+    The pace rule, and the limit of the manual form for what no watch vouches for: Apple Health says a person typed it, or a run/walk with no heart rate
+    (every watch brings it; a phone alone does not, so up to the limit it counts). When the heart rate arrives later, the row is shown again.
     The app's own GPS outings (`app`) carry their route, so only the pace rule applies to them."""
     if impossible_pace(row):
         return True
     if row.origen not in ("hc", "apple") or not row.distancia_m:
         return False
-    if (row.extras or {}).get(TYPED) and row.distancia_m > manual.MAX_KM_A_MANO * 1000:
-        return True
-    return row.tipo in ON_FOOT and row.fc_prom is None and row.distancia_m > manual.MAX_KM_SOSPECHOSO * 1000
+    no_watch = bool((row.extras or {}).get(TYPED)) or (row.tipo in ON_FOOT and row.fc_prom is None)
+    return no_watch and row.distancia_m > manual.MAX_KM_A_MANO * 1000
 
 
 def _same(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime) -> bool:

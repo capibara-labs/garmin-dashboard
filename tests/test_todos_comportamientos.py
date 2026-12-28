@@ -13,7 +13,7 @@ from test_web_viaje_grupo import Mundo, viajes_redondos  # noqa: F401 - autouse 
 from web import viaje_etapas
 from web.modelos import ChatMensaje, DatoGarmin, Sello, Usuario
 
-pytestmark = pytest.mark.para_todos
+pytestmark = [pytest.mark.para_todos, pytest.mark.usefixtures("long_by_hand")]
 
 ZONA = "yucatan_orden"
 

@@ -1,4 +1,5 @@
 """Sim6 B1: a member who put 0 km in a group trip does not celebrate what the trip gave (own km, per trip), through the real functions."""
+import pytest
 from test_web_avisos_grupo import camina, m  # noqa: F401 - the fixture
 from test_web_viaje_grupo import viajes_redondos  # noqa: F401 - autouse fixture: round trips
 from datetime import datetime
@@ -7,6 +8,8 @@ import sqlalchemy as sa
 
 from web import premios
 from web.modelos import MiembroGrupo
+
+pytestmark = pytest.mark.usefixtures("long_by_hand")
 
 
 def _unidos_desde_siempre(m):  # noqa: F811

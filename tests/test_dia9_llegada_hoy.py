@@ -1,6 +1,9 @@
 """Day 9: right after the walk that makes the group arrive, Hoy (data.json) already says so (no need to open the map first)."""
+import pytest
 from test_web_avisos_grupo import camina, m  # noqa: F401 - the fixture
 from test_web_viaje_grupo import viajes_redondos  # noqa: F401 - autouse fixture: round trips
+
+pytestmark = pytest.mark.usefixtures("long_by_hand")
 
 
 def test_hoy_muestra_la_llegada_del_grupo_al_guardar(m):  # noqa: F811

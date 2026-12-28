@@ -12,6 +12,8 @@ from test_web_viaje_grupo import Mundo, viajes_redondos  # noqa: F401 - autouse 
 from web import avisos, push
 from web.modelos import MiembroGrupo, NotificacionApagada, NotificacionEnviada, Sesion, SuscripcionPush, Usuario, ahora
 
+pytestmark = pytest.mark.usefixtures("long_by_hand")
+
 
 @pytest.fixture
 def m(web_ctx, monkeypatch):

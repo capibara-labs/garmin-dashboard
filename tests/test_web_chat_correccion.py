@@ -8,6 +8,8 @@ from test_web_chat_auto import filas, textos
 from test_web_viaje_grupo import Mundo, viajes_redondos  # noqa: F401 - autouse fixture: round trips
 from web.modelos import ActividadManual
 
+pytestmark = pytest.mark.usefixtures("long_by_hand")
+
 
 @pytest.fixture
 def m(web_ctx):

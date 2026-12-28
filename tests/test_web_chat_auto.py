@@ -9,6 +9,8 @@ from test_web_viaje_grupo import DIA, Mundo, viajes_redondos  # noqa: F401 - aut
 from web import avisos, calculo, chat
 from web.modelos import ChatMensaje, MiembroGrupo, Usuario
 
+pytestmark = pytest.mark.usefixtures("long_by_hand")
+
 
 @pytest.fixture
 def m(web_ctx):
