@@ -160,7 +160,7 @@ def persona(db: Session, usuario: Usuario, viaje: Viaje | None, hoy: date) -> di
         lambda r, por: viaje_lugares.sumar_sello(db, usuario.id, zona, r, "p", hoy, "ida"), False)
     viaje.ruta, viaje.sentido = ruta, "ida"
     db.commit()
-    llegada = viaje_etapas.revisar(db, usuario, viaje, hoy, fecha_minima=hoy)
+    llegada = viaje_etapas.revisar(db, usuario, viaje, hoy, fecha_minima=hoy, postal=False)   # old km: no postcard is announced
     _anotar(db, [usuario.id], "p", zona, km, ruta_vieja, primera, completadas + (len(llegada["etapas"]) if llegada else 0))
     db.commit()
     return llegada
@@ -207,7 +207,8 @@ def grupo(db: Session, viaje: Viaje, d, hoy: date | None) -> dict | None:
     bloq.ruta, bloq.sentido = ruta, "ida"
     db.flush()
     d.tramos = d.leer_tramos(db, bloq)
-    llegada = viaje_etapas_grupo.revisar(db, bloq, d, hoy, en_chat=False)   # old km: the notice tells it, the chat does not say it again
+    llegada = viaje_etapas_grupo.revisar(db, bloq, d, hoy, en_chat=False, postal=False)   # old km: the notice tells it, the chat does not say it again
+    vg._lugares(db, bloq, d, postal=False)   # the towns the moved km already passed are noted now, without a postcard notice
     uids = [u for u in db.scalars(sa.select(MiembroGrupo.usuario_id).where(MiembroGrupo.grupo_id == gid))]
     _anotar(db, uids, f"g{gid}", zona, km, ruta_vieja, primera, completadas + (len(llegada["etapas"]) if llegada else 0))
     db.commit()

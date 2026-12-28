@@ -136,6 +136,11 @@ def de(pais: str, lugar: str) -> dict | None:
     return cargar(pais).get(lugar)
 
 
+def de_pueblo(pais: str, lugar: str) -> dict | None:
+    """The postcard of a town (never of the end of a stage: that one belongs to its stamp), or None."""
+    return de(pais, lugar) if pais in orden.TRIPS and lugar not in fines(pais) else None
+
+
 def fines(pais: str) -> list[str]:
     """The places with a stamp of a trip (the end of each stage), in trip order; [] for any other zone."""
     return [s["towns"][-1]["id"] for s in orden.load(pais)["stages"]] if pais in orden.TRIPS else []

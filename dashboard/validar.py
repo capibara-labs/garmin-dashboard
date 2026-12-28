@@ -122,13 +122,15 @@ def _llegada_vale(x, estado: str) -> bool:
     """`llegada` of a Tu viaje card (docs/historial/PLAN_LLEGADA.md): {id, ruta, ruta_id, sentido, veces, sello, href_pasaporte, premios}; no dates, no place ids."""
     base = {"id", "ruta", "ruta_id", "sentido", "veces", "sello", "href_pasaporte", "premios"}
     # an ordered trip (Baja California, B4) adds the scene of the place it reaches (`llegada-<place>`, a drawing id; never a date or a person)
-    if not isinstance(x, dict) or set(x) - {"escena", "meta", "href_viaje", "fin"} != base or estado == "invitar":
+    if not isinstance(x, dict) or set(x) - {"escena", "meta", "href_viaje", "fin", "postal"} != base or estado == "invitar":
         return False
     if ("meta" in x) != ("href_viaje" in x) or ("meta" in x and (x["meta"] is not True or "escena" not in x
                                                                   or re.fullmatch(r"#viaje/mio|#juntos/\d+/viaje", str(x["href_viaje"])) is None)):
         return False   # a goal arrival leads to the trip page (the two choices live there)
     if "fin" in x and (x["fin"] is not True or "meta" not in x):
         return False   # `fin`: that goal is the last one of the trip (only a goal can be it)
+    if "postal" in x and (x["postal"] is not True or "escena" not in x):
+        return False   # this arrival won a postcard (only a stage of an ordered trip has them)
     if "escena" in x and re.fullmatch(r"llegada-[a-z0-9_]+", str(x["escena"])) is None:
         return False
     sello = x["sello"]
@@ -159,6 +161,17 @@ def _vistos_vale(x) -> bool:
             and all(re.match(r"[cpmhi]:", str(k)) and len(str(k)) <= 100 and isinstance(v, list) and len(v) == 3 and day(v[0])
                     and (v[1] is None or day(v[1])) and (v[2] is None or (isinstance(v[2], str) and len(v[2]) <= 60))
                     for k, v in x["marcas"].items()))
+
+
+def _postales_vale(x) -> bool:
+    """`ui.postales`: the postcards of this week, at most 5: {id, lugar, dibujo, titulo, de, hasta, abierta[, sigue]}; texts, never a date."""
+    base = {"id", "lugar", "dibujo", "titulo", "de", "hasta", "abierta"}
+    return (isinstance(x, list) and len(x) <= 5 and all(
+        isinstance(c, dict) and set(c) - {"sigue"} == base and type(c["abierta"]) is bool
+        and re.fullmatch(r"[a-z_]+/[a-z0-9_]+/(p|g\d+)(/[a-z0-9_]+)?", str(c["id"])) is not None
+        and re.fullmatch(r"[a-z_0-9]+", str(c["dibujo"])) is not None
+        and all(isinstance(c[k], str) and 0 < len(c[k]) <= 120 for k in ("lugar", "titulo", "de", "hasta"))
+        and ("sigue" not in c or re.fullmatch(r"#viaje/mio|#juntos/\d+/viaje", str(c["sigue"])) is not None) for c in x))
 
 
 def _viaje_grupo_vale(x) -> bool:
@@ -283,6 +296,9 @@ def problemas(datos: dict) -> list:
     vistos = (datos.get("ui") or {}).get("vistos")   # what the person already saw: their own keys and dates
     if vistos is not None and not _vistos_vale(vistos):
         out.append("ui.vistos no vale")
+    cards = (datos.get("ui") or {}).get("postales")   # the postcards of this week
+    if cards is not None and not _postales_vale(cards):
+        out.append("ui.postales no vale")
     viaje = (datos.get("ui") or {}).get("viaje")   # Tu viaje en Hoy: tres formas exactas, sin fechas
     if viaje is not None:
         tarjeta = {"estado", "ruta_id", "ruta", "sentido", "km", "total", "lugares", "foto"}

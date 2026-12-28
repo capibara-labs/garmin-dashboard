@@ -83,6 +83,8 @@ def de(db: Session, usuario_id: int, clave: str, hoy: date, idioma: str = "es") 
         en_orden = {**en_orden, "meta": True, "href_viaje": "#viaje/mio" if clave == "p" else f"#juntos/{clave[1:]}/viaje"}
         if etapas[-1]["id"] == datos_viaje.ruta_base(fila.ruta):
             en_orden["fin"] = True   # the last goal of the trip: there is no next goal, only another trip or another lap
+    if sello.get("postal") and veces == 1 and fila.postal_desde == (fila.ultima or fila.fecha):   # this arrival is the one that won the postcard
+        en_orden = {**en_orden, "postal": True}
     return {**en_orden, "id": id_de(clave, fila.ruta, sentido, veces), "ruta": ruta["nombre"], "ruta_id": fila.ruta, "sentido": sentido, "veces": veces, "sello": sello,
             "href_pasaporte": HREF_PASAPORTE, "premios": [*_premios(db, usuario_id, fila.pais, fila.ultima or fila.fecha, idioma),
                                                                                                     *_desbloqueo(db, usuario_id, clave, fila.ruta, fila.pais, idioma)]}

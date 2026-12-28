@@ -95,12 +95,12 @@ def _linea(db: Session, viaje: Viaje, ruta_id: str, vuelta: int) -> None:
                            dato={"tipo": "llegada", "url": f"/#juntos/{viaje.grupo_id}/viaje", "lugar": ultima["nombre"], "lugar_en": en["paradas"][-1]["nombre"]}))
 
 
-def revisar(db: Session, viaje: Viaje, d, hoy: date | None, en_chat: bool = True) -> dict | None:
+def revisar(db: Session, viaje: Viaje, d, hoy: date | None, en_chat: bool = True, postal: bool = True) -> dict | None:
     """The ordered `viaje_grupo._revisar`: when the group's km cross the finish line of the stage under way, the lap closes (the crossing activity
     is trimmed, the rest of everybody's km stay for the next stage), the stamp goes to the members that qualify and the next stage opens at once by
     the order rule for the members in the group, with their leftovers; if those cross it too, again. `d` (`_Datos`) is refreshed. Returns
     {ruta, fecha, etapas: [every stage arrived in this call]} for the last one, or None. Idempotent; the row is locked while it counts.
-    `en_chat=False` (the move of an old route): the arrivals write no line in the chat."""
+    `en_chat=False` (the move of an old route): the arrivals write no line in the chat. `postal=False` (same move): no postcard is announced."""
     from . import viaje_grupo as vg
     llegadas: list[dict] = []
     for _ in range(SALIDA_MAX):
@@ -114,7 +114,7 @@ def revisar(db: Session, viaje: Viaje, d, hoy: date | None, en_chat: bool = True
             break
         zona, ruta_id, gid = bloq.pais, bloq.ruta, bloq.grupo_id
         lap = vg._de_la_ruta(d.tramos, ruta_id, "ida")
-        viaje_lugares.revisar(db, d.tramos, f"g{gid}", cr["ruta"], sum(d.km_vivo(t) for t in lap), miembros=lambda: vg._miembros_desde(db, gid))
+        viaje_lugares.revisar(db, d.tramos, f"g{gid}", cr["ruta"], sum(d.km_vivo(t) for t in lap), miembros=lambda: vg._miembros_desde(db, gid), postal=postal)
         vuelta = min(t.id for t in lap)
         km_de: dict[int, float] = {}
         ultimo: dict[int, ViajeTramo] = {}
@@ -132,7 +132,7 @@ def revisar(db: Session, viaje: Viaje, d, hoy: date | None, en_chat: bool = True
         nombre = db.get(Grupo, gid).nombre
         for u, km in km_de.items():   # no minimum km, but at least one activity counted in this stage, and in the group now (paused too)
             if km > 0 and u in miembros:
-                viaje_lugares.sumar_sello(db, u, zona, ruta_id, f"g{gid}", fecha, "ida", nombre=nombre)
+                viaje_lugares.sumar_sello(db, u, zona, ruta_id, f"g{gid}", fecha, "ida", nombre=nombre, postal=postal)
         db.flush()
         if en_chat:
             _linea(db, bloq, ruta_id, vuelta)

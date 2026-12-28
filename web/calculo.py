@@ -19,7 +19,7 @@ from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
-from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
+from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
 from . import memoria
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
@@ -347,6 +347,16 @@ def _novedades(db: Session, uid: int, hoy: date, idioma: str, filas_premios: lis
         return []
 
 
+def _ui_postales(db: Session, usuario: Usuario, salida: dict, hoy: date, idioma: str) -> None:
+    """`ui.postales`: the postcards of this week (absent without one). Never breaks the data.json."""
+    try:
+        if (cards := postales.de_hoy(db, usuario, hoy, idioma)):
+            salida["ui"]["postales"] = cards
+    except Exception:   # noqa: BLE001 - Hoy works without them
+        log.exception("ui.postales de usuario %s", usuario.id)
+        db.rollback()
+
+
 def _ui_viaje(db: Session, usuario: Usuario, salida: dict, base: dict, cfg: dict, hechos, n_grupos: int, ahora_naive: datetime) -> None:
     """`ui.viaje` and the lines around it, with every km text in the unit of the account."""
     with i18n.usar_unidad(unidades.normalize(cfg.get("unidades"))):
@@ -458,6 +468,7 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     if viaje and not pref:
         _ui_viaje(db, usuario, salida, base, cfg, hechos, n_grupos, ahora_naive)
         salida["ui"]["vistos"] = vistos.de(db, uid)   # out of the cache: what was seen on one phone counts on the next
+        _ui_postales(db, usuario, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"])
     salida["ui"]["logros"] = logros.resumen(db, uid, base, conteo=conteo)   # fuera de la caché: los contadores no quedan viejos
     salida["ui"].update(_ui_saltos(cfg, salida["ui"], ahora_naive, editable))
     hoy_local = hora.hoy_de(ahora_naive, cfg)

@@ -19,7 +19,7 @@ from .atleta import crudo_de
 from . import hora
 from dashboard import premios as motor_premios
 from viaje import orden
-from . import km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden, vistos
+from . import km_vida, lecturas, perfil, premios, tubo, vestuario, viaje_estado, viaje_etapas, viaje_km, sello_marca, viaje_largo, viaje_llegada, viaje_niveles, viajes_en_orden, vistos, postales
 from .deps import actual, formulario, get_db
 from .moderation.hidden import hidden_for
 from .modelos import AvisoOculto, Grupo, MiembroGrupo, Sello, Usuario, Viaje
@@ -223,7 +223,7 @@ def _sello(request: Request, pais: dict, ruta: dict | None, ruta_id: str, fila: 
             "dibujo": ruta["paradas"][-1]["dibujo"] if ruta else "", "km": km, "hecho": hecho, "fecha": fecha,
             "grupo": bool(grupo and hecho), "grupo_nombre": grupo_nombre, "detalle": detalle, **veces,
             **({"caminata": True, "version": _t(request, "viaje.sello_caminata")} if datos_viaje.es_caminata(ruta_id) else {}),
-            **sello_marca.marca_de(pais, ruta_id), **_meta(request, ruta, hecho),
+            **sello_marca.marca_de(pais, ruta_id), **_meta(request, ruta, hecho), **({"postal": True} if hecho and postales.con_postal(pais["pais"], ruta_id) else {}),
             "reciente": bool(hecho and not fila.de_paso and viaje_llegada.es_reciente(fila.ultima or fila.fecha, hoy)),
             "reciente_regreso": bool(hecho and not fila.de_paso and fila.ultimo_sentido == "regreso"
                                      and viaje_llegada.es_reciente(fila.ultima or fila.fecha, hoy)), "de_paso": bool(hecho and fila.de_paso),
@@ -428,6 +428,7 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
 
     def _heredados(fila: Sello | None) -> int:
         return heredados.get(fila.id, 0) if fila is not None else 0
+    pueblos = postales.pueblos_del_pasaporte(db, usuario, visibles, solo_ganados)   # the postcards of the towns passed (one query, none without content)
     for pid in visibles:   # `PAISES` first: what is left of an old zone is known when its trip's turn comes
         pais = datos_viaje.cargar(pid, idioma)
         propios = {f.ruta: f for f in filas if f.pais == pid and f.clave == "p"}
@@ -486,6 +487,10 @@ def pasaporte(db: Session, request: Request, usuario: Usuario, *, hoy: date, ins
             extra = {"credencial": cred, **_compostelas(request, usuario, pais, fechas, desde)}
         elif pid in orden.TRIPS and pid not in solo_ganados:   # an ordered trip: its sticker album
             extra = {"credencial": _album(db, request, usuario, pid, pais, fechas)}
+        if pid in pueblos:
+            extra["pueblos"] = {"total": pueblos[pid]["total"], "ganadas": [
+                {"id": x["id"], "lugar": x["town"]["name_en"] if idioma == "en" else x["town"]["name"], "dibujo": x["town"]["drawing"],
+                 "fecha": _fecha(request, x["fecha"])} for x in pueblos[pid]["ganadas"]]}
         hojas.append({"pais": pid, "nombre": pais["nombre"], "variante": pais["variante"], "cuenta": _t(request, "viaje.pas_cuenta_destinos", n=hechos, m=total), "completo": pid in completas, "sellos": slots, "oro": None if pid in reemplazadas else _sello_oro(request, pais, pid in con_oro or (orden.replaced(pid) in con_oro if encendido else False)), **extra})   # one gold stamp per trip
         todos += [x for x in slots if x["hecho"]]
     en_orden = [f"{f.pais}/{f.ruta}/{f.clave}" for f in filas if f.pais in visibles]

@@ -38,5 +38,5 @@ def test_the_new_trip_screens_cost_about_what_the_old_ones_did(web_ctx):
     assert len(group_trip) <= 24, len(group_trip)   # old screens: 18
     assert not any(s.startswith(("COMMIT", "INSERT", "UPDATE", "DELETE")) for s in group_trip)
     assert len(_contar(web_ctx, cl, "/api/viaje")) <= 21   # old: 14; the four trips used to cost 39
-    assert len(_contar(web_ctx, cl, "/data.json")) <= 49   # old: 44 (lifetime km, plus one for `ui.vistos`)
+    assert len(_contar(web_ctx, cl, "/data.json")) <= 50   # old: 44 (lifetime km, plus one for `ui.vistos` and one for `ui.postales`)
     assert len(_contar(web_ctx, cl, f"/api/grupos/{m.gid}")) <= 36   # old: 35

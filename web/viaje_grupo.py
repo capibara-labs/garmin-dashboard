@@ -253,11 +253,11 @@ def _revisar(db: Session, viaje: Viaje, d: _Datos, hoy: date | None) -> dict | N
     return {"ruta": ruta, "fecha": fecha}
 
 
-def _lugares(db: Session, viaje: Viaje, d: _Datos) -> None:
+def _lugares(db: Session, viaje: Viaje, d: _Datos, postal: bool = True) -> None:
     """Anota por qué lugares ha pasado cada quien (ver `viaje_lugares`; solo cuenta la ida). Sin nada nuevo no consulta ni escribe."""
     ruta = _ruta_actual(viaje, d.tramos) if sentido_de(viaje) != "regreso" else None
     km = sum(d.km_vivo(t) for t in _de_la_ruta(d.tramos, viaje.ruta, "ida")) if ruta else 0.0
-    viaje_lugares.revisar(db, d.tramos, f"g{viaje.grupo_id}", ruta, km, miembros=lambda: _miembros_desde(db, viaje.grupo_id))
+    viaje_lugares.revisar(db, d.tramos, f"g{viaje.grupo_id}", ruta, km, miembros=lambda: _miembros_desde(db, viaje.grupo_id), postal=postal)
 
 
 def revisar(db: Session, grupo_id: int, hoy: date | None = None, commit: bool = True) -> dict | None:

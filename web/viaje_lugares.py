@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 import viaje as datos_viaje
 from dashboard import viaje as v
 from viaje import orden
+from viaje import postales as content
 
 from . import viaje_km, viaje_largo
 from .modelos import Grupo, PasoLugar, Sello, ViajeTramo
@@ -36,10 +37,11 @@ def pendiente(tramos: list[ViajeTramo], ruta: dict | None, km: float) -> bool:
 
 
 def sumar_sello(db: Session, usuario_id: int, pais: str, ruta: str, clave: str, fecha, sentido: str, nombre: str | None = None,
-                n: int = 1, de_paso: bool = False) -> None:
+                n: int = 1, de_paso: bool = False, postal: bool = False) -> None:
     """Suma `n` idas (o regresos) al sello de la persona en `ruta` y `clave` («p» o «g<id>»); si no lo tenía lo crea (con `nombre` del grupo y
     `fecha`; mínimo una ida, o un regreso, que no debería faltar). Una llegada real (`de_paso` falso) quita la marca «de paso»; un sello nuevo
-    de paso la lleva. Si otro hilo lo crea a la vez, el IntegrityError se ignora."""
+    de paso la lleva. Si otro hilo lo crea a la vez, el IntegrityError se ignora. `postal` (only real arrivals pass it): a stamp CREATED here
+    whose place has a postcard notes the day it was won (`postal_desde`)."""
     regreso = sentido == "regreso"
     columna = Sello.regresos if regreso else Sello.idas
     valores = {columna: columna + n, **({} if regreso or de_paso else {"de_paso": None}),
@@ -50,6 +52,7 @@ def sumar_sello(db: Session, usuario_id: int, pais: str, ruta: str, clave: str, 
         with db.begin_nested():
             db.add(Sello(usuario_id=usuario_id, pais=pais, ruta=ruta, clave=clave, grupo_nombre=nombre, fecha=fecha,
                          idas=0 if regreso else max(n, 1), regresos=max(n, 1) if regreso else 0,
+                         postal_desde=fecha if postal and content.tiene(pais, ruta) else None,
                          **({"de_paso": True} if de_paso else {"ultima": fecha, "ultimo_sentido": sentido})))
     except IntegrityError:
         pass
@@ -73,7 +76,7 @@ def _sellos_de_paso(db: Session, clave: str, pasos: list) -> None:
         sumar_sello(db, u, pais, destino, clave, fecha, "ida", nombre=nombre, n=n, de_paso=True)
 
 
-def _anotar(db: Session, tramos: list[ViajeTramo], clave: str, km: float, miembros: Callable | None = None) -> None:
+def _anotar(db: Session, tramos: list[ViajeTramo], clave: str, km: float, miembros: Callable | None = None, postal: bool = True) -> None:
     unidos = miembros() if miembros is not None else None   # group: {member id: day they joined}; None = personal, no filter
     uids = sorted({t.usuario_id for t in tramos if t.usuario_id is not None})
     acts = viaje_km.de_personas(db, uids, min(t.desde for t in tramos)) if uids else {}
@@ -98,7 +101,9 @@ def _anotar(db: Session, tramos: list[ViajeTramo], clave: str, km: float, miembr
                 for u in quienes:
                     if unidos is not None and (u not in unidos or fecha < unidos[u]):
                         continue   # not in the group now, or the group passed this place while they were out
-                    filas.setdefault((u, ruta_id, lugar), PasoLugar(usuario_id=u, pais=pais, ruta=ruta_id, clave=clave, lugar=lugar, fecha=fecha))
+                    filas.setdefault((u, ruta_id, lugar), PasoLugar(
+                        usuario_id=u, pais=pais, ruta=ruta_id, clave=clave, lugar=lugar, fecha=fecha,
+                        postal_desde=fecha if postal and content.de_pueblo(pais, lugar) else None))
     atras = any(t.pasos_sello is None for t in tramos)   # de antes del sello de paso: también se revisan las filas ya guardadas
     pasos = []
     if filas or atras:
@@ -120,15 +125,15 @@ def _anotar(db: Session, tramos: list[ViajeTramo], clave: str, km: float, miembr
 
 
 def revisar(db: Session, tramos: list[ViajeTramo], clave: str, ruta: dict | None, km: float, commit: bool = False,
-            miembros: Callable | None = None) -> None:
+            miembros: Callable | None = None, postal: bool = True) -> None:
     """Anota lo que falte de un viaje: `tramos` = todos los suyos ya leídos, `clave` = «p» o «g<id>», `ruta` y `km` = la ruta en curso (None
-    sin ella) y lo que se lleva en ella. `miembros` (grupo): función que da {persona: día en que entró} de quienes están en el grupo; solo ellos ganan lugares, y solo los que se pasaron desde que entraron. Los tramos de regreso no anotan nada (esos lugares ya salen de la ida). Va en un punto de guardado: si falla se registra, no deja nada a medias y se reintenta otro día."""
+    sin ella) y lo que se lleva en ella. `miembros` (grupo): función que da {persona: día en que entró} de quienes están en el grupo; solo ellos ganan lugares, y solo los que se pasaron desde que entraron. Los tramos de regreso no anotan nada (esos lugares ya salen de la ida). `postal` False (km moved from an old route): no town gives a postcard notice. Va en un punto de guardado: si falla se registra, no deja nada a medias y se reintenta otro día."""
     tramos = [t for t in tramos if t.sentido != "regreso"]
     if not tramos or not pendiente(tramos, ruta, km):
         return
     try:
         with db.begin_nested():
-            _anotar(db, tramos, clave, km, miembros)
+            _anotar(db, tramos, clave, km, miembros, postal)
     except IntegrityError:   # otra pestaña las anotó al mismo tiempo
         log.info("lugares del viaje (%s): ya se estaban anotando", clave)
         return

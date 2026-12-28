@@ -137,11 +137,11 @@ def banner_vigente(llegada: date | None, hoy: date, actividades) -> bool:
     return (hoy - llegada).days < DIAS_BANNER and not any(dia > llegada and km > 0 for dia, km in actividades)
 
 
-def revisar(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, fecha_minima: date | None = None) -> dict | None:
+def revisar(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, fecha_minima: date | None = None, postal: bool = True) -> dict | None:
     """The ordered `viaje_estado.revisar`: when the activities cross the finish line of the stage under way, closes it, stamps it with the date of
     the activity that crossed, and opens the next one by the order rule at once, with the km that were left over; if those km cross that one too, again.
     Returns {ruta, fecha, sobrante, etapas: [every stage arrived in this call, in order]} for the last one, or None. Idempotent and safe with two
-    requests at once (only the one that closes the tramo counts the arrival)."""
+    requests at once (only the one that closes the tramo counts the arrival). `postal` False (km moved from an old route): no postcard is announced."""
     tramos = viaje_estado._tramos(db, viaje)
     viaje_estado._reparar_cerrados(db, usuario.id, viaje, tramos)
     zona = viaje.pais
@@ -177,7 +177,7 @@ def revisar(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, fecha_minima
             db.rollback()
             break
         db.refresh(t)
-        viaje_lugares.sumar_sello(db, usuario.id, zona, ruta["id"], "p", fecha, "ida")
+        viaje_lugares.sumar_sello(db, usuario.id, zona, ruta["id"], "p", fecha, "ida", postal=postal)
         viaje.ruta = viaje.sentido = None
         done.add(base_de(ruta["id"]))
         proxima = con_version_pendiente(viaje, siguiente(zona, tramos, done, ruta["id"]), tramos, done)
@@ -188,7 +188,7 @@ def revisar(db: Session, usuario: Usuario, viaje: Viaje, hoy: date, fecha_minima
     if llegadas:
         db.commit()
     viaje_lugares.revisar(db, tramos, "p", viaje_largo.de_tramo(zona, tramos[-1], False) if tramos and not tramos[-1].cerrado else None,
-                          _km_actual(db, usuario, viaje, tramos), commit=True)
+                          _km_actual(db, usuario, viaje, tramos), commit=True, postal=postal)
     return {**llegadas[-1], "etapas": [x["ruta"] for x in llegadas]} if llegadas else None
 
 
