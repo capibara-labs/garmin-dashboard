@@ -17,6 +17,7 @@ from dashboard import i18n
 from dashboard import validar
 from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
+from viaje import orden
 
 from . import pendientes as pendientes_hoy
 from . import cambios, datos, invitaciones_persona, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, primera_actividad, sin_pulso, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
@@ -320,9 +321,9 @@ def _ui_recordatorio(cfg: dict, ahora_naive: datetime, pref: str) -> dict:
 
 
 def _con_llegada(db: Session, uid: int, clave: str, hoy: date, idioma: str, tarjeta: dict) -> None:
-    """Adds `llegada` (the new arrival of the person in `clave`, docs/historial/PLAN_LLEGADA.md) to a Tu viaje card when there is one (a group card needs `mi_km`: 0 km contributed, nothing to celebrate). Never breaks the data.json."""
-    if clave != "p" and not tarjeta.get("mi_km"):
-        return   # a group arrival is celebrated only by who put km into that trip (the stamp stays in the passport)
+    """Adds `llegada` (the new arrival of the person in `clave`, docs/historial/PLAN_LLEGADA.md) to a Tu viaje card when there is one (a card of an old group trip needs `mi_km`: 0 km contributed, nothing to celebrate). Never breaks the data.json."""
+    if clave != "p" and not tarjeta.get("mi_km") and tarjeta.get("zona") not in orden.TRIPS:
+        return   # an ordered trip gives the stamp only to who earned it (and its card is already the next stage, with 0 km): the stamp decides
     try:
         if (llegada := viaje_llegada.de(db, uid, clave, hoy, idioma)) is not None:
             tarjeta["llegada"] = llegada

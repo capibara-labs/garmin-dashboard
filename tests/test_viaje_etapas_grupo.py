@@ -326,6 +326,17 @@ def test_the_stamp_goes_to_who_moved_in_the_last_30_days_even_with_no_km_in_the_
     assert [s[3] for s in sellos(m)] == [1, 1]   # looking again never counts a stamp twice
 
 
+def test_who_wins_the_stamp_also_gets_the_festejo_with_no_km_in_the_stage(m):
+    """The stamp came with no festejo: the card asked for km in the stage that had just STARTED (simulation 7, Rosa in Cancún)."""
+    empezar(m)
+    corre_el(m, "Beto", "2026-11-15", 3.0, "b1")
+    corre_el(m, "Carla", "2026-10-25", 3.0, "c1")   # not in the last month: no stamp, no festejo
+    corre_el(m, "Ana", "2026-11-25", 109.0, "a1")   # exactly the stage: she has no km in the next one either
+    m.dia(25)
+    llegada = {n: (m.cl[n].get("/data.json").json()["ui"]["viajes_grupo"][0].get("llegada") or {}).get("lugar") for n in ("Ana", "Beto", "Carla")}
+    assert llegada == {"Ana": "Ensenada", "Beto": "Ensenada", "Carla": None}
+
+
 def test_the_30th_day_counts_and_the_31st_does_not(m):
     empezar(m)
     corre_el(m, "Beto", "2026-10-26", 3.0, "b1")   # exactly 30 days before the 25th
