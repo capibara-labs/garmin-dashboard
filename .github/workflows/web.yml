@@ -19,7 +19,7 @@ env:
 jobs:
   # One machine: review (known vulnerabilities in the dependencies, style), image, deploy (saves Actions minutes)
   desplegar:
-    if: github.repository == 'pegongorasep/garmin-dashboard' && github.ref == 'refs/heads/main'
+    if: contains(fromJSON('["capibara-labs/garmin-dashboard", "pegongorasep/garmin-dashboard"]'), github.repository) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

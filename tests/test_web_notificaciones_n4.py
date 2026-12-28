@@ -179,7 +179,8 @@ def test_workflow_yaml_valido():
     assert w[True]["schedule"] == [{"cron": "0 16 * * 4"}, {"cron": "0 * * * 0"}, {"cron": "0 0-6 * * 1"}]
     assert w[True]["workflow_dispatch"]["inputs"]["ensayo"]["default"] is True
     j = w["jobs"]["notificar"]
-    assert j["if"] == "github.repository == 'pegongorasep/garmin-dashboard'" and j["permissions"] == {"contents": "read", "id-token": "write"}
+    assert "capibara-labs/garmin-dashboard" in j["if"] and "github.repository" in j["if"]
+    assert j["permissions"] == {"contents": "read", "id-token": "write"}
     paso = j["steps"][-1]
     assert "${{ github.event" not in paso["run"] and "${{" not in paso["run"] and paso["env"]["ENSAYO"]
     assert "--args=\"${ARGS}\"" in paso["run"] and "--wait" in paso["run"]

@@ -35,7 +35,7 @@ env:
 
 jobs:
   notificar:
-    if: github.repository == 'pegongorasep/garmin-dashboard'
+    if: contains(fromJSON('["capibara-labs/garmin-dashboard", "pegongorasep/garmin-dashboard"]'), github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read
