@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from dashboard import i18n
 
-from .. import grupos, permisos
+from .. import amigos, grupos, permisos
 from ..deps import actual, formulario, get_db
 from ..modelos import Bloqueo, Usuario
 
@@ -40,10 +40,11 @@ def api_bloquear(request: Request, form=Depends(formulario), usuario=Depends(act
     if ya is not None:   # idempotent
         return {"ok": True, "repetido": True}
     otro = db.get(Usuario, uid)
-    if otro is None or otro.borrado is not None or not permisos.puede_ver_social(db, usuario, uid):
+    if otro is None or otro.borrado is not None or not (permisos.puede_ver_social(db, usuario, uid) or amigos.relacion(db, usuario.id, uid) == amigos.PIDIO):   # whoever asked me can be blocked
         return _err(request, "no_encontrado", 404)
     try:
         db.add(Bloqueo(bloqueador_id=usuario.id, bloqueado_id=uid))
+        amigos.terminar_con(db, usuario.id, uid)   # blocking ends the friendship and cancels requests
         db.commit()
     except IntegrityError:   # the same block arrived twice at once
         db.rollback()

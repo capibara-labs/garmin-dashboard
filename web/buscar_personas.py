@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import auth, perfil, usuario_nombre
+from . import amigos, auth, perfil, permisos, usuario_nombre
 from .deps import actual, get_db
 from .moderation.hidden import blocked_with
 from .modelos import InvitacionPersona, MiembroGrupo, Usuario, ahora
@@ -98,6 +98,7 @@ def buscar(db: Session, yo: Usuario, texto: str, grupo_id: int | None = None) ->
     mios = select(MiembroGrupo.grupo_id).where(MiembroGrupo.usuario_id == yo.id)
     ids = [u.id for u in halladas]
     en_comun = set(db.scalars(select(MiembroGrupo.usuario_id).where(MiembroGrupo.usuario_id.in_(ids), MiembroGrupo.grupo_id.in_(mios))).all())
+    en_comun |= permisos.amigos_de(db, yo.id, ids)   # a friend is as visible as a group mate (photo and order)
     ya_en_grupo: set[int] = set()
     enviadas: set[int] = set()
     if grupo_id is not None and db.scalar(select(MiembroGrupo.id).where(MiembroGrupo.grupo_id == grupo_id, MiembroGrupo.usuario_id == yo.id)):
@@ -107,9 +108,10 @@ def buscar(db: Session, yo: Usuario, texto: str, grupo_id: int | None = None) ->
     halladas.sort(key=lambda u: (u.id not in en_comun, rangos[u.id], u.usuario))
     halladas = halladas[:MAX_RESULTADOS]
     fotos = perfil.urls_foto(db, [u.id for u in halladas if u.id in en_comun])
+    relaciones = amigos.relaciones(db, yo.id, [u.id for u in halladas])
     out = []
     for u in halladas:
-        fila = {"id": u.id, "usuario": u.usuario, "nombre": u.nombre, "apellido": u.apellido, "foto": fotos.get(u.id)}
+        fila = {"id": u.id, "usuario": u.usuario, "nombre": u.nombre, "apellido": u.apellido, "foto": fotos.get(u.id), "relacion": relaciones[u.id]}
         if grupo_id is not None:
             fila["miembro"] = u.id in ya_en_grupo
             fila["invitada"] = u.id in enviadas   # «Invitación enviada»: only pending ones; a decline is never shown

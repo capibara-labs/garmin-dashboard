@@ -36,6 +36,7 @@ class Usuario(Base):
     nombre: Mapped[str | None] = mapped_column(sa.String(60))             # G1: None = aún no lo ha dicho (se le pide en /perfil)
     apellido: Mapped[str | None] = mapped_column(sa.String(60))
     compartir_actividades: Mapped[bool] = mapped_column(default=True, server_default=sa.true())   # Social: los grupos ven mis actividades (apagado: solo totales de la semana)
+    frase: Mapped[str | None] = mapped_column(sa.String(80))   # profile tagline (clean_text.one_line); null = none
     compartir_plan: Mapped[bool] = mapped_column(default=True, server_default=sa.true())          # Social: los grupos ven mi plan (calendario, etapa, avance)
     gh_instalacion: Mapped[int | None] = mapped_column(sa.BigInteger)   # Conexión: id de la instalación de la GitHub App; None = no conectado así
     historial_pendiente: Mapped[bool] = mapped_column(default=False, server_default=sa.false())   # Conexión: la comprobación salió bien y falta bajar el historial
@@ -84,6 +85,9 @@ class Grupo(Base):
     creado: Mapped[datetime] = mapped_column(default=ahora)
     viajes_en_orden: Mapped[bool | None] = mapped_column()   # O2 test switch, same as on Usuario (the whole group goes in one mode)
     chat_fijado: Mapped[int | None] = mapped_column(nullable=True)   # id of the pinned chat message (no FK)
+    # Hidden container of a two-person conversation between friends. It NEVER has rows in miembros_grupo (so it is never a trip,
+    # a prize, a limit or a list); who takes part is `amistades.chat_id`.
+    directo: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
 
 
 class MiembroGrupo(Base):
@@ -141,6 +145,7 @@ class ChatLeido(Base):
     usuario_id: Mapped[int] = mapped_column(sa.ForeignKey("usuarios.id"), index=True)
     ultimo_id: Mapped[int] = mapped_column(default=0)
     visto: Mapped[datetime | None] = mapped_column(nullable=True)
+    silenciado: Mapped[bool | None] = mapped_column(nullable=True)   # mute of a direct chat (groups use miembros_grupo.chat_silenciado)
 
 
 class AvisoOculto(Base):
@@ -272,6 +277,21 @@ class InvitacionPersona(Base):
     creada: Mapped[datetime] = mapped_column(default=ahora)
     respondida: Mapped[datetime | None] = mapped_column()
     vence: Mapped[datetime] = mapped_column()
+
+
+class Amistad(Base):
+    """Friendship between two people: ONE row per pair, always the same one (`a_id < b_id`). estado: pendiente|aceptada|rechazada|terminada.
+    `pidio_id` is who asked last; `rechazada` is a silent «not now» (the asker keeps seeing «sent»); `chat_id` is the direct conversation."""
+    __tablename__ = "amistades"
+    __table_args__ = (sa.UniqueConstraint("a_id", "b_id"), sa.CheckConstraint("a_id < b_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    a_id: Mapped[int] = mapped_column(sa.ForeignKey("usuarios.id"), index=True)
+    b_id: Mapped[int] = mapped_column(sa.ForeignKey("usuarios.id"), index=True)
+    pidio_id: Mapped[int] = mapped_column(sa.ForeignKey("usuarios.id"))
+    estado: Mapped[str] = mapped_column(sa.String(10), default="pendiente")
+    creada: Mapped[datetime] = mapped_column(default=ahora)
+    respondida: Mapped[datetime | None] = mapped_column()
+    chat_id: Mapped[int | None] = mapped_column(sa.ForeignKey("grupos.id"))
 
 
 class Invitacion(Base):

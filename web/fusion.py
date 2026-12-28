@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import auth, invitaciones_persona
+from . import amigos, auth, invitaciones_persona
 from .modelos import (Base, ChatMensaje, InvitacionPersona, CorreoCuenta, Dispositivo, Fusion, MiembroGrupo, Plan, PruebaCorreo, Sesion, SuscripcionPush,
                       Usuario, ViajeTramo, Premio, PremioKm, ahora)
 
@@ -44,7 +44,7 @@ CLASIFICACION: dict[str, str] = {
     # settings alone never count (sign-up writes the time zone and the FC profile); what matters is the plan and the activity
     "ajustes": VACIA,
     # groups: membership and its marks
-    "grupos": VACIA, "invitaciones_grupo": VACIA, "invitaciones_persona": VACIA, "miembros_grupo": VACIA, "chat_leido": VACIA, "chat_reacciones": VACIA,
+    "grupos": VACIA, "amistades": VACIA, "invitaciones_grupo": VACIA, "invitaciones_persona": VACIA, "miembros_grupo": VACIA, "chat_leido": VACIA, "chat_reacciones": VACIA,
     "reacciones_actividad": VACIA,
     # a trip row alone is a choice of route; km live in the tramos / activities
     "viajes": VACIA,
@@ -309,6 +309,7 @@ def fusionar(db: Session, queda: Usuario, absorbida: Usuario, metodo: str, por_a
                 InvitacionPersona.estado == "pendiente", sa.or_(InvitacionPersona.de_id == aid, InvitacionPersona.para_id == aid))))
             invitaciones_persona.cancelar(db, de_id=aid)
             invitaciones_persona.cancelar(db, para_id=aid)
+            amigos.fusionar_cuentas(db, qid, aid)   # friendships pass to the account that stays (the undo does not bring them back)
             # sessions of the absorbed account close (devices were moved above and keep their own session id)
             movido["sesiones_cerradas"] = db.execute(sa.delete(Sesion).where(Sesion.usuario_id == aid)).rowcount
             absorbida.fusionada_en = qid

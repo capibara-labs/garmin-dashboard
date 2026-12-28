@@ -46,27 +46,41 @@ def clave_actividad(secret: str, uid: int, fecha: str, cat: str, minutos, n: int
     return hmac.new(secret.encode(), msg, hashlib.sha256).hexdigest()[:24]
 
 
-def _visibles(db: Session, viewer: Usuario, ocultos: set[int] | None = None) -> tuple[list[Usuario], set[int]]:
+def _visibles(db: Session, viewer: Usuario, ocultos: set[int] | None = None, solo_ids: set[int] | None = None,
+              solo_amigos: bool = False) -> tuple[list[Usuario], set[int]]:
     """(quiénes aparecen en el feed de `viewer`, de ellos a quiénes asiste como coach). Mismas reglas que
     `permisos.puede_ver_social` y `puede_ver_actividades`, pero en lote (`permisos.ve_social` y `atletas_de`). Sin quienes `viewer` reportó
-    o bloqueó, ni quienes lo bloquearon (`moderation.hidden`): así ni ven ni reaccionan ni comentan lo del otro, ni le llega su aviso."""
+    o bloqueó, ni quienes lo bloquearon (`moderation.hidden`): así ni ven ni reaccionan ni comentan lo del otro, ni le llega su aviso.
+    Entran quienes comparten un grupo (con la pausa de ese grupo) y los amigos (la pausa de un grupo no los calla).
+    `solo_ids`: revisa solo a esas personas, sin el tope de `MAX_PERSONAS` (reaccionar y comentar). `solo_amigos`: solo amigos (`?amigos=1`)."""
     ocultos = hidden_for(db, viewer.id).people if ocultos is None else ocultos
-    mios = select(MiembroGrupo.grupo_id).where(MiembroGrupo.usuario_id == viewer.id)
-    filas = db.execute(select(MiembroGrupo.usuario_id, MiembroGrupo.pausado)
-                       .where(MiembroGrupo.grupo_id.in_(mios), MiembroGrupo.usuario_id != viewer.id)).all()
     activos: dict[int, bool] = {}
-    for uid, pausado in filas:
-        activos[uid] = activos.get(uid, False) or not pausado
-    ids = [uid for uid, ok in sorted(activos.items()) if ok and uid not in ocultos][:MAX_PERSONAS]
+    if not solo_amigos:
+        mios = select(MiembroGrupo.grupo_id).where(MiembroGrupo.usuario_id == viewer.id)
+        q = select(MiembroGrupo.usuario_id, MiembroGrupo.pausado).where(MiembroGrupo.grupo_id.in_(mios), MiembroGrupo.usuario_id != viewer.id)
+        if solo_ids is not None:
+            q = q.where(MiembroGrupo.usuario_id.in_(solo_ids))
+        for uid, pausado in db.execute(q).all():
+            activos[uid] = activos.get(uid, False) or not pausado
+    for uid in permisos.amigos_de(db, viewer.id, solo_ids):
+        activos[uid] = True
+    ids = [uid for uid, ok in sorted(activos.items()) if ok and uid not in ocultos]
+    if solo_ids is None:
+        ids = ids[:MAX_PERSONAS]
     por_id, coach = permisos.ve_social(db, viewer, ids), permisos.atletas_de(db, viewer, ids)
     out = [viewer] + [por_id[uid] for uid in ids if uid in por_id and (uid in coach or por_id[uid].compartir_actividades)]
     return out, coach
 
 
 def duenos_visibles(db: Session, viewer: Usuario) -> list[Usuario]:
-    """Quién aparece en el feed de `viewer`: él mismo y quienes comparten grupo con él, con `compartir_actividades` encendido
-    (o de quienes es coach) y sin estar en pausa en todos los grupos que comparten."""
+    """Quién aparece en el feed de `viewer`: él mismo, quienes comparten grupo con él (sin estar en pausa en todos los que comparten) y sus
+    amigos, con `compartir_actividades` encendido (o de quienes es coach)."""
     return _visibles(db, viewer)[0]
+
+
+def dueno_visible(db: Session, viewer: Usuario, dueno_id: int) -> Usuario | None:
+    """`dueno_id` si aparece en el feed de `viewer` (la misma regla, revisando solo a esa persona, sin el tope de la lista); si no, None."""
+    return next((d for d in _visibles(db, viewer, solo_ids={dueno_id})[0] if d.id == dueno_id), None)
 
 
 def _emoji(cat: str, carrera: bool) -> str:
@@ -203,13 +217,13 @@ def _del_grupo(db: Session, viewer: Usuario, grupo: int) -> set[int] | None:
 
 
 def feed(db: Session, viewer: Usuario, secret: str, *, antes: str | None = None, persona: int | None = None, por_pagina: int = POR_PAGINA,
-         datos: dict | None = None, solo: str | None = None, grupo: int | None = None) -> dict | None:
+         datos: dict | None = None, solo: str | None = None, grupo: int | None = None, amigos: bool = False) -> dict | None:
     """`persona`: solo las actividades de esa persona (perfil), con la misma regla de quién se ve; una que no se ve sale vacía.
     `datos`: el data.json base de `persona` ya calculado en esta petición (el perfil lo calcula para sus tarjetas).
     `solo`: "run" deja solo corridas; "run_walk", corridas y caminatas (otro valor = todo). `grupo`: solo miembros de ese grupo sin pausa en él (quien mira incluido si
-    comparte); None si quien mira no es miembro."""
+    comparte); None si quien mira no es miembro. `amigos`: solo sus amigos (y él)."""
     ocultos = hidden_for(db, viewer.id).people
-    visibles, coach = _visibles(db, viewer, ocultos)
+    visibles, coach = _visibles(db, viewer, ocultos, solo_amigos=amigos)
     cats = {"run": {"run"}, "run_walk": {"run", "caminar"}}.get(solo or "")
     if grupo is not None:
         activos = _del_grupo(db, viewer, grupo)
@@ -250,11 +264,11 @@ router = APIRouter()
 
 
 @router.get("/api/juntos/feed")
-def api_feed(antes: str | None = None, persona: int | None = None, solo: str | None = None, grupo: int | None = None, usuario=Depends(actual), db: Session = Depends(get_db),
-             settings=Depends(get_settings)):
+def api_feed(antes: str | None = None, persona: int | None = None, solo: str | None = None, grupo: int | None = None, amigos: int = 0, usuario=Depends(actual),
+             db: Session = Depends(get_db), settings=Depends(get_settings)):
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401)
-    f = feed(db, usuario, settings.secret_key, antes=antes, persona=persona, solo=solo, grupo=grupo)
+    f = feed(db, usuario, settings.secret_key, antes=antes, persona=persona, solo=solo, grupo=grupo, amigos=amigos == 1)
     return f if f is not None else JSONResponse({"error": "No encontrado."}, status_code=404)
 
 
@@ -267,7 +281,7 @@ def api_reaccionar(request: Request, form=Depends(formulario), usuario=Depends(a
     except ValueError:
         return JSONResponse({"error": "No encontrado."}, status_code=404)
     clave, emoji = str(form.get("clave", "")), str(form.get("emoji", ""))
-    dueno = next((d for d in duenos_visibles(db, usuario) if d.id == dueno_id), None)
+    dueno = dueno_visible(db, usuario, dueno_id)
     if dueno is None:
         return JSONResponse({"error": "No encontrado."}, status_code=404)
     mia = next((x for x in actividades_de(db, dueno, settings.secret_key, False) if x["clave"] == clave), None)
@@ -295,7 +309,7 @@ def api_reaccionar(request: Request, form=Depends(formulario), usuario=Depends(a
 
 def _actividad(db, usuario, dueno_id, clave, settings):
     """Misma comprobación que las reacciones: la persona es visible para quien mira y esa actividad existe. None = 404."""
-    dueno = next((d for d in duenos_visibles(db, usuario) if d.id == dueno_id), None)
+    dueno = dueno_visible(db, usuario, dueno_id)
     if dueno is None:
         return None
     return next((x for x in actividades_de(db, dueno, settings.secret_key, False) if x["clave"] == clave), None)
@@ -352,7 +366,7 @@ def api_borrar_comentario(request: Request, form=Depends(formulario), usuario=De
         return _no_encontrado()
     if not puede_borrar_comentario(db, usuario, c):
         # quien ni siquiera ve la actividad recibe 404 (no se entera de que el comentario existe); los demás, 403
-        visible = any(d.id == c.dueno_id for d in duenos_visibles(db, usuario))
+        visible = dueno_visible(db, usuario, c.dueno_id) is not None
         return JSONResponse({"error": "No puedes borrarlo."}, status_code=403) if visible else _no_encontrado()
     dueno_id, clave = c.dueno_id, c.clave
     db.delete(c)

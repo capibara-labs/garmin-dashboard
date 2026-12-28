@@ -1,0 +1,421 @@
+"""Friends, phase 1: requests, rules, visibility (a friend sees what a group mate sees), blocks, silent decline, deletion, merge."""
+import io
+import json
+import threading
+import zipfile
+from datetime import timedelta
+
+import pytest
+import sqlalchemy as sa
+
+from ayudas import act, csrf_de, falso_calcular
+from test_web_avisos_grupo import suscribir
+from test_web_viaje_grupo import Mundo
+from web import amigos, cuenta, feed, fusion, permisos, push
+from web.modelos import Amistad, Bloqueo, FotoPerfil, MiembroGrupo, NotificacionApagada, Usuario, ahora
+
+
+@pytest.fixture
+def m(web_ctx):
+    return Mundo(web_ctx)
+
+
+def fuera(m, nombre, **kw):
+    """A person with a session and no group; returns their id."""
+    with m.ctx.sesiones() as db:
+        uid = m.nuevo(db, nombre, unir=False)
+        for k, v in kw.items():
+            setattr(db.get(Usuario, uid), k, v)
+        db.commit()
+    return uid
+
+
+def accion(m, quien, que, otro):
+    cl = m.cl[quien]
+    return cl.post(f"/api/amigos/{m.ids[otro]}/{que}", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text)})
+
+
+def rel(m, quien, que, otro):
+    r = accion(m, quien, que, otro)
+    assert r.status_code == 200, r.text
+    return r.json()["relacion"]
+
+
+def hacer_amigos(m, a, b):
+    assert rel(m, a, "pedir", b) == "enviada"
+    assert rel(m, b, "aceptar", a) == "amigo"
+
+
+def fila(m):
+    with m.ctx.sesiones() as db:
+        return [(f.a_id, f.b_id, f.estado) for f in db.scalars(sa.select(Amistad).order_by(Amistad.id))]
+
+
+def lista(m, quien):
+    r = m.cl[quien].get("/api/amigos")
+    assert r.status_code == 200
+    return r.json()
+
+
+def ids_de(filas):
+    return sorted(p["id"] for p in filas)
+
+
+# --- rules ---
+
+def test_request_accept_and_lists(m):
+    fuera(m, "Dani")
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada"
+    assert ids_de(lista(m, "Ana")["solicitudes"]) == [m.ids["Dani"]]
+    assert ids_de(lista(m, "Dani")["enviadas"]) == [m.ids["Ana"]]
+    assert lista(m, "Dani")["max"] == 60
+    assert rel(m, "Ana", "aceptar", "Dani") == "amigo"
+    assert ids_de(lista(m, "Ana")["amigos"]) == [m.ids["Dani"]] and ids_de(lista(m, "Dani")["amigos"]) == [m.ids["Ana"]]
+    assert lista(m, "Ana")["amigos"][0]["chat"] is None
+    assert [e for _, _, e in fila(m)] == ["aceptada"]
+    assert all(a < b for a, b, _ in fila(m))
+
+
+def test_group_mates_are_not_friends_but_are_suggested(m):
+    sug = lista(m, "Ana")["sugeridas"]
+    assert ids_de(sug) == sorted([m.ids["Beto"], m.ids["Carla"]]) and {p["grupo"] for p in sug} == {"Los Fieras"}
+    assert lista(m, "Ana")["amigos"] == []
+    hacer_amigos(m, "Ana", "Beto")
+    assert ids_de(lista(m, "Ana")["sugeridas"]) == [m.ids["Carla"]]
+
+
+def test_asking_back_is_accepting_and_asking_twice_is_idempotent(m):
+    fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada" and len(fila(m)) == 1
+    assert rel(m, "Ana", "pedir", "Dani") == "amigo"
+    assert [e for _, _, e in fila(m)] == ["aceptada"]
+
+
+def test_stranger_cannot_be_asked_and_hidden_cases_are_404(m):
+    d = fuera(m, "Dani")
+    with m.ctx.sesiones() as db:
+        db.get(Usuario, d).suspendido = ahora()
+        db.commit()
+    assert accion(m, "Ana", "pedir", "Dani").status_code == 404
+    fuera(m, "Elena")
+    with m.ctx.sesiones() as db:
+        db.get(Usuario, m.ids["Elena"]).nombre = ""
+        db.commit()
+    assert accion(m, "Ana", "pedir", "Elena").status_code == 404
+    assert accion(m, "Ana", "pedir", "Ana").status_code == 404
+    assert m.cl["Ana"].post("/api/amigos/99999/pedir", data={"csrf": csrf_de(m.cl["Ana"].get("/grupos/nuevo").text)}).status_code == 404
+
+
+def test_cannot_accept_what_you_asked_or_what_does_not_exist(m):
+    fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    assert accion(m, "Dani", "aceptar", "Ana").status_code == 404
+    assert accion(m, "Dani", "rechazar", "Ana").status_code == 404
+    assert accion(m, "Ana", "cancelar", "Dani").status_code == 404
+    assert accion(m, "Beto", "aceptar", "Dani").status_code == 404
+
+
+def test_cancel_and_ask_again(m):
+    fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    assert rel(m, "Dani", "cancelar", "Ana") == "ninguna"
+    assert lista(m, "Ana")["solicitudes"] == []
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada"
+    assert len(fila(m)) == 1
+
+
+def test_daily_limit_and_friend_cap(m, monkeypatch):
+    monkeypatch.setattr(amigos, "MAX_PEDIDOS_DIA", 2)
+    for n in ("D1", "D2", "D3"):
+        fuera(m, n)
+    assert rel(m, "Ana", "pedir", "D1") == "enviada" and rel(m, "Ana", "pedir", "D2") == "enviada"
+    assert accion(m, "Ana", "pedir", "D3").status_code == 429
+    assert rel(m, "Ana", "pedir", "D1") == "enviada"   # repeating an existing request is not a new one
+    monkeypatch.setattr(amigos, "MAX_PEDIDOS_DIA", 20)
+    monkeypatch.setattr(amigos, "MAX_AMIGOS", 1)
+    assert rel(m, "D1", "aceptar", "Ana") == "amigo"
+    assert accion(m, "D2", "aceptar", "Ana").status_code == 409        # Ana is full: also at accepting
+    assert accion(m, "Ana", "pedir", "D3").status_code == 409          # and at asking
+    assert lista(m, "Ana")["max"] == 1
+
+
+def test_unfriend_is_silent_and_can_become_friends_again(m):
+    fuera(m, "Dani")
+    hacer_amigos(m, "Dani", "Ana")
+    assert rel(m, "Ana", "quitar", "Dani") == "ninguna"
+    assert lista(m, "Dani")["amigos"] == [] and lista(m, "Dani")["enviadas"] == [] and lista(m, "Dani")["solicitudes"] == []
+    assert accion(m, "Ana", "quitar", "Dani").status_code == 404
+    hacer_amigos(m, "Dani", "Ana")
+    assert [e for _, _, e in fila(m)] == ["aceptada"] and len(fila(m)) == 1
+
+
+# --- silent decline ---
+
+def test_decline_is_silent_everywhere_for_the_asker(m):
+    d = fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    antes = (lista(m, "Dani"), m.cl["Dani"].get("/api/personas/buscar", params={"q": "Ana"}).json())
+    assert rel(m, "Ana", "rechazar", "Dani") == "ninguna"
+    assert lista(m, "Ana")["solicitudes"] == []
+    despues = (lista(m, "Dani"), m.cl["Dani"].get("/api/personas/buscar", params={"q": "Ana"}).json())
+    assert despues == antes                                            # not a single byte tells
+    assert [p["id"] for p in despues[0]["enviadas"]] == [m.ids["Ana"]]
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada"                 # asking again: same answer, nothing happens
+    assert [e for _, _, e in fila(m)] == ["rechazada"]
+    with m.ctx.sesiones() as db:   # after 30 days the asker can ask for real, and the answer was «enviada» all along
+        db.execute(sa.update(Amistad).values(respondida=ahora() - timedelta(days=31)))
+        db.commit()
+    assert lista(m, "Dani")["enviadas"] == []
+    assert rel(m, "Dani", "pedir", "Ana") == "enviada"
+    assert [e for _, _, e in fila(m)] == ["pendiente"] and ids_de(lista(m, "Ana")["solicitudes"]) == [d]
+
+
+def test_decliner_can_ask_and_the_decline_sends_no_push(m):
+    fuera(m, "Dani")
+    suscribir(m.ctx, m.ids["Dani"], "d")
+    rel(m, "Dani", "pedir", "Ana")
+    rel(m, "Ana", "rechazar", "Dani")
+    assert m.ctx.push_enviados == []   # asking and declining: no push to the asker
+    assert rel(m, "Ana", "pedir", "Dani") == "enviada"
+    assert lista(m, "Dani")["solicitudes"][0]["id"] == m.ids["Ana"]
+    assert rel(m, "Dani", "aceptar", "Ana") == "amigo"
+
+
+def test_cancelling_a_declined_request_looks_like_any_cancel(m):
+    fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    rel(m, "Ana", "rechazar", "Dani")
+    assert rel(m, "Dani", "cancelar", "Ana") == "ninguna"
+    assert lista(m, "Dani")["enviadas"] == []
+
+
+# --- visibility ---
+
+def test_friend_without_group_sees_what_a_group_mate_sees_and_a_stranger_gets_404(m, monkeypatch):
+    d = fuera(m, "Dani")
+    fuera(m, "Elena")
+    ids = m.ids
+    monkeypatch.setattr(feed.calculo, "calcular_base", falso_calcular({ids["Ana"]: [(1, act())], ids["Beto"]: [(1, act())], d: [(1, act())]}))
+    with m.ctx.sesiones() as db:
+        db.add(FotoPerfil(usuario_id=ids["Ana"], contenido=b"x"))
+        db.commit()
+    quienes = lambda q: sorted(x["usuario_id"] for x in m.cl[q].get("/api/juntos/feed").json()["items"])   # noqa: E731
+    assert quienes("Dani") == [d] and m.cl["Dani"].get(f"/api/juntos/persona/{ids['Ana']}").status_code == 404
+    assert m.cl["Dani"].get(f"/perfil/foto/{ids['Ana']}").status_code == 404
+    hacer_amigos(m, "Dani", "Ana")
+    assert quienes("Dani") == sorted([d, ids["Ana"]])
+    assert quienes("Elena") == []                                      # a stranger still sees nothing
+    assert m.cl["Dani"].get(f"/api/juntos/persona/{ids['Ana']}").status_code == 200
+    assert m.cl["Dani"].get(f"/perfil/foto/{ids['Ana']}").status_code == 200
+    assert m.cl["Elena"].get(f"/api/juntos/persona/{ids['Ana']}").status_code == 404
+    assert m.cl["Elena"].get(f"/perfil/foto/{ids['Ana']}").status_code == 404
+    assert m.cl["Elena"].get(f"/api/juntos/feed?persona={ids['Ana']}").json()["items"] == []
+    assert quienes("Ana") == sorted([d, ids["Ana"], ids["Beto"]])
+    # `feed?amigos=1`: only friends (and oneself)
+    amigos_feed = sorted(x["usuario_id"] for x in m.cl["Ana"].get("/api/juntos/feed?amigos=1").json()["items"])
+    assert amigos_feed == sorted([ids["Ana"], d])
+
+
+def test_friend_respects_both_switches_like_a_group_mate(m, monkeypatch):
+    d = fuera(m, "Dani")
+    ids = m.ids
+    monkeypatch.setattr(feed.calculo, "calcular_base", falso_calcular({ids["Ana"]: [(1, act())], ids["Beto"]: [(1, act())]}))
+    hacer_amigos(m, "Dani", "Ana")
+    hacer_amigos(m, "Dani", "Beto")
+    with m.ctx.sesiones() as db:
+        db.get(Usuario, ids["Ana"]).compartir_actividades = False
+        db.get(Usuario, ids["Beto"]).compartir_plan = False
+        db.commit()
+    mate = lambda q, u: m.cl[q].get(f"/api/juntos/persona/{u}").json()   # noqa: E731
+    assert {x["usuario_id"] for x in m.cl["Dani"].get("/api/juntos/feed").json()["items"]} == {ids["Beto"]}   # Ana does not share activities
+    assert {x["usuario_id"] for x in m.cl["Carla"].get("/api/juntos/feed").json()["items"]} == {ids["Beto"]}
+    for campo in ("plan", "actividades"):   # the same «comparte» a group mate gets
+        assert mate("Dani", ids["Ana"])["comparte"][campo] == mate("Carla", ids["Ana"])["comparte"][campo]
+        assert mate("Dani", ids["Beto"])["comparte"][campo] == mate("Carla", ids["Beto"])["comparte"][campo]
+
+
+def test_group_pause_does_not_silence_a_friend(m, monkeypatch):
+    ids = m.ids
+    monkeypatch.setattr(feed.calculo, "calcular_base", falso_calcular({ids["Beto"]: [(1, act())]}))
+    with m.ctx.sesiones() as db:
+        db.execute(sa.update(MiembroGrupo).where(MiembroGrupo.usuario_id == ids["Beto"]).values(pausado=True))
+        db.commit()
+    assert [x for x in m.cl["Ana"].get("/api/juntos/feed").json()["items"] if x["usuario_id"] == ids["Beto"]] == []
+    hacer_amigos(m, "Ana", "Beto")
+    assert [x for x in m.cl["Ana"].get("/api/juntos/feed").json()["items"] if x["usuario_id"] == ids["Beto"]]
+    assert m.cl["Ana"].get(f"/api/juntos/persona/{ids['Beto']}").json()["pausa"] is False
+
+
+def test_react_and_comment_check_that_person_alone_beyond_the_cap(m, monkeypatch):
+    d = fuera(m, "Dani")
+    ids = m.ids
+    monkeypatch.setattr(feed, "MAX_PERSONAS", 1)
+    monkeypatch.setattr(feed.calculo, "calcular_base", falso_calcular({d: [(1, act())]}))
+    hacer_amigos(m, "Ana", "Dani")
+    items = m.cl["Dani"].get("/api/juntos/feed").json()["items"]
+    clave = items[0]["clave"]
+    cl = m.cl["Ana"]
+    tk = csrf_de(cl.get("/grupos/nuevo").text)
+    assert cl.post("/api/juntos/reaccionar", data={"csrf": tk, "dueno": d, "clave": clave, "emoji": "🔥"}).status_code == 200
+    assert cl.post("/api/juntos/comentar", data={"csrf": tk, "dueno": d, "clave": clave, "texto": "bien"}).status_code == 200
+    tk = csrf_de(m.cl["Beto"].get("/grupos/nuevo").text)
+    assert m.cl["Beto"].post("/api/juntos/reaccionar", data={"csrf": tk, "dueno": d, "clave": clave, "emoji": "🔥"}).status_code == 404
+
+
+def test_search_shows_relation_and_friend_photo(m):
+    d = fuera(m, "Dani")
+    with m.ctx.sesiones() as db:
+        db.add(FotoPerfil(usuario_id=d, contenido=b"x"))
+        db.commit()
+    buscar = lambda: {p["id"]: p for p in m.cl["Ana"].get("/api/personas/buscar", params={"q": "Dani"}).json()["personas"]}   # noqa: E731
+    assert buscar()[d]["relacion"] == "ninguna" and buscar()[d]["foto"] is None
+    rel(m, "Ana", "pedir", "Dani")
+    assert buscar()[d]["relacion"] == "enviada"
+    rel(m, "Dani", "aceptar", "Ana")
+    assert buscar()[d]["relacion"] == "amigo" and buscar()[d]["foto"]
+
+
+def test_permission_functions_agree(m):
+    d = fuera(m, "Dani")
+    hacer_amigos(m, "Dani", "Ana")
+    with m.ctx.sesiones() as db:
+        dani, ana, elena = db.get(Usuario, d), db.get(Usuario, m.ids["Ana"]), db.get(Usuario, m.ids["Beto"])
+        assert permisos.puede_ver_social(db, dani, ana.id) and permisos.puede_ver_social(db, ana, dani.id)
+        assert not permisos.puede_ver_social(db, dani, elena.id)
+        assert set(permisos.ve_social(db, dani, [ana.id, elena.id, dani.id])) == {ana.id, dani.id}
+        ana.suspendido = ahora()
+        db.flush()
+        assert not permisos.puede_ver_social(db, dani, ana.id) and ana.id not in permisos.ve_social(db, dani, [ana.id])
+
+
+# --- blocks ---
+
+def test_blocking_ends_friendship_and_requests_and_unblocking_does_not_bring_it_back(m):
+    fuera(m, "Dani")
+    hacer_amigos(m, "Dani", "Ana")
+    cl = m.cl["Ana"]
+    r = cl.post("/api/bloqueos", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "id": m.ids["Dani"]})
+    assert r.status_code == 200
+    assert [e for _, _, e in fila(m)] == ["terminada"]
+    assert lista(m, "Dani")["amigos"] == [] and lista(m, "Ana")["amigos"] == []
+    assert accion(m, "Dani", "pedir", "Ana").status_code == 404
+    cl.post(f"/ajustes/bloqueos/{m.ids['Dani']}/quitar", data={"csrf": csrf_de(cl.get("/ajustes").text)})
+    assert lista(m, "Ana")["amigos"] == []
+    fuera(m, "Elena")
+    rel(m, "Elena", "pedir", "Ana")
+    r = cl.post("/api/bloqueos", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "id": m.ids["Elena"]})   # a requester can be blocked (visible by search)
+    assert r.status_code == 200 and [e for *_, e in fila(m) if e == "pendiente"] == []
+
+
+def test_blocking_a_friend_without_group_works(m):
+    fuera(m, "Dani")
+    hacer_amigos(m, "Dani", "Ana")
+    cl = m.cl["Dani"]
+    assert cl.post("/api/bloqueos", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "id": m.ids["Ana"]}).status_code == 200
+    assert m.cl["Ana"].get("/api/juntos/persona/%d" % m.ids["Dani"]).status_code == 404
+
+
+# --- CSRF / session ---
+
+def test_csrf_and_session(m, web_ctx):
+    fuera(m, "Dani")
+    for que in ("pedir", "cancelar", "aceptar", "rechazar", "quitar"):
+        assert m.cl["Dani"].post(f"/api/amigos/{m.ids['Ana']}/{que}", data={"csrf": "mal"}).status_code == 403
+        assert web_ctx.cliente().post(f"/api/amigos/{m.ids['Ana']}/{que}", data={}).status_code in (401, 403)
+    assert web_ctx.cliente().get("/api/amigos").status_code == 401
+    assert fila(m) == []
+
+
+# --- push ---
+
+def test_push_for_request_and_accept_with_its_switch(m):
+    fuera(m, "Dani")
+    suscribir(m.ctx, m.ids["Ana"], "a")
+    suscribir(m.ctx, m.ids["Dani"], "d")
+    assert "amigos" in push.TIPOS
+    rel(m, "Dani", "pedir", "Ana")
+    assert len(m.ctx.push_enviados) == 1
+    rel(m, "Ana", "aceptar", "Dani")
+    assert len(m.ctx.push_enviados) == 2
+    with m.ctx.sesiones() as db:
+        db.add(NotificacionApagada(usuario_id=m.ids["Beto"], tipo="amigos"))
+        db.commit()
+    fuera(m, "Elena")
+    suscribir(m.ctx, m.ids["Beto"], "b")
+    rel(m, "Elena", "pedir", "Beto")
+    assert len(m.ctx.push_enviados) == 2   # Beto has the type off
+
+
+# --- deletion, merge, my data ---
+
+def test_account_deletion_removes_friendships(m):
+    d = fuera(m, "Dani")
+    hacer_amigos(m, "Dani", "Ana")
+    fuera(m, "Elena")
+    rel(m, "Elena", "pedir", "Dani")
+    with m.ctx.sesiones() as db:
+        cuenta.borrar_cuenta(db, db.get(Usuario, d))
+        assert db.scalar(sa.select(sa.func.count()).select_from(Amistad)) == 0
+    assert lista(m, "Ana")["amigos"] == []
+
+
+def test_my_data_includes_friends(m):
+    fuera(m, "Dani")
+    hacer_amigos(m, "Dani", "Ana")
+    fuera(m, "Elena")
+    rel(m, "Ana", "pedir", "Elena")
+    with m.ctx.sesiones() as db:
+        z = zipfile.ZipFile(io.BytesIO(cuenta.zip_de(db, db.get(Usuario, m.ids["Ana"]))))
+        datos = json.loads(z.read("amigos.json"))
+    assert [p["persona"] for p in datos["amigos"]] == ["Dani P"] and [p["persona"] for p in datos["solicitudes_enviadas"]] == ["Elena P"]
+    assert "correo" not in json.dumps(datos)
+
+
+def test_merge_joins_friendships_without_duplicates_or_self_friend(m):
+    fuera(m, "Dani")
+    fuera(m, "Dani2")
+    fuera(m, "Elena")
+    fuera(m, "Fer")
+    hacer_amigos(m, "Dani", "Elena")          # both accounts are friends of Elena: one row must remain
+    rel(m, "Dani2", "pedir", "Elena")
+    hacer_amigos(m, "Dani2", "Fer")           # only the absorbed account
+    hacer_amigos(m, "Dani", "Dani2")          # friends of each other: nobody is a friend of themselves
+    with m.ctx.sesiones() as db:
+        queda, absorbida = db.get(Usuario, m.ids["Dani"]), db.get(Usuario, m.ids["Dani2"])
+        fusion.fusionar(db, queda, absorbida, "admin", por_admin=True)
+    d = m.ids["Dani"]
+    estados = {(a, b): e for a, b, e in fila(m)}
+    assert all(a < b and a != b for a, b in estados)
+    assert estados[amigos.par(d, m.ids["Elena"])] == "aceptada" and estados[amigos.par(d, m.ids["Fer"])] == "aceptada"
+    assert len(estados) == 2
+    assert ids_de(lista(m, "Dani")["amigos"]) == sorted([m.ids["Elena"], m.ids["Fer"]])
+
+
+def test_two_simultaneous_requests_make_one_row(m):
+    fuera(m, "Dani")
+    ids = m.ids
+    out = []
+
+    def pedir(quien, otro):
+        with m.ctx.sesiones() as db:
+            try:
+                out.append(amigos.pedir(db, db.get(Usuario, ids[quien]), ids[otro])[0])
+                db.commit()
+            except Exception as e:   # noqa: BLE001
+                db.rollback()
+                out.append(repr(e))
+    hilos = [threading.Thread(target=pedir, args=("Dani", "Ana")), threading.Thread(target=pedir, args=("Ana", "Dani"))]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    assert len(fila(m)) == 1 and not [o for o in out if o not in ("enviada", "amigo")], out
+    assert fila(m)[0][2] in ("pendiente", "aceptada")
+
+
+def test_sequential_mutual_requests_become_friends_once(m):
+    fuera(m, "Dani")
+    rel(m, "Dani", "pedir", "Ana")
+    rel(m, "Ana", "pedir", "Dani")
+    assert len(fila(m)) == 1 and fila(m)[0][2] == "aceptada"

@@ -130,6 +130,8 @@ def quitar_de_todos(db: Session, usuario_id: int, aviso: bool = True) -> None:
         if aviso and db.get(Grupo, gid) is not None:   # the group goes on: neutral line, the account (and its name) is gone
             db.add(ChatMensaje(grupo_id=gid, autor_id=None, tipo="auto", dato={"tipo": "salio_cuenta"}))
     invitaciones_persona.borrar_de_persona(db, usuario_id)
+    from . import amigos   # late import: amigos uses this module
+    amigos.borrar_de_persona(db, usuario_id)
     db.execute(sa.delete(ReaccionActividad).where(sa.or_(ReaccionActividad.de_id == usuario_id, ReaccionActividad.dueno_id == usuario_id)))
     db.execute(sa.delete(Comentario).where(sa.or_(Comentario.autor_id == usuario_id, Comentario.dueno_id == usuario_id)))
     # chat: sus mensajes quedan como «Mensaje borrado» (sin texto ni autor); sus reacciones y su leído se van

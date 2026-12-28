@@ -37,8 +37,10 @@ def _en_comun(db: Session, viewer: Usuario, dueno: Usuario) -> list[dict]:
 
 
 def _en_pausa(db: Session, viewer: Usuario, dueno: Usuario) -> bool:
-    """En pausa en todos los grupos que comparten con quien mira (igual que el feed): sus datos no salen. Para uno mismo, en todos sus grupos
+    """En pausa en todos los grupos que comparten con quien mira (igual que el feed; un amigo nunca): sus datos no salen. Para uno mismo, en todos sus grupos
     (así la vista previa «Así te ven» enseña lo mismo que ve el grupo)."""
+    if viewer.id != dueno.id and permisos.son_amigos(db, viewer, dueno.id):
+        return False   # a group's pause only silences that group: a friend still sees
     mios = select(MiembroGrupo.grupo_id).where(MiembroGrupo.usuario_id == viewer.id)
     pausas = db.scalars(select(MiembroGrupo.pausado).where(MiembroGrupo.usuario_id == dueno.id, MiembroGrupo.grupo_id.in_(mios))).all()
     return bool(pausas) and all(pausas)

@@ -9,10 +9,10 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import auth, diseno_grupos, grupos, menciones, push, salidas, viaje_estado, viajes_en_orden
+from . import amigos, auth, diseno_grupos, grupos, menciones, push, salidas, viaje_estado, viajes_en_orden
 from .deps import actual, formulario, get_db, render
 from .sources import store as sources_store
-from .modelos import (InvitacionPersona, Grupo, ActivityHeartRate, Bloqueo, RestingHeartRate, Noche, SourceDiagnostic, RutaSalida, ChatMensaje, ChatReaccion, ActividadManual, FotoPerfil, Logro, Ajustes, CacheData, Cambio, ClienteOAuth, CodigoOAuth, Coach, Consentimiento, DatoGarmin, InBody,
+from .modelos import (Amistad, ahora, InvitacionPersona, Grupo, ActivityHeartRate, Bloqueo, RestingHeartRate, Noche, SourceDiagnostic, RutaSalida, ChatMensaje, ChatReaccion, ActividadManual, FotoPerfil, Logro, Ajustes, CacheData, Cambio, ClienteOAuth, CodigoOAuth, Coach, Consentimiento, DatoGarmin, InBody,
                       CodigoLogin, CorreoCuenta, PruebaCorreo, Invitacion, LigaLogin, Plan, Sesion, CuentaBorrada, Subida, TokenOAuth, Usuario, Fusion, AvisoOculto, SalidaGrupo, Sincronizacion,
                       NotificacionApagada, NotificacionEnviada, SuscripcionPush, Dispositivo, ConexionFuente, Lectura, LecturaInbody, FormatoVisto, PasoLugar, Premio, PremioKm, Reporte, Sello, UsoDiario, VestuarioPuesto, Viaje, ViajeTramo)
 
@@ -99,6 +99,7 @@ def datos_de(db: Session, u: Usuario) -> dict[str, object]:
                           db.execute(select(Usuario, Bloqueo.creado).join(Bloqueo, Bloqueo.bloqueado_id == Usuario.id)
                                      .where(Bloqueo.bloqueador_id == u.id, Usuario.borrado.is_(None)).order_by(Bloqueo.id))],   # your own blocks only
         "invitaciones.json": _invitaciones(db, u),
+        "amigos.json": _amigos(db, u),
         "viaje.json": _viaje_json(db, u),
         "uso.json": _uso(db, u),
         "conexiones_ia.json": [{"nombre": n, "creada": _fecha(t.creado), "ultimo_uso": _fecha(t.ultimo_uso)} for t, n in conex],
@@ -135,6 +136,21 @@ def _invitaciones(db: Session, u: Usuario) -> dict:
                                           .join(Usuario, Usuario.id == otro_col).where(donde).order_by(InvitacionPersona.id))]
     return {"enviadas": filas(InvitacionPersona.de_id == u.id, InvitacionPersona.para_id),
             "recibidas": filas(InvitacionPersona.para_id == u.id, InvitacionPersona.de_id)}
+
+
+def _amigos(db: Session, u: Usuario) -> dict:
+    """Friends and friend requests of the person (who, state, dates) for the data download. A silent «not now» shows as a sent request."""
+    ahora_ = ahora()
+    filas = db.execute(select(Amistad, Usuario).join(Usuario, Usuario.id == sa.case((Amistad.a_id == u.id, Amistad.b_id), else_=Amistad.a_id))
+                       .where(sa.or_(Amistad.a_id == u.id, Amistad.b_id == u.id), Amistad.estado != "terminada",
+                              Usuario.borrado.is_(None)).order_by(Amistad.id)).all()
+    out: dict = {"amigos": [], "solicitudes_recibidas": [], "solicitudes_enviadas": []}
+    for f, otro in filas:
+        r = amigos.relacion_de_fila(f, u.id, ahora_)
+        clave = {"amigo": "amigos", "pidio": "solicitudes_recibidas", "enviada": "solicitudes_enviadas"}.get(r)
+        if clave:
+            out[clave].append({"persona": grupos.nombre_de(otro), "usuario": otro.usuario, "creada": _fecha(f.creada), "respondida": _fecha(f.respondida)})
+    return out
 
 
 def _uso(db: Session, u: Usuario) -> list[dict]:

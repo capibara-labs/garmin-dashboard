@@ -120,7 +120,7 @@ def uso(request: Request):
 # --- U2: lo que muestra /admin/uso (solo cuentas del admin; nada de correos ni nombres) ---
 
 DIAS_VISTA = (7, 30, 90)
-CLAVES_ENVIADAS = {"invitacion_grupo": "invitacion:", "chat": "chat:", "coach": "coach:", "corrida": "corrida:", "semana": "semana:", "domingo": "domingo:"}   # `grupo`: dos prefijos; `social`: las respuestas a comentarios no guardan clave
+CLAVES_ENVIADAS = {"invitacion_grupo": "invitacion:", "amigos": "amigo:", "chat": "chat:", "coach": "coach:", "corrida": "corrida:", "semana": "semana:", "domingo": "domingo:"}   # `grupo`: dos prefijos; `social`: las respuestas a comentarios no guardan clave
 DIAS_SIN_SINCRONIZAR = 3
 SEMANAS_ALTA = 8
 

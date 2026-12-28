@@ -213,8 +213,8 @@ def aceptar_aviso(form=Depends(formulario), usuario=Depends(actual), db: Session
 
 @router.get("/perfil/foto/{usuario_id}")
 def foto(usuario_id: int, v: str = "", usuario=Depends(actual), db: Session = Depends(get_db)):
-    # La dueña, su coach y quienes comparten un grupo con ella.
-    if not (permisos.puede_ver(db, usuario, usuario_id) or permisos.mismo_grupo(db, usuario, usuario_id)):
+    # La dueña, su coach, y quienes la ven en lo social (un grupo en común o una amistad aceptada).
+    if not (permisos.puede_ver(db, usuario, usuario_id) or permisos.puede_ver_social(db, usuario, usuario_id)):
         return Response(status_code=404)
     f = db.get(FotoPerfil, usuario_id)
     if f is None:

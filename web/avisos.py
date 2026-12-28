@@ -63,7 +63,7 @@ def comentario(db, settings, autor: Usuario, dueno_id: int, clave: str, mandar=N
         avisos = []
         for uid in sorted(ids):
             u = db.get(Usuario, uid)
-            if u is None or u.borrado is not None or not any(d.id == dueno_id for d in feed.duenos_visibles(db, u)) or autor.id in blocked_with(db, uid):
+            if u is None or u.borrado is not None or feed.dueno_visible(db, u, dueno_id) is None or autor.id in blocked_with(db, uid):
                 continue
             k = "notif.comentario_x" if uid == dueno_id else "notif.comentario_tambien_x"
             texto = lambda idioma, u=u, k=k: (i18n.t("notif.prueba_t", idioma), i18n.t(k, idioma, nombre=_nombre(db, u, autor, idioma)))   # noqa: E731
@@ -122,6 +122,29 @@ def chat_mensaje(db, settings, autor: Usuario, grupo_id: int, texto: str, *, con
         log.warning("avisos: chat (%s)", type(e).__name__)
         deshacer(db, "")
         return 0
+
+
+def _amigo(db, settings, para: Usuario, de: Usuario, clave_i18n: str, marca: str, mandar=None) -> int:
+    """Push of type `amigos` (a request arrived, a request was accepted) to `para`. Once per request (clave). Never raises."""
+    try:
+        if para.id in blocked_with(db, de.id):
+            return 0
+        t = lambda idioma: (i18n.t("notif.prueba_t", idioma), i18n.t(clave_i18n, idioma, nombre=_de_pila(de, idioma)))   # noqa: E731
+        return push.notificar(db, settings, para, "amigos", t, URL_JUNTOS, f"amigos-{de.id}", f"amigo:{marca}:{de.id}:{para.id}", mandar)
+    except Exception as e:   # noqa: BLE001
+        log.warning("avisos: amigos (%s)", type(e).__name__)
+        deshacer(db, "")
+        return 0
+
+
+def amigo_pidio(db, settings, para: Usuario, de: Usuario, mandar=None) -> int:
+    """«{nombre} te mandó una solicitud de amistad» to the person asked. One per day and pair at most (the key carries the day)."""
+    return _amigo(db, settings, para, de, "notif.amigo_pidio_x", f"pidio{ahora().date().isoformat()}", mandar)
+
+
+def amigo_acepto(db, settings, para: Usuario, de: Usuario, mandar=None) -> int:
+    """«{nombre} aceptó tu solicitud de amistad» to whoever asked."""
+    return _amigo(db, settings, para, de, "notif.amigo_acepto_x", f"acepto{ahora().date().isoformat()}", mandar)
 
 
 def invitacion_grupo(db, settings, invitado: Usuario, quien: Usuario, grupo: Grupo, invitacion_id: int, mandar=None) -> int:

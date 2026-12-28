@@ -60,7 +60,7 @@ def test_result_has_only_the_allowed_fields_never_email(web_ctx):
     hacer(web_ctx, "secreto@x.com", "Ana", "Lopez", "ana.lopez")
     r = cl.get("/api/personas/buscar", params={"q": "ana"})
     assert "secreto" not in r.text and "@x.com" not in r.text
-    assert set(r.json()["personas"][0]) == {"id", "usuario", "nombre", "apellido", "foto"}
+    assert set(r.json()["personas"][0]) == {"id", "usuario", "nombre", "apellido", "foto", "relacion"}
     assert buscar(cl, "secreto@x.com") == [] and buscar(cl, "secreto") == []     # never searched by email
 
 
