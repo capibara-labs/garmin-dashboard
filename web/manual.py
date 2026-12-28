@@ -3,7 +3,7 @@ La nota es privada: nunca entra a la actividad que ve el motor (ni, por tanto, a
 import re
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from dashboard.construir import comun
@@ -31,7 +31,7 @@ TIPOS = {
 MAX_NOTA = 280
 MAX_DURACION_S = 24 * 3600
 MAX_DISTANCIA_M = 1_000_000
-MAX_KM_A_MANO = 10   # typed by a person (decided 2026-12-27): anything longer has to come from the watch or the phone
+MAX_KM_A_MANO = 10   # typed by a person, per day (decided 2026-12-27): anything more has to come from the watch or the phone
 
 
 def _num(texto) -> float | None:
@@ -70,6 +70,8 @@ def _tiempo(texto) -> int | None:
 # Paces are in seconds per km. Slow paces are never blocked.
 RITMO_IMPOSIBLE_S_KM = {"caminar": 210, "senderismo": 210, "correr": 150}   # walking/hiking faster than 3:30/km, running faster than 2:30/km
 RITMO_MIN_S_KM = {"caminar": 240, "senderismo": 240, "correr": 150}   # walking faster than 4:00/km, running faster than 2:30/km
+# Over 5 km nobody but an Olympic runner keeps 3:00/km: it is a bike or a car (decided 2026-12-27, for every source).
+KM_LARGA, RITMO_IMPOSIBLE_LARGA_S_KM = 5, 180
 MAX_KM_IMPOSIBLE = 300
 MAX_KM_SOSPECHOSO = 100
 _CON_RITMO = ("correr", "caminar", "senderismo", "bicicleta", "otra")
@@ -96,6 +98,8 @@ def imposible(datos: dict, unidades="km") -> dict | None:
         return None
     km = datos["distancia_m"] / 1000
     limite = RITMO_IMPOSIBLE_S_KM.get(datos["tipo"])
+    if limite and km > KM_LARGA:
+        limite = max(limite, RITMO_IMPOSIBLE_LARGA_S_KM)
     if km > MAX_KM_IMPOSIBLE or (limite and datos["duracion_s"] / km < limite):
         return _resumen(datos, unidades)
     return None
@@ -123,6 +127,23 @@ def sospechosa(datos: dict, unidades="km", usual_km: float | None = None) -> dic
         if km > MUCHO_KM_SIN_HISTORIAL if not usual_km else (km > MUCHO_KM and km > MUCHO_VECES * usual_km):
             return {**_resumen(datos, unidades), "mucho": True}
     return None
+
+
+def pasa_del_dia(db: Session, usuario_id: int, datos: dict, fila: ActividadManual | None = None) -> bool:
+    """True when `datos` would leave more than MAX_KM_A_MANO typed by hand on that day (all types together). `fila` = the row being edited: a day
+    that was already over the limit may be corrected as long as it does not grow."""
+    if not datos.get("distancia_m") or (fila is not None and fila.origen != "mano"):
+        return False
+    q = select(func.coalesce(func.sum(ActividadManual.distancia_m), 0)).where(
+        ActividadManual.usuario_id == usuario_id, ActividadManual.origen == "mano", ActividadManual.fecha == datos["fecha"])
+    if fila is not None:
+        q = q.where(ActividadManual.id != fila.id)
+    antes = (fila.distancia_m or 0) + 100 if fila is not None and fila.fecha == datos["fecha"] else 0   # 100 m: the form shows it rounded
+    return db.scalar(q) + datos["distancia_m"] > MAX_KM_A_MANO * 1000 and datos["distancia_m"] > antes
+
+
+def error_del_dia(unidades) -> str:
+    return "web.manual.err.dia_mi" if unidades_mod.normalize(unidades) == "mi" else "web.manual.err.dia_km"
 
 
 def repetida(db: Session, usuario_id: int, datos: dict) -> bool:

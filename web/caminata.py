@@ -91,6 +91,8 @@ def guardar(request: Request, form=Depends(formulario), usuario=Depends(actual),
     if errores:
         return _pantalla(request, db, usuario, hoy, campos, errores, status=400)
     unidades = unidades_mod.normalize(usuario.unidades)
+    if manual.pasa_del_dia(db, usuario.id, datos):
+        return _pantalla(request, db, usuario, hoy, campos, {"km": manual.error_del_dia(unidades)}, status=400)
     alto = manual.imposible(datos, unidades)   # hard stop: cannot be confirmed
     if alto:
         return _pantalla(request, db, usuario, hoy, campos, status=400, imposible=alto)

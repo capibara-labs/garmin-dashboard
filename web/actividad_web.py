@@ -90,6 +90,8 @@ def guardar(request, form, usuario, db, atleta_id, actividad_id=None):
     if errores:
         return pantalla(request, db, usuario, atleta, campos, errores, fila, status=400)
     unidades = unidades_mod.normalize(atleta.unidades)
+    if manual.pasa_del_dia(db, atleta.id, datos, fila):
+        return pantalla(request, db, usuario, atleta, campos, {"distancia": manual.error_del_dia(unidades)}, fila, status=400)
     alto = manual.imposible(datos, unidades)   # hard stop: cannot be confirmed
     if alto:
         return pantalla(request, db, usuario, atleta, campos, fila=fila, status=400, imposible=alto)

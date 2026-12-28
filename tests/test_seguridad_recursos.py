@@ -111,3 +111,33 @@ def test_typing_a_heart_rate_does_not_make_a_phone_run_count(web_ctx):
     with web_ctx.sesiones() as db:
         row = db.get(ActividadManual, aid)
         assert row.fc_prom is None and row.oculta is True
+
+
+def _log(cl, km, tiempo, fecha="2026-11-25", tipo="correr", url="/actividad/nueva"):
+    return cl.post(url, data={"csrf": csrf_de(cl.get(url).text), "tipo": tipo, "fecha": fecha, "distancia": km, "tiempo": tiempo}, follow_redirects=False)
+
+
+def test_by_hand_at_most_10_km_a_day_counting_every_entry(web_ctx):
+    from web.modelos import ActividadManual
+    uid, cl = listo(web_ctx)
+    assert _log(cl, "6", "40:00").status_code == 303
+    r = _log(cl, "4.5", "30:00", tipo="caminar")
+    assert r.status_code == 400 and "10 km por día" in r.text
+    walk = cl.post("/caminata/nueva", data={"csrf": csrf_de(cl.get("/caminata/nueva").text), "dia": "otro", "fecha": "2026-11-25", "km": "5", "h": "1", "min": "0"},
+                   follow_redirects=False)
+    assert walk.status_code == 400 and "10 km por día" in walk.text
+    assert _log(cl, "4", "50:00", tipo="caminar").status_code == 303
+    assert _log(cl, "10", "1:10:00", fecha="2026-11-24").status_code == 303   # another day
+    with web_ctx.sesiones() as db:
+        first = db.scalar(sa.select(ActividadManual).where(ActividadManual.distancia_m == 6000)).id
+    assert _log(cl, "7", "45:00", url=f"/actividad/{first}").status_code == 400   # an edit cannot get around it
+    assert _log(cl, "5", "35:00", url=f"/actividad/{first}").status_code == 303
+
+
+@pytest.mark.parametrize("km, seconds, counts", [(43, 7200, False), (5.2, 5.2 * 178, False), (5.2, 5.2 * 185, True), (4.9, 4.9 * 170, True), (21.1, 21.1 * 200, True)])
+def test_over_5_km_nobody_runs_faster_than_3_minutes_per_km(km, seconds, counts):
+    """Two hours by bike with the app's GPS counted as a 43 km run."""
+    from web.modelos import ActividadManual
+    from web.sources import dedupe
+    row = ActividadManual(tipo="correr", distancia_m=round(km * 1000), duracion_s=round(seconds), origen="app", fc_prom=150)
+    assert dedupe.not_credible(row) is not counts

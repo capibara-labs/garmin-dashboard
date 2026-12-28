@@ -281,8 +281,8 @@ def test_impossible_values_are_a_hard_stop_and_unusual_ones_ask_with_the_pace(we
     r = enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="10", tiempo="37:30"))   # 3:45/km: unusual
     assert r.status_code == 200 and "Eso sería 3:45 por km caminando. ¿Seguro?" in r.text and filas(web_ctx, uid) == []
     assert enviar(cl, "/actividad/nueva", datos(tipo="correr", distancia="10", tiempo="40:00")).status_code == 303
-    assert enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="5.2", tiempo="1:02:00")).status_code == 303
-    assert enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="1", tiempo="30:00")).status_code == 303   # slow is never blocked
+    assert enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="5.2", tiempo="1:02:00", fecha="2026-11-23")).status_code == 303
+    assert enviar(cl, "/actividad/nueva", datos(tipo="caminar", distancia="1", tiempo="30:00", fecha="2026-11-23")).status_code == 303   # slow is never blocked
 
 
 def test_impossible_pace_is_said_per_mile_for_imperial_accounts():

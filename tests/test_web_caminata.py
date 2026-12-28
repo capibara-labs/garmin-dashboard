@@ -94,9 +94,9 @@ def test_impossible_walk_is_refused_naming_the_pace_and_unusual_asks_once(web_ct
     assert filas(web_ctx, uid) == []
     firma = re.search(r'name="confirmar" value="([^"]+)"', r.text).group(1)
     assert enviar(cl, dia="hoy", km="10", h="0", min="38", confirmar=firma).status_code == 303 and len(filas(web_ctx, uid)) == 1
-    r = enviar(cl, dia="hoy", km="9", h="0", min="34", confirmar=firma)   # the confirmation is tied to the values
+    r = enviar(cl, dia="ayer", km="9", h="0", min="34", confirmar=firma)   # the confirmation is tied to the values
     assert r.status_code == 200 and "¿Seguro?" in r.text
-    assert enviar(cl, dia="hoy", km="3.2", h="0", min="40").status_code == 303   # a normal walk is not asked
+    assert enviar(cl, dia="ayer", km="3.2", h="0", min="40").status_code == 303   # a normal walk is not asked
 
 
 def test_editing_a_walk_corrects_it_in_place_without_a_duplicate(web_ctx):
