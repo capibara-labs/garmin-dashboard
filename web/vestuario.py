@@ -11,7 +11,7 @@ from viaje import orden
 from viaje import vestuario as catalogo
 
 from . import lecturas
-from .modelos import Premio, VestuarioPuesto
+from .modelos import VestuarioPuesto
 
 
 def elecciones_de(db: Session, uids, zonas) -> dict:
@@ -85,9 +85,10 @@ def _colecciones(db: Session, uids, zonas) -> tuple[dict, dict]:
                     lugares.setdefault((uid, pais), []).append((lugar, fecha))
     ropa: dict[tuple, list] = {}
     if de_numero:   # an ordered trip: the clothes are the clothing prizes won by number of stamps (never deleted), dated the day they were won
-        for uid, zona, clave, fecha in db.execute(sa.select(Premio.usuario_id, Premio.zona, Premio.clave, Premio.fecha).where(
-                Premio.usuario_id.in_(uids), Premio.zona.in_(de_numero), Premio.clave.in_(motor_premios.ROPA))):
-            ropa.setdefault((uid, zona), []).append((clave, fecha))
+        for uid, premios in lecturas.premios_con_fecha(db, uids).items():
+            for zona, clave, _, fecha in premios:
+                if zona in de_numero and clave in motor_premios.ROPA:
+                    ropa.setdefault((uid, zona), []).append((clave, fecha))
     out, partes = {}, {}
     for uid in uids:
         for zona in zonas:

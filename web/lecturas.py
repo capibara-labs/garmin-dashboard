@@ -97,8 +97,8 @@ def sellos_de(db: Session, uid: int) -> list:
     return recordar(db, ("sellos", uid), lambda: list(db.scalars(select(Sello).where(Sello.usuario_id == uid).order_by(Sello.fecha, Sello.id))))
 
 
-def premios_de(db: Session, uids) -> dict[int, list[tuple]]:
-    """{uid: [(zona, clave, eleccion)]} of the prizes of each person: one query for the people not read yet (callers filter in Python)."""
+def premios_con_fecha(db: Session, uids) -> dict[int, list[tuple]]:
+    """{uid: [(zona, clave, eleccion, fecha)]} of the prizes of each person: one query for the people not read yet (callers filter in Python)."""
     from .modelos import Premio
     uids = sorted(set(uids))
     _alinear(db)
@@ -108,10 +108,15 @@ def premios_de(db: Session, uids) -> dict[int, list[tuple]]:
         if not faltan:
             return {u: leidos[u] for u in uids}
         por: dict[int, list] = {u: [] for u in faltan}
-        for uid, zona, clave, eleccion in db.execute(select(Premio.usuario_id, Premio.zona, Premio.clave, Premio.eleccion).where(
+        for uid, zona, clave, eleccion, fecha in db.execute(select(Premio.usuario_id, Premio.zona, Premio.clave, Premio.eleccion, Premio.fecha).where(
                 Premio.usuario_id.in_(faltan)).order_by(Premio.id)):
-            por[uid].append((zona, clave, eleccion))
+            por[uid].append((zona, clave, eleccion, fecha))
         db.info.setdefault(CLAVE, {}).setdefault("premios", {}).update(por)
+
+
+def premios_de(db: Session, uids) -> dict[int, list[tuple]]:
+    """{uid: [(zona, clave, eleccion)]}: `premios_con_fecha` without the day (the same read)."""
+    return {uid: [x[:3] for x in filas] for uid, filas in premios_con_fecha(db, uids).items()}
 
 
 def tramos_de_persona(db: Session, uid: int) -> list[tuple]:
