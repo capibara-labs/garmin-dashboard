@@ -47,3 +47,4 @@ un carrusel de pantalla completa: se pasa deslizando o con «Siguiente», puntit
   `tests/test_pantallas_node.py`, `docs/MAPA_MODULOS.md` y `docs/DETALLE_MODULOS.md`.
 - **B3 Pestañas vacías**: revisar con una cuenta nueva qué dicen Plan, Viaje, Amigos y Progreso sin datos
   (`ui.vacios` ya existe) y completar la que no explique para qué sirve.
+  Revisado el 2026-12-28: Plan, Viajes, Amigos y Progreso ya explican para qué sirven y traen su botón; no se cambió nada.
