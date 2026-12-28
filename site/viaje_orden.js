@@ -435,15 +435,15 @@ const VIAJE_ORDEN = (() => {
     const reanuda = trip.retoma ? trip.etapas.find((e) => e.id === trip.retoma.id) : null;
     const primera = reanuda || trip.etapas[0];
     const version = ops.estado.version || trip.version;
-    // both the trip and the version are tapped before «Empezar» wakes up
-    const listo = Boolean(ops.estado.eligioVersion && ops.estado.eligioViaje);
+    // both the trip and the version are tapped before «Empezar» wakes up; a trip left half way was already chosen: it goes on with one tap
+    const listo = Boolean(trip.retoma || (ops.estado.eligioVersion && ops.estado.eligioViaje));
     const clave = trip.retoma ? "sitio.viaje.orden.seguir_viaje" : "sitio.viaje.orden.empezar";
     const texto = T(ops.grupo ? `${clave}_g` : clave);
     const largo = h("p", { class: "vo-detalle" }, lineaLargoDe(ops.grupo, reanuda, largoEn(primera, version)));
     if (!ops.puedeElegir) return h("div", { class: "vo-et" }, largo, quienElige(ops));
     return h("div", { class: "vo-et" }, largo,
       h("div", { class: "vo-botones" }, DS.boton(texto, { id: "vo-empezar", deshabilitado: !listo, onclick: () => ops.empezar(version) }),
-        versionNodo(trip, ops, (foco) => ops.dibujar(foco), true)));
+        versionNodo(trip, ops, (foco) => ops.dibujar(foco), !trip.retoma)));
   }
 
   /** Pinta el viaje en orden `trip` (un elemento de `d.orden.viajes`) en `raiz`.

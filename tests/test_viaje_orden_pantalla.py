@@ -412,3 +412,17 @@ return { inicio, soloVersion, ambos, primero };
     assert out["inicio"] == [[], [], True]   # nothing marked, «Empezar» asleep
     assert out["soloVersion"][1] == ["Caminando"] and out["soloVersion"][2] is True
     assert out["ambos"][0] == [out["primero"]] and out["ambos"][1] == ["Caminando"] and out["ambos"][2] is False
+
+
+def test_a_trip_left_half_way_goes_on_with_one_tap_and_keeps_its_version(web_ctx):
+    """Going back to a trip already chosen asks nothing again: «Seguir este viaje» was asleep until Corriendo/Caminando was tapped (simulation 7)."""
+    m, cl = persona_en_baja(web_ctx, km=5.0)
+    csrf = csrf_de(cl.get("/grupos/nuevo").text)
+    assert cl.post("/api/viaje/elegir", data={"csrf": csrf, "pais": "camino_santiago", "ruta": ""}).status_code == 200
+    out = abrir(m, cl, "#viaje/mio", """
+q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
+const b = q("#vo-empezar")[0];
+const marcados = q("#vo-version button").filter((x) => x.getAttribute("aria-pressed") === "true").map((x) => x.textContent);
+return { boton: b.textContent, apagado: !!b.disabled, marcados };
+""")
+    assert out == {"boton": "Seguir este viaje", "apagado": False, "marcados": ["Corriendo"]}
