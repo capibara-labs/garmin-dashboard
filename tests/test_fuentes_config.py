@@ -1,4 +1,4 @@
-"""The server sends the sync config (`fuentes`) to the apps (docs/PLAN_APP_OBEDECE.md phase 1)."""
+"""The server sends the sync config (`fuentes`) to the apps (docs/historial/PLAN_APP_OBEDECE.md phase 1)."""
 from ayudas import listo
 from web.sources import config
 

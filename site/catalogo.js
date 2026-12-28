@@ -568,7 +568,7 @@ def("Tu viaje", "Sellos del pasaporte", "VIAJE.sello()", "Normal mientras solo h
   h("div", { class: "cat-sellos" }, selloMuestra("Normal", {}), selloMuestra("×5", { numero: 5 }), selloMuestra("Dorado", { dorado: true }),
     selloMuestra("Dorado ×3", { dorado: true, numero: 3 })));
 
-// Probador del vestuario (docs/PLAN_VESTUARIO.md 6c.5): lo que el monito gana en cada zona (viaje/vestuario/*.yaml; /diseno lo pone en <main data-vestuario>),
+// Probador del vestuario (docs/historial/PLAN_VESTUARIO.md 6c.5): lo que el monito gana en cada zona (viaje/vestuario/*.yaml; /diseno lo pone en <main data-vestuario>),
 // en el monito o en la figura grande, con los controles para revisar cada cosa antes de publicar una zona: pose, foto, reloj, uno de los 12 colores de
 // grupo, nivel de detalle, «todo puesto» (una cosa por ranura y todas las mejoras), pelotón de 6 y las regiones del cuerpo. Datos inventados; no guarda nada.
 const ZONAS_VESTUARIO = JSON.parse(document.getElementById("catalogo").dataset.vestuario || "[]");

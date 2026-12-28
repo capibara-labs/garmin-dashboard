@@ -2,7 +2,7 @@ import Foundation
 import HealthKit
 
 /// One workout metadata value the server asked for (`fuentes.extras`), as a plain value: no HealthKit objects travel further than
-/// `ExtraValue.make` (docs/PLAN_APP_OBEDECE.md).
+/// `ExtraValue.make` (docs/historial/PLAN_APP_OBEDECE.md).
 public enum ExtraValue: Equatable {
     case bool(Bool)
     case number(Double)

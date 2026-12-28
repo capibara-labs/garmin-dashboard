@@ -22,7 +22,7 @@ data class SleepInterval(val type: String, val start: Long, val end: Long, val a
 /** The sleep part of the diagnostic. */
 data class SleepStats(val sessions: Int, val types: List<String>, val origins: List<String>, val samples: Int)
 
-/** The pure parts of the sleep and HRV upload (`POST /api/app/sueno`, docs/PLAN_SUENO.md). */
+/** The pure parts of the sleep and HRV upload (`POST /api/app/sueno`, docs/historial/PLAN_SUENO.md). */
 object SleepConverter {
     const val FIRST_DAYS = 30L
     const val NEXT_DAYS = 3L

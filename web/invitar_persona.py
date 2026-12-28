@@ -1,4 +1,4 @@
-"""Invite to a group by searching a person (docs/PLAN_USUARIOS.md U3): send, list mine, accept, decline. Logic: `invitaciones_persona.py`.
+"""Invite to a group by searching a person (docs/historial/PLAN_USUARIOS.md U3): send, list mine, accept, decline. Logic: `invitaciones_persona.py`.
 
 - `POST /api/grupos/{gid}/invitar-persona` (`usuario` = exact @username from the search): any member; answers `{estado: "enviada"}` also when
   nothing was created (duplicate pending, declined in the last 30 days), so a decline is never revealed to the inviter.

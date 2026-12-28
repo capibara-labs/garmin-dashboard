@@ -1,12 +1,12 @@
 # Plan: gratis y premium
 
 Estado: **lluvia de ideas con Pedro (2026-12-21). No se construye todavía**: la app aún no tiene gente. Antes de cobrar
-va `PLAN_RUTAS_CAMINATA.md` y retirar el tubo / volver privado el repo (memoria «sin tubo»).
+va `historial/PLAN_RUTAS_CAMINATA.md` y retirar el tubo / volver privado el repo (memoria «sin tubo»).
 
 ## Principios
 
 1. **La app acompaña tu running; no compite por tu atención.** Todo pasa afuera, corriendo. Sin rachas, cofres,
-   misiones ni avisos de «vuelve». (Igual que en `PLAN_RUTAS_CAMINATA.md`.)
+   misiones ni avisos de «vuelve». (Igual que en `historial/PLAN_RUTAS_CAMINATA.md`.)
 2. **Todo lo padre es gratis; pagar da más opciones, no lo bueno.** Las rutas gratis son igual de bonitas que las premium.
 3. **Pagar abre la puerta; el esfuerzo da los premios.** Nada se compra: ni cosas, ni mascotas, ni km, ni atajos.
    Pagar tampoco da ventaja dentro del grupo.

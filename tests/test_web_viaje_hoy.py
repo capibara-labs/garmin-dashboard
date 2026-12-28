@@ -75,7 +75,7 @@ def test_empezar_quita_la_invitacion_y_en_camino_y_llegaste(web_ctx):
     llego = {"estado": "llego", **{k: x for k, x in fija.items() if k != "lugares"}, "km": 30, "viste": ["jade", "lentes_sol"]}   # Dzibilchaltún y Progreso dan cosa (la salida no)
     final = viaje(cl)
     ganados = final.pop("lugares")
-    assert final.pop("llegada")["id"] == "p-progreso-ida-1"   # docs/PLAN_LLEGADA.md (full shape in test_web_viaje_llegada.py)
+    assert final.pop("llegada")["id"] == "p-progreso-ida-1"   # docs/historial/PLAN_LLEGADA.md (full shape in test_web_viaje_llegada.py)
     assert final == llego
     assert len([x.get("nota") for x in ganados]) == 3 and all(x["nota"].startswith("Aquí ganaste: ") for x in ganados[1:]) and "nota" not in ganados[0]
     with web_ctx.sesiones() as db:

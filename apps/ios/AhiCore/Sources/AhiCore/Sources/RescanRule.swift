@@ -1,6 +1,6 @@
 import Foundation
 
-/// The one rule for «the server asks to read the last days again» (docs/PLAN_PAUSAS.md phase 4). Two messengers carry the
+/// The one rule for «the server asks to read the last days again» (docs/historial/PLAN_PAUSAS.md phase 4). Two messengers carry the
 /// order, both ending here: the upload answer (`releer`) and the version check (`GET /api/app/version`).
 public enum RescanRule {
     /// True when the order is new: the id is stored and the next read goes back `days` days, never later than a rescan

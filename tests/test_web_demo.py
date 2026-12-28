@@ -1,4 +1,4 @@
-"""R1 (docs/PLAN_TIENDAS.md): the store reviewers' demo world and their fixed sign-in code."""
+"""R1 (docs/historial/PLAN_TIENDAS.md): the store reviewers' demo world and their fixed sign-in code."""
 import json
 from datetime import timedelta
 

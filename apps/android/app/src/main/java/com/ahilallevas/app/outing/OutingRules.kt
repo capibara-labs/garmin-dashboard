@@ -2,7 +2,7 @@
 package com.ahilallevas.app.outing
 
 /**
- * Every number the outing rules use (docs/PLAN_GPS.md, sections 2 and 7). The defaults below are the compiled
+ * Every number the outing rules use (docs/historial/PLAN_GPS.md, sections 2 and 7). The defaults below are the compiled
  * copy of apps/shared/gps_rules.json; the server may serve other values (`fromValues`), each inside its range.
  * Times are in milliseconds, distances in meters, speeds in m/s, paces in seconds per km.
  */

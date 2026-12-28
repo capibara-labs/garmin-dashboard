@@ -1,6 +1,6 @@
 # Plan: the apps collect and obey, the server decides
 
-Agreed with Pedro on 2026-12-23, right after docs/PLAN_PAUSAS.md: fewer store releases. Not in scope (Pedro said no):
+Agreed with Pedro on 2026-12-23, right after docs/historial/PLAN_PAUSAS.md: fewer store releases. Not in scope (Pedro said no):
 remote texts for native screens, moving native screens to the web.
 
 ## Contract (additive; old apps and old servers keep working)

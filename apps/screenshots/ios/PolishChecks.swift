@@ -1,6 +1,6 @@
 import XCTest
 
-/// Checks of the native polish that nothing but a real app run can show (docs/PLAN_PULIDO.md P7). NOT part of the store screenshots.
+/// Checks of the native polish that nothing but a real app run can show (docs/historial/PLAN_PULIDO.md P7). NOT part of the store screenshots.
 /// Needs the disposable server (`.venv/bin/python -u -m apps.screenshots.server`, port 8001, log in `AHI_LOG`) and runs with
 /// `xcodebuild test -only-testing:AhiLaLlevasUITests/PolishChecks` and test timeouts on. The page is read through the Debug-only probe
 /// (`-AHI_PROBE_JS`, see `AppConfig.probeScript`): an accessibility element `probe:<result>` that lives in the page.

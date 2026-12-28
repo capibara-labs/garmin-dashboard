@@ -26,7 +26,7 @@ public struct StdActivity: Equatable {
     public var hrMax: Int?
     /// (seconds since the start, bpm).
     public var hr: [HrPoint]
-    /// Pause facts (docs/PLAN_PAUSAS.md): the server applies the rule. Nil = not known.
+    /// Pause facts (docs/historial/PLAN_PAUSAS.md): the server applies the rule. Nil = not known.
     public var manualPauseS: Int? = nil
     public var autoPauseS: Int? = nil
     /// Paused seconds when the kind is unknown (no pause events, but the watch counted less time).

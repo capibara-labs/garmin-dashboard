@@ -1,4 +1,4 @@
-"""Menciones del chat (docs/PLAN_MENCIONES.md). Lógica sin rutas.
+"""Menciones del chat (docs/historial/PLAN_MENCIONES.md). Lógica sin rutas.
 
 El texto guardado lleva fichas `@{<id>}`; el nombre se pone al leer (`armar`), así sale en el idioma de quien mira y sobrevive a
 cambios de nombre. Una ficha solo vale si es de un miembro del grupo (y hasta `MAX` por mensaje); si no, queda como texto `@<id>`.

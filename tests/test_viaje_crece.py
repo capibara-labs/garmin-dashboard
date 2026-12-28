@@ -1,5 +1,5 @@
 """A group trip grows with whoever joins until the group reaches its first stop; after that it is fixed; it never shrinks
-(docs/PLAN_NIVELES_RUTAS.md, T2)."""
+(docs/historial/PLAN_NIVELES_RUTAS.md, T2)."""
 from datetime import date
 
 import sqlalchemy as sa

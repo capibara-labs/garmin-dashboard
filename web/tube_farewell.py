@@ -1,4 +1,4 @@
-"""Letting go of the tube (docs/PLAN_SUENO.md decision 6): when the phone already delivers data, the web disconnects the person's
+"""Letting go of the tube (docs/historial/PLAN_SUENO.md decision 6): when the phone already delivers data, the web disconnects the person's
 GitHub copy by itself, asks GitHub to stop its workflow and reminds them to delete it for as long as it keeps running."""
 import logging
 from datetime import datetime, timedelta, timezone

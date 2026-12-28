@@ -104,13 +104,13 @@ rutas:
     dato: En Fisterra los romanos creyeron ver el final de la tierra, donde el sol se hunde en el mar.
     dato_en: In Fisterra the Romans believed they saw the end of the land, where the sun sinks into the sea.
 grupo:
-  # Group trip = `km` per person x members (docs/PLAN_NIVELES_RUTAS.md): 100 km per person, 25 walking. No `paradas`: the personal route of
+  # Group trip = `km` per person x members (docs/historial/PLAN_NIVELES_RUTAS.md): 100 km per person, 25 walking. No `paradas`: the personal route of
   # the same id gives them, in proportion. Outside the ladder (no `nivel`): always open.
   - id: santiago
     km: 100
     caminata: 25
 
-# Places that react to a tap (docs/PLAN_MAPA.md). The balloon shows the wardrobe fact of the place (viaje/vestuario/<zone>.yaml);
+# Places that react to a tap (docs/historial/PLAN_MAPA.md). The balloon shows the wardrobe fact of the place (viaje/vestuario/<zone>.yaml);
 # places without one (the start city) bring their own `dato` and `dato_en`.
 reacciones:
   # https://www.turismoasturias.es/es/-/blogs/donde-nacio-el-camino-de-santiago

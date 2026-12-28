@@ -1,4 +1,4 @@
-# FROZEN: the group route as it was before the levels (docs/PLAN_NIVELES_RUTAS.md). Personal routes did not change.
+# FROZEN: the group route as it was before the levels (docs/historial/PLAN_NIVELES_RUTAS.md). Personal routes did not change.
 grupo:
   - id: santiago
     nombre: Santiago de Compostela

@@ -1,4 +1,4 @@
-"""P5 (docs/PLAN_PULIDO.md): the headline of each trip on Viajes (`viajes_orden.titular`) and the options of «+ Nuevo viaje» (`ui.sencillo.nuevo`).
+"""P5 (docs/historial/PLAN_PULIDO.md): the headline of each trip on Viajes (`viajes_orden.titular`) and the options of «+ Nuevo viaje» (`ui.sencillo.nuevo`).
 Python builds every phrase (number, unit, city, singular or plural, es and en); the name of the person is added by the site, never here."""
 import pytest
 

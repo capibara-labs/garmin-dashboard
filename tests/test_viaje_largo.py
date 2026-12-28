@@ -1,4 +1,4 @@
-"""Levels and trip length (docs/PLAN_NIVELES_RUTAS.md F1): the same seven levels in every region zone, stops in proportion, and the length of a
+"""Levels and trip length (docs/historial/PLAN_NIVELES_RUTAS.md F1): the same seven levels in every region zone, stops in proportion, and the length of a
 trip fixed when it starts (group: km per person x everybody in the group then)."""
 from datetime import date
 

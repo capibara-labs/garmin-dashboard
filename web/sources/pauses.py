@@ -1,4 +1,4 @@
-"""Workout time rule (docs/PLAN_PAUSAS.md): the apps send facts about pauses, the server decides what counts."""
+"""Workout time rule (docs/historial/PLAN_PAUSAS.md): the apps send facts about pauses, the server decides what counts."""
 
 MIN_COUNTED_S = 1
 TOLERANCE_S = 2   # pauses may exceed the total by this much (clock rounding between sources)

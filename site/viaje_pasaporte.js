@@ -8,7 +8,7 @@ const VIAJE_PASAPORTE = (() => {
   const MONO = [28, 55, 42, 75, 62, 14, 50, 88]
     .map((q, i) => `--viaje-i${i + 1}:color-mix(in srgb,currentColor ${q}%,transparent)`).join(";");
   let sid = 0;
-  // ── the stamps (docs/PLAN_PULIDO_UX.md F5): a paper disc, its ink by level (Python: `tinta`), the place as a small coloured scene,
+  // ── the stamps (historial/PLAN_PULIDO_UX.md F5): a paper disc, its ink by level (Python: `tinta`), the place as a small coloured scene,
   //    an ornament that grows with the level, the name on an arc, the date, running/walking and level badges, and the group's faces ──
   const LAGUNA = ["{laguna-1}", "{laguna-2}", "{ola-4}", "{laguna-4}", "{laguna-5}", "{laguna-6}", "{laguna-7}"];
   const TULIPAN = ["{rojo}", "{sol}", "{rosa}"];

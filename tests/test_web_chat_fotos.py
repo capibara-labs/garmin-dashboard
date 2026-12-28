@@ -1,4 +1,4 @@
-"""Fotos en el chat (docs/PLAN_FOTOS_CHAT.md, F1): recodificación sin metadatos, membresía, borrado, tope diario y CSRF."""
+"""Fotos en el chat (docs/historial/PLAN_FOTOS_CHAT.md, F1): recodificación sin metadatos, membresía, borrado, tope diario y CSRF."""
 import io
 from pathlib import Path
 

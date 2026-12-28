@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.time.Instant
 
 /**
- * What the server decides about the sync (`fuentes` in the version check and in every upload answer, docs/PLAN_APP_OBEDECE.md).
+ * What the server decides about the sync (`fuentes` in the version check and in every upload answer, docs/historial/PLAN_APP_OBEDECE.md).
  * Every number is clamped to a safe range; a missing or malformed one is the compiled default, unknown keys are ignored.
  */
 data class SyncConfig(

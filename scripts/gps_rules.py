@@ -46,7 +46,7 @@ def kotlin(data: dict) -> str:
     rules = data["rules"]
     out = [HEADER, "package com.ahilallevas.app.outing\n\n"]
     out.append(
-        "/**\n * Every number the outing rules use (docs/PLAN_GPS.md, sections 2 and 7). The defaults below are the compiled\n"
+        "/**\n * Every number the outing rules use (docs/historial/PLAN_GPS.md, sections 2 and 7). The defaults below are the compiled\n"
         " * copy of apps/shared/gps_rules.json; the server may serve other values (`fromValues`), each inside its range.\n"
         " * Times are in milliseconds, distances in meters, speeds in m/s, paces in seconds per km.\n */\n"
     )
@@ -101,7 +101,7 @@ def swift(data: dict) -> str:
     rules = data["rules"]
     out = [HEADER, "import Foundation\n\n"]
     out.append(
-        "/// Every number the outing rules use (docs/PLAN_GPS.md, sections 2 and 7). The defaults below are the compiled\n"
+        "/// Every number the outing rules use (docs/historial/PLAN_GPS.md, sections 2 and 7). The defaults below are the compiled\n"
         "/// copy of apps/shared/gps_rules.json; the server may serve other values (`fromValues`), each inside its range.\n"
         "/// Times are in milliseconds, distances in meters, speeds in m/s, paces in seconds per km.\n"
     )

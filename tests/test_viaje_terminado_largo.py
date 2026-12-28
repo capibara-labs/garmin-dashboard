@@ -1,4 +1,4 @@
-"""C5-53: a trip that finished keeps showing the length it had, whoever leaves or is removed afterwards (docs/PLAN_NIVELES_RUTAS.md, T4)."""
+"""C5-53: a trip that finished keeps showing the length it had, whoever leaves or is removed afterwards (docs/historial/PLAN_NIVELES_RUTAS.md, T4)."""
 import sqlalchemy as sa
 
 from web import viaje_grupo

@@ -1,7 +1,7 @@
 # GPS fixtures shared by Android, iOS and the server
 
 Scripted outings with the result the app must show. Every platform runs the same files and must agree
-(`docs/PLAN_GPS.md`, section 4). The files are JSON, one per scenario.
+(`docs/historial/PLAN_GPS.md`, section 4). The files are JSON, one per scenario.
 
 ## Format
 

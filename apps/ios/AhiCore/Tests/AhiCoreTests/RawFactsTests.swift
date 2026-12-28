@@ -3,7 +3,7 @@ import HealthKit
 @testable import AhiCore
 
 // iOS twin of Android `RawFactsTest.kt` (tests/test_ios_paridad.py checks the names): the raw workout type, the pause list and the
-// extras the server asks for (docs/PLAN_APP_OBEDECE.md). On iOS the pause list names its kind: manual (pause) or auto (motion).
+// extras the server asks for (docs/historial/PLAN_APP_OBEDECE.md). On iOS the pause list names its kind: manual (pause) or auto (motion).
 
 private let T0 = ISO8601DateFormatter().date(from: "2026-11-25T13:00:00Z")!
 private let END = T0.addingTimeInterval(1800)

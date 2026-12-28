@@ -1,4 +1,4 @@
-"""How long a trip is once it has started (docs/PLAN_NIVELES_RUTAS.md).
+"""How long a trip is once it has started (docs/historial/PLAN_NIVELES_RUTAS.md).
 
 A route's length lives on its tramos (`ViajeTramo.km_ruta`), fixed when the trip starts: the catalog km for a personal trip and km per person x
 members for a group trip. A tramo without it (null) started before the levels and keeps measuring the route as it was then (`viaje/legado/`).

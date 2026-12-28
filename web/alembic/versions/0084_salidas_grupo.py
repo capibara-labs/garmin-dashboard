@@ -1,4 +1,4 @@
-"""salidas_grupo: a person who left or was removed from a group is told so when they come back (docs/PLAN_NIVELES_RUTAS.md, T4)
+"""salidas_grupo: a person who left or was removed from a group is told so when they come back (docs/historial/PLAN_NIVELES_RUTAS.md, T4)
 
 Revision ID: 0084
 Revises: 0083

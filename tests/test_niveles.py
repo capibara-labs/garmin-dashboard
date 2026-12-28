@@ -1,4 +1,4 @@
-"""The unlocking rule of the route ladder (docs/PLAN_NIVELES_RUTAS.md), pure."""
+"""The unlocking rule of the route ladder (docs/historial/PLAN_NIVELES_RUTAS.md), pure."""
 import pytest
 
 from dashboard import niveles

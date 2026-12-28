@@ -6,18 +6,16 @@ Vigentes:
 - `PUBLICAR_APPS.md`: subir las apps a TestFlight y a la prueba interna de Play con un comando.
 - `CONTRATO_APP.md`: la frontera completa entre las apps nativas y la web/servidor.
 
-- `PLAN_DEUDA_Y_SEMANA.md`: plan en curso (deuda técnica y semana).
-- `PLAN_RUTAS_CAMINATA.md`: diseño cerrado, sin construir (versión caminata, premios guardados, tres tipos de zona, pruebas de rutas, grupos de 6).
+- `PLAN_VIAJES_EN_ORDEN.md`: viajes en orden (construido y encendido para todos); sigue vigente su «L1 Limpieza» (quitar el modo viejo; lo decide `web.cli modo-viejo-reporte`).
+- `PLAN_SIN_TUBO.md` y `PLAN_FUENTES.md` (+ `REQUISITOS_FUENTES.md`): datos solo desde las apps; el tubo de Garmin aún no se quita (`web.cli tubo-reporte`).
+- `PLAN_AMIGOS_PERFIL.md` y `PLAN_CHAT_WHATSAPP.md`: amigos, perfil y chat como WhatsApp (recién construidos).
 - `PLAN_COBRO.md`: lluvia de ideas de gratis/premium, sin construir (padrino, línea dorada, 2 grupos gratis).
-- `PLAN_LIMPIEZA_2.md`: plan en curso (revisión técnica: hora por persona, utilerías, pasos con nombre).
+- `PLAN_JS_LEGIBLE.md`: la regla de JS legible (renglones de 140, base en `tests/js_estilo_base.json`).
 - `REQUISITOS_V5.md` y `PLAN_V5.md`: la web Ahí la Llevas (cuentas, repos-tubo, coach).
 - `DUDAS.md`: decisiones y hallazgos por versión.
 - `INVESTIGACION_PLANES.md`: reglas de seguridad y base científica del motor de planes v6.
 - `DETALLE_MODULOS.md`: reglas finas de cada módulo (lo que AGENTS.md ya no carga entero; léelo con grep).
 - `MAPA_MODULOS.md` y `RECETAS.md`: el mapa de módulos, las recetas, invariantes y pruebas completos (salieron de AGENTS.md el 2026-12-20 para no cargarse en cada turno).
-- `PLAN_FOTOS_CHAT.md`: fotos en el chat del grupo (F1 a F3 hechas).
-- `PLAN_MENCIONES.md`: menciones (@) en el chat del grupo (M1 a M3 hechas, v283).
-- `PLAN_VESTUARIO.md`: vestuario del monito (V0 a V5 publicadas; bailes pendientes).
-- Con dudas (sin estado claro de terminado): `PLAN_CABEZONES.md`, `PLAN_MONITOS_SIN_TAPAR.md`, `PLAN_FORMULARIO_PLAN.md`, `PLAN_INBODY_SUBIR.md`.
+Construidos y comprobados en el código: están en `historial/` (apps y tiendas: GPS, IOS, SALIDA2, TIENDAS, ARRANQUE_APPS, APP_OBEDECE, PAUSAS, SUENO, SUENO_TARJETA, UNIDADES; web: BAILES, VESTUARIO, MAPA, NIVELES_RUTAS, RUTAS_CAMINATA, LLEGADA, COSA_NUEVA, PULIDO, PULIDO_UX, CUENTAS, USUARIOS, USO, FOTOS_CHAT, MENCIONES, CABEZONES, MONITOS_SIN_TAPAR, FORMULARIO_PLAN, INBODY_SUBIR; deuda: DEUDA_TECNICA, DEUDA_Y_SEMANA, LIMPIEZA_2).
 
 El resto (planes y requisitos ya publicados) está en `historial/`.

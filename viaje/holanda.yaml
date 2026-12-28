@@ -136,7 +136,7 @@ grupo:
     nivel: 7
     caminata: 30
 
-# Places that react to a tap (docs/PLAN_MAPA.md). The balloon shows the wardrobe fact of the place (viaje/vestuario/<zone>.yaml);
+# Places that react to a tap (docs/historial/PLAN_MAPA.md). The balloon shows the wardrobe fact of the place (viaje/vestuario/<zone>.yaml);
 # places without one (the start city) bring their own `dato` and `dato_en`.
 reacciones:
   # https://en.wikipedia.org/wiki/Binnenhof https://en.wikivoyage.org/wiki/The_Hague

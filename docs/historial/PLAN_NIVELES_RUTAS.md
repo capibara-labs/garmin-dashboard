@@ -59,7 +59,7 @@ ritmo normal o alto; a ritmo bajo, hasta 8 meses solo en la larga personal.
 
 - **F1 Motor**: niveles y km en `viaje/*.yaml`, paradas en proporción, km de caminata por tabla; viaje de grupo por
   integrantes fijo al empezar (guardar los km del viaje al crearlo; los viajes viejos conservan los suyos).
-  `tests/test_rutas_reglas.py` y `docs/PLAN_RUTAS_CAMINATA.md` al día.
+  `tests/test_rutas_reglas.py` y `docs/historial/PLAN_RUTAS_CAMINATA.md` al día.
 - **F2 Web y pantallas**: grupo elige cualquier nivel abierto; línea que explica la cuenta; rutas en gris.
 - **F3 Desbloqueo**: personal y de grupo, contando lo ya terminado.
 - **F4 Prueba de números**: la simulación numérica (grupos de 1–6, mezclas de ritmos) como prueba fija.

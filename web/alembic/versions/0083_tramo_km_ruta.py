@@ -1,4 +1,4 @@
-"""viaje_tramos.km_ruta: the length of the trip a tramo belongs to, fixed when the trip starts (docs/PLAN_NIVELES_RUTAS.md); null = started
+"""viaje_tramos.km_ruta: the length of the trip a tramo belongs to, fixed when the trip starts (docs/historial/PLAN_NIVELES_RUTAS.md); null = started
 before the levels (it keeps measuring the route as it was then)
 
 Revision ID: 0083

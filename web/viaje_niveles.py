@@ -1,4 +1,4 @@
-"""Which levels of the route ladder are open for a person or a group (docs/PLAN_NIVELES_RUTAS.md). The rule is `dashboard/niveles.py`; here the
+"""Which levels of the route ladder are open for a person or a group (docs/historial/PLAN_NIVELES_RUTAS.md). The rule is `dashboard/niveles.py`; here the
 history it needs is read from the database. Python decides; the screen only paints `locked` and the text."""
 import sqlalchemy as sa
 from sqlalchemy.orm import Session

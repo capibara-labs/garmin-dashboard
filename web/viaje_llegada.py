@@ -1,4 +1,4 @@
-"""The arrival celebration (docs/PLAN_LLEGADA.md): which arrival of a person is «new» (the latest real arrival of one of their stamps, within
+"""The arrival celebration (docs/historial/PLAN_LLEGADA.md): which arrival of a person is «new» (the latest real arrival of one of their stamps, within
 `DIAS_NUEVA` days) and what it won. Python decides; the site only paints it and remembers what this phone has seen. Same for the personal
 viaje (`ui.viaje.llegada`) and for each group card (`ui.viajes_grupo[i].llegada`). Nothing here reaches the data.json with a date or a place id."""
 from datetime import date, timedelta

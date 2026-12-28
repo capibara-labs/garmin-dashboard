@@ -180,7 +180,7 @@ def _orders(u) -> dict:
 
 @router.post("/api/app/sueno")
 def upload_sleep(request: Request, db=Depends(get_db)):
-    """Sleep intervals and HRV samples of a whole window; Python builds the nights (docs/PLAN_SUENO.md)."""
+    """Sleep intervals and HRV samples of a whole window; Python builds the nights (docs/historial/PLAN_SUENO.md)."""
     u, body, failed = _receive(request, db)
     if failed is not None:
         return failed

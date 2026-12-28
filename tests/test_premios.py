@@ -52,7 +52,7 @@ def test_sello_oro(zona):
     assert not premios.sello_oro(zona, set(sorted(todos)[1:]))
 
 
-# ---- points table (docs/PLAN_RUTAS_CAMINATA.md, R1) ----
+# ---- points table (docs/historial/PLAN_RUTAS_CAMINATA.md, R1) ----
 def test_puntos_para_zonas_reales():
     for zona in ("camino_primitivo", "yucatan", "holanda"):
         assert premios.puntos_para(zona) == {"baile1": 1, "baile2": 2, "baile3": 3, "mascota": 4}

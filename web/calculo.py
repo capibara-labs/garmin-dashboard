@@ -320,7 +320,7 @@ def _ui_recordatorio(cfg: dict, ahora_naive: datetime, pref: str) -> dict:
 
 
 def _con_llegada(db: Session, uid: int, clave: str, hoy: date, idioma: str, tarjeta: dict) -> None:
-    """Adds `llegada` (the new arrival of the person in `clave`, docs/PLAN_LLEGADA.md) to a Tu viaje card when there is one (a group card needs `mi_km`: 0 km contributed, nothing to celebrate). Never breaks the data.json."""
+    """Adds `llegada` (the new arrival of the person in `clave`, docs/historial/PLAN_LLEGADA.md) to a Tu viaje card when there is one (a group card needs `mi_km`: 0 km contributed, nothing to celebrate). Never breaks the data.json."""
     if clave != "p" and not tarjeta.get("mi_km"):
         return   # a group arrival is celebrated only by who put km into that trip (the stamp stays in the passport)
     try:
@@ -389,7 +389,7 @@ def _ui_viaje_en(db: Session, usuario: Usuario, salida: dict, base: dict, cfg: d
     salida["ui"]["novedades"] = _novedades(db, usuario.id, hoy_viaje, cfg["idioma"], filas_premios, callado)
     from . import viajes_orden   # el orden y estado de la pantalla única (reusa lo de arriba)
     salida["ui"]["sin_grupo"] = not n_grupos   # no group: Tu viaje shows the «create or join» card
-    if not n_grupos:   # and, if they just left or were removed, it says so (docs/PLAN_NIVELES_RUTAS.md T4)
+    if not n_grupos:   # and, if they just left or were removed, it says so (docs/historial/PLAN_NIVELES_RUTAS.md T4)
         try:
             from . import grupos   # here: `grupos` imports `grupos_resumen`, which imports this module
             if (salidas := grupos.salidas_de(db, usuario.id, cfg["idioma"])):

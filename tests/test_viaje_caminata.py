@@ -1,4 +1,4 @@
-"""R4 (docs/PLAN_RUTAS_CAMINATA.md): the walking version `<id>__caminata` is derived by the loader and works in the engine unchanged."""
+"""R4 (docs/historial/PLAN_RUTAS_CAMINATA.md): the walking version `<id>__caminata` is derived by the loader and works in the engine unchanged."""
 from datetime import date
 
 import pytest

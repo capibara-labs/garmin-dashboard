@@ -364,7 +364,7 @@ def rutas_que_completa(rutas: list, ruta: dict, lugar_id: str) -> list:
             and lugar.get("km_base", lugar["km"]) + 1e-6 >= r.get("km_base", r["km"])]   # walking routes compare their running km
 
 
-# ---- Map life layout (docs/PLAN_MAPA.md): which of the country's extras each route map shows. Mirrors the projection of site/viaje_mapa.js ----
+# ---- Map life layout (docs/historial/PLAN_MAPA.md): which of the country's extras each route map shows. Mirrors the projection of site/viaje_mapa.js ----
 MAP_W, MAP_H = 400, 390   # the map frame (W and H of the site)
 MARGINS_ROUTE = (66, 84, 50)   # [mx, my, lower] of a single route (`proyDe`)
 CHIPS_H = 64   # the chips cover this much of the top of the frame

@@ -1,9 +1,9 @@
-"""Route rules every zone must pass (docs/PLAN_RUTAS_CAMINATA.md): length caps, region/camino shape and a simple pace simulator."""
+"""Route rules every zone must pass (docs/historial/PLAN_RUTAS_CAMINATA.md): length caps, region/camino shape and a simple pace simulator."""
 import pytest
 
 from viaje import PAISES, cargar
 
-MAX_PERSONAL, MAX_GRUPO_POR_PERSONA = 400, 120   # a group trip is km per person x people (docs/PLAN_NIVELES_RUTAS.md)
+MAX_PERSONAL, MAX_GRUPO_POR_PERSONA = 400, 120   # a group trip is km per person x people (docs/historial/PLAN_NIVELES_RUTAS.md)
 CORRE, CAMINA = 15.0, 4.0   # km per week per person
 
 

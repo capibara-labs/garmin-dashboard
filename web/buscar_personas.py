@@ -1,4 +1,4 @@
-"""People search (`GET /api/personas/buscar?q=`), the base of «invite to a group by @username or name» (docs/PLAN_USUARIOS.md).
+"""People search (`GET /api/personas/buscar?q=`), the base of «invite to a group by @username or name» (docs/historial/PLAN_USUARIOS.md).
 
 Rules (decided here, once):
 - Never by email; the answer never has one.

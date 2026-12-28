@@ -1,8 +1,8 @@
-// «Mi monito» (#monito y #monito/<zona>; docs/PLAN_VESTUARIO.md 6): la figura grande con lo que llevas puesto, la cuenta («7 de 16») y la lista de todas las
+// «Mi monito» (#monito y #monito/<zona>; docs/historial/PLAN_VESTUARIO.md 6): la figura grande con lo que llevas puesto, la cuenta («7 de 16») y la lista de todas las
 // cosas de la zona en el orden de la ruta. Python lo decide todo (`GET /api/monito`: estado de cada cosa, fechas, textos); aquí solo se pinta. Se pide al abrir
 // la pantalla (vista_progreso.js, `cargarMonito`) junto con vestuario.js y corredor.js. Muestra aprobada: docs/muestras/mi_monito.html.
 // Altura fija: el renglón de la frase mide siempre lo mismo y su ranura de botones (Ponértela / Quitártela, V5) está reservada (`.mm-acc`).
-// Premios de la zona (docs/PLAN_BAILES.md B4): el renglón «Baile» (3 niveles; tocar uno libre lo elige y lo baila una vez con bailes.js) y, si ya ganó la mascota,
+// Premios de la zona (docs/historial/PLAN_BAILES.md B4): el renglón «Baile» (3 niveles; tocar uno libre lo elige y lo baila una vez con bailes.js) y, si ya ganó la mascota,
 // la tarjeta «Elige tu compañero» (altura fija, para siempre) o la mascota (mascotas.js) junto al monito. Python decide estados y textos; aquí solo se pinta.
 const MONITO = (() => {
   const sinMovimiento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;

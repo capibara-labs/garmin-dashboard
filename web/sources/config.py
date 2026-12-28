@@ -1,9 +1,9 @@
-"""The sync config the server sends to the phone apps as `fuentes` (docs/PLAN_APP_OBEDECE.md): the one place to change a
+"""The sync config the server sends to the phone apps as `fuentes` (docs/historial/PLAN_APP_OBEDECE.md): the one place to change a
 number. Edit here and deploy the web; installed apps pick it up on their next version check or upload. The apps clamp every
 value to a safe range, so a wrong number here cannot break them."""
 import copy
 
-# Raise RESCAN_ID to make every installed app re-read RESCAN_DAYS days once (docs/PLAN_PAUSAS.md).
+# Raise RESCAN_ID to make every installed app re-read RESCAN_DAYS days once (docs/historial/PLAN_PAUSAS.md).
 RESCAN_ID = 1
 RESCAN_DAYS = 30
 # Raise DIAGNOSTIC_ID to make every connected app send one diagnostic-only upload.

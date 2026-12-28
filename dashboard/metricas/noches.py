@@ -1,4 +1,4 @@
-"""Sleep nights and HRV from phone sources. Pure: no I/O, no clock. Rules in docs/PLAN_SUENO.md."""
+"""Sleep nights and HRV from phone sources. Pure: no I/O, no clock. Rules in docs/historial/PLAN_SUENO.md."""
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 from statistics import mean, stdev

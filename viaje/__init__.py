@@ -9,12 +9,12 @@ import yaml
 from dashboard.viaje import DRAWING_BOXES
 
 CARPETA = Path(__file__).parent
-TIPOS = ("camino", "secciones", "region")   # zone kinds (docs/PLAN_RUTAS_CAMINATA.md); `region` when the yaml says nothing
+TIPOS = ("camino", "secciones", "region")   # zone kinds (docs/historial/PLAN_RUTAS_CAMINATA.md); `region` when the yaml says nothing
 PAISES = ("yucatan", "holanda", "camino_primitivo")   # el primero es el que se ve si nadie ha elegido
 IDIOMA_BASE = "es"   # los textos del yaml están en español; `nombre_en` y `dato_en` son opcionales (sin ellos, sale el español)
 
 
-SUFIJO_CAMINATA = "__caminata"   # walking version of a route: id `<id>__caminata`, derived by the loader (docs/PLAN_RUTAS_CAMINATA.md)
+SUFIJO_CAMINATA = "__caminata"   # walking version of a route: id `<id>__caminata`, derived by the loader (docs/historial/PLAN_RUTAS_CAMINATA.md)
 ESCALA_CAMINATA = 4              # walking routes are 1/4 of the length
 
 
@@ -44,7 +44,7 @@ def _parada(p, donde: str) -> dict:
             "km": float(km), "dibujo": str(dibujo)}
 
 
-NIVELES = 7   # the ladder: levels 1..NIVELES in every region zone (docs/PLAN_NIVELES_RUTAS.md); routes outside it carry no `nivel`
+NIVELES = 7   # the ladder: levels 1..NIVELES in every region zone (docs/historial/PLAN_NIVELES_RUTAS.md); routes outside it carry no `nivel`
 
 
 def _entero(r: dict, clave: str, donde: str, minimo: int, maximo: int | None = None) -> int | None:
@@ -139,7 +139,7 @@ def derivar_caminata(ruta: dict) -> dict:
             "paradas": [{**p, "km": float(k), "km_base": p["km"]} for p, k in zip(ruta["paradas"], kms)]}
 
 
-# ---- Map life (docs/PLAN_MAPA.md): `reacciones` (route places that react to a tap) and `vida` (extras with a fact) in the country's yaml ----
+# ---- Map life (docs/historial/PLAN_MAPA.md): `reacciones` (route places that react to a tap) and `vida` (extras with a fact) in the country's yaml ----
 LIFE_REACTIONS = (
     "bells", "bloom", "blades_spin", "bike_ride", "boat_pass", "bottle_pour", "botafumeiro", "bridge_lift", "bulb_light", "cannon_smoke",
     "cheese_roll", "coins", "colors", "dance", "dive", "dolls_bob", "dust", "fire", "fly", "fog", "gallop", "glow", "hammock_swing", "horn",
@@ -465,7 +465,7 @@ def con_credencial(zona: str) -> bool:
     return zona in CON_CREDENCIAL
 
 
-# ---- Vestuario (docs/PLAN_VESTUARIO.md): `viaje/vestuario/<zona>.yaml`, lo que el monito gana en cada lugar ----
+# ---- Vestuario (docs/historial/PLAN_VESTUARIO.md): `viaje/vestuario/<zona>.yaml`, lo que el monito gana en cada lugar ----
 RANURAS = ("cabeza", "cuello", "hombros", "torso", "pecho", "espalda", "cintura", "muneca", "pies", "mano")   # la única lista de ranuras (orden de elegir; el de pintar es `ORDEN` de site/vestuario.js, mismas ranuras: lo vigila tests/test_vestuario_sitio.py)
 ID_COSA = re.compile(r"[a-z_]{3,16}")
 MAX_FRASE = 100

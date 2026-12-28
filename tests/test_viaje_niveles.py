@@ -1,4 +1,4 @@
-"""Unlocking the ladder (docs/PLAN_NIVELES_RUTAS.md F3): personal 1-2 open, group 1-3 open; finishing level N opens N+1 and N+2. History counts:
+"""Unlocking the ladder (docs/historial/PLAN_NIVELES_RUTAS.md F3): personal 1-2 open, group 1-3 open; finishing level N opens N+1 and N+2. History counts:
 the personal one is the person's own stamps; the group's is the group's own (never its members')."""
 from datetime import date
 
@@ -136,7 +136,7 @@ def test_la_ruta_de_grupo_del_camino_siempre_esta_abierta(web_ctx):
     assert m.elegir("santiago", pais="camino_primitivo").status_code == 200
 
 
-# --- T3: the lock and its reason live in the card; an arrival that opens levels says so (docs/PLAN_NIVELES_RUTAS.md) ---------------------
+# --- T3: the lock and its reason live in the card; an arrival that opens levels says so (docs/historial/PLAN_NIVELES_RUTAS.md) ---------------------
 
 def test_cada_cerrada_trae_candado_con_motivo_corto_y_sin_promesa_de_km(web_ctx):
     uid, cl = listo(web_ctx)

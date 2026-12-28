@@ -1,4 +1,4 @@
-"""«Mi monito» (docs/PLAN_VESTUARIO.md, sección 6; docs/PLAN_BAILES.md B4): `GET /api/monito?zona=<id>`. Solo la propia persona: no hay ruta `/a/<id>/...` (ni el coach ni el grupo
+"""«Mi monito» (docs/historial/PLAN_VESTUARIO.md, sección 6; docs/historial/PLAN_BAILES.md B4): `GET /api/monito?zona=<id>`. Solo la propia persona: no hay ruta `/a/<id>/...` (ni el coach ni el grupo
 lo ven). Lista blanca de claves (cada cosa trae su `ranura`, para poner/quitar): foto y reloj (la cara y el reloj del monito propio, como en `/api/viaje`), zona, titulo, zonas [{id, nombre}], viste, cuenta, completo, lleva y cosas [{id, nombre, lugar, estado, dato, fecha?, mejora_de?,
 gana?, falta?}] en el orden de la ruta; nunca ids de lugar ni fechas fuera de las cosas ya ganadas. Premios de la zona (B4): bailes [{nivel 1..3, nombre, estado
 candado|elegido|libre, falta? (solo el siguiente por ganar)}], baile (el nivel elegido o, sin elección, el más alto ganado; nulo si ninguno) y mascota

@@ -1,4 +1,4 @@
-"""Vestuario del monito en la web (docs/PLAN_VESTUARIO.md): lo que lleva puesto cada persona en una zona. Lógica, sin rutas.
+"""Vestuario del monito en la web (docs/historial/PLAN_VESTUARIO.md): lo que lleva puesto cada persona en una zona. Lógica, sin rutas.
 Todo sale de `pasos_lugar` (por dónde pasó y cuándo, venga de un viaje personal o de uno de grupo): no hay tabla propia de lo que se ganó.
 Solo sale lo que lleva puesto (ids de cosa): nunca ids de lugar ni fechas, y menos de otra persona. Lo que cada persona eligió
 llevar (`vestuario_puesto`, V5) se lee con UNA consulta más para todas (y solo si alguien ganó algo); sin elección, la cosa más nueva de cada ranura."""

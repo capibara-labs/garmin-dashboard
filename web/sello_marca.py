@@ -1,4 +1,4 @@
-"""What a passport stamp says besides its drawing (docs/PLAN_PULIDO_UX.md F5): the ink tier (the route's level), running or walking, and the faces of
+"""What a passport stamp says besides its drawing (docs/historial/PLAN_PULIDO_UX.md F5): the ink tier (the route's level), running or walking, and the faces of
 the people who did a group trip. Python decides; `site/viaje_sellos.js` only paints. No dates, no place ids, no names."""
 from sqlalchemy.orm import Session
 

@@ -1,4 +1,4 @@
-# FROZEN: the routes as they were before the levels (docs/PLAN_NIVELES_RUTAS.md). Trips that started then keep these lengths until they arrive. Never edit.
+# FROZEN: the routes as they were before the levels (docs/historial/PLAN_NIVELES_RUTAS.md). Trips that started then keep these lengths until they arrive. Never edit.
 rutas:
   - id: keukenhof
     nombre: Keukenhof

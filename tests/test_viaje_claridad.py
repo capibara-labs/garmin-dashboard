@@ -1,4 +1,4 @@
-"""Clarity in groups (docs/PLAN_NIVELES_RUTAS.md, T4): removing asks first and both the removed and the one who leaves are told; the
+"""Clarity in groups (docs/historial/PLAN_NIVELES_RUTAS.md, T4): removing asks first and both the removed and the one who leaves are told; the
 non-admin of a group with no route is not asked where the group goes; the picker opens in the version of whoever looks."""
 from datetime import date, timedelta
 from pathlib import Path

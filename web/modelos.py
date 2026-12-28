@@ -264,7 +264,7 @@ class InvitacionGrupo(Base):
 
 
 class InvitacionPersona(Base):
-    """Invitation to a group sent to a person found by search (docs/PLAN_USUARIOS.md). estado: pendiente|aceptada|rechazada|vencida|cancelada.
+    """Invitation to a group sent to a person found by search (docs/historial/PLAN_USUARIOS.md). estado: pendiente|aceptada|rechazada|vencida|cancelada.
     One pending row per (group, invitee); rows are history afterwards (the 30-day «no, gracias» memory lives here)."""
     __tablename__ = "invitaciones_persona"
     __table_args__ = (sa.Index("uq_invpersona_pendiente", "grupo_id", "para_id", unique=True,
@@ -688,7 +688,7 @@ class Sello(Base):
 
 
 class VestuarioPuesto(Base):
-    """Lo que la persona eligió llevar puesto en una ranura de una zona (docs/PLAN_VESTUARIO.md 6b): `cosa` nula = la ranura vacía. `ultima` = la cosa
+    """Lo que la persona eligió llevar puesto en una ranura de una zona (docs/historial/PLAN_VESTUARIO.md 6b): `cosa` nula = la ranura vacía. `ultima` = la cosa
     ganada más nueva de esa ranura al elegir: si llega otra más nueva, la elección ya no cuenta (lo nuevo se pone solo)."""
     __tablename__ = "vestuario_puesto"
     __table_args__ = (sa.UniqueConstraint("usuario_id", "zona", "ranura"),)
@@ -703,7 +703,7 @@ class VestuarioPuesto(Base):
 
 
 class Premio(Base):
-    """A prize won in a zone (docs/PLAN_BAILES.md): `clave` = baile1|baile2|baile3|mascota|oro. Never deleted. `fecha` = the day it was won;
+    """A prize won in a zone (docs/historial/PLAN_BAILES.md): `clave` = baile1|baile2|baile3|mascota|oro. Never deleted. `fecha` = the day it was won;
     `eleccion` = the pet chosen (only for mascota, null until chosen, then forever); `avisado` = whether its notices are already handled (B7).
     The row (zona «_», clave «inicio») marks that the person was already revised once (the silent backfill at launch)."""
     __tablename__ = "premios"
@@ -719,7 +719,7 @@ class Premio(Base):
 
 
 class PremioKm(Base):
-    """Receipt of the km a person got from one `ViajeTramo` (docs/PLAN_BAILES.md B8), per zone. `tramo_id` has no FK: the tramo may be deleted
+    """Receipt of the km a person got from one `ViajeTramo` (docs/historial/PLAN_BAILES.md B8), per zone. `tramo_id` has no FK: the tramo may be deleted
     (group deleted) and the receipt stays frozen. `grupo_id` null = personal viaje. Prize km per zone = the sum of the person's receipts."""
     __tablename__ = "premios_km"
     __table_args__ = (sa.UniqueConstraint("usuario_id", "tramo_id"),)
@@ -748,7 +748,7 @@ class PasoLugar(Base):
 
 class UsoDiario(Base):
     """Cuántas veces, en un día local de la persona, abrió la app (`abrir`; `app` si estaba instalada), entró a una pantalla (`p:<pantalla>`) o tocó una notificación
-    (`push:<tipo>`). Solo contadores: sin hora, IP, navegador ni texto. Se borra lo de más de 90 días (docs/PLAN_USO.md)."""
+    (`push:<tipo>`). Solo contadores: sin hora, IP, navegador ni texto. Se borra lo de más de 90 días (docs/historial/PLAN_USO.md)."""
     __tablename__ = "uso_diario"
     __table_args__ = (sa.UniqueConstraint("usuario_id", "dia", "evento"),)
     id: Mapped[int] = mapped_column(primary_key=True)

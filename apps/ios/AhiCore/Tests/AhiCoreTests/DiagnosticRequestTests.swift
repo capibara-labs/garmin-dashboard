@@ -2,7 +2,7 @@ import XCTest
 @testable import AhiCore
 
 // iOS twin of Android `DiagnosticRequestTest.kt` (tests/test_ios_paridad.py checks the names): the server asks, through
-// `fuentes.diagnostico.id`, for a diagnostic-only upload now (docs/PLAN_APP_OBEDECE.md).
+// `fuentes.diagnostico.id`, for a diagnostic-only upload now (docs/historial/PLAN_APP_OBEDECE.md).
 
 private let NOW = ISO8601DateFormatter().date(from: "2026-11-25T15:00:00Z")!
 private let ZONE = TimeZone(identifier: "America/Mexico_City")!

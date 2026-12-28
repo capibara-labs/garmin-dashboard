@@ -1,4 +1,4 @@
-// The dances (docs/PLAN_BAILES.md B3): twelve choreographies (4 zones x 3 levels) that pose the REAL monito of corredor.js
+// The dances (docs/historial/PLAN_BAILES.md B3): twelve choreographies (4 zones x 3 levels) that pose the REAL monito of corredor.js
 // through its `poseH` hook. Approved sample: docs/muestras/bailes_y_companeros.html.
 // Pure motion: `BAILES[zone].f(t, level)` returns {H, x, off, k, sx, fase, air, puffs?, snap?} and `BAILES.animar` plays one dance
 // once on a runner. NO objects in any dance (clothes are already won); the only exception is the jarana 3 tray

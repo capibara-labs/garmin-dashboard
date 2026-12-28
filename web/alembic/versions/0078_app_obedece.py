@@ -1,4 +1,4 @@
-"""actividades_manuales: raw platform type, pause list and extras from the phone sources (docs/PLAN_APP_OBEDECE.md)
+"""actividades_manuales: raw platform type, pause list and extras from the phone sources (docs/historial/PLAN_APP_OBEDECE.md)
 
 Revision ID: 0078
 Revises: 0077

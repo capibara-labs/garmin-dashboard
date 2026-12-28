@@ -3,7 +3,7 @@ import HealthKit
 @testable import AhiCore
 
 // iOS twin of Android `SyncConfigTest.kt` (tests/test_ios_paridad.py checks the names): what the server decides about the sync
-// (`fuentes`, docs/PLAN_APP_OBEDECE.md).
+// (`fuentes`, docs/historial/PLAN_APP_OBEDECE.md).
 
 private let NOW = ISO8601DateFormatter().date(from: "2026-11-25T15:00:00Z")!
 private let ZONE = TimeZone(identifier: "America/Mexico_City")!

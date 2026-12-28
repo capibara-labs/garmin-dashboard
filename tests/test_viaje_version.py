@@ -1,4 +1,4 @@
-"""R5 (docs/PLAN_RUTAS_CAMINATA.md): the walking version in the web: `version=correr|caminar` on the two «elegir» routes, the payloads
+"""R5 (docs/historial/PLAN_RUTAS_CAMINATA.md): the walking version in the web: `version=correr|caminar` on the two «elegir» routes, the payloads
 (real km, line «<ruta> · versión caminata», both lengths per route) and the passport."""
 from web.modelos import ViajeTramo
 import viaje as datos_viaje

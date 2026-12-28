@@ -1,5 +1,5 @@
 """Parity guard: every Android `sources` and `outing` unit test has an iOS twin with the same cases (docs/PLAN_FUENTES.md F6a,
-docs/PLAN_IOS.md iOS-3).
+docs/historial/PLAN_IOS.md iOS-3).
 
 `SourcesTest.kt` -> `SourcesTests.swift`, and each `@Test fun fooBar` -> `func testFooBar`. An iOS file may have extra cases.
 The outing engine is checked by the same shared fixtures (apps/shared/gps_fixtures) on both sides, plus the ported unit tests
@@ -15,7 +15,7 @@ IOS = ROOT / "apps" / "ios" / "AhiCore" / "Tests" / "AhiCoreTests"
 PENDING: set[str] = set()
 # Android only, for good: it reports which permissions were granted, which HealthKit never tells.
 ANDROID_ONLY = {"PermissionReportTest"}
-# Sleep and HRV (docs/PLAN_SUENO.md) were ported with each platform's own model, so a case can have another name on iOS
+# Sleep and HRV (docs/historial/PLAN_SUENO.md) were ported with each platform's own model, so a case can have another name on iOS
 # (value) or no twin at all (None): Health Connect says which permissions were granted and HealthKit never does.
 SLEEP_TWINS: dict[str, str | None] = {
     "eachGroupAsksOnlyForWhatItMisses": None,

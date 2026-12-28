@@ -3,7 +3,7 @@ import HealthKit
 @testable import AhiCore
 
 // iOS twins of Android `ServerRescanTest.kt` (tests/test_ios_paridad.py checks the names): the server asks, through
-// `releer` in the upload answer, to read the last days again (docs/PLAN_PAUSAS.md phase 4).
+// `releer` in the upload answer, to read the last days again (docs/historial/PLAN_PAUSAS.md phase 4).
 
 private let T0 = ISO8601DateFormatter().date(from: "2026-11-25T13:00:00Z")!
 private let NOW = ISO8601DateFormatter().date(from: "2026-11-25T15:00:00Z")!

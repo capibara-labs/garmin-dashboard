@@ -1,4 +1,4 @@
-"""docs/PLAN_LLEGADA.md L1: `llegada` in `ui.viaje` and `ui.viajes_grupo[i]` (the new arrival, its stamp and what it won)."""
+"""docs/historial/PLAN_LLEGADA.md L1: `llegada` in `ui.viaje` and `ui.viajes_grupo[i]` (the new arrival, its stamp and what it won)."""
 from datetime import date, datetime, timezone
 
 

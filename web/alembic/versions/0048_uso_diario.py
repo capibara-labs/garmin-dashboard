@@ -1,4 +1,4 @@
-"""uso_diario: cuántas veces al día una persona abre la app, entra a cada pantalla o toca una notificación (docs/PLAN_USO.md)
+"""uso_diario: cuántas veces al día una persona abre la app, entra a cada pantalla o toca una notificación (docs/historial/PLAN_USO.md)
 
 Revision ID: 0048
 Revises: 0047

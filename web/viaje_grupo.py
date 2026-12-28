@@ -273,7 +273,7 @@ def revisar(db: Session, grupo_id: int, hoy: date | None = None, commit: bool = 
     return r
 
 
-REPORTE_RUTAS = ("vuelta", "vuelta_holanda")   # the long group routes that may get shorter (docs/PLAN_RUTAS_CAMINATA.md, R2)
+REPORTE_RUTAS = ("vuelta", "vuelta_holanda")   # the long group routes that may get shorter (docs/historial/PLAN_RUTAS_CAMINATA.md, R2)
 
 
 def reporte(db: Session) -> str:

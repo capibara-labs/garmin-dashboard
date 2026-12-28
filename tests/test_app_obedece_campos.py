@@ -1,4 +1,4 @@
-"""Raw type, pause list and extras of a phone activity (docs/PLAN_APP_OBEDECE.md phase 1)."""
+"""Raw type, pause list and extras of a phone activity (docs/historial/PLAN_APP_OBEDECE.md phase 1)."""
 import json
 
 from ayudas import listo

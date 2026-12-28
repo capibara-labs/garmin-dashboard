@@ -1,4 +1,4 @@
-// El vestuario del monito (docs/PLAN_VESTUARIO.md): el dibujo de cada cosa que se gana en un lugar y las regiones del cuerpo donde puede ir. Solo datos y
+// El vestuario del monito (docs/historial/PLAN_VESTUARIO.md): el dibujo de cada cosa que se gana en un lugar y las regiones del cuerpo donde puede ir. Solo datos y
 // dibujos (SVG a mano, sin librerías); colores solo con variables de tokens.css (--viaje-obj-*, --viaje-mono-*). Lo pinta corredor.js: `quien.viste` = ids de
 // cosa (los de viaje/vestuario/*.yaml; una prueba exige un dibujo por cosa y ninguno de sobra). Zona nueva = sus dibujos aquí. Muestra aprobada:
 // docs/muestras/vestuario_*.html y mi_monito.html (fuente: docs/muestras/vestuario_fuente/).
@@ -7,13 +7,13 @@
 // sección por zona). Las ranuras son las de `viaje.RANURAS` (Python; la prueba del vestuario exige las mismas). Las regiones y los tamaños de cada
 // ranura están en un solo lugar: la tabla «TAMAÑOS FIJOS POR RANURA» de abajo y `REGIONES`.
 const VESTUARIO = (() => {
-  // ══ El vestuario (docs/PLAN_VESTUARIO.md 2, 6a, 6c) ══
+  // ══ El vestuario (docs/historial/PLAN_VESTUARIO.md 2, 6a, 6c) ══
   // `monito` (el cabezón de siempre, Hoy/mapa/grupo) y `figura` (cabeza chica, cuello, brazos y piernas largos: «Mi monito»; 5 cabezas de alto).
   // Los dos comparten el catálogo de cosas: cada cosa se dibuja una vez en el marco de su parte del cuerpo (ver vest_helpers) y cada cuerpo dice dónde está cada marco.
   const CAPAS = ["atras", "brazo", "medio", "frente", "arriba"];   // brazo: lo que va en el brazo de atrás (pulsera), encima de él y debajo del torso
   const ORDEN = ["espalda", "torso", "hombros", "cintura", "pecho", "cuello", "pies", "muneca", "cabeza", "mano"];   // en este orden se pintan las cosas puestas
   const MINI = new Set(["cabeza", "espalda", "hombros", "torso"]);   // nivel mini (mapa, pelotón apretado): solo lo que se lee de lejos
-  // ══ Vestuario: cada cosa se dibuja UNA vez en el marco de su parte del cuerpo (docs/PLAN_VESTUARIO.md 6a, 6c) ══
+  // ══ Vestuario: cada cosa se dibuja UNA vez en el marco de su parte del cuerpo (docs/historial/PLAN_VESTUARIO.md 6a, 6c) ══
   // Marcos (cada cuerpo dice dónde está cada uno en cada pose: traslación, giro y escala; la cosa se acomoda sola):
   //   cabeza  origen en el centro de la cara, unidad = radio / 15 (el monito mide 15). Los sombreros se APOYAN arriba (y <= -9.5): pueden tapar la franja blanca y el borde del aro, nunca la cara.
   //   cuello  origen en la base del cuello (el hombro), sigue al tronco; +y baja por el pecho.

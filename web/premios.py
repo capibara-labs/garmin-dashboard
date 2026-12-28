@@ -1,4 +1,4 @@
-"""Prizes per zone (docs/PLAN_BAILES.md B2, docs/PLAN_RUTAS_CAMINATA.md R3): points in each zone, the stored prizes and their revision.
+"""Prizes per zone (docs/historial/PLAN_BAILES.md B2, docs/historial/PLAN_RUTAS_CAMINATA.md R3): points in each zone, the stored prizes and their revision.
 
 R3: prizes come from POINTS, not km (`puntos_de`): region zone = distinct routes finished (any stamp with an arrival: personal, group or «de paso»; the
 group stamp `g<id>` is given to whoever was in the group when it arrived, no minimum km); camino zone = its `puntos` places reached (`PasoLugar` or

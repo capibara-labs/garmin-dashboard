@@ -1,4 +1,4 @@
-"""Fotos del chat del grupo (docs/PLAN_FOTOS_CHAT.md). Una foto por mensaje; se recodifica siempre (sin EXIF/GPS, 1600 px, JPEG).
+"""Fotos del chat del grupo (docs/historial/PLAN_FOTOS_CHAT.md). Una foto por mensaje; se recodifica siempre (sin EXIF/GPS, 1600 px, JPEG).
 Se guardan por clave opaca: en el bucket privado `FOTOS_BUCKET` (Cloud Run, cuenta de servicio por defecto) o, sin bucket, en una
 carpeta local (`FOTOS_DIR`, por defecto `web/fotos_dev/`; en pruebas, una temporal). Solo la web las sirve, a miembros del grupo.
 Los borrados que dependen de un `commit` (grupo, cuenta, mensaje) se anotan con `pedir_borrar` y salen después del commit."""

@@ -1,5 +1,5 @@
 """The «Sleep and recovery» card (`data.json` key `sleep_card`): the latest night against the person's own ranges, plus history.
-Pure; rules in docs/PLAN_SUENO_TARJETA.md."""
+Pure; rules in docs/historial/PLAN_SUENO_TARJETA.md."""
 from datetime import date, timedelta
 from statistics import mean, pstdev
 

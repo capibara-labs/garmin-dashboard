@@ -1,4 +1,4 @@
-// The pets (docs/PLAN_BAILES.md B4/B5): eight companions, two per zone (flamenco, iguana | vaca, bici | perrito, burro | correcaminos, zorrito), ported from the approved sample
+// The pets (docs/historial/PLAN_BAILES.md B4/B5): eight companions, two per zone (flamenco, iguana | vaca, bici | perrito, burro | correcaminos, zorrito), ported from the approved sample
 // docs/muestras/bailes_y_companeros.html. Pure drawing + a small animation; no data. Colors only from tokens.css (`--mascota-*`, `--viaje-mono-halo`).
 //   MASCOTAS.dibujar(svgPadre, id, {x, y, k, lado}) -> {g, id, datos, coloca(x, y, k, lado), paso(ms, modo, u)}
 //     `x, y` = where the pet's feet stand (svg units, the same scale as `CORREDOR.monito`), `k` = scale, `lado` = 1 faces right, -1 faces left.

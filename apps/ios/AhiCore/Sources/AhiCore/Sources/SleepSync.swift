@@ -33,7 +33,7 @@ public struct SleepSnapshot: Equatable {
     public var hrv: [HrvSample]
 }
 
-/// The pure parts of the `/api/app/sueno` upload (docs/PLAN_SUENO.md).
+/// The pure parts of the `/api/app/sueno` upload (docs/historial/PLAN_SUENO.md).
 public enum SleepUpload {
     public static let firstDays = 30
     public static let laterDays = 3

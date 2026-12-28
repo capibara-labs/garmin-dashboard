@@ -116,7 +116,7 @@ public struct AppAPI {
                     headers: connection.map { [Self.connectionHeader: $0] } ?? [:])
     }
 
-    /// Sleep intervals and HRV samples (`POST /api/app/sueno`, docs/PLAN_SUENO.md); same session and connection key.
+    /// Sleep intervals and HRV samples (`POST /api/app/sueno`, docs/historial/PLAN_SUENO.md); same session and connection key.
     public func sleepRequest(body: Data, connection: String? = nil) -> HttpRequest {
         HttpRequest(method: "POST", url: base + "/api/app/sueno", body: body,
                     headers: connection.map { [Self.connectionHeader: $0] } ?? [:])

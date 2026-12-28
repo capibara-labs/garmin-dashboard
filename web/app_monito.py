@@ -1,4 +1,4 @@
-"""Monito package for the native app (docs/CONTRATO_APP.md section 3, docs/PLAN_SALIDA2.md S3): the offline outing screen draws the person's
+"""Monito package for the native app (docs/CONTRATO_APP.md section 3, docs/historial/PLAN_SALIDA2.md S3): the offline outing screen draws the person's
 cabezon from local files. `GET /api/app/monito` -> {hash} (cheap: no photo bytes); `?bajar=1` -> the whole package. Only the person's own data.
 The files are the very ones the web serves (`site/`), never copies."""
 import base64

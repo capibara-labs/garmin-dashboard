@@ -128,7 +128,7 @@ grupo:
     nivel: 7
     caminata: 30
 
-# Places that react to a tap (docs/PLAN_MAPA.md). The balloon shows the wardrobe fact of the place (viaje/vestuario/<zone>.yaml);
+# Places that react to a tap (docs/historial/PLAN_MAPA.md). The balloon shows the wardrobe fact of the place (viaje/vestuario/<zone>.yaml);
 # places without one (the start city) bring their own `dato` and `dato_en`.
 reacciones:
   # https://www.yucatan.com.mx/merida/2025/07/15/el-verdadero-origen-de-las-marquesitas-yucatecas-quien-las-creo.html

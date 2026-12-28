@@ -1,4 +1,4 @@
-"""Vestuario del monito (docs/PLAN_VESTUARIO.md): qué ganó una persona y qué lleva puesto. Puro: sin consultas ni reloj.
+"""Vestuario del monito (docs/historial/PLAN_VESTUARIO.md): qué ganó una persona y qué lleva puesto. Puro: sin consultas ni reloj.
 El catálogo sale de `viaje.vestuario(zona)`; la web solo le pasa los lugares cruzados."""
 from dashboard import i18n
 from viaje import IDIOMA_BASE, RANURAS, vestuario

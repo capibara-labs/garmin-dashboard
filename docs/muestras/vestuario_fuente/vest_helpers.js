@@ -1,4 +1,4 @@
-  // ══ Vestuario: cada cosa se dibuja UNA vez en el marco de su parte del cuerpo (docs/PLAN_VESTUARIO.md 6a, 6c) ══
+  // ══ Vestuario: cada cosa se dibuja UNA vez en el marco de su parte del cuerpo (docs/historial/PLAN_VESTUARIO.md 6a, 6c) ══
   // Marcos (cada cuerpo dice dónde está cada uno en cada pose: traslación, giro y escala; la cosa se acomoda sola):
   //   cabeza  origen en el centro de la cara, unidad = radio / 15 (el monito mide 15). Los sombreros se APOYAN arriba (y <= -9.5): pueden tapar la franja blanca y el borde del aro, nunca la cara.
   //   cuello  origen en la base del cuello (el hombro), sigue al tronco; +y baja por el pecho.

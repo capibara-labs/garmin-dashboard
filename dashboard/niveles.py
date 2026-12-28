@@ -1,4 +1,4 @@
-"""The ladder of route levels: which levels are open (docs/PLAN_NIVELES_RUTAS.md). Pure: levels in, levels out.
+"""The ladder of route levels: which levels are open (docs/historial/PLAN_NIVELES_RUTAS.md). Pure: levels in, levels out.
 
 Personal: levels 1 and 2 are open; finishing a route of level N opens N+1 and N+2. Group: 1 to 3 are open, the same rule. The levels finished
 are those of any zone with a ladder, in either version (running or walking)."""

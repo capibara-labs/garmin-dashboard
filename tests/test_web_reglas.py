@@ -1,4 +1,4 @@
-"""M3 (docs/PLAN_TIENDAS.md): terms of use page, sign-up checkbox, one-time acceptance for existing people."""
+"""M3 (docs/historial/PLAN_TIENDAS.md): terms of use page, sign-up checkbox, one-time acceptance for existing people."""
 import io
 import json
 import zipfile

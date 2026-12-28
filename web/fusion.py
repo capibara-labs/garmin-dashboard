@@ -1,4 +1,4 @@
-"""Merging two accounts into one person (docs/PLAN_CUENTAS.md, «unir dos cuentas»). Pure logic, no routes.
+"""Merging two accounts into one person (docs/historial/PLAN_CUENTAS.md, «unir dos cuentas»). Pure logic, no routes.
 
 Rules: nothing is ever deleted (data rows stay on the absorbed account, recoverable by `deshacer`); only the sign-in
 ways (emails, Google/Apple sub), push devices and group memberships move to the account that stays. Everything that moved

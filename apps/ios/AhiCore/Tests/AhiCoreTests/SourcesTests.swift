@@ -160,7 +160,7 @@ final class ConverterTests: XCTestCase {
         XCTAssertEqual(r, ["2026-11-24:55", "2026-11-25:54"])
     }
 
-    // MARK: pauses (docs/PLAN_PAUSAS.md phase 2)
+    // MARK: pauses (docs/historial/PLAN_PAUSAS.md phase 2)
 
     private func paused(_ events: [PauseEvent], active: Double? = nil, minutes: Int = 30) -> [String: Any] {
         var s = session(minutes: minutes)

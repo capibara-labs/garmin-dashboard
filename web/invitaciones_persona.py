@@ -1,4 +1,4 @@
-"""Invitations to a group sent to a person found by search (docs/PLAN_USUARIOS.md U3). Pure logic, no routes (`invitar_persona.py` has them).
+"""Invitations to a group sent to a person found by search (docs/historial/PLAN_USUARIOS.md U3). Pure logic, no routes (`invitar_persona.py` has them).
 
 Rules (all enforced here, server-side):
 - Anyone who is a member can invite (the same people who can create the group's link).

@@ -1,4 +1,4 @@
-"""`POST /api/uso`: cuántas veces al día se abre la app (y si es instalada: `app`), a qué pantallas se entra y qué notificaciones se tocan (docs/PLAN_USO.md).
+"""`POST /api/uso`: cuántas veces al día se abre la app (y si es instalada: `app`), a qué pantallas se entra y qué notificaciones se tocan (docs/historial/PLAN_USO.md).
 
 Guarda solo contadores en `uso_diario` (persona, día local, evento, veces): sin hora, IP, navegador ni texto. Lo manda `site/uso.js` con
 sendBeacon y `site/sw.js` al tocar una notificación. Solo con sesión, sin CSRF (es un beacon), cuerpo máximo 256 B, tope por persona;

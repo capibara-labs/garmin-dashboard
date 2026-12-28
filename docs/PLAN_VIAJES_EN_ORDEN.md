@@ -2,7 +2,7 @@
 
 Platicado con Pedro el 2026-12-25. **Reglas y distancias acordadas; se construye apagado para todos.** Muestras: los cuatro mapas
 (https://claude.ai/artifact/HkDLJxUxpnwijUpnQjg84g) y Baja a detalle (https://claude.ai/artifact/SVcdL729C664aVB41PnJrQ).
-Reemplaza a `docs/PLAN_NIVELES_RUTAS.md`: ni niveles ni km por persona × integrantes.
+Reemplaza a `docs/historial/PLAN_NIVELES_RUTAS.md`: ni niveles ni km por persona × integrantes.
 
 ## Problema
 

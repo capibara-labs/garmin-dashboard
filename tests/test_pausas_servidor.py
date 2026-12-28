@@ -1,4 +1,4 @@
-"""Pauses phase 1: the server counts workout time without manual pauses (docs/PLAN_PAUSAS.md)."""
+"""Pauses phase 1: the server counts workout time without manual pauses (docs/historial/PLAN_PAUSAS.md)."""
 import json
 
 

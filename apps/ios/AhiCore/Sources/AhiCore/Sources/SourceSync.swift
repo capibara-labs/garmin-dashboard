@@ -8,7 +8,7 @@ public struct NewActivity: Equatable {
     public init(_ type: String, _ km: Double) { self.type = type; self.km = km }
 }
 
-/// The server asking every app to read the last `days` days again (`releer` in the upload answer; docs/PLAN_PAUSAS.md).
+/// The server asking every app to read the last `days` days again (`releer` in the upload answer; docs/historial/PLAN_PAUSAS.md).
 public struct RescanRequest: Equatable {
     public var id: Int
     public var days: Int

@@ -1,4 +1,4 @@
-"""chat_mensajes: foto opcional (clave del objeto, ancho, alto) (docs/PLAN_FOTOS_CHAT.md)
+"""chat_mensajes: foto opcional (clave del objeto, ancho, alto) (docs/historial/PLAN_FOTOS_CHAT.md)
 
 Revision ID: 0049
 Revises: 0048

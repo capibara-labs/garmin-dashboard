@@ -1,4 +1,4 @@
-"""M1 de menciones (docs/PLAN_MENCIONES.md): fichas `@{id}`, lectura con nombres y posiciones UTF-16, push propia que atraviesa el silencio."""
+"""M1 de menciones (docs/historial/PLAN_MENCIONES.md): fichas `@{id}`, lectura con nombres y posiciones UTF-16, push propia que atraviesa el silencio."""
 import io
 import json
 import zipfile

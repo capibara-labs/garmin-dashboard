@@ -1,4 +1,4 @@
-"""Trips that started BEFORE the levels (docs/PLAN_NIVELES_RUTAS.md) keep measuring the route as it was: the km below are today's old values,
+"""Trips that started BEFORE the levels (docs/historial/PLAN_NIVELES_RUTAS.md) keep measuring the route as it was: the km below are today's old values,
 written here as fixtures so the test keeps passing after the yaml changes. These rows carry no `km_ruta` (that is what «from before» means)."""
 from datetime import date
 

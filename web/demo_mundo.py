@@ -1,4 +1,4 @@
-"""The demo world for the store reviewers (docs/PLAN_TIENDAS.md, R1).
+"""The demo world for the store reviewers (docs/historial/PLAN_TIENDAS.md, R1).
 
 One reviewer account (`Settings.revisor_correo`, always a `.test` address that cannot receive mail) plus four invented people
 (`@demo.test`) in their own group, with plan, runs, chat, photos, group trip, prizes and feed comments. Everything is built

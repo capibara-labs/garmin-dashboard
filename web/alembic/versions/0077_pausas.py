@@ -1,4 +1,4 @@
-"""actividades_manuales: pause seconds reported by the phone sources (docs/PLAN_PAUSAS.md)
+"""actividades_manuales: pause seconds reported by the phone sources (docs/historial/PLAN_PAUSAS.md)
 
 Revision ID: 0077
 Revises: 0076

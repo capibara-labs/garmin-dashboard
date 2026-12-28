@@ -1,4 +1,4 @@
-"""How long every route of the ladder takes, for groups of 1 to 6 with mixed paces (docs/PLAN_NIVELES_RUTAS.md, «Ritmos de referencia»).
+"""How long every route of the ladder takes, for groups of 1 to 6 with mixed paces (docs/historial/PLAN_NIVELES_RUTAS.md, «Ritmos de referencia»).
 Weekly km per person: running 6 / 10 / 20 (low, normal, high), walking 3 / 5 / 8. Nobody idle. Fixed numbers: the exact weeks from the km the
 catalog gives, plus a seeded simulation with good and bad weeks (same method as the prototype that agreed these numbers)."""
 import random

@@ -156,7 +156,7 @@ def simulador_pagina(request: Request, usuario=Depends(actual), settings=Depends
 
 @router.get("/admin/uso")
 def uso_pagina(request: Request, usuario=Depends(actual), db: Session = Depends(get_db), settings=Depends(get_settings)):
-    """Cuánto y cómo se usa la app (docs/PLAN_USO.md): solo contadores por persona anónima («Persona N», «tú» el admin); sin correos ni nombres."""
+    """Cuánto y cómo se usa la app (docs/historial/PLAN_USO.md): solo contadores por persona anónima («Persona N», «tú» el admin); sin correos ni nombres."""
     admin = admin_de(usuario, settings)
     hoy = hora.hoy_de(request.app.state.reloj, crudo_de(db, admin))
     return render(request, "admin_uso.html", atleta=admin, pref="", r=uso.resumen(db, hoy, uso.dias_de(request.query_params.get("dias")), admin.id),

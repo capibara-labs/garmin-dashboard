@@ -29,7 +29,7 @@ caracteres y los compara con `tests/js_estilo_base.json` (la foto de hoy). Falla
 un archivo nuevo trae alguno; al bajar, se actualiza la base en el mismo commit. Los catálogos de dibujos van en una
 lista de excepciones dentro de la prueba. La regla de arriba se agrega a AGENTS.md § 4 (dos renglones).
 
-**J2. `viaje_mapa.js`** — se hace dentro de `docs/PLAN_MAPA.md` fase M1 (es el archivo que más se va a tocar).
+**J2. `viaje_mapa.js`** — se hace dentro de `docs/historial/PLAN_MAPA.md` fase M1 (es el archivo que más se va a tocar).
 
 **J3. `viaje.js` y `viaje_pasaporte.js`** — después de M3 del mapa (ya sin los modos de zoom, queda menos que reescribir).
 

@@ -119,7 +119,7 @@ def _km_antes_vale(antes, km) -> bool:
 
 
 def _llegada_vale(x, estado: str) -> bool:
-    """`llegada` of a Tu viaje card (docs/PLAN_LLEGADA.md): {id, ruta, ruta_id, sentido, veces, sello, href_pasaporte, premios}; no dates, no place ids."""
+    """`llegada` of a Tu viaje card (docs/historial/PLAN_LLEGADA.md): {id, ruta, ruta_id, sentido, veces, sello, href_pasaporte, premios}; no dates, no place ids."""
     base = {"id", "ruta", "ruta_id", "sentido", "veces", "sello", "href_pasaporte", "premios"}
     # an ordered trip (Baja California, B4) adds the scene of the place it reaches (`llegada-<place>`, a drawing id; never a date or a person)
     if not isinstance(x, dict) or set(x) - {"escena", "meta", "href_viaje", "fin"} != base or estado == "invitar":

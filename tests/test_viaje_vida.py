@@ -1,4 +1,4 @@
-"""Map life (docs/PLAN_MAPA.md): `reacciones` and `vida` of a country's yaml, their validation, which extras each map shows and what the
+"""Map life (docs/historial/PLAN_MAPA.md): `reacciones` and `vida` of a country's yaml, their validation, which extras each map shows and what the
 screen gets."""
 import copy
 import json

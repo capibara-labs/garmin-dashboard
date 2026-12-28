@@ -17,7 +17,7 @@ const CORREDOR = (() => {
     return n;
   };
 
-  // ══ Dos cuerpos y vestuario (docs/PLAN_VESTUARIO.md 6a–6d) ══
+  // ══ Dos cuerpos y vestuario (docs/historial/PLAN_VESTUARIO.md 6a–6d) ══
   // `monito` (el cabezón de siempre, Hoy/mapa/grupo) y `figura` (cabeza chica, cuello, brazos y piernas largos: «Mi monito»; 5 cabezas de alto).
   // Los dos comparten el catálogo de cosas de vestuario.js: cada cosa se dibuja una vez en el marco de su parte del cuerpo y cada cuerpo dice dónde está cada marco.
   // Sin vestuario.js (no llegó) el monito sale igual, sin cosas.

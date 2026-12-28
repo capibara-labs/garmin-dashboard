@@ -1,5 +1,5 @@
 {
-  "comment": "Single source of the GPS outing numbers (docs/PLAN_GPS.md, sections 2 and 7). Edit here, then run scripts/gps_rules.py; the server serves `rules` at GET /api/app/gps. Bump `version` with every change of a value. Times in ms, distances in m, speeds in m/s, paces in s/km. Apps ignore a served value outside min..max and keep their default.",
+  "comment": "Single source of the GPS outing numbers (docs/historial/PLAN_GPS.md, sections 2 and 7). Edit here, then run scripts/gps_rules.py; the server serves `rules` at GET /api/app/gps. Bump `version` with every change of a value. Times in ms, distances in m, speeds in m/s, paces in s/km. Apps ignore a served value outside min..max and keep their default.",
   "version": 2,
   "rules": {
     "max_accuracy_m": {

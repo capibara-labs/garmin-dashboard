@@ -1,4 +1,4 @@
-"""A group trip starts with what each member has done this week (docs/PLAN_NIVELES_RUTAS.md, T1): Monday 00:00 local to now, only since they
+"""A group trip starts with what each member has done this week (docs/historial/PLAN_NIVELES_RUTAS.md, T1): Monday 00:00 local to now, only since they
 joined the group, never what already counted in another trip of the group, never more than one week."""
 from datetime import datetime
 

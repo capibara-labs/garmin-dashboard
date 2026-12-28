@@ -1,4 +1,4 @@
-"""Prizes per zone (docs/PLAN_BAILES.md): three dances, a pet and the gold zone stamp. Pure: thresholds come from `viaje/<zone>.yaml`."""
+"""Prizes per zone (docs/historial/PLAN_BAILES.md): three dances, a pet and the gold zone stamp. Pure: thresholds come from `viaje/<zone>.yaml`."""
 from functools import lru_cache
 
 from viaje import cargar
@@ -60,7 +60,7 @@ def siguiente(zona: str, km: float) -> dict | None:
 
 
 def puntos_para(zona: str) -> dict:
-    """{prize key: points it needs}: one rule for every zone type (docs/PLAN_RUTAS_CAMINATA.md): dances at points 1, 2, 3 and the pet at the 4th.
+    """{prize key: points it needs}: one rule for every zone type (docs/historial/PLAN_RUTAS_CAMINATA.md): dances at points 1, 2, 3 and the pet at the 4th.
     What a point is depends on the zone (camino: each of its `puntos`, which must be at least 4; region: each distinct route finished).
     An ordered trip has its own table (`POR_SELLOS`): points = distinct stamps."""
     if zona in POR_SELLOS:
