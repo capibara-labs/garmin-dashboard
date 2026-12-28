@@ -117,7 +117,7 @@ const POSTAL_HOY = (() => {
       dentro.hidden = !desplegada;
       resumen.parentNode.classList.toggle("ph-abierta", desplegada);
     });
-    return h("section", { class: `ph-card ancha ph-varias${desplegada ? " ph-abierta" : ""}` }, resumen, dentro, quita);
+    return h("section", { class: `ph-card ancha${desplegada ? " ph-abierta" : ""}` }, resumen, dentro, quita);
   };
   /** The dot of «new» only hides: nothing is rebuilt and the card keeps its height and its focus. */
   function actualizarPuntos() {
