@@ -230,7 +230,7 @@ def test_postcards_that_came_move_into_the_card_and_leave_hoy(web_ctx):
     salida = {"ui": {"postales": list(cartas)}}
     with web_ctx.sesiones() as db:
         calculo._ui_mientras(db, uid, salida, HOY, "es")
-    assert salida["ui"]["mientras"]["filas"] == ["Te llegaron 2 postales"] and salida["ui"]["mientras"]["todo"] is True
+    assert salida["ui"]["mientras"]["filas"] == ["Te llegaron 2 postales: Mérida y Progreso"] and salida["ui"]["mientras"]["todo"] is True
     assert salida["ui"]["postales"] == [cartas[2]]   # the opened one stays where it was
     corta = {"ui": {"postales": cartas[:1]}}
     with web_ctx.sesiones() as db:   # under three days nothing moves
@@ -285,3 +285,11 @@ def test_a_long_absence_card_counts_only_up_to_yesterday_and_names_today(web_ctx
     m = datos(cl)["ui"]["mientras"]
     assert [f.split(" · ")[0] for f in m["filas"]] == ["Llegaste a Izamal"]
     assert m["todo"] is True and m["hoy"] == HOY.isoformat()
+
+
+def test_the_postcards_row_names_the_first_two():
+    from web import mientras
+    lugares = [{"lugar": x} for x in ("Mérida", "Uxmal", "Izamal", "Progreso")]
+    assert mientras._fila_postales(lugares, "es") == "Te llegaron 4 postales: Mérida, Uxmal y 2 más"
+    assert mientras._fila_postales(lugares, "en") == "4 postcards came: Mérida, Uxmal and 2 more"
+    assert mientras._fila_postales([{"lugar": ""}, {"lugar": "x"}], "es") == "Te llegaron 2 postales"

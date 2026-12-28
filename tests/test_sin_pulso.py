@@ -28,7 +28,7 @@ def test_a_long_run_with_no_pulse_is_told_to_its_owner(web_ctx):
     uid, cl = listo(web_ctx)
     add(web_ctx, uid)
     note = data(cl)["sin_pulso"]
-    assert note["filas"] == ["Tu corrida de 11.7 km no se sumó porque llegó sin pulso. Revisa el permiso de pulso en tu app de salud."]
+    assert note["filas"] == ["Tu corrida de 11.7 km no se sumó porque llegó sin pulso. Revisa el permiso de pulso en tu app de salud. Si sales sin reloj, grábala con ▶ en esta app y sí cuenta."]
     assert data(cl)["avisos"]["sin_pulso"]   # the fingerprint that ✕ stores
     assert "10" not in str(note)   # never the limit
 

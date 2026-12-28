@@ -151,12 +151,18 @@ def postales_sin_abrir(cartas: list) -> list[dict]:
 
 
 def _fila_postales(cartas: list, idioma: str) -> str | None:
-    """One row about the postcards that came: «Te llegó una postal: Mérida» or «Te llegaron 3 postales»."""
+    """One row about the postcards that came: «Te llegó una postal: Mérida», «Te llegaron 2 postales: Mérida y Uxmal» or «Te llegaron 4 postales:
+    Mérida, Uxmal y 2 más» (the first two named)."""
     if not cartas:
         return None
+    lugares = [c.get("lugar") or "" for c in cartas]
     if len(cartas) == 1:
-        return i18n.t("mientras.postal_una", idioma, lugar=cartas[0].get("lugar") or "")
-    return i18n.t("mientras.postales_n", idioma, n=len(cartas))
+        return i18n.t("mientras.postal_una", idioma, lugar=lugares[0])
+    if not all(lugares[:2]):
+        return i18n.t("mientras.postales_sin_lugar", idioma, n=len(cartas))
+    if len(cartas) == 2:
+        return i18n.t("mientras.postales_dos", idioma, a=lugares[0], b=lugares[1])
+    return i18n.t("mientras.postales_n", idioma, n=len(cartas), a=lugares[0], b=lugares[1], mas=len(cartas) - 2)
 
 
 def _de_larga_ausencia(db: Session, uid: int, anterior: date, hoy: date, idioma: str, unidad: str, pasadas: list, recientes: list,
