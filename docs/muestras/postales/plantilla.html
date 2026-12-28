@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postales del viaje</title>
+<meta name="claude:search" content="Muestra de postales virtuales para una app de correr. Seis postales de Yucatán, Holanda y el Camino Primitivo: cada una abre con un dibujo animado y un mensaje a mano, y al deslizar aparecen tres fotos reales con la historia del lugar. Se puede ver con un corredor o con un grupo.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap">
+<style>
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 var(--font-sans); overflow-x: clip; }
+.ancho { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+header { padding: 28px 0 8px; }
+h1 { font-size: clamp(30px, 6vw, 42px); line-height: 1.05; margin: 0 0 8px; font-weight: 700; text-wrap: balance; }
+header p { margin: 0 0 16px; color: var(--ink-2); max-width: 56ch; }
+.modo { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 4px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-height: 44px; }
+button:focus-visible, a:focus-visible, .pista:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.modo button { padding: 0 18px; border-radius: 999px; }
+.modo [aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+h2 { font-size: 22px; line-height: 1.2; margin: 32px 0 12px; font-weight: 600; }
+.par { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; }
+.postal { --papel: #fdf6e6; --tinta: #2b3358; --suave: #5b5f78; background: var(--papel); color: var(--tinta); border-radius: 14px; padding: 10px 10px 4px; box-shadow: 0 10px 28px rgba(0, 0, 0, .22); max-width: 500px; width: 100%; margin: 0 auto; }
+.pista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 6px; }
+.pista::-webkit-scrollbar { display: none; }
+.hoja { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; margin: 0; }
+.marco { position: relative; aspect-ratio: 400 / 390; overflow: hidden; border-radius: 6px; background: #d9cfb8; }
+.marco svg, .marco img { display: block; width: 100%; height: 100%; }
+.marco img { object-fit: cover; }
+.lugar { position: absolute; left: 14px; top: 12px; margin: 0; padding: 4px 12px; border-radius: 8px; background: var(--papel); color: var(--tinta); font-size: 20px; line-height: 1.3; font-weight: 700; }
+.txt { padding: 12px 6px 4px; flex: 1; display: flex; flex-direction: column; }
+.txt h3 { font-size: 17px; line-height: 1.25; margin: 0 0 4px; font-weight: 600; }
+.txt p { margin: 0; font-size: 15px; line-height: 1.5; }
+.txt .cred { margin-top: auto; padding-top: 8px; font-size: 13px; color: var(--suave); }
+.cred a { color: inherit; }
+.carta { flex-direction: row; gap: 12px; }
+.mano { flex: 1; font: 600 25px/1.2 Caveat, "Bradley Hand", cursive !important; }
+.mano { display: grid; }
+.mano > span { grid-area: 1 / 1; }
+.mano .oculto { visibility: hidden; }
+.mano b { display: block; margin-top: 6px; font-weight: 600; }
+.sello { flex: none; width: 92px; height: 108px; }
+.pie { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 4px; }
+.pie button { padding: 0 10px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.pie button:disabled { opacity: .3; cursor: default; }
+.sig { text-align: right; min-width: 9.5em; }
+.puntos { display: flex; gap: 7px; }
+.puntos i { width: 9px; height: 9px; border-radius: 50%; background: #cbbf9f; }
+.puntos .on { background: var(--tinta); }
+footer { padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="ancho">
+  <header>
+    <h1>Postales del viaje</h1>
+    <p>Al llegar a un lugar se abre su postal: primero el dibujo con tu monito y, al deslizar, tres fotos reales con su historia.</p>
+    <div class="modo" role="group" aria-label="Quién viaja">
+      <button type="button" id="solo" aria-pressed="true">Viaje solo</button>
+      <button type="button" id="grupo" aria-pressed="false">En grupo</button>
+    </div>
+  </header>
+  <main id="zonas"></main>
+  <footer>Muestra. Los amigos del grupo son inventados. Las fotos son de Wikimedia Commons, recortadas para caber; cada una lleva su autor y su licencia.</footer>
+</div>
+<script src="vestuario.js"></script>
+<script src="corredor.js"></script>
+<script src="escenas.js"></script>
+<script>
+// Keeps each scene background so it can be painted without the player's text, seal and confetti.
+const SCENES = {};
+ESCENAS.registrar = (id, scene) => { SCENES[id] = scene; };
+</script>
+<script src="escenas_yucatan.js"></script>
+<script src="escenas_holanda.js"></script>
+<script src="escenas_camino_primitivo.js"></script>
+<script>
+{
+const CREDITS = /*CREDITS*/{};
+const YUC = ["hamaca", "playera_amarilla", "huaraches"];
+const CAMINO = ["mochila", "botas", "baston", "torrecita"];
+const ZONES = [
+  { name: "Yucatán", places: [
+    { id: "izamal", scene: "salida-izamal", name: "Izamal", km: 40, from: "Mérida", wear: YUC,
+      note: "Aquí casi todo está pintado de amarillo.",
+      photos: [
+        ["Un convento sobre una pirámide", "Los franciscanos lo construyeron a mediados del siglo XVI encima de un templo maya, y usaron sus piedras. El papa Juan Pablo II lo visitó en 1993."],
+        ["La ciudad amarilla", "Las casas del centro comparten el mismo color ocre. Se recorre a pie o en calesa, por calles empedradas."],
+        ["Desde lo alto de Kinich Kakmó", "Es una pirámide enorme en plena ciudad y se puede subir. Al fondo se asoma el convento."],
+      ] },
+    { id: "chichen", scene: "llegada-chichen_itza", name: "Chichén Itzá", km: 50, from: "Mérida", wear: [...YUC, "pin_kukulkan"],
+      note: "¡Vi bajar a la serpiente por la pirámide!",
+      photos: [
+        ["El Castillo, templo de Kukulkán", "Cerca de los equinoccios, la luz y la sombra dibujan una serpiente que baja por la escalinata hasta su cabeza de piedra."],
+        ["El Caracol", "Le dicen así por la escalera de caracol que tiene adentro. Se cree que los mayas observaban el cielo desde su torre redonda."],
+        ["Templo de los Guerreros", "Al frente tiene hileras de columnas con guerreros tallados. Antes sostenían un gran techo."],
+      ] } ] },
+  { name: "Holanda", places: [
+    { id: "kinderdijk", scene: "salida-kinderdijk", name: "Kinderdijk", km: 40, from: "La Haya", wear: ["playera_rayas", "bufanda_delft", "zuecos"],
+      note: "Conté 19 molinos junto al agua.",
+      photos: [
+        ["Molinos para no inundarse", "Esta tierra está más baja que el río. Desde alrededor de 1740, los molinos sacaban el agua para mantenerla seca."],
+        ["Gigantes del viento", "Quedan 19 y son Patrimonio de la Humanidad desde 1997. Cuando soplaba el viento, las aspas movían la rueda que subía el agua."],
+        ["La casa del molinero", "Adentro vivían familias enteras. Una leyenda cuenta que, tras la inundación de 1421, un gato mantuvo a flote la cuna de un bebé."],
+      ] },
+    { id: "giethoorn", scene: "salida-giethoorn", name: "Giethoorn", km: 60, from: "La Haya", wear: ["playera_rayas", "botas_hule", "gorra_tulipan"],
+      note: "Aquí la calle es de agua. ¡Hasta los patos tienen prisa!",
+      photos: [
+        ["El pueblo de los canales", "En la parte vieja casi no hay calles para coches: se anda a pie, en bici o en barquita."],
+        ["Canales hechos a mano", "Nacieron de sacar turba, una tierra que se quemaba para calentarse. Al excavar quedaron zanjas llenas de agua."],
+        ["Más de 150 puentecitos", "Muchos llevan a una sola casa. Se cuenta que el nombre viene de los cuernos de cabra que hallaron los primeros pobladores."],
+      ] } ] },
+  { name: "Camino de Santiago", places: [
+    { id: "lugo", scene: "salida-lugo", name: "Lugo", km: 212, from: "Oviedo", wear: CAMINO,
+      note: "Di la vuelta por arriba de la muralla romana.",
+      photos: [
+        ["Una muralla romana completa", "Los romanos la levantaron hacia el siglo III. Rodea todo el centro con poco más de 2 km."],
+        ["Torre tras torre", "Conserva 71 torres y tiene diez puertas. Se puede caminar por arriba, y es Patrimonio de la Humanidad desde el año 2000."],
+        ["La catedral", "Queda dentro de la muralla, y el Camino Primitivo pasa junto a ella rumbo a Santiago."],
+      ] },
+    { id: "santiago", scene: "salida-santiago", name: "Santiago", km: 313, from: "Oviedo", wear: ["capa", ...CAMINO, "concha", "tubo_compostela", "sombrero"],
+      note: "¡Llegué a la plaza! Ya soy peregrino.",
+      photos: [
+        ["La fachada del Obradoiro", "Se terminó en 1750 y es el final del camino. En la plaza, los peregrinos se sientan a mirarla y a descansar."],
+        ["El botafumeiro", "Es un incensario gigante que cuelga del techo. Ocho personas jalan la cuerda, y cruza la nave a unos 68 km por hora."],
+        ["Las torres sobre los tejados", "La catedral guarda, según la tradición, los restos del apóstol Santiago. Por eso se camina hasta aquí desde hace unos mil años."],
+      ] } ] },
+];
+const FRIENDS = [["Ana", "var(--viaje-g8)"], ["Luis", "var(--viaje-g5)"]];
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FLOOR = 372, RUN_MS = 1500, PARTY_MS = 4200, SCENE_MS = 6400;
+let group = false;
+
+const photoSlide = (place, [title, text], index) => {
+  const key = place.id + (index + 1);
+  const credit = CREDITS[key];
+  return `<figure class="hoja" aria-label="Foto ${index + 1} de 3">
+    <div class="marco"><img src="fotos/${key}.jpg" alt="${place.name}: ${title}" loading="lazy"></div>
+    <figcaption class="txt"><h3>${title}</h3><p>${text}</p>
+      <p class="cred">Foto: <a href="${credit.page}" target="_blank" rel="noopener">${credit.by}</a> · ${credit.lic}</p></figcaption></figure>`;
+};
+const stamp = (place) => `<svg class="sello" viewBox="0 0 92 108" role="img" aria-label="${place.km} km">
+  <rect x="3" y="3" width="86" height="102" rx="3" fill="#fffdf9" stroke="#c9b98f" stroke-width="2" stroke-dasharray="5 3"/>
+  <rect x="11" y="11" width="70" height="86" fill="#2b3358"/>
+  <text x="46" y="56" text-anchor="middle" font-size="30" font-weight="700" fill="#f7b538">${place.km}</text>
+  <text x="46" y="76" text-anchor="middle" font-size="15" font-weight="600" fill="#fffdf9">km</text></svg>`;
+const message = (place) => [
+  `¡Ya llegamos a ${place.name}! Llevamos ${place.km} km desde ${place.from}. <b>Pedro, Ana y Luis</b>`,
+  `¡Ya llegué a ${place.name}! ${place.note} Llevo ${place.km} km desde ${place.from}. <b>Pedro</b>`,
+].map((text, index) => `<span${(index === 0) === group ? "" : ' class="oculto" aria-hidden="true"'}>${text}</span>`).join("");
+const card = (place) => `<article class="postal" id="${place.id}" aria-label="Postal de ${place.name}">
+  <div class="pista" tabindex="0" role="group" aria-label="Dibujo y fotos de ${place.name}">
+    <div class="hoja"><div class="marco"><div class="dibujo"></div><p class="lugar">${place.name}</p></div>
+      <div class="txt carta"><p class="mano"></p>${stamp(place)}</div></div>
+    ${place.photos.map((photo, index) => photoSlide(place, photo, index)).join("")}
+  </div>
+  <div class="pie"><button type="button" class="ant" aria-label="Anterior">‹</button>
+    <div class="puntos" aria-hidden="true">${"<i></i>".repeat(4)}</div><button type="button" class="sig"></button></div></article>`;
+
+document.getElementById("zonas").innerHTML = ZONES.map((zone) =>
+  `<section><h2>${zone.name}</h2><div class="par">${zone.places.map(card).join("")}</div></section>`).join("");
+
+/** Builds the drawing of a place and returns its painter: paint(ms). */
+function drawPlace(place, holder) {
+  const svg = ESCENAS.util.el("svg", { viewBox: "0 0 400 390", role: "img", "aria-label": `Dibujo de ${place.name} con el monito` });
+  holder.replaceChildren(svg);
+  const paintScene = SCENES[place.scene](svg, {});
+  const me = { viste: place.wear, yo: true };
+  const runners = group ? [{ color: FRIENDS[0][1] }, me, { color: FRIENDS[1][1] }] : [me];
+  const team = CORREDOR.peloton(svg, runners);
+  const stop = group ? 118 : 88;
+  return (ms) => {
+    const progress = Math.min(1, ms / RUN_MS);
+    const running = progress < 1;
+    const party = !running && ms < PARTY_MS;
+    const hop = running ? Math.abs(Math.sin(ms / 100)) * 4 : party ? Math.abs(Math.sin(ms / 220)) * 12 : 0;
+    paintScene(Math.min(ms, SCENE_MS));
+    team.coloca(-90 + (stop + 90) * ESCENAS.util.suave(progress), FLOOR - hop, 1.6, 1);
+    team.pose(running ? "corre" : "festeja", ms / 100);
+  };
+}
+
+const cards = ZONES.flatMap((zone) => zone.places).map((place) => {
+  const root = document.getElementById(place.id);
+  const track = root.querySelector(".pista");
+  const dots = [...root.querySelectorAll(".puntos i")];
+  const back = root.querySelector(".ant");
+  const next = root.querySelector(".sig");
+  let paint = null, frame = 0;
+  const slide = () => Math.round(track.scrollLeft / track.clientWidth);
+  const go = (index) => track.scrollTo({ left: index * track.clientWidth, behavior: STILL ? "auto" : "smooth" });
+  const sync = () => {
+    const now = slide();
+    dots.forEach((dot, index) => dot.classList.toggle("on", index === now));
+    back.disabled = now === 0;
+    next.textContent = now === 0 ? "Ver fotos reales ›" : now === 3 ? "Volver al dibujo" : "Siguiente ›";
+  };
+  back.addEventListener("click", () => go(slide() - 1));
+  next.addEventListener("click", () => go((slide() + 1) % 4));
+  track.addEventListener("scroll", sync, { passive: true });
+  track.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    go(Math.max(0, Math.min(3, slide() + step)));
+  });
+  const build = () => {
+    cancelAnimationFrame(frame);
+    paint = drawPlace(place, root.querySelector(".dibujo"));
+    paint(SCENE_MS);
+    root.querySelector(".mano").innerHTML = message(place);
+  };
+  const play = () => {
+    if (STILL) return;
+    cancelAnimationFrame(frame);
+    const start = performance.now();
+    const step = (time) => {
+      const ms = Math.max(0, time - start);
+      paint(Math.min(ms, SCENE_MS));
+      if (ms < SCENE_MS) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
+  build();
+  sync();
+  return { root, build, play };
+});
+
+const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+  if (!entry.isIntersecting) return;
+  seen.unobserve(entry.target);
+  cards.find((item) => item.root === entry.target).play();
+}), { threshold: 0.5 });
+cards.forEach((item) => seen.observe(item.root));
+
+const setGroup = (value) => {
+  group = value;
+  document.getElementById("solo").setAttribute("aria-pressed", String(!value));
+  document.getElementById("grupo").setAttribute("aria-pressed", String(value));
+  cards.forEach((item) => {
+    item.build();
+    const box = item.root.getBoundingClientRect();
+    if (box.bottom > 0 && box.top < innerHeight) item.play();
+  });
+};
+document.getElementById("solo").addEventListener("click", () => setGroup(false));
+document.getElementById("grupo").addEventListener("click", () => setGroup(true));
+}
+</script>
+</body>
+</html>

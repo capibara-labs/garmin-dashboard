@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo llega tu postal</title>
+<meta name="claude:search" content="Prototipo interactivo de una app de correr. En un celular simulado se prueban cuatro momentos: empezar un viaje, llegar y recibir una postal, entrar a un grupo y volver a ver la postal desde el pasaporte. La postal abre con un dibujo animado y sigue con fotos reales y la historia del lugar.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap">
+<style>
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 var(--font-sans); overflow-x: clip; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-height: 44px; }
+button:focus-visible, a:focus-visible, .pista:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.todo { max-width: 980px; margin: 0 auto; padding: 24px 12px 40px; display: grid; gap: 20px; }
+h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.08; text-wrap: balance; }
+.intro { margin-top: 8px; color: var(--ink-2); max-width: 52ch; }
+.momentos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.momentos button { background: var(--surface); border-radius: 12px; padding: 8px 14px; text-align: left; font-weight: 600; }
+.momentos [aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.nota { margin-top: 14px; min-height: 6em; max-width: 52ch; }
+.nota b { display: block; font-size: 18px; }
+.cel { position: relative; width: 100%; max-width: 384px; height: 740px; margin: 0 auto; border: 8px solid #0b0f14; border-radius: 38px; background: var(--page); overflow: hidden; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+@media (min-width: 800px) { .todo { grid-template-columns: 1fr 384px; gap: 48px; align-items: center; min-height: 100vh; } .momentos { grid-template-columns: 1fr; max-width: 340px; } }
+.pan { position: absolute; inset: 0; padding: 22px 14px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.pan h2 { font-size: 22px; line-height: 1.2; }
+.caja { background: var(--surface); border-radius: 18px; padding: 14px; }
+.caja p { font-size: 15px; color: var(--ink-2); }
+.gran { background: var(--accent); color: var(--on-accent); font-weight: 600; border-radius: 12px; width: 100%; padding: 0 16px; }
+.mapa { display: block; width: 100%; border-radius: 18px; }
+.mapa text { font: 600 13px var(--font-sans); fill: #fff; paint-order: stroke; stroke: #153a4d; stroke-width: 4px; stroke-linejoin: round; }
+.bloqueo { background: linear-gradient(#1c2150, #7a3f6d 60%, #f08a4b); color: #fff; align-items: center; padding-top: 80px; }
+.bloqueo .hora { font-size: 68px; line-height: 1; font-weight: 300; }
+.push { width: 100%; margin-top: 60px; text-align: left; background: rgba(255, 255, 255, .92); color: #1b2430; border-radius: 18px; padding: 12px 14px; animation: baja .5s both; }
+.push b, .push span { display: block; font-size: 15px; line-height: 1.4; }
+.push small { font-size: 13px; color: #55606e; }
+.llego { text-align: center; padding-top: 18px; }
+.llego h3 { font-size: 22px; line-height: 1.2; margin: 10px 0 4px; }
+.llego .gran { margin-top: 14px; }
+.sobre { width: 190px; margin: 0 auto; display: block; animation: vuela .9s .2s cubic-bezier(.22, 1, .36, 1) both; }
+.fila { display: flex; align-items: center; gap: 10px; }
+.fila > div { flex: 1; }
+.fila .sobre { width: 54px; margin: 0; animation: none; }
+.fila b { display: block; line-height: 1.3; }
+.chico { padding: 0 14px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.quita { width: 44px; font-size: 20px; color: var(--muted); }
+.msj { align-self: flex-start; background: var(--surface); border-radius: 14px; padding: 8px 12px; font-size: 15px; max-width: 85%; }
+.msj b { display: block; font-size: 13px; }
+.msj.yo { align-self: flex-end; background: var(--accent-bg); }
+.sellos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sellos button { padding: 6px; border-radius: 16px; background: var(--surface); font-size: 14px; font-weight: 600; }
+.tinta { display: block; width: 104px; height: 104px; margin: 4px auto 6px; border-radius: 50%; border: 4px solid var(--accent); padding: 3px; transform: rotate(-7deg); }
+.tinta svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.falta { border: 3px dashed var(--axis); display: grid; place-items: center; color: var(--muted); font-size: 14px; transform: none; }
+.abierta { position: absolute; inset: 0; background: rgba(8, 14, 20, .82); display: flex; flex-direction: column; padding: 8px; animation: aparece .2s both; z-index: 2; }
+.barra { display: flex; justify-content: space-between; align-items: center; color: #fff; padding-left: 6px; font-size: 15px; }
+.barra button { width: 44px; font-size: 22px; }
+.postal { --papel: #fdf6e6; --tinta: #2b3358; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--papel); color: var(--tinta); border-radius: 14px; padding: 8px 8px 2px; animation: sube .45s cubic-bezier(.22, 1, .36, 1) both; }
+.pista { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 6px; }
+.pista::-webkit-scrollbar { display: none; }
+.hoja { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; margin: 0; height: 100%; }
+.marco { position: relative; flex: none; aspect-ratio: 400 / 390; overflow: hidden; border-radius: 6px; background: #d9cfb8; }
+.marco svg, .marco img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.marco button { display: block; width: 100%; height: 100%; padding: 0; }
+.lugar { position: absolute; left: 12px; top: 10px; padding: 3px 11px; border-radius: 8px; background: var(--papel); font-size: 19px; font-weight: 700; pointer-events: none; }
+.txt { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 4px 4px; display: flex; flex-direction: column; }
+.txt h3 { font-size: 17px; line-height: 1.25; margin-bottom: 4px; }
+.txt p { font-size: 15px; line-height: 1.45; }
+.txt .cred { margin-top: auto; padding-top: 6px; font-size: 13px; color: #5b5f78; }
+.cred a { color: inherit; }
+.carta { flex-direction: row; gap: 10px; }
+.mano { flex: 1; font: 600 23px/1.18 Caveat, "Bradley Hand", cursive !important; }
+.mano b { display: block; margin-top: 6px; font-weight: 600; }
+.timbre { flex: none; width: 82px; height: 96px; }
+.cuento { padding: 10px 8px; }
+.cuento h3 { font-size: 21px; margin-bottom: 8px; }
+.cuento p { font-size: 16px; line-height: 1.55; margin-bottom: 12px; }
+.pie { flex: none; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; }
+.pie button { font-size: 15px; font-weight: 600; border-radius: 10px; padding: 0 8px; }
+.pie button:disabled { opacity: .3; cursor: default; }
+.sig { min-width: 9.5em; text-align: right; }
+.puntos { display: flex; gap: 6px; }
+.puntos i { width: 8px; height: 8px; border-radius: 50%; background: #cbbf9f; }
+.puntos .on { background: var(--tinta); }
+.pequeno { font-size: 14px; color: var(--muted); }
+@keyframes baja { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes vuela { from { transform: translate(-260px, -160px) rotate(-50deg) scale(.4); opacity: 0; } }
+@keyframes sube { from { transform: translateY(60px); opacity: 0; } }
+@keyframes aparece { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="todo">
+  <div>
+    <h1>Cómo llega tu postal</h1>
+    <p class="intro">Es una sola postal y nunca se abre sola. Elige un momento y pica dentro del celular.</p>
+    <div class="momentos" id="momentos" role="group" aria-label="Momentos"></div>
+    <div class="nota" id="nota" aria-live="polite"></div>
+    <p class="pequeno">Muestra con datos inventados. Las pantallas están simplificadas; el dibujo y el monito son los de la app.</p>
+  </div>
+  <div class="cel" id="cel" role="region" aria-label="Celular de prueba"></div>
+</div>
+<script src="vestuario.js"></script>
+<script src="corredor.js"></script>
+<script src="escenas.js"></script>
+<script>
+// Keeps each scene background so it can be painted without the player's text, seal and confetti.
+const SCENES = {};
+ESCENAS.registrar = (id, scene) => { SCENES[id] = scene; };
+</script>
+<script src="escenas_yucatan.js"></script>
+<script>
+{
+const CREDITS = /*CREDITS*/{};
+const PLACES = {
+  izamal: { scene: "salida-izamal", name: "Izamal", km: 40, day: "27 de diciembre de 2026", wear: ["hamaca", "playera_amarilla", "huaraches"],
+    note: "Aquí casi todo está pintado de amarillo.",
+    photos: [
+      ["Un convento sobre una pirámide", "Los franciscanos lo construyeron a mediados del siglo XVI encima de un templo maya, y usaron sus piedras."],
+      ["La ciudad amarilla", "Las casas del centro comparten el mismo color ocre. Se recorre a pie o en calesa, por calles empedradas."],
+      ["Desde lo alto de Kinich Kakmó", "Es una pirámide enorme en plena ciudad y se puede subir. Al fondo se asoma el convento."]],
+    story: [
+      "Mucho antes de que llegaran los españoles, Izamal ya era una ciudad maya importante. La gente viajaba hasta aquí para visitar los templos de Itzamná y de Kinich Kakmó, un dios ligado al sol. Varias de sus pirámides siguen de pie entre las casas.",
+      "A mediados del siglo XVI, los franciscanos levantaron su convento encima de uno de esos templos. Por eso queda en alto, y por eso en sus muros hay piedras talladas por los mayas. Su atrio, rodeado de arcos, es uno de los más grandes de América. El papa Juan Pablo II estuvo ahí en 1993.",
+      "Si un día vas: sube a Kinich Kakmó cuando baja el sol, da una vuelta en calesa y busca los dibujos mayas en las piedras del convento."] },
+  chichen: { scene: "llegada-chichen_itza", name: "Chichén Itzá", km: 50, day: "6 de noviembre de 2026", wear: ["hamaca", "playera_amarilla", "huaraches", "pin_kukulkan"],
+    note: "¡Vi bajar a la serpiente por la pirámide!",
+    photos: [
+      ["El Castillo, templo de Kukulkán", "Cerca de los equinoccios, la luz y la sombra dibujan una serpiente que baja por la escalinata hasta su cabeza de piedra."],
+      ["El Caracol", "Le dicen así por la escalera de caracol que tiene adentro. Se cree que los mayas observaban el cielo desde su torre redonda."],
+      ["Templo de los Guerreros", "Al frente tiene hileras de columnas con guerreros tallados. Antes sostenían un gran techo."]],
+    story: [
+      "Chichén Itzá fue una de las ciudades más poderosas del mundo maya, hace unos mil años. Su nombre quiere decir «en la boca del pozo de los itzaes», por el Cenote Sagrado, donde se arrojaban ofrendas.",
+      "La pirámide guarda un secreto: adentro hay otra más chica y más antigua. Los arqueólogos entraron en los años treinta del siglo pasado y encontraron un trono en forma de jaguar, pintado de rojo.",
+      "Si un día vas: llega temprano, antes del calor. Ya no se puede subir a la pirámide, pero aplaude frente a la escalinata: el eco suena como el canto de un pájaro."] },
+};
+const FRIENDS = ["var(--viaje-g8)", "var(--viaje-g5)"];
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el = ESCENAS.util.el;
+const phone = document.getElementById("cel");
+const FLOOR = 372, RUN_MS = 1500, PARTY_MS = 4200, SCENE_MS = 6400;
+let frame = 0;
+
+/** Runs paint(ms) from 0 to total, or only its last picture with reduced motion. */
+function animate(paint, total) {
+  cancelAnimationFrame(frame);
+  if (STILL) { paint(total); return; }
+  const start = performance.now();
+  const step = () => {
+    const ms = Math.min(total, performance.now() - start);
+    paint(ms);
+    if (ms < total) frame = requestAnimationFrame(step);
+  };
+  paint(0);
+  frame = requestAnimationFrame(step);
+}
+function drawScene(holder, place, inGroup) {
+  const svg = el("svg", { viewBox: "0 0 400 390", "aria-hidden": "true" }, holder);
+  const paintScene = SCENES[place.scene](svg, {});
+  const me = { viste: place.wear, yo: true };
+  const team = CORREDOR.peloton(svg, inGroup ? [{ color: FRIENDS[0] }, me, { color: FRIENDS[1] }] : [me]);
+  const stop = inGroup ? 118 : 88;
+  return (ms) => {
+    const progress = Math.min(1, ms / RUN_MS), running = progress < 1;
+    const hop = running ? Math.abs(Math.sin(ms / 100)) * 4 : ms < PARTY_MS ? Math.abs(Math.sin(ms / 220)) * 12 : 0;
+    paintScene(ms);
+    team.coloca(-90 + (stop + 90) * ESCENAS.util.suave(progress), FLOOR - hop, 1.6, 1);
+    team.pose(running ? "corre" : "festeja", ms / 100);
+  };
+}
+
+const ENVELOPE = `<svg class="sobre" viewBox="0 0 190 124" aria-hidden="true"><rect x="3" y="3" width="184" height="118" rx="10" fill="#fdf6e6" stroke="#cbbf9f" stroke-width="3"/>
+  <path d="M6 10L95 74L184 10" fill="none" stroke="#cbbf9f" stroke-width="4" stroke-linejoin="round"/><circle cx="95" cy="74" r="17" fill="#e0503c"/>
+  <path d="M88 74l5 6 10-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const STAMP = (km) => `<svg class="timbre" viewBox="0 0 92 108" role="img" aria-label="${km} km"><rect x="3" y="3" width="86" height="102" rx="3" fill="#fffdf9" stroke="#c9b98f" stroke-width="2" stroke-dasharray="5 3"/>
+  <rect x="11" y="11" width="70" height="86" fill="#2b3358"/><text x="46" y="56" text-anchor="middle" font-size="30" font-weight="700" fill="#f7b538">${km}</text>
+  <text x="46" y="76" text-anchor="middle" font-size="15" font-weight="600" fill="#fffdf9">km</text></svg>`;
+
+/** Opens the postcard over the current screen; onClose runs when it is closed. */
+function openPostcard(id, inGroup, onClose) {
+  const place = PLACES[id], last = place.photos.length + 1, opener = document.activeElement;
+  const text = inGroup ? `¡Ya llegamos a ${place.name}! Juntamos ${place.km} km desde Mérida. <b>Pedro, Ana y Luis</b>`
+    : `¡Ya llegué a ${place.name}! ${place.note} Llevo ${place.km} km desde Mérida. <b>Pedro</b>`;
+  const photos = place.photos.map(([title, words], index) => {
+    const key = id + (index + 1), credit = CREDITS[key];
+    return `<figure class="hoja"><div class="marco"><img src="fotos/${key}.jpg" alt="${place.name}: ${title}"></div><figcaption class="txt"><h3>${title}</h3><p>${words}</p>
+      <p class="cred">Foto: <a href="${credit.page}" target="_blank" rel="noopener">${credit.by}</a> · ${credit.lic}</p></figcaption></figure>`;
+  }).join("");
+  const layer = document.createElement("div");
+  layer.className = "abierta";
+  layer.setAttribute("role", "dialog");
+  layer.setAttribute("aria-label", `Postal de ${place.name}`);
+  layer.innerHTML = `<div class="barra"><span>${place.day}</span><button type="button" class="cierra" aria-label="Cerrar">✕</button></div>
+    <div class="postal"><div class="pista" tabindex="0" role="group" aria-label="Hojas de la postal">
+      <div class="hoja"><div class="marco"><button type="button" class="dibujo" aria-label="Repetir la animación"></button><p class="lugar">${place.name}</p></div>
+        <div class="txt carta"><p class="mano">${text}</p>${STAMP(place.km)}</div></div>${photos}
+      <div class="hoja"><div class="txt cuento" tabindex="0"><h3>La historia de ${place.name}</h3>${place.story.map((words) => `<p>${words}</p>`).join("")}</div></div></div>
+    <div class="pie"><button type="button" class="ant" aria-label="Anterior">‹</button><div class="puntos" aria-hidden="true">${"<i></i>".repeat(last + 1)}</div><button type="button" class="sig"></button></div></div>`;
+  phone.append(layer);
+  const track = layer.querySelector(".pista"), back = layer.querySelector(".ant"), next = layer.querySelector(".sig"), drawing = layer.querySelector(".dibujo");
+  const dots = [...layer.querySelectorAll(".puntos i")];
+  const now = () => Math.round(track.scrollLeft / track.clientWidth);
+  const go = (index) => track.scrollTo({ left: Math.max(0, Math.min(last, index)) * track.clientWidth, behavior: STILL ? "auto" : "smooth" });
+  const sync = () => {
+    const slide = now();
+    dots.forEach((dot, index) => dot.classList.toggle("on", index === slide));
+    back.disabled = slide === 0;
+    next.textContent = slide === 0 ? "Ver fotos reales ›" : slide === last ? "Volver al dibujo" : slide === last - 1 ? "Leer la historia ›" : "Siguiente ›";
+  };
+  const close = () => {
+    cancelAnimationFrame(frame);
+    layer.remove();
+    if (opener && opener.isConnected) opener.focus();
+    if (onClose) onClose();
+  };
+  const paint = drawScene(drawing, place, inGroup);
+  drawing.addEventListener("click", () => animate(paint, SCENE_MS));
+  back.addEventListener("click", () => go(now() - 1));
+  next.addEventListener("click", () => go(now() === last ? 0 : now() + 1));
+  track.addEventListener("scroll", sync, { passive: true });
+  layer.querySelector(".cierra").addEventListener("click", close);
+  layer.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (step) { event.preventDefault(); go(now() + step); }
+  });
+  sync();
+  animate(paint, SCENE_MS);
+  layer.querySelector(".cierra").focus({ preventScroll: true });
+}
+
+const ROAD = "M56 82C100 60 128 108 168 104S236 150 288 146";
+/** The simple trip map; returns place(t) to put the runners at 0..1 of the road. */
+function drawMap(holder, inGroup) {
+  holder.innerHTML = `<svg class="mapa" viewBox="0 0 340 210" role="img" aria-label="Mapa de Mérida a Izamal"><rect width="340" height="210" fill="var(--viaje-mar)"/>
+    <path d="M0 52Q80 22 170 34T340 26V210H0Z" fill="var(--viaje-tierra)"/><path d="${ROAD}" fill="none" stroke="var(--viaje-falta)" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 11"/>
+    <path class="hecho" d="${ROAD}" fill="none" stroke="var(--viaje-camino)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="56" cy="82" r="7" fill="#fff"/><circle cx="288" cy="146" r="9" fill="var(--viaje-dorado)"/>
+    <text x="30" y="112">Mérida</text><text x="264" y="180">Izamal</text></svg>`;
+  const svg = holder.firstChild, road = svg.querySelector(".hecho"), length = road.getTotalLength();
+  const team = CORREDOR.peloton(svg, inGroup ? [{ color: FRIENDS[0] }, { yo: true }, { color: FRIENDS[1] }] : [{ yo: true }]);
+  return (t, pose, phase) => {
+    const point = road.getPointAtLength(length * t);
+    road.setAttribute("stroke-dasharray", `${length * t} ${length}`);
+    team.coloca(point.x, point.y - 4, 0.85, 1);
+    team.pose(pose, phase);
+  };
+}
+const show = (html, kind = "") => {
+  cancelAnimationFrame(frame);
+  phone.innerHTML = `<div class="pan ${kind}">${html}</div>`;
+  return phone.firstChild;
+};
+
+function startTrip() {
+  const screen = show(`<h2>Tu viaje</h2><div class="lienzo"></div><div class="caja"><b class="t">Mérida a Izamal</b><p class="x">40 km. Al llegar ganas su sello y su postal.</p></div>
+    <button type="button" class="gran">Empezar viaje</button>`);
+  const place = drawMap(screen.querySelector(".lienzo"), false), button = screen.querySelector(".gran");
+  place(0, "quieto", 0);
+  button.addEventListener("click", () => {
+    screen.querySelector(".t").textContent = "¡Vas a Izamal!";
+    screen.querySelector(".x").textContent = "Te faltan 40 km. Al llegar ganas su sello y su postal.";
+    button.textContent = "Verlo otra vez";
+    animate((ms) => place(0.12 * ESCENAS.util.suave(ms / 2000), ms < 2000 ? "corre" : "quieto", ms / 100), 2000);
+  });
+}
+function arrive() {
+  const screen = show(`<div class="hora">7:42</div><p>Domingo 27 de diciembre</p><button type="button" class="push"><small>Ahí la Llevas</small><b>¡Llegaste a Izamal!</b><span>Te espera una postal.</span></button>`, "bloqueo");
+  screen.querySelector(".push").addEventListener("click", arrivedHome);
+}
+function arrivedHome() {
+  const screen = show(`<h2>Viajes</h2><div class="caja llego">${ENVELOPE}<h3>¡Llegaste a Izamal!</h3><p>Ganaste su sello y una postal.</p><button type="button" class="gran">Ver postal</button></div><div class="lienzo"></div>`);
+  drawMap(screen.querySelector(".lienzo"), false)(1, "quieto", 0);
+  screen.querySelector(".gran").addEventListener("click", () => openPostcard("izamal", false, () => {
+    screen.querySelector(".llego").outerHTML = `<div class="caja"><b>Postal guardada</b><p>Vuelve a verla en tu pasaporte, tocando el sello de Izamal.</p><button type="button" class="gran pas" style="margin-top:12px">Ir al pasaporte</button></div>`;
+    const button = screen.querySelector(".pas");
+    button.addEventListener("click", () => choose(3));
+    button.focus();
+  }));
+}
+function enterGroup() {
+  const screen = show(`<h2>Los del parque</h2><div class="caja fila aviso">${ENVELOPE}<div><b>¡Llegaron a Izamal!</b><p>Postal nueva</p></div><button type="button" class="chico">Ver</button><button type="button" class="quita" aria-label="Quitar aviso">✕</button></div>
+    <div class="lienzo"></div><p class="msj"><b>Ana</b>¡Ya llegamos! Qué bonito Izamal</p><p class="msj"><b>Luis</b>¿Y ahora a dónde?</p><p class="msj yo">¡A Chichén!</p>`);
+  drawMap(screen.querySelector(".lienzo"), true)(1, "quieto", 0);
+  const drop = () => screen.querySelector(".aviso")?.remove();
+  screen.querySelector(".quita").addEventListener("click", drop);
+  screen.querySelector(".chico").addEventListener("click", () => openPostcard("izamal", true, drop));
+}
+function passport() {
+  const missing = [["Campeche", 60], ["Cancún", 80], ["Bacalar", 100], ["Progreso", 30]];
+  const screen = show(`<h2>Pasaporte de Yucatán</h2><div class="sellos">${Object.keys(PLACES).map((id) => `<button type="button" data-id="${id}"><span class="tinta"></span>${PLACES[id].name}</button>`).join("")}
+    ${missing.map(([name, km]) => `<button type="button" data-km="${km}" data-name="${name}"><span class="tinta falta">Sin sello</span>${name}</button>`).join("")}</div><div class="caja" aria-live="polite"><p class="dice">Toca un sello ganado para abrir su postal.</p></div>`);
+  screen.querySelectorAll("[data-id]").forEach((button) => {
+    const place = PLACES[button.dataset.id];
+    drawScene(button.querySelector(".tinta"), place, false)(SCENE_MS);
+    button.addEventListener("click", () => openPostcard(button.dataset.id, false));
+  });
+  screen.querySelectorAll("[data-km]").forEach((button) => button.addEventListener("click", () => {
+    screen.querySelector(".dice").textContent = `Todavía no lo ganas. Haz la ruta a ${button.dataset.name} para tener su sello y su postal.`;
+  }));
+}
+
+const MOMENTS = [
+  ["Empiezas un viaje", startTrip, "No hay postal ni video.", "Tu monito arranca en el mismo mapa, dos segundos, y ya. Nada te tapa la pantalla."],
+  ["Llegas", arrive, "Te avisa y tú la abres.", "Toca la notificación. La carta llega volando a la tarjeta y, cuando picas «Ver postal», el dibujo se mueve."],
+  ["Entras a tu grupo", enterGroup, "Un aviso chiquito, nada encima.", "Puedes abrir la postal o quitar el aviso con la ✕. El mapa y el chat siguen ahí."],
+  ["La vuelves a ver", passport, "Desde el pasaporte.", "Toca un sello ganado y se abre la misma postal. Si tocas el dibujo, la animación se repite."],
+];
+const tabs = document.getElementById("momentos");
+tabs.innerHTML = MOMENTS.map(([name]) => `<button type="button">${name}</button>`).join("");
+const choose = (index) => {
+  [...tabs.children].forEach((tab, at) => tab.setAttribute("aria-pressed", String(at === index)));
+  const [, open, title, words] = MOMENTS[index];
+  document.getElementById("nota").innerHTML = `<b>${title}</b>${words}`;
+  open();
+};
+[...tabs.children].forEach((tab, index) => tab.addEventListener("click", () => choose(index)));
+choose(1);
+}
+</script>
+</body>
+</html>

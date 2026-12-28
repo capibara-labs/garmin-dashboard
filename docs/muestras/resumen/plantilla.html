@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resumen animado del viaje</title>
+<meta name="claude:search" content="Muestra de resúmenes animados para una app de correr, en formato vertical como historia. Cuatro ejemplos: un grupo que empieza, uno a la mitad, uno que llega y una persona sola en el Camino de Santiago. La cámara muestra la ruta completa, se acerca al tramo actual y se vuelve a alejar. Se puede pausar, repetir y adelantar.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap">
+<style>
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 var(--font-sans); overflow-x: clip; }
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-height: 44px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.todo { max-width: 960px; margin: 0 auto; padding: 24px 12px 40px; display: grid; gap: 20px; }
+h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.08; text-wrap: balance; }
+.intro { margin-top: 8px; color: var(--ink-2); max-width: 50ch; }
+.casos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.casos button { background: var(--surface); border-radius: 12px; padding: 8px 14px; text-align: left; line-height: 1.25; }
+.casos b { display: block; font-weight: 600; }
+.casos span { font-size: 14px; color: var(--ink-2); }
+.casos [aria-pressed=true], .casos [aria-pressed=true] span { background: var(--accent); color: var(--on-accent); }
+.nota { margin-top: 14px; min-height: 6.1em; max-width: 50ch; }
+.pequeno { font-size: 14px; color: var(--muted); max-width: 56ch; }
+.lado { width: 100%; max-width: 372px; margin: 0 auto; }
+@media (max-width: 799px) { .lado { order: -1; } }
+@media (min-width: 800px) { .todo { grid-template-columns: 1fr 372px; gap: 48px; align-items: center; min-height: 100vh; } .casos { max-width: 460px; } }
+.cine { position: relative; width: 100%; aspect-ratio: 360 / 640; container-type: size; overflow: hidden; border-radius: 26px; background: #111a24; color: #e9eef4; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); cursor: pointer; }
+.vista { position: absolute; inset: 0 0 auto; height: 73%; overflow: hidden; background: var(--viaje-mar); }
+.vista > svg { display: block; width: 100%; height: 100%; }
+.vista .rot { font: 700 1px var(--font-sans); fill: var(--viaje-camino); paint-order: stroke; stroke-linejoin: round; stroke: var(--viaje-mar); }
+.arriba { position: absolute; left: 0; right: 0; top: 0; padding: 5cqw 6cqw 9cqw; background: linear-gradient(rgba(10, 24, 36, .88), rgba(10, 24, 36, .55) 65%, transparent); }
+.arriba h2 { font-size: 7.4cqw; line-height: 1.12; font-weight: 700; text-wrap: balance; }
+.arriba p { font-size: 4.4cqw; line-height: 1.3; margin-top: 1cqw; }
+.abajo { position: absolute; left: 0; right: 0; bottom: 0; height: 27%; padding: 4cqw 6cqw; background: #111a24; }
+.num { font-size: 9.4cqw; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.num.largo { font-size: 6.6cqw; line-height: 1.56; }
+.sub { font-size: 4.7cqw; line-height: 1.3; margin-top: .8cqw; color: #c0cbd8; }
+.linea { position: absolute; left: 7cqw; right: 7cqw; bottom: 8cqw; height: 2.2cqw; border-radius: 9px; background: #2a3746; }
+.linea .ya { position: absolute; inset: 0; border-radius: 9px; overflow: hidden; }
+.linea .ya span { position: absolute; inset: 0 auto 0 0; }
+.gente { display: flex; flex-wrap: wrap; gap: 0 3.4cqw; }
+.gente span::before { content: ""; display: inline-block; width: 3cqw; height: 3cqw; margin-right: 1.3cqw; border-radius: 50%; background: var(--c); }
+.linea i { position: absolute; top: 50%; width: 4.2cqw; height: 4.2cqw; margin: -2.1cqw 0 0 -2.1cqw; border-radius: 50%; background: #445468; border: .7cqw solid #111a24; }
+.linea i.on { background: #52cfc2; }
+.linea i.fin { width: 5.6cqw; height: 5.6cqw; margin: -2.8cqw 0 0 -2.8cqw; }
+.linea.muchas i:not(.fin) { width: 3cqw; height: 3cqw; margin: -1.5cqw 0 0 -1.5cqw; border-width: .4cqw; }
+.foto { position: absolute; inset: 0; }
+.foto > svg { display: block; width: 100%; height: 100%; }
+.papel { position: absolute; left: 5.6cqw; top: 35.5cqw; width: 88.8cqw; height: 91cqw; border-radius: 2.4cqw; background: #fbf6ea; color: #2b3440; opacity: 0; box-shadow: 0 3cqw 8cqw rgba(0, 0, 0, .4); }
+.papel p { position: absolute; left: 4.5cqw; bottom: 3cqw; width: 58cqw; font: 600 6cqw/1.1 Caveat, "Bradley Hand", cursive; }
+.timbre { position: absolute; left: 71cqw; top: 105cqw; width: 19cqw; height: 19cqw; opacity: 0; }
+.timbre svg { display: block; width: 100%; height: 100%; }
+.abrir { position: absolute; left: 5.6cqw; top: 35.5cqw; width: 88.8cqw; height: 91cqw; border-radius: 2.4cqw; }
+.abrir[hidden] { display: none; }
+.pantalla { position: absolute; inset: 0; cursor: default; }
+.pantalla[hidden] { display: none; }
+.hoja { position: absolute; inset: 0; background: #111a24; padding: 8cqw 6cqw; }
+.hoja h2 { font-size: 7.4cqw; line-height: 1.15; }
+.hoja > p { font-size: 4.4cqw; line-height: 1.35; margin-top: 1.5cqw; color: #c0cbd8; }
+.sellos { display: grid; grid-template-columns: 1fr 1fr; gap: 6cqw 4cqw; margin-top: 8cqw; }
+.sellos > * { display: grid; justify-items: center; gap: 1.5cqw; font-size: 4.2cqw; padding: 2cqw 0; border-radius: 12px; }
+.sellos svg { width: 27cqw; height: 27cqw; }
+.sellos button { background: #22303f; font-weight: 700; }
+.aviso { display: grid; grid-template-columns: 17cqw 1fr; gap: 4cqw; align-items: center; width: 100%; margin-top: 8cqw; padding: 4cqw; border-radius: 14px; background: #22303f; text-align: left; }
+.aviso svg { width: 17cqw; height: 17cqw; }
+.aviso b { display: block; font-size: 5cqw; line-height: 1.25; }
+.aviso span { font-size: 4.2cqw; line-height: 1.3; color: #c0cbd8; }
+.mapita { position: relative; margin: 5cqw -6cqw 0; aspect-ratio: 400 / 390; overflow: hidden; background: var(--viaje-mar); }
+.mapita.chico { margin: 5cqw 0 0; border-radius: 4cqw; }
+.mapita > svg { display: block; width: 100%; height: 100%; }
+.verlo { position: absolute; right: 2.5cqw; bottom: 2.5cqw; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; height: 44px; padding: 0 14px; border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .28); }
+.verlo.redondo { padding: 0; width: 44px; }
+.verlo svg { width: 13px; height: 13px; fill: currentColor; }
+.llevan { margin-top: 4cqw; font-size: 5.4cqw; font-weight: 700; }
+.fondo { position: absolute; inset: 0; background: #111a24; }
+.postal { position: absolute; left: 3.4cqw; right: 3.4cqw; top: 16cqw; bottom: 19cqw; display: flex; flex-direction: column; border-radius: 3cqw; padding: 2.6cqw 2.6cqw 0; background: #fbf6ea; color: #2b3440; box-shadow: 0 3cqw 9cqw rgba(0, 0, 0, .45); }
+.pista { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 1.6cqw; }
+.pista::-webkit-scrollbar { display: none; }
+.pista:focus-visible { outline: 3px solid var(--focus); }
+.cara { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; margin: 0; }
+.cara .marco { aspect-ratio: 300 / 255; border-radius: 1.6cqw; overflow: hidden; background: #d9cfb8; }
+.cara .marco > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cara .txt { padding: 3cqw 2cqw 0; }
+.cara h3 { margin: 0 0 1cqw; font-size: 5.1cqw; line-height: 1.2; }
+.cara .txt p { font-size: 4.3cqw; line-height: 1.42; }
+.cara .txt p + p { margin-top: 2.4cqw; }
+.cara .txt .cred { font-size: 3.6cqw; color: #5d6470; }
+.cred a { color: inherit; }
+.cara .carta { display: grid; grid-template-columns: 1fr 24cqw; gap: 3cqw; }
+.cara .carta .mano { font: 600 6.9cqw/1.12 Caveat, "Bradley Hand", cursive; }
+.cara .carta svg { width: 24cqw; height: 24cqw; transform: rotate(-9deg); }
+.pasar { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; min-height: 48px; }
+.pasar button { font-size: 15px; font-weight: 600; padding: 0 8px; }
+.pasar button:disabled { opacity: .3; cursor: default; }
+.puntos { display: flex; gap: 6px; }
+.puntos i { width: 8px; height: 8px; border-radius: 50%; background: #cbbf9f; }
+.puntos .on { background: #2b3440; }
+.barra { position: absolute; left: 4cqw; right: 3cqw; top: 2.5cqw; display: flex; align-items: center; justify-content: space-between; font-size: 5.6cqw; font-weight: 700; }
+.barra button { width: 44px; font-size: 20px; }
+.otravez { position: absolute; left: 3.4cqw; right: 3.4cqw; bottom: 3cqw; border-radius: 12px; background: #22303f; font-weight: 600; font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) {
+  .crece { animation: crece .55s cubic-bezier(.2, .75, .25, 1) both; }
+  .fondo.crece { animation-name: aparece; }
+  .barra.crece, .otravez.crece { animation: aparece .35s .3s both; }
+}
+@keyframes crece { from { transform: translateY(-5cqw) scale(.95, .7); } }
+@keyframes aparece { from { opacity: 0; } }
+.grupo { margin-top: 18px; font-size: 15px; font-weight: 600; }
+.grupo + .casos { margin-top: 8px; }
+.mandos { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 10px; }
+.mandos button { background: var(--surface); border-radius: 12px; padding: 0 14px; font-weight: 600; font-size: 15px; }
+#pausa { min-width: 6em; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="todo">
+  <div>
+    <h1>Resumen animado del viaje</h1>
+    <p class="intro">Siempre cuenta el viaje desde la salida, y se puede volver a ver cuando quieras.</p>
+    <h2 class="grupo" id="g1">El resumen, según dónde van</h2>
+    <div class="casos" id="casos" role="group" aria-labelledby="g1"></div>
+    <h2 class="grupo" id="g2">Dónde lo vuelves a ver</h2>
+    <div class="casos" id="puertas" role="group" aria-labelledby="g2"></div>
+    <p class="nota" id="nota" aria-live="polite"></p>
+    <p class="pequeno">Toca la imagen para adelantar a la siguiente parte. Fotos de Wikimedia Commons, con su autor en cada una. Muestra con personas y kilómetros inventados. El mapa, los dibujos, las animaciones de salida y llegada y los monitos son los de la app.</p>
+  </div>
+  <div class="lado">
+    <div class="cine" id="cine">
+      <div class="vista" id="vista"></div>
+      <div class="arriba"><h2 id="tit"></h2><p id="det"></p></div>
+      <button type="button" class="abrir" id="abrir" aria-label="Abrir la postal" hidden></button>
+      <div class="abajo"><p class="num" id="num"></p><p class="sub" id="sub"></p><div class="linea" id="linea" aria-hidden="true"></div></div>
+      <div class="pantalla" id="pantalla" hidden></div>
+    </div>
+    <div class="mandos"><button type="button" id="pausa">Pausar</button><input type="range" id="barra" min="0" max="1000" value="0" aria-label="Avance del resumen"><button type="button" id="otra">Repetir</button></div>
+  </div>
+</div>
+<script src="base.js"></script>
+<script src="vestuario.js"></script>
+<script src="corredor.js"></script>
+<script src="viaje_dibujos.js"></script>
+<script src="mapa_camara.js"></script>
+<script src="viaje_mapa.js"></script>
+<script src="escenas.js"></script>
+<script>const SCENES = {}; ESCENAS.registrar = (id, scene) => { SCENES[id] = scene; };</script>
+<script src="escenas_yucatan.js"></script>
+<script src="escenas_camino_primitivo.js"></script>
+<script>
+{
+TEXTOS = { "sitio.viaje.km_ruta": "{km} {u}" };
+const ROUTES = /*ROUTES*/{};
+const YUC = ["hamaca", "playera_amarilla", "huaraches"];
+const GROUP = [{ color: "var(--viaje-g8)", viste: ["guayabera", "jipi"] }, { yo: true, color: "var(--viaje-g2)", viste: YUC }, { color: "var(--viaje-g5)", viste: ["paliacate", "huaraches"] }];
+const PEOPLE = "gente";   // a detail line that shows who ran how much, with each one's colour
+const shares = (...kms) => kms.map((value, at) => ({ km: value, name: ["Ana", "Pedro", "Luis"][at], color: ["var(--viaje-g8)", "var(--viaje-g2)", "var(--viaje-g5)"][at] }));
+const CROWD = [["Ana", 5, 8], ["Pedro", 4, 2], ["Luis", 4, 5], ["Marta", 4, 4], ["Beto", 3, 9], ["Sofi", 3, 7], ["Raúl", 2, 3], ["Eva", 2, 12], ["Iván", 2, 1], ["Nora", 1, 11]]
+  .map(([name, value, color]) => ({ name, km: value, color: `var(--viaje-g${color})` }));
+const PILGRIM = [{ yo: true, viste: ["mochila", "botas", "baston"] }];
+const km = (value) => Math.round(value);
+
+// Times in seconds. cam: [time, "full" | [from km, to km] | {follow: width}]; run: [time, km]; top and low: [from time, title, detail]
+// (a function gets the km). passed(name, n): what the title says when they go by a place, without stopping.
+// cities: the camera is inside the city of stop `stop` between `in` and `out`; they run from `go`, or until `halt`, where the ribbon is.
+// skip: where a tap on the screen jumps to.
+const INSIDE = [-2, -1];   // the summary opens already in the city
+const CASES = [
+  { name: "Empezando", tag: "Grupo a Bacalar, 0 km", route: "bacalar", who: GROUP, total: 10.6, skip: [6, 8],
+    note: "La salida completa: la cámara entra a Mérida, cuenta 3, 2, 1, salen corriendo y se aleja hasta ver la ruta.",
+    cam: [[0, "full"]], run: [[0, 0]],
+    cities: [{ id: "salida-merida", stop: 0, in: [1.2, 3], count: true, go: 4.6, out: [6, 7.8] }],
+    top: [[0, "De Mérida a Bacalar", "100 km y 3 paradas"], [2.1, "Mérida", "Ana, Pedro y Luis"], [4.6, "¡Arrancamos!", "Ana, Pedro y Luis"], [7.2, "Primera parada: Izamal", "Ana, Pedro y Luis"]],
+    low: [[0, "100 km", "por recorrer juntos"], [7.2, "Faltan 18 km", "para llegar a Izamal"]] },
+  { name: "A la mitad", tag: "Grupo a Bacalar, 30 km", route: "bacalar", who: GROUP, by: shares(12, 10, 8), total: 11.4, skip: [2.8, 6.7, 9.8],
+    passed: (name) => `Ya pasamos por ${name}`,
+    note: "El camino se pinta con el color de cada quien, según los km que puso. Al final sale cuánto lleva cada uno.",
+    cam: [[0, { follow: 125 }], [5, { follow: 125 }], [6.6, [18, 41]], [8.6, [18, 41]], [9.9, "full"]], run: [[0, 0], [1.8, 0], [6.7, 30]],
+    cities: [{ id: "salida-merida", stop: 0, in: INSIDE, go: 0.5, out: [1.2, 2.8] }],
+    top: [[0, "De Mérida a Bacalar", "Ana, Pedro y Luis"], [2.2, "Salimos de Mérida", ""], [6.6, "Vamos para Valladolid", ""], [9.5, "De Mérida a Bacalar", PEOPLE]],
+    low: [[0, "100 km", "y 3 paradas"], [1.8, (at) => `Llevamos ${km(at)} km`, ""], [6.6, "Faltan 11 km", "para Valladolid"], [9.5, "Llevamos 30 de 100 km", "Faltan 70 para Bacalar"]] },
+  { name: "Llegando", tag: "Grupo a Bacalar, 100 km", route: "bacalar", who: GROUP, by: shares(38, 34, 28), total: 16, skip: [2.8, 8.4, 13.5],
+    passed: (name) => `Ya pasamos por ${name}`,
+    note: "Rompen el listón, cae confeti y esa imagen se vuelve la postal. Cuando caiga el sello, tócala para abrirla.",
+    cam: [[0, "full"]], run: [[0, 0], [1.8, 0], [8.2, 100]],
+    cities: [{ id: "salida-merida", stop: 0, in: INSIDE, go: 0.5, out: [1.2, 2.8] }, { id: "llegada-bacalar", stop: 3, in: [6.9, 8.6], enter: 8.35, halt: 10.3 }],
+    card: { at: [12.4, 13.6], seal: 13.9, text: "Corrimos 100 km juntos para ver esta laguna." },
+    top: [[0, "De Mérida a Bacalar", "Ana, Pedro y Luis"], [2.2, "Salimos de Mérida", ""], [7.6, "Ya se ve la meta", ""], [8.8, "¡Llegamos a Bacalar!", PEOPLE], [12.9, "Nuestra postal de Bacalar", ""]],
+    low: [[0, "100 km", "y 3 paradas"], [1.8, (at) => `Llevamos ${km(at)} km`, ""], [8.8, "¡100 km juntos!", "Ana, Pedro y Luis"], [12.9, "¡100 km juntos!", "Toca la postal para abrirla"]] },
+  { name: "Grupo grande", tag: "10 personas a Bacalar, 30 km", route: "bacalar", who: GROUP, rest: 7, by: CROWD, total: 11.4, skip: [2.8, 6.7, 9.8],
+    passed: (name) => `Ya pasamos por ${name}`,
+    note: "En el camino salen los colores de los 10. Corren tú y dos más con «+7», y al final salen 5 nombres y «y 5 más».",
+    cam: [[0, { follow: 125 }], [5, { follow: 125 }], [6.6, [18, 41]], [8.6, [18, 41]], [9.9, "full"]], run: [[0, 0], [1.8, 0], [6.7, 30]],
+    cities: [{ id: "salida-merida", stop: 0, in: INSIDE, go: 0.5, out: [1.2, 2.8] }],
+    top: [[0, "De Mérida a Bacalar", "10 personas"], [2.2, "Salimos de Mérida", ""], [6.6, "Vamos para Valladolid", ""], [9.5, "De Mérida a Bacalar", PEOPLE]],
+    low: [[0, "100 km", "y 3 paradas"], [1.8, (at) => `Llevamos ${km(at)} km`, ""], [6.6, "Faltan 11 km", "para Valladolid"], [9.5, "Llevamos 30 de 100 km", "Faltan 70 para Bacalar"]] },
+  { name: "Ruta larga", tag: "Tú solo a Santiago, 195 km", route: "santiago", who: PILGRIM, total: 12.4, skip: [2.8, 7.9, 10.8],
+    passed: (name, n) => (n === 1 ? "Ya pasé 1 lugar" : `Ya pasé ${n} lugares`),
+    note: "Sale de Oviedo y pasa de corrido. En cada lugar cae su sello y sube la cuenta, sin tener que leer siete nombres.",
+    show: [0, 8, 12], near: [1, 2, 3, 4, 5, 6, 7], named: [7],
+    cam: [[0, { follow: 170 }], [6.4, { follow: 170 }], [7.8, [182, 212]], [9.8, [182, 212]], [11, "full"]], run: [[0, 0], [1.8, 0], [7.8, 195]],
+    cities: [{ id: "salida-oviedo", stop: 0, in: INSIDE, go: 0.5, out: [1.2, 2.8] }],
+    top: [[0, "De Oviedo a Santiago", "Camino Primitivo"], [2.2, "Salí de Oviedo", ""], [7.9, "Voy para Lugo", ""], [10.6, "De Oviedo a Santiago", "Camino Primitivo"]],
+    low: [[0, "313 km", "y 12 paradas"], [1.8, (at) => `Llevo ${km(at)} km`, ""], [7.9, "Faltan 17 km", "para Lugo"], [10.6, "Llevo 195 de 313 km", "Faltan 118 para Santiago"]] },
+];
+
+const $ = (id) => document.getElementById(id);
+const { el, suave } = ESCENAS.util;
+const VIEW_RATIO = (640 * 0.73) / 360, FULL = 400, SCREEN = 360, MIDDLE = 0.56, CITY_SCALE = 1.17, CITY_Y = 214;   // CITY_SCALE, CITY_Y: the street ends right at the bottom edge
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const mix = (a, b, t) => a + (b - a) * t;
+const glide = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Speeds up at the start, keeps one pace, slows down at the end. */
+const steady = (t) => {
+  const edge = 0.1, pace = 1 / (1 - edge);
+  if (t < edge) return (pace * t * t) / (2 * edge);
+  if (t > 1 - edge) return 1 - (pace * (1 - t) * (1 - t)) / (2 * edge);
+  return pace * (t - edge / 2);
+};
+const NAMES = 5;   // the names that show; the rest go together, but every colour is on the road
+const legend = (list) => list.slice(0, NAMES).map((one) => `<span style="--c:${one.color}">${one.name} ${one.km} km</span>`).join("")
+  + (list.length > NAMES ? `<b>y ${list.length - NAMES} más</b>` : "");
+/** The line under the title: a text, or each person with their colour and their km. */
+const people = (list, text) => {
+  const line = $("det"), key = list ? list.map((one) => one.name + one.km).join() : text;
+  if (line.dataset.key === key) return;
+  line.dataset.key = key;
+  line.className = list ? "gente" : "";
+  if (list) line.innerHTML = legend(list); else line.textContent = text;
+};
+const part = (time, [from, to]) => clamp((time - from) / (to - from), 0, 1);
+const last = (list, time) => list.filter((item) => item[0] <= time).pop();
+const set = (node, values) => { for (const key in values) node.setAttribute(key, values[key]); };
+const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+
+/** Km at a time, following the run of a case. */
+function kmAt(run, time) {
+  const next = run.findIndex((point) => point[0] > time);
+  if (next < 0) return run[run.length - 1][1];
+  const [from, to] = [run[next - 1], run[next]];
+  return mix(from[1], to[1], steady((time - from[0]) / (to[0] - from[0])));
+}
+
+const sealSVG = (drawing) => `<svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="55" fill="var(--surface)" stroke="var(--accent)" stroke-width="5"/><circle r="47" fill="none" stroke="var(--accent)" stroke-width="1.5"/><g transform="translate(0 26) scale(1.15)">${DIBUJOS.dib(drawing)}</g></svg>`;
+
+let CARD = null;   // the city of the postcard: where they end up and which way they look
+/** The finish line, across the road: the far pole goes behind the runners and the near one in front, so they run between the two.
+ *  `x`: where it crosses the road; returns move(open, time): the ribbon whole (0) or broken (1). */
+const finishLine = (behind, front, x, dir) => [[behind, 20, 262, 352, 298], [front, -20, 284, 386, 322]].map(([parent, shift, top, foot, knot]) => {
+  const px = x + shift * dir;
+  el("path", { d: `M${px} ${top}V${foot}`, stroke: "var(--viaje-mono-halo)", "stroke-width": 4, "stroke-linecap": "round" }, parent);
+  const strands = [["#fff", 7.5], ["#d8434e", 5.5]].map(([stroke, width]) => el("path", { fill: "none", stroke, "stroke-width": width, "stroke-linecap": "round" }, parent));
+  return (open, time) => {   // whole: each half reaches the middle; broken: it hangs from its pole and waves
+    const wave = Math.sin(time * 7 + shift) * 5 * open;
+    const [ex, ey] = [mix(x, px + dir * 7 + wave, open), mix(310, knot + 30, open)];
+    const d = `M${px} ${knot}Q${mix((px + x) / 2, px + dir * 9 - wave, open)} ${mix((knot + 310) / 2 + 2, knot + 12, open)} ${ex} ${ey}`;
+    strands.forEach((strand) => set(strand, { d }));
+  };
+});
+/** Confetti thrown from both sides, in screen pixels: paint(seconds since they cross). */
+const confetti = (parent) => {
+  const tones = ["#f7b538", "#d8434e", "#52cfc2", "#ff7fb6", "#5b8def"];
+  const bits = Array.from({ length: 64 }, (_, i) => ({ node: el("rect", { x: -3.5, y: -5.5, width: 7, height: 11, rx: 1.5, fill: tones[i % 5], opacity: 0 }, parent),
+    side: i % 2 ? 1 : -1, late: (i % 4) * 0.12, vx: 40 + ((i * 53) % 250), vy: 330 + ((i * 71) % 230) }));
+  return (seconds) => bits.forEach((bit, i) => {
+    const t = seconds - bit.late;
+    if (t <= 0 || t > 4.2) { set(bit.node, { opacity: 0 }); return; }
+    const reach = (1 - Math.exp(-1.5 * t)) / 1.5, x = (bit.side > 0 ? 366 : -6) - bit.side * bit.vx * reach + Math.sin(t * 4 + i) * 7;
+    const y = 400 - bit.vy * 1.5 * reach + 115 * t * (1 - Math.exp(-1.2 * t));
+    set(bit.node, { opacity: clamp((4.2 - t) * 2, 0, 1), transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(t * 200 + i * 47).toFixed(0)}) scale(${(Math.cos(t * 6 + i) * 0.5 + 0.6).toFixed(2)} 1)` });
+  });
+};
+
+/** Prepares a case and returns paint(seconds). */
+function build(data) {
+  const { mapa, ruta } = ROUTES[data.route];
+  const ground = (zoom) => {
+    const geo = zoom > 1 ? { z: zoom } : {};
+    const box = document.createElement("div");
+    box.innerHTML = VIAJE_MAPA.mapaSVG({ d: { mapa }, rs: [ruta], ruta, km: 0, todo: false, alt: "", tramos: null, geo });
+    const svg = box.firstChild;
+    svg.querySelectorAll(".v-lugar, .v-hecho, path[stroke='var(--viaje-falta)']").forEach((node) => node.remove());
+    const group = el("g", {});
+    group.append(...svg.childNodes);
+    return { group, C: geo.C };
+  };
+  const far = ground(1), C = far.C;
+  const line = (points) => "M" + points.map((q) => q[0].toFixed(2) + " " + q[1].toFixed(2)).join("L");
+  const frameOf = (key) => {
+    if (key.follow) return { w: key.follow, follow: true };
+    const points = key === "full" ? C.S : Array.from({ length: 21 }, (_, i) => C.en(mix(key[0], key[1], i / 20)).q);
+    const xs = points.map((q) => q[0]), ys = points.map((q) => q[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const w = key === "full" ? FULL : clamp(Math.max((x1 - x0) / 0.56, (y1 - y0) / (0.36 * VIEW_RATIO)), 48, FULL);
+    return { w, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  };
+  const cam = data.cam.map(([time, key]) => ({ time, ...frameOf(key) }));
+  const closest = Math.min(...cam.map((frame) => frame.w));
+  const near = closest < FULL ? ground(FULL / closest) : null;
+
+  const svg = el("svg", { viewBox: "0 0 400 517", role: "img", "aria-label": `Mapa de ${mapa.inicio.nombre} a ${ruta.nombre}` });
+  svg.append(far.group);
+  if (near) svg.append(near.group);
+  const ahead = el("path", { d: line(C.S), fill: "none", stroke: "var(--viaje-falta)", "stroke-linecap": "round" }, svg);
+  const edge = el("path", { fill: "none", stroke: "var(--viaje-camino)", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+  let sum = 0;
+  const pieces = (data.by || [{ km: ruta.km, color: "var(--accent)" }]).map((one) => {
+    const from = sum;
+    sum += one.km;
+    return { from, to: sum, color: one.color, path: el("path", { fill: "none", stroke: one.color, "stroke-linecap": data.by ? "butt" : "round", "stroke-linejoin": "round" }, svg) };
+  });
+  const joints = pieces.slice(1).map((piece) => ({ at: piece.from, dot: el("circle", { fill: "var(--surface)" }, svg) }));
+
+  const passedAt = (at) => { for (let time = 0; time <= data.total; time += 0.02) if (kmAt(data.run, time) >= at - 0.01) return time; return Infinity; };
+  const stops = [{ ...mapa.inicio, km: 0 }, ...ruta.paradas].map((stop, index, all) => {
+    const goal = index === all.length - 1;
+    const always = !data.show || data.show.includes(index), close = !!data.near && data.near.includes(index);
+    const g = el("g", {}, svg);
+    const dot = el("circle", { r: always ? 6 : 4.5, stroke: "var(--surface)", "stroke-width": 2 }, g);
+    const picture = el("g", {}, g);
+    const seal = el("g", {}, g);
+    if (always || close) {
+      picture.innerHTML = `<g transform="translate(0 -8) scale(${goal ? 1 : 0.76})">${DIBUJOS.dib(stop.dibujo)}</g>`;
+      seal.innerHTML = `<circle r="24" fill="var(--surface)" stroke="var(--accent)" stroke-width="3.5"/><circle r="19.5" fill="none" stroke="var(--accent)" stroke-width="1"/><g transform="translate(0 13) scale(.56)">${DIBUJOS.dib(stop.dibujo)}</g>`;
+    }
+    const label = el("text", { class: "rot", "text-anchor": "middle", style: "font-size:14px;stroke-width:4px" }, g);
+    label.textContent = always || (close && (!data.named || data.named.includes(index))) ? (stop.nombre === "Santiago de Compostela" ? "Santiago" : stop.nombre) : "";
+    return { index, goal, always, close, g, dot, picture, seal, label, q: C.N[index], when: index ? passedAt(stop.km) : Infinity };
+  });
+  // a city is drawn on the map itself, so going in is one single zoom; the same runners stay on top all the way
+  const heading = (from, to) => (C.en(to).q[0] < C.en(from).q[0] ? -1 : 1);
+  const cities = data.cities.map((city, index) => {
+    const holder = el("g", {}, svg), id = "orilla-ciudad-" + index;
+    const defs = el("defs", {}, holder);
+    const fade = el("radialGradient", { id, gradientUnits: "userSpaceOnUse" }, defs);
+    const inner = el("stop", { "stop-color": "#fff" }, fade);
+    el("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 }, fade);
+    const mask = el("mask", { id: id + "-m", maskUnits: "userSpaceOnUse", x: -200, y: -300, width: 800, height: 1000 }, defs);
+    el("rect", { x: -200, y: -300, width: 800, height: 1000, fill: `url(#${id})` }, mask);
+    const inside = el("g", {}, holder);
+    const sky = el("rect", { x: 0, y: -300, width: 400, height: 301 }, inside);
+    const paintCity = SCENES[city.id](inside, {});
+    const tone = inside.querySelector("stop");
+    if (tone) set(sky, { fill: tone.getAttribute("stop-color") });
+    const dir = city.halt ? heading(ruta.km - 0.5, ruta.km) : heading(0, 0.5);
+    // arriving: the street goes by up to `goal` and they end up past the finish line, which stays behind them
+    const goal = 200 + (city.halt ? 46 : 34) * dir, finish = goal - 53 * dir;
+    return { ...city, holder, inside, fade, inner, mask: `url(#${id}-m)`, paintCity, q: C.N[city.stop], dir, goal, finish };
+  });
+  if (data.card) CARD = cities.find((city) => city.halt);
+  const team = CORREDOR.peloton(svg, data.who, data.rest || 0);
+  const counter = el("g", { opacity: 0 }, svg);
+  el("circle", { r: 34, fill: "var(--viaje-mono-halo)" }, counter);
+  const digit = el("text", { y: 14, "text-anchor": "middle", style: "font:700 40px var(--font-sans);fill:var(--viaje-mono-ropa)" }, counter);
+  const front = el("g", { visibility: "hidden" }, svg);   // what goes in front of the runners in the city: the near pole
+  const arrival = cities.find((city) => city.halt);
+  const ribbon = arrival ? finishLine(arrival.inside, front, arrival.finish, arrival.dir) : [];
+  const party = el("g", {}, svg);
+  const throwConfetti = arrival ? confetti(party) : null;
+  const photo = document.createElement("div");
+  photo.className = "foto";
+  photo.append(svg);
+  $("vista").replaceChildren(photo);
+  $("vista").style.background = data.card ? "#0a1824" : "";
+  let paper = null, stamp = null;
+  if (data.card) {
+    paper = document.createElement("div");
+    paper.className = "papel";
+    paper.innerHTML = "<p></p>";
+    paper.firstChild.textContent = data.card.text;
+    photo.before(paper);
+    stamp = document.createElement("div");
+    stamp.className = "timbre";
+    stamp.innerHTML = sealSVG(ruta.paradas[ruta.paradas.length - 1].dibujo);
+    $("vista").append(stamp);
+  }
+  const titles = [...data.top];
+  if (data.passed) stops.forEach((stop) => { if (stop.index && !stop.goal && stop.when < Infinity) titles.push([stop.when, data.passed(ruta.paradas[stop.index - 1].nombre, stop.index), ""]); });
+  titles.sort((a, b) => a[0] - b[0]);
+  const bar = $("linea");
+  bar.className = "linea" + (ruta.paradas.length > 6 ? " muchas" : "");
+  bar.innerHTML = `<span class="ya">${pieces.map((piece) => `<span style="background:${piece.color === "var(--accent)" ? "#52cfc2" : piece.color}"></span>`).join("")}</span>` + ruta.paradas.map((stop, index) => `<i class="${index === ruta.paradas.length - 1 ? "fin" : ""}" style="left:${(stop.km / ruta.km) * 100}%"></i>`).join("");
+  const fills = [...bar.firstChild.children], marks = [...bar.querySelectorAll("i")];
+
+  return (time) => {
+    const at = kmAt(data.run, time), moving = Math.abs(kmAt(data.run, time + 0.03) - at) > 0.001;
+    // camera: zoom changes by ratio, so it feels steady
+    const next = cam.findIndex((frame) => frame.time > time);
+    const [from, to] = next < 0 ? [cam[cam.length - 1], cam[cam.length - 1]] : [cam[next - 1], cam[next]];
+    const t = from === to ? 0 : glide((time - from.time) / (to.time - from.time));
+    const here = C.en(at).q;
+    const centre = (frame) => (frame.follow ? here : [frame.cx, frame.cy]);
+    /** Between two frames: the width changes by ratio and the centre goes along with it. */
+    const between = (a, b, k) => {
+      const w = Math.exp(mix(Math.log(a.w), Math.log(b.w), k)), slide = Math.abs(a.w - b.w) < 1 ? k : (w - a.w) / (b.w - a.w);
+      const [ca, cb] = [centre(a), centre(b)];
+      return { w, cx: mix(ca[0], cb[0], slide), cy: mix(ca[1], cb[1], slide) };
+    };
+    const base = between(from, to, t);
+    const depth = (one) => glide(part(time, one.in)) * (one.out ? 1 - glide(part(time, one.out)) : 1);
+    const city = cities.find((one) => depth(one) > 0) || null;
+    const go = city ? depth(city) : 0;
+    const view = city ? between(base, { w: 24, cx: city.q[0], cy: city.q[1] }, go) : base;
+    const w = view.w, h = w * VIEW_RATIO;
+    const x = clamp(view.cx - w / 2, 0, FULL - w), y = view.cy - h * MIDDLE;
+    set(svg, { viewBox: [x, y, w, h].map((value) => value.toFixed(3)).join(" ") });
+    const px = w / SCREEN;   // map units per screen pixel: what is drawn on top keeps its size
+    const zoomed = closest < FULL ? clamp(Math.log(FULL / base.w) / Math.log(FULL / closest), 0, 1) : 0;
+    if (near) set(near.group, { opacity: clamp(zoomed * 2.4 - 0.9, 0, 1) });
+
+    set(ahead, { "stroke-width": 5 * px, "stroke-dasharray": `${px} ${11 * px}` });
+    const walked = at > 0 ? line(C.en(at).hecho) : "";
+    set(edge, { d: walked, "stroke-width": 10 * px });
+    pieces.forEach((piece) => {
+      const end = Math.min(piece.to, at);
+      if (end <= piece.from) { set(piece.path, { d: "" }); return; }
+      const [start, stop] = [C.en(piece.from), C.en(end)];
+      set(piece.path, { d: line([start.q, ...C.S.slice(start.j + 1, stop.j + 1), stop.q]), "stroke-width": 5.5 * px });
+    });
+    joints.forEach((joint) => { const q = C.en(joint.at).q; set(joint.dot, { cx: q[0], cy: q[1], r: at > joint.at ? 3.6 * px : 0 }); });
+    stops.forEach((stop) => {
+      const on = !stop.index || time >= stop.when, drop = clamp((time - stop.when) / 0.45, 0, 1), fall = suave(drop);
+      const shown = stop.always ? 1 : stop.close ? zoomed : 0;
+      set(stop.g, { transform: `translate(${stop.q[0]} ${stop.q[1]}) scale(${px})` });
+      set(stop.dot, { fill: on ? "var(--accent)" : "var(--surface)" });
+      set(stop.picture, { opacity: on && stop.index ? 0 : shown });
+      set(stop.seal, { opacity: stop.index && on ? Math.min(1, drop * 2.5) * shown : 0, transform: `translate(0 ${mix(-25, -34, zoomed)}) rotate(${-8 + (1 - fall) * 24}) scale(${(2.5 - 1.5 * fall) * mix(0.72, 1, zoomed)})` });
+      const aside = stop.index ? 0 : 1 - zoomed;
+      set(stop.label, { opacity: shown, x: -38 * aside, y: mix(24, 4, aside) });
+    });
+    const celebrating = !!city && !!city.halt && time >= city.halt;
+    const running = moving || (!!city && (city.halt ? time < city.halt : time >= city.go && time < city.out[1] - 0.15));
+    const ahead1 = C.en(Math.min(ruta.km, at + 0.5)).q, back1 = C.en(Math.max(0, at - 0.5)).q;
+    const side = go >= 0.35 ? city.dir : ahead1[0] < back1[0] ? -1 : 1;
+    // where the runners are, in screen pixels: on the road of the map, and on the street of the city
+    let size = mix(46, 76, zoomed) / 75, sx = (here[0] - x) / px, sy = (here[1] - y) / px - 3;
+    cities.forEach((one) => { if (one !== city) set(one.holder, { visibility: "hidden" }); });
+    set(counter, { opacity: 0 });
+    set(front, { visibility: "hidden" });
+    if (city) {
+      const into = clamp((go - 0.3) / 0.7, 0, 1), scale = Math.exp(mix(Math.log(0.45), Math.log(CITY_SCALE), into));
+      const street = city.halt ? steady(part(time, [city.enter, city.halt])) : glide(part(time, [city.go, city.out[1]]));
+      const middle = city.goal - (city.halt ? 92 : 68) * city.dir * (1 - street);   // the street goes by behind them
+      const onStreet = `translate(${x + 180 * px} ${y + SCREEN * VIEW_RATIO * MIDDLE * px}) scale(${scale * px}) translate(${-middle} ${-CITY_Y})`;
+      set(city.holder, { visibility: into > 0 ? "visible" : "hidden", opacity: clamp(into * 3, 0, 1), transform: onStreet });
+      const grow = clamp((into - 0.6) / 0.4, 0, 1);
+      set(city.fade, { cx: middle, cy: CITY_Y, r: mix(155, 700, grow * grow) });
+      set(city.inner, { offset: mix(0.35, 0.8, grow) });
+      if (into < 1) set(city.inside, { mask: city.mask }); else city.inside.removeAttribute("mask");
+      if (into > 0) city.paintCity(Math.max(0, city.halt ? (time - city.in[0]) * 1000 : 3950 + (time - city.go) * 1000));
+      const behind = city.halt ? mix(-80, 50, street) * city.dir : 0;   // they come in from the side they were running from
+      sx = mix(sx, 180 + behind, go);
+      sy = mix(sy, SCREEN * VIEW_RATIO * MIDDLE + (372 - CITY_Y) * CITY_SCALE, go);
+      size = Math.exp(mix(Math.log(size), Math.log(1.6 * CITY_SCALE), go));
+      if (city.count && time >= city.go - 1.5 && time < city.go) {
+        const beats = (time - city.go + 1.5) / 0.5;
+        write(digit, String(3 - Math.floor(beats)));
+        const pop = 1 + 0.35 * (1 - suave(clamp((beats % 1) * 2.5, 0, 1)));
+        set(counter, { opacity: 1, transform: `translate(${x + 180 * px} ${y + 208 * px}) scale(${pop * px})` });
+      }
+      if (city.halt && into > 0) {
+        // they break it when the first one gets there
+        const leader = middle + (behind / CITY_SCALE + 62 * city.dir), past = (leader - city.finish) * city.dir;
+        set(front, { visibility: "visible", opacity: clamp((into - 0.5) * 4, 0, 1), transform: onStreet });
+        ribbon.forEach((move) => move(suave(clamp(past / 40, 0, 1)), time));
+      }
+    }
+    const hop = running ? Math.abs(Math.sin(time * 10)) * mix(3, 5, go) : celebrating ? Math.abs(Math.sin((time - city.halt) * 5)) * 14 : 0;
+    team.coloca(x + sx * px, y + (sy - hop) * px, size * px, side);
+    team.pose(running ? "corre" : celebrating ? "festeja" : "quieto", time * 10);
+    if (throwConfetti) {
+      set(party, { transform: `translate(${x} ${y}) scale(${px})` });
+      throwConfetti(time - arrival.enter - 0.45);
+    }
+    if (data.card) {   // the picture closes into a card: same drawing, same runners
+      const p = glide(part(time, data.card.at)), unit = (value) => (value * p) / 3.6 + "cqw";
+      photo.style.clipPath = p > 0 ? `inset(${unit(205)} ${unit(30)} ${unit(10)} ${unit(30)} round ${unit(6)})` : "none";
+      photo.style.transform = p > 0 ? `translateY(${unit(-66)})` : "none";
+      paper.style.opacity = clamp(p * 2 - 1, 0, 1);
+      const drop = part(time, [data.card.seal, data.card.seal + 0.5]), fall = suave(drop);
+      stamp.style.opacity = clamp(drop * 2.5, 0, 1);
+      stamp.style.transform = `rotate(${-10 + (1 - fall) * 24}deg) scale(${2.4 - 1.4 * fall})`;
+    }
+    const top = last(titles, time), low = last(data.low, time);
+    const say = (text) => (typeof text === "function" ? text(at) : text);
+    write($("tit"), say(top[1])); people(say(top[2]) === PEOPLE ? data.by : null, say(top[2]));
+    write($("num"), say(low[1])); $("num").classList.toggle("largo", say(low[1]).length > 16); write($("sub"), say(low[2]));
+    fills.forEach((fill, index) => {
+      const piece = pieces[index], end = Math.min(piece.to, at);
+      fill.style.left = (piece.from / ruta.km) * 100 + "%";
+      fill.style.width = (Math.max(0, end - piece.from) / ruta.km) * 100 + "%";
+    });
+    $("abrir").hidden = !data.card || time < data.card.seal;
+    marks.forEach((mark, index) => mark.classList.toggle("on", at >= ruta.paradas[index].km));
+  };
+}
+
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let paint = null, data = null, now = 0, playing = false, frame = 0, before = 0;
+const show = () => {
+  paint(now);
+  $("barra").value = Math.round((now / data.total) * 1000);
+  write($("pausa"), playing ? "Pausar" : now >= data.total ? "Ver" : "Seguir");
+};
+const step = () => {
+  const time = performance.now();
+  now = Math.min(data.total, now + Math.min(0.1, (time - before) / 1000));
+  before = time;
+  if (now >= data.total) playing = false;
+  show();
+  if (playing) frame = requestAnimationFrame(step);
+};
+const play = (from) => {
+  cancelAnimationFrame(frame);
+  closeScreen();
+  if (from !== undefined) now = from;
+  playing = true;
+  before = performance.now();
+  show();
+  frame = requestAnimationFrame(step);
+};
+const pause = () => { cancelAnimationFrame(frame); playing = false; show(); };
+const reveal = () => $("cine").scrollIntoView({ block: "nearest", behavior: STILL ? "auto" : "smooth" });   // on a phone the picture is above the buttons
+const closeScreen = () => { $("pantalla").hidden = true; mark(doors, -1); };
+const mark = (row, index) => [...row.children].forEach((tab, at) => tab.setAttribute("aria-pressed", String(at === index)));
+const jump = () => {   // a tap skips to the next part
+  const next = data.skip.find((time) => time > now + 0.1);
+  if (now >= data.total) play(0); else play(next === undefined ? data.total : next);
+};
+const toggle = () => (playing ? pause() : play(now >= data.total ? 0 : now));
+const tabs = $("casos"), doors = $("puertas");
+tabs.innerHTML = CASES.map((item) => `<button type="button"><b>${item.name}</b><span>${item.tag}</span></button>`).join("");
+const choose = (index) => {
+  cancelAnimationFrame(frame);
+  data = CASES[index];
+  mark(tabs, index);
+  $("nota").textContent = data.note;
+  paint = build(data);
+  closeScreen();
+  if (STILL) { now = data.total; playing = false; show(); } else play(0);
+};
+[...tabs.children].forEach((tab, index) => tab.addEventListener("click", () => { choose(index); reveal(); }));
+$("pausa").addEventListener("click", toggle);
+$("vista").addEventListener("click", jump);
+/** Shows the last picture of a case, still, under a screen of the app. */
+const still = (index) => {
+  cancelAnimationFrame(frame);
+  data = CASES[index];
+  paint = build(data);
+  now = data.total;
+  playing = false;
+  show();
+  mark(tabs, -1);
+};
+const PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 .8L11 6L2 11.2Z"/></svg>`;
+const screen = (html) => { $("pantalla").innerHTML = html; $("pantalla").hidden = false; return $("pantalla"); };
+const watch = (index) => { choose(index); play(0); };
+/** The map of a case on a page of the app, with the button that opens the summary. */
+const mapPage = (index, { title, sub, small, text }) => {
+  still(index);
+  const box = screen(`<div class="hoja"><h2>${title}</h2><p>${sub}</p><div class="mapita${small ? " chico" : ""}"></div>
+    <p class="llevan">${text}</p>${data.by ? `<p class="gente">${legend(data.by)}</p>` : ""}</div>`);
+  const map = $("vista").querySelector(".foto > svg").cloneNode(true);
+  map.setAttribute("viewBox", "0 0 400 390");
+  box.querySelector(".mapita").append(map);
+  box.querySelector(".mapita").insertAdjacentHTML("beforeend", small
+    ? `<button type="button" class="verlo redondo" aria-label="Ver resumen">${PLAY}</button>` : `<button type="button" class="verlo">${PLAY}Ver resumen</button>`);
+  box.querySelector(".verlo").addEventListener("click", () => watch(index));
+};
+const PHOTOS = /*PHOTOS*/[];
+const STORIES = [
+  ["La laguna de los siete colores", "El agua cambia de azul según lo honda que está: clarita en la orilla y casi negra sobre los cenotes."],
+  ["El fuerte contra los piratas", "Se empezó en 1725 para defender el pueblo. Hoy adentro hay un museo sobre la piratería."],
+  ["Larga y angosta", "Mide unos 55 km de largo, pero en su parte más ancha apenas tiene unos 2.5 km."],
+];
+const HISTORY = [
+  "Los mayas fundaron aquí un pueblo en el siglo V. Su nombre, Bakhalal, quiere decir «rodeado de carrizos», las cañas que crecen junto al agua.",
+  "Los españoles llegaron en el siglo XVI. Después vinieron los piratas, que entraban a la laguna por los canales: en 1652 arrasaron el pueblo y casi todos se fueron. Por eso se construyó el fuerte.",
+  "En la orilla hay algo todavía más antiguo: los estromatolitos. Parecen piedras, pero los formaron seres diminutos durante miles de años. Si vas, no los pises.",
+];
+let postcard = 0;
+/** Opens the postcard: the drawing, three real photos and the story. `back`: what the cross returns to. */
+const openCard = (back) => {
+  cancelAnimationFrame(postcard);
+  const place = ROUTES.bacalar.ruta.paradas[2];
+  const box = screen(`<div class="fondo crece"></div><div class="barra crece"><span>Bacalar</span><button type="button" class="cerrar" aria-label="Cerrar la postal">✕</button></div>
+    <article class="postal crece" aria-label="Postal de Bacalar"><div class="pista" tabindex="0" role="group" aria-label="Dibujo, fotos e historia">
+      <div class="cara"><div class="marco dibujo"></div><div class="txt carta"><p class="mano">Corrimos 100 km juntos para ver esta laguna. Ana, Pedro y Luis</p>${sealSVG(place.dibujo)}</div></div>
+      ${STORIES.map(([title, text], index) => `<figure class="cara"><div class="marco"><img src="fotos/bacalar${index + 1}.jpg" alt="Bacalar: ${title}"></div>
+        <figcaption class="txt"><h3>${title}</h3><p>${text}</p><p class="cred">Foto: <a href="${PHOTOS[index].page}" target="_blank" rel="noopener">${PHOTOS[index].by}</a> · ${PHOTOS[index].lic}</p></figcaption></figure>`).join("")}
+      <div class="cara"><div class="txt"><h3>La historia de Bacalar</h3>${HISTORY.map((text) => `<p>${text}</p>`).join("")}</div></div>
+    </div><div class="pasar"><button type="button" class="ant" aria-label="Anterior">‹</button><div class="puntos" aria-hidden="true">${"<i></i>".repeat(5)}</div><button type="button" class="sig"></button></div></article>
+    <button type="button" class="otravez crece">Ver el viaje</button>`);
+  const track = box.querySelector(".pista"), dots = [...box.querySelectorAll(".puntos i")], before1 = box.querySelector(".ant"), after = box.querySelector(".sig");
+  const slide = () => Math.round(track.scrollLeft / track.clientWidth);
+  const go = (index) => track.scrollTo({ left: index * track.clientWidth, behavior: STILL ? "auto" : "smooth" });
+  const sync = () => {
+    const at = slide();
+    dots.forEach((dot, index) => dot.classList.toggle("on", index === at));
+    before1.disabled = at === 0;
+    after.textContent = ["Ver fotos reales ›", "Siguiente ›", "Siguiente ›", "Leer su historia ›", "Volver al dibujo"][at];
+  };
+  before1.addEventListener("click", () => go(slide() - 1));
+  after.addEventListener("click", () => go((slide() + 1) % 5));
+  track.addEventListener("scroll", sync, { passive: true });
+  track.addEventListener("keydown", (event) => {
+    const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (move) { event.preventDefault(); go(clamp(slide() + move, 0, 4)); }
+  });
+  sync();
+  box.querySelector(".cerrar").addEventListener("click", back);
+  box.querySelector(".otravez").addEventListener("click", () => watch(2));
+  // the same drawing as the small card, with the same crop, still alive
+  const svg = el("svg", { viewBox: `${CARD.goal - 128} 161 256 218`, role: "img", "aria-label": "Los tres monitos en la laguna de Bacalar" });
+  box.querySelector(".dibujo").append(svg);
+  const paintCity = SCENES["llegada-bacalar"](svg, {}), ribbon = finishLine(svg, svg, CARD.finish, CARD.dir);
+  const team = CORREDOR.peloton(svg, GROUP), near = [...svg.children].slice(-4, -1);
+  svg.append(...near);   // the near pole, in front of them
+  const start = performance.now();
+  const step = () => {
+    if (!svg.isConnected || $("pantalla").hidden) return;
+    const time = (performance.now() - start) / 1000, party = time < 4 && !STILL;
+    paintCity(6400 + (STILL ? 0 : time * 1000));
+    ribbon.forEach((move) => move(1, STILL ? 0 : time));
+    team.coloca(CARD.goal + 43 * CARD.dir, 372 - (party ? Math.abs(Math.sin(time * 5)) * 10 : 0), 1.6, CARD.dir);
+    team.pose(party ? "festeja" : "quieto", time * 10);
+    if (!STILL) postcard = requestAnimationFrame(step);
+  };
+  step();
+};
+$("abrir").addEventListener("click", () => { pause(); openCard(closeScreen); });
+const passport = () => {
+  still(2);
+  const stops = ROUTES.bacalar.ruta.paradas;
+  const box = screen(`<div class="hoja"><h2>Tu pasaporte</h2><p>Yucatán, viaje a Bacalar</p><div class="sellos">${[0, 1].map((at) => `<div>${sealSVG(stops[at].dibujo)}<span>${stops[at].nombre}</span></div>`).join("")}<button type="button">${sealSVG(stops[2].dibujo)}<span>Bacalar</span></button></div></div>`);
+  box.querySelector("button").addEventListener("click", () => openCard(passport));
+};
+const DOORS = [
+  { name: "Tu mapa completo", tag: "Botón en la esquina", note: "En el mapa de tamaño completo, una pastilla en la esquina con el mismo tamaño que los otros botones del mapa. Pícale.",
+    open: () => mapPage(4, { title: "Tu viaje", sub: "De Oviedo a Santiago", text: "Llevas 195 de 313 km" }) },
+  { name: "Mapa del grupo", tag: "Solo un botoncito", note: "En el mapa del grupo solo va el botoncito redondo, sin texto, para no tapar nada. Pícale.",
+    open: () => mapPage(1, { title: "Tu grupo", sub: "De Mérida a Bacalar", small: true, text: "Llevan 30 de 100 km" }) },
+  { name: "Viaje terminado", tag: "Desde el pasaporte", note: "Pica el sello de Bacalar: se abre la postal, la pasas con el dedo y abajo está «Ver el viaje».", open: passport },
+  { name: "Postal ganada", tag: "Una semana en Hoy", note: "La postal se queda en Hoy una semana, aunque ya la hayas abierto. No se abre sola, y después la encuentras en tu pasaporte.",
+    open: () => {
+      still(2);
+      screen(`<div class="hoja"><h2>Hoy</h2><p>Domingo 27 de diciembre</p><button type="button" class="aviso">${sealSVG(ROUTES.bacalar.ruta.paradas[2].dibujo)}<span><b>¡Ganaste la postal de Bacalar!</b>Mira cómo llegaron. Está aquí hasta el 3 de enero</span></button></div>`)
+        .querySelector(".aviso").addEventListener("click", () => watch(2));
+    } },
+];
+doors.innerHTML = DOORS.map((item) => `<button type="button"><b>${item.name}</b><span>${item.tag}</span></button>`).join("");
+[...doors.children].forEach((tab, index) => tab.addEventListener("click", () => { DOORS[index].open(); $("nota").textContent = DOORS[index].note; mark(doors, index); reveal(); }));
+$("otra").addEventListener("click", () => play(0));
+$("barra").addEventListener("input", (event) => { const value = Number(event.target.value); closeScreen(); pause(); now = (value / 1000) * data.total; show(); });
+choose(1);
+/*TEST*/
+}
+</script>
+</body>
+</html>
