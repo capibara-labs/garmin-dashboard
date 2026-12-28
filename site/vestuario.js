@@ -62,6 +62,11 @@ const VESTUARIO = (() => {
   const BOTA = `<path d="M-0.6-5L0 0L5 0" fill="none" stroke="${O("cuero-borde")}" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-0.6-5L0 0L5 0" fill="none" stroke="${O("cuero")}" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2.6 2.9H7.6" stroke="${O("cuero-borde")}" stroke-width="1.6" stroke-linecap="round"/>`;
   // Lentes colgados de la playera (ranura pecho): un cordón en V desde el cuello; se ven completos con o sin foto.
   const LENTES = (lente, aro, grosor) => `<g transform="translate(2.2 6.3)"><path d="M-2.8-1.6L0-3.4L2.8-1.6" fill="none" stroke="${aro}" stroke-width=".8" stroke-linejoin="round"/><g fill="${lente}" stroke="${aro}" stroke-width="${grosor}"><circle cx="-2.8" cy="0" r="1.9"/><circle cx="2.8" cy="0" r="1.9"/></g><path d="M-.9-.3Q0-1 .9-.3" fill="none" stroke="${aro}" stroke-width=".9"/></g>`;
+  // Sunglasses: flatter, wider glasses with a bridge and short arms (round ones read as binoculars). Same place and cord as `LENTES`.
+  const LENTES_SOL = (lente, aro) => `<g transform="translate(2.2 6.3)"><path d="M-2.8-1.3L0-3.4L2.8-1.3" fill="none" stroke="${aro}" stroke-width=".8" stroke-linejoin="round"/>`
+    + `<path d="M-4.1-.6L-4.6-.8M4.1-.6L4.6-.8" fill="none" stroke="${aro}" stroke-width=".7" stroke-linecap="round"/>`
+    + `<g fill="${lente}" stroke="${aro}" stroke-width="1"><rect x="-4.1" y="-1.2" width="3" height="2.3" rx="1.1"/><rect x="1.1" y="-1.2" width="3" height="2.3" rx="1.1"/></g>`
+    + `<path d="M-1.1-.3Q0-.9 1.1-.3" fill="none" stroke="${aro}" stroke-width=".9"/></g>`;
   // Un sombrero: ala (elipse de 36 de ancho = 1.2 x la cabeza) apoyada sobre la frente y copa encima.
   const ALA = (rx, ry, rel, borde, cy = -12) => `<ellipse cx="0" cy="${cy}" rx="${rx}" ry="${ry}" fill="${rel}" stroke="${borde}" stroke-width="1.2"/>`;
   // Baja California (cowboy set; tokens `--viaje-obj-vaq-*`): hat, bandana, vest, belt with buckle and boots.
@@ -142,7 +147,7 @@ const VESTUARIO = (() => {
     cinto_hebilla: R("cintura", [{ capa: "frente", marco: "tronco", svg: (d) => BELT_BUCKLE(d.L) },
       { capa: "frente", marco: "tronco", detalle: true, svg: (d) => BELT_DETAIL(d.L) }]),
     // ── PECHO: chico, del tamaño de un botón; siempre agarrado del cuello o de la playera ──
-    lentes_sol: R("pecho", [{ capa: "frente", marco: "tronco", mece: [6, 2.2, 3.4], svg: LENTES(MONO("reloj"), V("gorra"), 1) }]),
+    lentes_sol: R("pecho", [{ capa: "frente", marco: "tronco", mece: [6, 2.2, 3.4], svg: LENTES_SOL(MONO("reloj"), V("gorra")) }]),
     lentes_redondos: R("pecho", [{ capa: "frente", marco: "tronco", mece: [6, 2.2, 3.4], svg: LENTES(V("vidrio"), V("madera-borde"), 1.2) }]),
     pin_kukulkan: R("pecho", [{ capa: "frente", marco: "tronco", svg: `<circle cx="3.2" cy="6" r="2.4" fill="${V("cubo")}" stroke="${V("cubo-borde")}" stroke-width="1"/><path d="M1.6 6.6Q2.4 4.8 3.2 6T4.9 5.4" fill="none" stroke="${V("tallo")}" stroke-width="1" stroke-linecap="round"/>` }]),
     medalla_mondrian: R("pecho", [{ capa: "frente", marco: "tronco", mece: [7, 3.4, 4.2], svg: `<path d="M1.4 4.2L3.1 6M5.6 4.2L3.9 6" fill="none" stroke="${V("tulipan")}" stroke-width="1.5"/><rect x="1.2" y="5.8" width="4.6" height="2.6" fill="${V("blanco")}" stroke="${V("gorra-borde")}" stroke-width=".9"/><rect x="1.6" y="6.2" width="1.5" height="1.8" fill="${V("tulipan")}"/><rect x="4.2" y="7.2" width="1.2" height=".8" fill="${V("delft")}"/><rect x="4.2" y="6.2" width="1.2" height=".8" fill="${V("cubo")}"/>` }]),
