@@ -140,13 +140,17 @@ function sencilloMensajeChico(m, S) {
   if (m.tipo === "auto") return DS.chatAuto({ texto: m.texto, detalle: m.detalle });
   const nombre = m.autor ? m.autor.nombre : "";
   const altFoto = m.yo ? T("sitio.chat.foto_mia") : T("sitio.chat.foto_de", { nombre });
-  return DS.burbujaChat({ yo: m.yo, borrado: m.borrado, textoBorrado: T("sitio.chat.borrado"), nombre, foto: m.autor && m.autor.foto,
+  const nodo = DS.burbujaChat({ yo: m.yo, borrado: m.borrado, textoBorrado: T("sitio.chat.borrado"), nombre,
+    foto: m.autor && m.autor.foto,
     iniciales: chatIniciales(nombre), color: m.autor ? m.autor.id : 0, autor: m.autor ? m.autor.id : "", texto: m.texto, menciones: m.menciones || null,
     imagen: m.foto || null, altImagen: altFoto, reacciones: m.reacciones || [], chico: true, id: m.id,
     cita: chatCitaBurbuja(S, m.respuesta, true),   // a quote is one line here; no reply, edit or pin in the small chat
     // the same touches as the full chat: long press or «⋯» opens the menu, a chip shows who reacted
     etiquetaChip: (r) => T("sitio.chat.reaccion_aria", { emoji: r.emoji, n: r.n }), etiquetaMenu: m.yo ? T("sitio.chat.opciones_mio") : T("sitio.chat.opciones", { nombre }),
-    onChip: S ? () => chatQuienReacciono(S, m) : null, onMenu: S ? (ancla) => chatMenu(S, m, ancla) : null });
+    onChip: S ? () => chatQuienReacciono(S, m) : null, onMenu: S ? (ancla) => chatMenu(S, m, ancla) : null,
+    album: m.grupo && S ? chatAlbumDatos(S, m.grupo) : null });   // photos sent together: one grid
+  chatAlbumMarcar(S, nodo, S ? m.grupo || null : null);
+  return nodo;
 }
 
 /** El chat chiquito de la tarjeta de un grupo (DS.chatChico). Se pinta vacío con su altura ya reservada y `sencilloLlenar` le pone los mensajes
@@ -213,7 +217,7 @@ function sencilloChatChico(id) {
     const cargado = !!(entrada() && entrada().chat);
     animar = cargado && !!vistosChico[id];   // the first paint with data does not animate anything
     if (cargado && !vistosChico[id]) vistosChico[id] = new Set();
-    return [...mensajes.map(pinta), ...S.pend.map(pintaEnCamino)];
+    return [...chatAgrupar(mensajes).map(pinta), ...S.pend.map(pintaEnCamino)];
   };
   const repintarChico = () => {
     chico.poner(todosNodos(lista()));

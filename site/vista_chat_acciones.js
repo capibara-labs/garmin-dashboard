@@ -173,13 +173,14 @@ async function chatCopiar(S, texto) {
   else S.caja.error(T("sitio.chat.copiar_no"));
 }
 
-/** «Fijar arriba» / «Quitar de arriba»: the server keeps one pinned message per group (phase 3 paints the bar). */
+/** «Fijar arriba» / «Quitar de arriba»: the server keeps one pinned message per group (the bar under the header paints it). */
 async function chatFijar(S, m) {
   const quitar = !!(S.fijado && S.fijado.id === m.id);
   try {
     const r = await chatPost(`${chatUrl(S)}/${m.id}/fijar`, { fijar: quitar ? "0" : "1" });
     if (!chatVivo(S)) return;
     S.fijado = (r && r.fijado) || null;
+    chatFijadoPintar(S);
     S.caja.aviso(T(quitar ? "sitio.chat.desfijado_ok" : "sitio.chat.fijado_ok"));
   } catch (e) { S.caja.error(chatTextoError(e, "sitio.chat.err_accion")); }
 }
@@ -247,7 +248,7 @@ function chatQuienReacciono(S, m) {
 }
 
 // ---- Going to a quoted message ----
-const chatFilaDe = (S, id) => (S.items ? S.items.querySelector(`[data-id="${id}"]`) : null);
+const chatFilaDe = (S, id) => (S.items ? S.items.querySelector(`[data-id="${id}"]`) || chatFilaDeAlbum(S, id) : null);
 
 /** Scrolls the list so that the row is in the middle and flashes it for a moment. */
 function chatCentrar(S, row) {

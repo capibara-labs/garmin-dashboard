@@ -1507,3 +1507,56 @@ body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { gr
 .cb-motivo { margin: 0; color: var(--muted); font: 400 var(--text-xs)/1.3 var(--font-sans); text-align: right; }   /* why a send failed */
 @media (prefers-reduced-motion: reduce) { .cb-entra, .cb-firme { animation: none; } }
 
+
+/* Chat like WhatsApp, phase 3: the bar under the title (who is typing, magnifier, search), the pinned line, the album grid, several photos
+   in the box and the arrows of the viewer. Every height here is fixed: typing, searching or pinning never move what is below. */
+.chat-barra { flex: none; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; height: 44px; padding: 0 var(--space-4) 0 var(--space-8); }
+.chat-quien { flex: 1; min-width: 0; }
+.chat-sub { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font: 400 var(--text-s)/18px var(--font-sans); }
+.chat-sub.escribe { color: var(--accent); }
+.chat-icono { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-2); cursor: pointer; }
+.chat-icono:hover { background: var(--accent-bg); color: var(--ink); }
+.chat-icono:focus-visible, .chat-fijado-ir:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chat-icono:disabled { opacity: .4; cursor: default; }
+.chat-fijado-quita { margin-left: auto; }
+.chat-ant svg { transform: rotate(180deg); }
+.chat-buscador { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
+.chat-buscador[hidden], .chat-quien[hidden], .chat-lupa[hidden], .chat-fijado[hidden] { display: none; }
+.chat-busca-campo { flex: 1; min-width: 0; box-sizing: border-box; height: 40px; padding: 0 var(--space-14); border: 0; border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); font: 400 var(--text-l)/20px var(--font-sans); }
+.chat-busca-campo:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chat-busca-cuenta { flex: none; min-width: 5ch; text-align: center; color: var(--muted); font: 400 var(--text-xs)/1.2em var(--font-sans); font-variant-numeric: tabular-nums; }
+.chat-fijado { flex: none; display: flex; align-items: center; box-sizing: border-box; height: 44px; padding-left: var(--space-8); border-top: 1px solid var(--grid); background: var(--surface); }
+.chat-fijado-ir { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink-2); text-align: left; cursor: pointer; }
+.chat-fijado-ir svg { flex: none; color: var(--accent); }
+.chat-fijado-texto { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 var(--text-s)/18px var(--font-sans); }
+.chat-resalte { border-radius: var(--radius-control); background: color-mix(in srgb, var(--festejo) 45%, transparent); color: inherit; }
+.chat-resalte.actual { background: color-mix(in srgb, var(--festejo) 85%, transparent); }
+
+.cb-album { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); width: min(240px, 60vw); max-width: 100%; margin: 0 0 var(--space-4); border-radius: var(--radius-inner); overflow: hidden; }
+.cb-alb-foto { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--page); }
+.cb-album.tres .cb-alb-foto:last-child { grid-column: span 2; aspect-ratio: 2 / 1; }
+.cb-alb-abre { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.cb-alb-abre:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.cb-alb-foto.enviando .cb-foto-img { opacity: .6; }
+.cb-alb-mas { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--page) 60%, transparent); color: var(--ink); font: 700 var(--text-l)/1 var(--font-sans); }
+.cb-alb-accion { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); min-height: 32px; padding: 0 var(--space-6); border: 0; border-radius: var(--radius-control); background: var(--surface); color: var(--bad-texto); font: 600 var(--text-xs)/1.3 var(--font-sans); cursor: pointer; }
+.cb-alb-accion:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chc-fila .cb-album { flex: none; width: 5em; margin: 0; }
+.chc-fila.chc-foto:has(.cb-album) { min-height: 0; }
+.chc-fila.chc-foto:has(.cb-album) .cb-burbuja { align-items: flex-start; }
+
+.cc-minis { flex: 0 1 auto; display: flex; gap: var(--space-4); max-width: 60%; overflow-x: auto; }
+.cc-mini-quita { position: relative; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-inner); background: transparent; cursor: pointer; }
+.cc-mini-quita:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cc-mini-quita:disabled { opacity: .5; cursor: default; }
+.cc-mini-x { position: absolute; top: 0; right: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--page); color: var(--ink); }
+.cc-mini-x svg { width: 12px; height: 12px; }
+
+.vf-cuenta { top: max(var(--space-8), env(safe-area-inset-top)); left: var(--space-8); right: auto; width: auto; padding: 0 var(--space-12); cursor: default; font: 600 var(--text-s)/1 var(--font-sans); }
+.vf-nav { top: 50%; transform: translateY(-50%); }
+.vf-nav.ant { left: var(--space-8); right: auto; }
+.vf-nav.ant svg { transform: rotate(90deg); }
+.vf-nav.sig { right: var(--space-8); }
+.vf-nav.sig svg { transform: rotate(-90deg); }
+.vf-nav:disabled { opacity: .35; cursor: default; }
+.vf-opciones { right: calc(var(--space-8) + 52px); font-size: var(--text-l); }

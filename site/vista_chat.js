@@ -62,6 +62,9 @@ const chatTextoError = (e, clave) => textoError(e, clave);
 /** ¿La lista va pegada al final? Con el panel escondido no se puede medir: vale lo último que se midió (`alFondo`). */
 const chatCerca = (S) => (!S.lista || S.panel.hidden || !S.lista.clientHeight ? S.alFondo !== false : S.lista.scrollHeight - S.lista.scrollTop - S.lista.clientHeight < 80);
 
+/** Does the entry hold message `id` (an album entry holds several)? */
+const chatEnGrupo = (m, id) => (m.grupo ? m.grupo.some((x) => x.id === id) : m.id === id);
+
 /** True when `m` goes right under `prev` in the same run: same author (or both mine) and neither deleted. */
 const chatSigueRacha = (prev, m) => !!(prev && !prev.borrado && !m.borrado
   && (m.yo ? prev.yo : !prev.yo && prev.autor && m.autor && prev.autor.id === m.autor.id));
@@ -70,7 +73,7 @@ const chatSigueRacha = (prev, m) => !!(prev && !prev.borrado && !m.borrado
 function chatEsUltimaDeRacha(S, m, next) {
   if (!next || next.tipo === "auto") return true;
   if (chatClaveDia(chatFecha(next.creado)) !== chatClaveDia(chatFecha(m.creado))) return true;
-  if (S.raya && next.id === S.raya.id) return true;
+  if (S.raya && chatEnGrupo(next, S.raya.id)) return true;
   return !chatSigueRacha(m, next);
 }
 
@@ -91,7 +94,7 @@ function chatBurbuja(S, m, mismo, ultimo) {
   const nombre = m.autor ? m.autor.nombre : "";
   const altFoto = m.yo ? T("sitio.chat.foto_mia") : T("sitio.chat.foto_de", { nombre });
   const hora = chatHora(chatFecha(m.creado));
-  return DS.burbujaChat({
+  const nodo = DS.burbujaChat({
     id: m.id, yo: m.yo, borrado: m.borrado, textoBorrado: T("sitio.chat.borrado"), nombre, foto: m.autor && m.autor.foto,
     iniciales: chatIniciales(nombre), color: m.autor ? m.autor.id : 0, mostrarAutor: !mismo, conFoto: ultimo, ultimo,
     texto: m.texto || "", menciones: m.menciones || null, imagen: m.foto || null, altImagen: altFoto,
@@ -101,7 +104,10 @@ function chatBurbuja(S, m, mismo, ultimo) {
     etiquetaMenu: m.yo ? T("sitio.chat.opciones_mio") : T("sitio.chat.opciones", { nombre }),
     onChip: () => chatQuienReacciono(S, m), onMenu: (ancla) => chatMenu(S, m, ancla),
     onResponder: () => chatResponder(S, m), alGesto: (activo) => chatGesto(S, activo),
+    album: m.grupo ? chatAlbumDatos(S, m.grupo) : null,
   });
+  chatAlbumMarcar(S, nodo, m.grupo || null);
+  return nodo;
 }
 
 /** Los nodos de la lista: separadores de día, avisos automáticos y burbujas (consecutivos del mismo autor y día: nombre y foto una sola vez). */
@@ -109,7 +115,7 @@ function chatNodos(S) {
   const out = [];
   let prev = null, diaPrev = null, inicioPrev = -Infinity;
   const animar = S.pintado && !S.sinAnimar && !S.panel.hidden;
-  const todos = [...S.msgs, ...S.pend.map((p) => ({ pendiente: p, yo: true, creado: p.creado }))];
+  const todos = chatAgrupar([...S.msgs, ...S.pend.map((p) => ({ pendiente: p, yo: true, creado: p.creado }))]);
   for (let i = 0; i < todos.length; i++) {
     const m = todos[i];
     const f = chatFecha(m.creado), dia = chatClaveDia(f);
@@ -121,7 +127,7 @@ function chatNodos(S) {
       inicioPrev = inicio;
       prev = null;
     }
-    if (S.raya && m.id === S.raya.id) {
+    if (S.raya && chatEnGrupo(m, S.raya.id)) {
       out.push(chatRayaNodo(S));
       prev = null;
     }
@@ -138,7 +144,9 @@ function chatNodos(S) {
     const nombre = m.autor ? m.autor.nombre : "";
     const mismo = chatSigueRacha(prev, m);
     const ultimo = chatEsUltimaDeRacha(S, m, todos[i + 1]);
-    const burbuja = m.pendiente ? chatPendienteNodo(S, m.pendiente, !mismo, ultimo) : chatBurbuja(S, m, mismo, ultimo);
+    const burbuja = m.pendiente
+      ? chatPendienteNodo(S, m.pendiente, !mismo, ultimo, m.grupo || null)
+      : chatBurbuja(S, m, mismo, ultimo);
     if (entra) burbuja.classList.add("cb-entra");
     if (!m.pendiente && S.firmes.delete(m.id)) burbuja.classList.add("cb-firme");
     out.push(burbuja);
@@ -181,12 +189,14 @@ function chatPintar(S, { abajo = false, delta = false } = {}) {
   S.sinAnimar = delta;   // older messages added on top do not rise
   S.items.replaceChildren(...(S.msgs.length || S.pend.length ? chatNodos(S)
     : [DS.estadoVacio({ arte: ARTE.personas({ libres: true }), titulo: T("sitio.chat.vacio_t"), texto: T("sitio.chat.vacio_x") })]));
+  chatResaltar(S);
   S.anteriores.hidden = !S.hayAnteriores;
   if (oculto) { if (abajo) S.alFondo = true; }   // sin medidas: al mostrar el panel se baja o se vuelve a donde iba (`chatMostrar`)
   else if (abajo) { chatBajar(S); S.alFondo = true; }
   else S.lista.scrollTop = delta ? top + (S.lista.scrollHeight - alto) : top;
   if (abajo || chatCerca(S)) { S.nuevosN = 0; S.visto = S.ultimo; }
   chatFlecha(S);
+  chatFijadoPintar(S);
   S.pintado = true;
   chatMarcar(S);
 }
@@ -234,10 +244,10 @@ function chatVistaFoto(blob, vista) {
   } catch (e) { /* use the thumbnail */ }
   return vista || "";
 }
-function chatPendienteCrear(S, texto, blob, vista, reply = null) {
+function chatPendienteCrear(S, texto, blob, vista, reply = null, album = null) {
   const p = { tmp: `p${++chatPendienteSeq}`, texto, blob, vista: blob ? chatVistaFoto(blob, vista) : "", estado: "cola",
     creado: new Date().toISOString(), base: chatMaxId(S), respuestaA: reply ? reply.id : null,
-    cita: reply ? chatCitaDeMensaje(reply) : null };
+    cita: reply ? chatCitaDeMensaje(reply) : null, album };
   S.pend.push(p);
   return p;
 }
@@ -259,7 +269,7 @@ function chatPendienteCoincide(S, mensajes) {
   for (const m of mensajes) {
     if (!m.yo || m.tipo === "auto") continue;
     const igual = (x) => chatSaltos(m.texto) === chatSaltos(chatTextoPendiente(S, x.texto));
-    const p = S.pend.find((x) => m.id > x.base && !!m.foto === !!x.blob && igual(x));
+    const p = S.pend.find((x) => m.id > x.base && !!m.foto === !!x.blob && (m.album || null) === (x.album || null) && igual(x));
     if (!p) continue;
     chatPendienteQuitar(S, p);
     chatConfirmado(S, m.id);
@@ -299,7 +309,8 @@ function chatPendienteEnviar(S, p) {
     try {
       const url = `/api/grupos/${encodeURIComponent(S.id)}/chat`;
       const respuesta = p.respuestaA ? { respuesta_a: String(p.respuestaA) } : {};
-      const campos = { texto: p.texto, ...respuesta, ...(p.blob ? { foto: p.blob } : {}) };
+      const album = p.album ? { album: p.album } : {};
+      const campos = { texto: p.texto, ...respuesta, ...album, ...(p.blob ? { foto: p.blob } : {}) };
       const m = await chatPost(url, campos);
       if (!m || !m.id) throw new Error("");
       chatPendienteQuitar(S, p);
@@ -326,12 +337,17 @@ function chatPendienteReintentar(S, p) {
   chatPendienteEnviar(S, p);
 }
 /** The bubble of a message in flight: mine, dimmed while sending; marked with a retry button (and the reason, if known) when it failed. */
-function chatPendienteNodo(S, p, mostrarAutor, ultimo = true) {
+function chatPendienteNodo(S, p, mostrarAutor, ultimo = true, grupo = null) {
   const fallo = p.estado === "fallo";
   const yoTxt = T("sitio.gr.f.yo");
   const nodo = DS.burbujaChat({ yo: true, mostrarAutor, ultimo, chico: !!S.chico, texto: chatTextoPendiente(S, p.texto),
     hora: chatHora(chatFecha(p.creado)), cita: chatCitaBurbuja(S, p.cita, !!S.chico),
-    imagen: p.vista ? { url: p.vista } : null, altImagen: T("sitio.chat.foto_de", { nombre: yoTxt }) });
+    imagen: p.vista ? { url: p.vista } : null, altImagen: T("sitio.chat.foto_de", { nombre: yoTxt }),
+    album: grupo ? chatAlbumDatos(S, grupo) : null });
+  if (grupo) {   // each photo of an album shows its own state (dimmed, or its own «Reintentar» / «Quitar»)
+    chatAlbumMarcar(S, nodo, grupo);
+    return nodo;
+  }
   nodo.classList.add(fallo ? "fallo" : "enviando");
   nodo.dataset.pend = p.tmp;
   if (!fallo) nodo.setAttribute("aria-busy", "true");
@@ -392,6 +408,7 @@ async function chatBorrar(S, m) {
       if (!S.chico) chatReemplazar(S, S.msgs[i]);   // the replies to it say «Mensaje borrado»
     }
     if (S.fijado && S.fijado.id === m.id) S.fijado = null;
+    chatFijadoPintar(S);
     if (S.repintar) S.repintar(); else chatPintar(S);
   } catch (e) { S.caja.error(chatTextoError(e, "sitio.chat.err_accion")); }
 }
@@ -450,10 +467,14 @@ async function chatPreguntar(S) {
   S.dentro = true;   // esta pregunta renueva la presencia en el servidor (`visto`)
   try {
     const desde = S.reloj ? `&cambios=${encodeURIComponent(S.reloj)}` : "";
-    const r = await grupoGet(`/api/grupos/${encodeURIComponent(S.id)}/chat?despues=${S.cursor}${desde}`);
+    const marca = chatMarcaEscribiendo(S);   // «I am typing», only while the last key is recent
+    S.vueloMarca = !!marca;
+    const r = await grupoGet(`/api/grupos/${encodeURIComponent(S.id)}/chat?despues=${S.cursor}${desde}${marca}`);
     if (!chatVivo(S) || chatOcupado(S)) return;
     if (r.reloj) S.reloj = r.reloj;
+    chatEscribenPoner(S, r.escribiendo);
     if ("fijado" in r) S.fijado = r.fijado || null;
+    chatFijadoPintar(S);
     // the poll cursor moves only with poll answers, never with my own confirmed message
     for (const m of r.mensajes || []) S.cursor = Math.max(S.cursor, m.id);
     const cerca = chatCerca(S);
@@ -464,7 +485,13 @@ async function chatPreguntar(S) {
     if (!cerca) S.nuevosN += (r.mensajes || []).filter((x) => !x.yo && x.tipo !== "auto").length;
     chatPintar(S, { abajo: cerca });
   } catch (e) { /* sin red: se vuelve a intentar en el siguiente turno */ }
-  finally { S.vuelo = false; }
+  finally {
+    S.vuelo = false;
+    if (S.marcaPendiente) {   // the first key came while this poll was out without the mark: one more, right after it
+      S.marcaPendiente = false;
+      if (chatMarcaViva(S)) chatPedirYa();
+    }
+  }
 }
 /** El siguiente turno: cada 3 s; tras 2 min sin nada nuevo, cada 6 s. Con la página oculta no se agenda nada (al volver se pide de inmediato). */
 function chatAgendar(S) {
@@ -506,7 +533,8 @@ function chatCrear(M) {
     hayAnteriores: false, silenciado: false, emojis: [],
     novedad: Date.now(), vuelo: false, timer: 0, listo: false, alFondo: true, top: 0, silenciar: null,
     pend: [], vistos: new Set(), firmes: new Set(), pintado: false, cola: null,
-    yo: 0, reloj: null, fijado: null, raya: null, nuevosN: 0, respondiendo: null, editando: null, gesto: false, menu: false };
+    yo: 0, reloj: null, fijado: null, raya: null, nuevosN: 0, respondiendo: null, editando: null, gesto: false, menu: false,
+    escriben: [], escribioEn: 0, busca: null };
   S.alConfirmar = (m) => {
     chatSumar(S, [m], { propio: true });
     S.novedad = Date.now();
@@ -554,25 +582,26 @@ function chatLleno(S, r) {
       quitar: T("sitio.chat.quitar_foto"),
       subiendo: T("sitio.chat.subiendo"),
       aviso: T("sitio.chat.foto_aviso"),
+      varias: CHAT_ALBUM_MAX,
+      tope: T("sitio.chat.fotos_tope", { n: CHAT_ALBUM_MAX }),
     },
     optimista: true,
-    onEnviar: (texto, foto, vista) => {
+    onEnviar: (texto, foto, vista, fotos) => {
       if (S.editando) {
         chatEditarEnviar(S, texto);
         return;
       }
-      const p = chatPendienteCrear(S, texto, foto, vista, S.respondiendo);
-      S.respondiendo = null;
-      chatBarraPintar(S);
-      chatBorradorBorrar(S);
-      S.novedad = Date.now();
-      chatPintar(S, { abajo: true });
-      chatPendienteEnviar(S, p);
+      chatEnviarNuevo(S, texto, foto, vista, fotos);
     } });
   const draft = chatBorradorLeer(S);
   if (draft) S.caja.poner(draft.texto, draft.mapa);
   const field = S.caja.querySelector("textarea");
-  if (field) field.addEventListener("input", () => chatBorradorGuardar(S));
+  if (field) {
+    field.addEventListener("input", () => {
+      chatBorradorGuardar(S);
+      chatEscribioTecla(S);
+    });
+  }
   const silenciar = S.silenciar = DS.boton("", { variante: "texto", chico: true, onclick: async () => {
     silenciar.disabled = true;
     try {
@@ -613,7 +642,8 @@ function chatLleno(S, r) {
     }
     chatFlecha(S);
   }, { passive: true });
-  S.panel.replaceChildren(h("section", { class: "chat ancha", id: "grupo-chat", "aria-label": T("sitio.chat.tab_chat") }, h("div", { class: "chat-caja" }, S.lista, S.nuevos), S.caja));
+  const caja = h("div", { class: "chat-caja" }, chatBarraArmar(S), chatFijadoArmar(S), S.lista, S.nuevos);
+  S.panel.replaceChildren(h("section", { class: "chat ancha", id: "grupo-chat", "aria-label": T("sitio.chat.tab_chat") }, caja, S.caja));
   S.listo = true;
   chatSumar(S, r.mensajes || []);
   S.cursor = S.ultimo;

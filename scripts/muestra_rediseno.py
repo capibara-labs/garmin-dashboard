@@ -212,7 +212,7 @@ SCRIPTS = (
     "viaje_hoy.js", "escenas.js", "escenas_yucatan.js", "escenas_holanda.js", "escenas_camino_primitivo.js", "mapa_camara.js",
     "mapa_vida.js", "mapa_vida_yucatan.js", "mapa_vida_holanda.js", "mapa_vida_camino_primitivo.js", "viaje_mapa.js", "viaje_pasaporte.js",
     "viaje.js", "celebra_hoy.js", "notif.js", "app.js", "vista_semanas.js", "vista_comun.js", "vista_plan.js", "vista_progreso.js",
-    "vista_grupo.js",    "vista_chat.js", "vista_chat_acciones.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js",
+    "vista_grupo.js",    "vista_chat.js", "vista_chat_acciones.js", "vista_chat_mas.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js",
 )
 STYLES = ("tokens.css", "componentes.css", "styles.css", "viaje.css")
 EXTRA_STYLES = (ROOT / "web" / "estaticos" / "paginas.css",)

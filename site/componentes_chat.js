@@ -33,21 +33,51 @@
 
   /** Visor de foto en grande: capa oscura, imagen completa (contain), botón de cerrar de 44px (también Esc y tocar el fondo). El foco se
    *  queda en el botón, el scroll de la página se bloquea y al cerrar el foco vuelve a donde estaba. Recibe { url, alt, cerrar
-   *  (aria-label) }. */
-  const visorFoto = ({ url, alt = "", cerrar = "" } = {}) => {
+   *  (aria-label) }. Con `fotos` [{url, alt}] y `indice` es un álbum: flechas, deslizar y las teclas ← → pasan de una a otra, con un
+   *  contador; `alOpciones(i)` (y `opciones`, su aria-label) agrega el botón ⋯ de la foto que se ve (cierra el visor y llama). */
+  const visorFoto = ({
+    url, alt = "", cerrar = "", fotos = null, indice = 0, opciones = "", alOpciones = null,
+  } = {}) => {
     const antes = document.activeElement;
     const overflow = document.body.style.overflow;
-    const img = h("img", { class: "vf-img", src: url, alt, decoding: "async" });
+    const lista = fotos && fotos.length ? fotos : [{ url, alt }];
+    const ultima = lista.length - 1;
+    let en = Math.max(0, Math.min(indice, ultima));
+    const img = h("img", { class: "vf-img", src: lista[en].url, alt: lista[en].alt || "", decoding: "async" });
     const closeButton = h("button", { type: "button", class: "vf-cerrar", "aria-label": cerrar || T("sitio.chat.cerrar_foto") },
       ico("cerrar"));
-    const capa = h("div", { class: "vf", role: "dialog", "aria-modal": "true", "aria-label": alt }, img, closeButton);
-    const cierra = () => {
+    const varias = lista.length > 1;
+    const cuenta = varias ? h("span", { class: "vf-cerrar vf-cuenta", "aria-live": "polite" }) : null;
+    const flecha = (clase, nombre, icono, paso) => h("button", {
+      type: "button", class: `vf-cerrar vf-nav ${clase}`, "aria-label": nombre, onclick: () => ver(en + paso),
+    }, ico(icono));
+    const anterior = varias ? flecha("ant", T("sitio.chat.foto_anterior"), "flecha-abajo", -1) : null;
+    const siguiente = varias ? flecha("sig", T("sitio.chat.foto_siguiente"), "flecha-abajo", 1) : null;
+    const botonOpciones = alOpciones ? h("button", {
+      type: "button", class: "vf-cerrar vf-opciones", "aria-label": opciones, onclick: () => {
+        const cual = en;
+        cierra();
+        alOpciones(cual);
+      },
+    }, "⋯") : null;
+    const capa = h("div", { class: "vf", role: "dialog", "aria-modal": "true", "aria-label": lista[en].alt || "" },
+      img, cuenta, anterior, siguiente, botonOpciones, closeButton);
+    function ver(i) {
+      if (i < 0 || i > ultima) return;
+      en = i;
+      img.src = lista[en].url;
+      img.setAttribute("alt", lista[en].alt || "");
+      if (cuenta) cuenta.textContent = T("sitio.chat.foto_n", { i: en + 1, n: lista.length });
+      if (anterior) anterior.disabled = en === 0;
+      if (siguiente) siguiente.disabled = en === ultima;
+    }
+    function cierra() {
       document.removeEventListener("keydown", tecla, true);
       document.body.style.overflow = overflow;
       capa.remove();
       if (antes && antes.focus && antes.isConnected) antes.focus();
-    };
-    const tecla = (e) => {
+    }
+    function tecla(e) {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -55,15 +85,55 @@
       } else if (e.key === "Tab") {
         e.preventDefault();
         closeButton.focus();   // el foco no sale del botón
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        ver(en + (e.key === "ArrowLeft" ? -1 : 1));
       }
-    };
+    }
+    let inicioX = null;
+    let deslizo = 0;
+    capa.addEventListener("pointerdown", (e) => { inicioX = e.clientX; });
+    capa.addEventListener("pointerup", (e) => {
+      const dx = inicioX === null ? 0 : e.clientX - inicioX;
+      inicioX = null;
+      if (!varias || Math.abs(dx) < 50) return;
+      deslizo = Date.now();
+      ver(en + (dx < 0 ? 1 : -1));
+    });
     closeButton.addEventListener("click", cierra);
-    capa.addEventListener("click", (e) => { if (e.target !== img) cierra(); });
+    capa.addEventListener("click", (e) => { if (e.target === capa && Date.now() - deslizo > 100) cierra(); });
     document.addEventListener("keydown", tecla, true);
     document.body.style.overflow = "hidden";
     document.body.appendChild(capa);
+    ver(en);
     closeButton.focus();
     return capa;
+  };
+
+  /** Varias fotos de un mensaje en una sola cuadrícula (2 columnas, 4 como mucho; si hay más, la última dice «+N»). Recibe { fotos
+   *  [{url, alt, estado (cola | enviando | fallo), accion (texto del botón de una foto que falló), alAccion()}], etiqueta, alAbrir(i),
+   *  puede() (false un instante tras abrirse el menú: la foto no se abre), max }. Cada casilla guarda su lugar con aspect-ratio. */
+  const chatAlbum = ({ fotos = [], etiqueta = "", alAbrir = null, puede = () => true, max = 4 } = {}) => {
+    const visibles = fotos.slice(0, max);
+    const resto = fotos.length - visibles.length;
+    const casilla = (foto, i) => {
+      const esq = esqueleto({});
+      esq.classList.add("cb-foto-esq");
+      const imagen = h("img", { class: "cb-foto-img", src: foto.url, alt: foto.alt || "", loading: "lazy", decoding: "async" });
+      const quitar = () => { esq.remove(); };
+      imagen.addEventListener("load", quitar);
+      imagen.addEventListener("error", quitar);
+      const masN = resto > 0 && i === visibles.length - 1 ? h("span", { class: "cb-alb-mas" }, `+${resto}`) : null;
+      const abre = h("button", {
+        type: "button", class: "cb-alb-abre", "aria-label": foto.alt || etiqueta, onclick: () => { if (puede() && alAbrir) alAbrir(i); },
+      }, esq, imagen, masN);
+      const accion = foto.estado === "fallo" && foto.accion
+        ? h("button", { type: "button", class: "cb-alb-accion", onclick: foto.alAccion }, foto.accion)
+        : null;
+      return h("div", { class: `cb-alb-foto${foto.estado ? ` ${foto.estado === "fallo" ? "fallo" : "enviando"}` : ""}` }, abre, accion);
+    };
+    const clase = `cb-album${visibles.length === 3 ? " tres" : ""}`;
+    return h("div", { class: clase, role: "group", "aria-label": etiqueta }, visibles.map(casilla));
   };
 
   /** Achica una foto elegida en el teléfono antes de subirla: respeta la orientación, lado largo ≤ 1600 px, JPEG 0.85.
@@ -118,13 +188,14 @@
    *  ultimo (última de la racha: lleva el piquito), autor (clave del autor, se guarda en data-autor; sin ella no se agrupa), id (data-id),
    *  texto, menciones [[inicio, fin, esTu]] (tramos de `texto` que se resaltan; las ligas http(s) se vuelven <a>), hora, cita {nombre,
    *  texto, color, onClick, etiqueta} (el mensaje al que responde), reacciones [{emoji, n, mia}], etiquetaChip(r), etiquetaMenu,
-   *  etiqueta (aria-label de la burbuja), onChip(emoji), onMenu(), onResponder() (deslizar a la derecha), alGesto(activo), chico (el
+   *  etiqueta (aria-label de la burbuja), onChip(emoji), onMenu(), onResponder() (deslizar a la derecha), alGesto(activo), album
+   *  ({ fotos, etiqueta, alAbrir(i) }: de 2 fotos en adelante van en una cuadrícula, DS.chatAlbum, en lugar de `imagen`), chico (el
    *  chat chiquito: cita en un renglón, sin deslizar, sin piquito ni emojis grandes) }. Mantener presionado (o clic derecho), Enter y
    *  el botón ⋯ llaman a onMenu: el menú lo arma quien llama. De 1 a 3 emojis solos salen grandes, sin burbuja. */
   const burbujaChat = ({
     yo = false, borrado = false, textoBorrado = "", nombre = "", foto, iniciales = "?", color = 0, mostrarAutor = true, conFoto, autor = "",
     texto = "", hora = "", imagen = null, altImagen = "", menciones = null, reacciones = [], etiquetaChip, etiquetaMenu = "", onChip,
-    onMenu, cita = null, ultimo = false, id = null, etiqueta = "", onResponder = null, alGesto = null, chico = false,
+    onMenu, cita = null, ultimo = false, id = null, etiqueta = "", onResponder = null, alGesto = null, chico = false, album = null,
   } = {}) => {
     const verFotoLado = conFoto === undefined ? mostrarAutor : conFoto;
     const lado = yo ? null : h("span", { class: "cb-lado", "aria-hidden": "true" },
@@ -132,7 +203,11 @@
     if (lado && lado.firstChild) lado.firstChild.classList.add("xs");
     let gestures = null;
     // a long press opens the menu: on release the photo must not open too
-    const verFoto = !borrado && imagen && imagen.url ? fotoBurbuja(imagen, altImagen, () => !(gestures && gestures.menuAbierto())) : null;
+    const puedeAbrir = () => !(gestures && gestures.menuAbierto());
+    const conAlbum = !borrado && album && album.fotos && album.fotos.length > 1;
+    const verFoto = conAlbum
+      ? chatAlbum({ ...album, puede: puedeAbrir })
+      : (!borrado && imagen && imagen.url ? fotoBurbuja(imagen, altImagen, puedeAbrir) : null);
     const big = !chico && !borrado && !cita && !verFoto && !(menciones && menciones.length) && DS.emojiSolo(texto);
     const withName = mostrarAutor && !yo && !borrado;
     const nameNode = withName ? h("span", { class: `cb-nombre ${DS.chatColor(color)}` }, nombre) : null;
@@ -177,7 +252,9 @@
   /** Caja para escribir en el chat, siempre abajo: un campo que crece hasta 4 líneas, el contador «n/max» (solo cerca del límite; su
    *  lugar está reservado), el aviso de error y el botón. Recibe { max, etiqueta, placeholder, enviarTxt, onEnviar(texto) -> promesa
    *  (si falla, el texto se queda) }; con `optimista: true` la caja se vacía al enviar, `onEnviar(texto, blob, vista)` no se espera
-   *  y quien llama muestra el mensaje y se encarga del fallo. Enter envía con ratón y teclado; Mayús+Enter hace un salto de línea;
+   *  y quien llama muestra el mensaje y se encarga del fallo; `onEnviar(texto, blob, vista, fotos)` trae también todas las fotos
+   *  elegidas [{blob, vista}] (hasta `foto.varias`, que además hace `multiple` al selector; `foto.tope` es el aviso si se eligieron
+   *  más). Enter envía con ratón y teclado; Mayús+Enter hace un salto de línea;
    *  en pantallas táctiles Enter hace salto. El nodo trae `error(texto)`, `aviso(texto)`, `foco()`, `valor()`, `estado()`/`poner(texto,
    *  mapa)` (texto y menciones) y `arriba(config)` (la barra de «responder» o «editar» sobre la caja). */
   const chatCaja = ({
@@ -190,76 +267,92 @@
     const error = h("p", { class: "cc-error", role: "alert" });
     const decir = (t) => { error.textContent = t || ""; error.classList.remove("cc-ok"); };
     const cerca = max - 100;   // la cuenta solo se ve cuando ya falta poco
-    let adjunto = null;   // adjunto: { blob, vista }
+    let adjuntos = [];   // the photos chosen: [{ blob, vista }]; several only when `foto.varias` (how many at most) is set
     let enviando = false;
     let soloTexto = false;   // editing a message: no photo
     const ajustar = () => {
       campo.style.height = "auto";
       campo.style.height = `${Math.min(campo.scrollHeight, 4 * 20 + 18)}px`;   // 4 líneas de 20 px más el relleno
       cuenta.textContent = campo.value.length >= cerca ? `${campo.value.length}/${max}` : "";
-      enviar.disabled = (!campo.value.trim() && !adjunto) || enviando;
+      enviar.disabled = (!campo.value.trim() && !adjuntos.length) || enviando;
     };
     // foto: { adjuntar, quitar, subiendo (aria-labels/textos), aceptar }
     let previa = null;
     let archivo = null;
     let adjuntar = null;
-    const quitarAdjunto = () => {
-      adjunto = null;
+    const quitarAdjunto = (i = 0) => {
+      adjuntos.splice(i, 1);
       pintarPrevia();
       ajustar();
     };
+    const miniatura = (adjunto) => (adjunto.vista
+      ? h("img", { class: "cc-mini", src: adjunto.vista, alt: "" })
+      : h("span", { class: "cc-mini cc-mini-ico" }, ico("foto")));
+    // several photos: each thumbnail is a button that takes that photo out (the first one carries the caption)
+    const miniaturaQuitable = (adjunto, i) => h("button", {
+      type: "button", class: "cc-mini-quita", disabled: enviando, "aria-label": T("sitio.chat.quitar_foto_n", { n: i + 1 }),
+      onclick: () => quitarAdjunto(i),
+    }, miniatura(adjunto), h("span", { class: "cc-mini-x", "aria-hidden": "true" }, ico("cerrar")));
     const pintarPrevia = () => {
       if (!previa) return;
-      previa.hidden = !adjunto;
+      previa.hidden = !adjuntos.length;
       let content = [];
-      if (adjunto) {
-        const thumbnail = adjunto.vista
-          ? h("img", { class: "cc-mini", src: adjunto.vista, alt: "" })
-          : h("span", { class: "cc-mini cc-mini-ico" }, ico("foto"));
-        const remove = h("button", {
-          type: "button", class: "cc-quitar", "aria-label": foto.quitar, disabled: enviando, onclick: quitarAdjunto,
-        }, ico("cerrar"));
+      if (adjuntos.length) {
         const aviso = foto.aviso ? [h("span", { class: "cc-previa-aviso" }, foto.aviso)] : [];   // who sees the photo and how long it stays
-        content = [thumbnail, ...aviso, remove];
+        if (adjuntos.length === 1) {
+          const remove = h("button", {
+            type: "button", class: "cc-quitar", "aria-label": foto.quitar, disabled: enviando, onclick: () => quitarAdjunto(0),
+          }, ico("cerrar"));
+          content = [miniatura(adjuntos[0]), ...aviso, remove];
+        } else {
+          content = [h("div", { class: "cc-minis" }, adjuntos.map(miniaturaQuitable)), ...aviso];
+        }
       }
       previa.replaceChildren(...content);
     };
     if (foto) {
       archivo = h("input", {
         type: "file", class: "cc-archivo", hidden: "", tabindex: "-1", "aria-hidden": "true",
-        accept: "image/jpeg,image/png,image/webp,image/heic,image/heif",
+        accept: "image/jpeg,image/png,image/webp,image/heic,image/heif", multiple: foto.varias > 1,
       });
       adjuntar = h("button", {
         type: "button", class: "cc-adjuntar", "aria-label": foto.adjuntar, onclick: () => { if (!enviando) archivo.click(); },
       }, ico("foto"));
       previa = h("div", { class: "cc-previa", hidden: "" });
       archivo.addEventListener("change", async () => {
-        const file = archivo.files && archivo.files[0];
+        const todas = [...(archivo.files || [])];
         archivo.value = "";
-        if (!file) return;
+        if (!todas.length) return;
         decir("");
-        adjunto = await achicarFoto(file);
+        const tope = foto.varias > 1 ? foto.varias : 1;
+        const lugar = foto.varias > 1 ? tope - adjuntos.length : 1;
+        const elegidas = todas.slice(0, Math.max(0, lugar));
+        if (todas.length > elegidas.length && foto.tope) decir(foto.tope);
+        const listas = [];
+        for (const file of elegidas) listas.push(await achicarFoto(file));
+        adjuntos = tope > 1 ? [...adjuntos, ...listas].slice(0, tope) : listas.slice(0, 1);
         pintarPrevia();
         ajustar();
       });
     }
     const mandar = async () => {
       const texto = campo.value.trim();
-      if ((!texto && !adjunto) || enviando) return;
+      if ((!texto && !adjuntos.length) || enviando) return;
       if (optimista) {
         // the message goes out on its own (the caller shows it at once and handles a failure): the box clears and keeps the focus
         const aMandar = fichasMenciones(texto);
-        const blob = adjunto ? adjunto.blob : null;
-        const vista = adjunto ? adjunto.vista : "";
+        const todas = adjuntos;
+        const blob = todas.length ? todas[0].blob : null;
+        const vista = todas.length ? todas[0].vista : "";
         campo.value = "";
         recordados.clear();
         cierraMenu();
-        adjunto = null;
+        adjuntos = [];
         decir("");
         pintarPrevia();
         ajustar();
         campo.focus();
-        try { onEnviar(aMandar, blob, vista); } catch (err) { decir(err && err.message ? err.message : ""); }
+        try { onEnviar(aMandar, blob, vista, todas); } catch (err) { decir(err && err.message ? err.message : ""); }
         return;
       }
       enviando = true;
@@ -267,17 +360,17 @@
       enviar.classList.add("en-espera");
       decir("");
       const aEnviar = fichasMenciones(texto);
-      if (adjunto) {
+      if (adjuntos.length) {
         enviar.title = enviar.ariaLabel = foto.subiendo;
         if (adjuntar) adjuntar.disabled = true;
         pintarPrevia();
       }
       try {
-        await onEnviar(aEnviar, adjunto ? adjunto.blob : null);
+        await onEnviar(aEnviar, adjuntos.length ? adjuntos[0].blob : null);
         campo.value = "";
         recordados.clear();
         cierraMenu();
-        adjunto = null;
+        adjuntos = [];
       } catch (err) {
         decir(err && err.message ? err.message : "");
       }
@@ -431,7 +524,11 @@
       ] : []));
       soloTexto = !!(config && config.sinFoto);
       if (adjuntar) adjuntar.disabled = soloTexto || enviando;
-      if (soloTexto && adjunto) quitarAdjunto();
+      if (soloTexto && adjuntos.length) {
+        adjuntos = [];
+        pintarPrevia();
+        ajustar();
+      }
     };
     campo.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !e.defaultPrevented && cancelaBarra) {
@@ -511,7 +608,8 @@
         const ant = i ? ver[i - 1].dataset && ver[i - 1].dataset.autor : "";
         const isAuto = n.classList && n.classList.contains("cb-auto");
         const tipo = isAuto ? " chc-aviso" : (clave && clave === ant ? " chc-sigue" : "");
-        return h("div", { class: `chc-fila${tipo}${n.querySelector && n.querySelector(".cb-foto") ? " chc-foto" : ""}` }, n);
+        const conFoto = n.querySelector && (n.querySelector(".cb-foto") || n.querySelector(".cb-album"));
+        return h("div", { class: `chc-fila${tipo}${conFoto ? " chc-foto" : ""}` }, n);
       };
       const alto = lista.scrollHeight, arriba = lista.scrollTop;
       lista.replaceChildren(...filaAnteriores, ...(ver.length ? ver.map(row) : [h("p", { class: "chc-vacio" }, vacio)]));
@@ -562,5 +660,5 @@
     return nodo;
   };
 
-  Object.assign(DS, { chatDia, chatAuto, burbujaChat, visorFoto, achicarFoto, chatCaja, chatChico });
+  Object.assign(DS, { chatDia, chatAuto, burbujaChat, visorFoto, chatAlbum, achicarFoto, chatCaja, chatChico });
 })();
