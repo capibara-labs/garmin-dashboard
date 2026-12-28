@@ -438,7 +438,7 @@ const VIAJE_ORDEN = (() => {
     const largo = h("p", { class: "vo-detalle" }, lineaLargoDe(ops.grupo, reanuda, largoEn(primera, version)));
     if (!ops.puedeElegir) return h("div", { class: "vo-et" }, largo, quienElige(ops));
     return h("div", { class: "vo-et" }, largo,
-      h("div", { class: "vo-botones" }, DS.boton(texto, { id: "vo-empezar", onclick: () => ops.elegir("", version) }),
+      h("div", { class: "vo-botones" }, DS.boton(texto, { id: "vo-empezar", onclick: () => ops.empezar(version) }),
         versionNodo(trip, ops, (foco) => ops.dibujar(foco))));
   }
 
@@ -573,12 +573,27 @@ const VIAJE_ORDEN = (() => {
         abrirHoja();
       },
       elegir: (id, version) => mandar(id, version),
+      empezar,
       otroViaje: () => {
         estado.hoja = "viajes";
         estado.sel = null;
         abrirHoja();
       },
     };
+    /** Starting this trip while another one is under way leaves that one (its km stay): ask first, it is one tap for the whole group. */
+    function empezar(version) {
+      const actual = ops.viajes().find((x) => x.aqui && x.id !== trip.pais);
+      if (!actual) return mandar("", version);
+      const deGrupo = ops.grupo && ops.personas > 1;
+      const texto = T(`sitio.viaje.orden.deja${deGrupo ? "_g" : ""}`, { n: ops.personas, de: actual.nombre });
+      let confirmado = false;
+      const si = () => {
+        confirmado = true;
+        mandar("", version);
+      };
+      ops.confirmar(T("sitio.viaje.orden.deja_t"), texto, T("sitio.viaje.orden.confirma_si"), T("sitio.viaje.abandonar_no"), si,
+        () => { if (!confirmado) enfocar("#vo-empezar"); });
+    }
     function cambiar(e) {
       const version = estado.version || trip.version;
       const quien = trip.etapas.find((x) => x.id === trip.ruta_actual);

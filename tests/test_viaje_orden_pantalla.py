@@ -241,6 +241,36 @@ return { botones: q("dialog.vo-hoja button").map((b) => b.textContent), quien: t
     assert mi["guion"]["quien"] == "Solo quien administra el grupo puede cambiar de etapa. Pídeselo a Ana Prueba."
 
 
+def test_starting_another_trip_with_one_under_way_asks_first_and_says_what_is_kept(web_ctx):
+    """One tap used to move the whole group to another trip with no question (simulation 7)."""
+    from ayudas import post_grupos
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Ana", con_datos=True)
+    bid, _ = m.persona("Beto", con_datos=True)
+    m.grupo(uid, bid)
+    m.personas = [bid]
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "grupo", m.gid, True)
+    assert post_grupos(cl, f"/api/grupos/{m.gid}/viaje/elegir", pais=ZONA, ruta="").status_code == 200
+    m.corre(uid, 25, 12.0, "g1")
+    m.capturar(cl)
+    out = abrir(m, cl, f"#juntos/{m.gid}/viaje", """
+q("#v-pais-camino_santiago")[0].click(); await asentar(10);
+q("#vo-empezar")[0].click(); await asentar(10);
+const dialogo = q("dialog").at(-1);
+const pregunta = [dialogo.querySelector("h3").textContent, dialogo.querySelector("p").textContent, registro.length];
+dialogo.querySelectorAll(".boton")[1].click(); await asentar(10);
+const cancelado = registro.length;
+q("#vo-empezar")[0].click(); await asentar(10);
+q("dialog").at(-1).querySelectorAll(".boton")[0].click(); await asentar(10);
+return { pregunta, cancelado, registro: registro.map((r) => r[1].replace(/^csrf=[^&]*&/, "")) };
+""")
+    assert out["pregunta"] == ["¿Cambiar de viaje?", "Es para todo el grupo (2 personas). Dejan «Baja California»: lo que llevan ahí se queda guardado "
+                               "y pueden volver cuando quieran.", 0]
+    assert out["cancelado"] == 0
+    assert len(out["registro"]) == 1 and out["registro"][0].startswith("pais=camino_santiago&ruta=&version=")
+
+
 def test_who_enters_a_group_mid_trip_reads_where_it_is(web_ctx):
     m = Mundo(web_ctx)
     uid, cl = m.persona("Ana", con_datos=True)
