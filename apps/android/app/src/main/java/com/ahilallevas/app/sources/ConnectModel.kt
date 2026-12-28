@@ -78,6 +78,10 @@ enum class KnownApp(val label: String) {
     GARMIN("Garmin Connect"),
     SAMSUNG("Samsung Health"),
     GOOGLE_HEALTH("Google Health"),
+    COROS("COROS"),
+    POLAR("Polar Flow"),
+    ZEPP("Zepp (Amazfit)"),
+    XIAOMI("Mi Fitness"),
 }
 
 /** The decisions of the connect screen, free of Android so the JVM tests cover them. */
@@ -158,6 +162,10 @@ object ConnectModel {
         pkg.startsWith("com.garmin") -> KnownApp.GARMIN
         pkg.startsWith("com.sec.android.app.shealth") -> KnownApp.SAMSUNG
         pkg.startsWith("com.fitbit") || pkg.startsWith("com.google.android.apps.health") || pkg == "com.google.android.apps.fitness" -> KnownApp.GOOGLE_HEALTH
+        pkg.startsWith("com.yf.smart.coros") -> KnownApp.COROS
+        pkg.startsWith("fi.polar") -> KnownApp.POLAR
+        pkg.startsWith("com.huami") -> KnownApp.ZEPP
+        pkg.startsWith("com.xiaomi") -> KnownApp.XIAOMI
         else -> null
     }
 

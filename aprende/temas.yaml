@@ -5,7 +5,7 @@ temas:
   - id: empieza
     titulo: "Empieza aquí"
     titulo_en: "Start here"
-    lecturas: [primera-vez, trote-caminata, ir-despacio, dolor, garmin-iphone]
+    lecturas: [primera-vez, trote-caminata, ir-despacio, dolor, conectar-reloj]
   - id: zonas
     titulo: "Tus zonas"
     titulo_en: "Your zones"

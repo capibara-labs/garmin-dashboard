@@ -1,0 +1,51 @@
+titulo: "Conecta tu reloj paso a paso"
+resumen: "Qué activar en la app de tu reloj, en iPhone o Android, y cómo probar que tus entrenos ya llegan."
+minutos: 3
+publicado: 2026-12-28
+importante: false
+dibujo: conectar-reloj
+reemplaza: [garmin-iphone]
+puntos:
+  - "Son dos permisos: la app de tu reloj guarda en Apple Salud o Health Connect, y nosotros leemos de ahí."
+  - "El orden no importa. Si ya nos conectaste, no desconectes nada."
+  - "La prueba es un entreno corto nuevo."
+secciones:
+  - titulo: "Paso 1 en iPhone: activa Apple Salud"
+    parrafos:
+      - "El Apple Watch no necesita este paso. Los menús pueden cambiar con la versión."
+    lista:
+      - "Garmin Connect: Más, Configuración, Apps conectadas, Apple Salud."
+      - "Google Health (Fitbit): Conexiones, Apps y servicios, Agregar conexiones, Apple Salud."
+      - "Zepp (Amazfit): Perfil, Agregar cuentas, Apple Salud."
+      - "Polar Flow: Más, Ajustes generales, Apple Health."
+      - "COROS y Suunto: busca Apple Salud en los ajustes o en tu perfil."
+  - titulo: "Paso 1 en Android: activa Health Connect"
+    lista:
+      - "Garmin Connect: menú, Configuración, Health Connect."
+      - "Samsung Health: menú, Ajustes, Health Connect."
+      - "Pixel Watch, Fitbit, Amazfit, Polar y COROS: busca Health Connect en los ajustes de su app."
+  - titulo: "Paso 2: danos permiso"
+    lista:
+      - "En nuestra app, entra a Ajustes, «Conecta tu reloj», y toca «Dar todos los permisos»."
+  - titulo: "Paso 3: haz la prueba"
+    lista:
+      - "Graba en tu reloj una caminata de 5 a 10 minutos y guárdala."
+      - "Abre la app de tu reloj y espera a que aparezca ahí."
+      - "Vuelve a «Conecta tu reloj». Si después de «Apps que ya mandaron entrenos» sale la app de tu reloj, quedó."
+  - titulo: "Si no llega"
+    lista:
+      - "No está en la app de tu reloj: falta sincronizarlo con el teléfono."
+      - "Está ahí, pero no en Apple Salud o Health Connect: repite el paso 1."
+      - "Está en los dos, pero no aquí: repite el paso 2."
+  - titulo: "Relojes que no se pueden conectar"
+    parrafos:
+      - "Los Pixel Watch y los Galaxy Watch4 en adelante no funcionan con iPhone, y el Apple Watch no funciona con Android. Puedes registrar tus salidas con nuestra app, solo con el teléfono."
+en_tu_plan: "Cuando llega un entreno, cuenta en tu avance sin que anotes nada. Los entrenos llegan solo desde que conectas. Después de entrenar, abre la app de tu reloj para que sincronice."
+mito:
+  dice: "ya di los permisos, así que mi reloj ya manda todo."
+  es: "falta que su app también guarde. Lo confirma tu primer entreno."
+fuentes:
+  - "Google, ayuda de Google Health: conectar con Apple Health"
+  - "Polar, ayuda oficial: conectar Polar Flow con Apple Health"
+  - "Google y Samsung, ayuda oficial: teléfonos compatibles con sus relojes"
+  - "Guías de otros sitios para Garmin, Amazfit y Samsung Health"

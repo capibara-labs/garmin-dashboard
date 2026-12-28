@@ -71,6 +71,11 @@ final class ConnectModelTests: XCTestCase {
         XCTAssertEqual(ConnectModel.appLabel("com.garmin.android.apps.connectmobile"), "Garmin Connect")
         XCTAssertEqual(ConnectModel.appLabel("com.apple.health.1234-ABCD"), "Apple Health")
         XCTAssertEqual(ConnectModel.appLabel("com.fitbit.FitbitMobile"), "Fitbit")
+        XCTAssertEqual(ConnectModel.appLabel("com.coros.coros"), "COROS")
+        XCTAssertEqual(ConnectModel.appLabel("fi.polar.polarflow"), "Polar Flow")
+        XCTAssertEqual(ConnectModel.appLabel("com.sports-tracker.suunto.iphone"), "Suunto")
+        XCTAssertEqual(ConnectModel.appLabel("com.huami.watch"), "Zepp (Amazfit)")
+        XCTAssertEqual(ConnectModel.appLabel("com.xiaomi.miwatch.pro"), "Mi Fitness")
         XCTAssertEqual(ConnectModel.appLabel("com.example.app"), "com.example.app")
     }
 
