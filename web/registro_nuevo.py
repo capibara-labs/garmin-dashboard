@@ -67,43 +67,47 @@ def abrir(db, metodo: str, correo: str, sub: str | None = None, invitacion: str 
 
 
 def pedir_codigo(db, secret_key: str, correo: str, invitacion: str | None = None, reglas: bool = False,
-                 desde_app: bool = False) -> str | None:
-    """Emailed code for an address with no account: the plain 6 digits, or None when the hourly limit is hit (the caller answers the
-    same either way). Nothing is created for the person yet; the code waits in a parked row."""
-    correo = auth.normalizar_correo(correo)
+                 desde_app: bool = False, navegador: str | None = None) -> str | None:
+    """Emailed code for an address with no account: the plain 6 digits, or None when the hourly or daily limit is hit (the caller answers the
+    same either way). `navegador`: who asks, as in `auth.crear_codigo`; only an earlier code of the same one is replaced. Nothing is created for the person yet; the code waits in a parked row."""
+    correo, nav = auth.normalizar_correo(correo), auth.hash_token(navegador) if navegador else None
     db.commit()
     with auth._TURNO_CODIGO:
-        pedidos = db.scalar(select(func.count()).select_from(RegistroPendiente).where(
-            RegistroPendiente.correo == correo, RegistroPendiente.metodo == "correo",
-            RegistroPendiente.creado > ahora() - timedelta(hours=1)))
-        if pedidos >= ENVIOS_POR_HORA:
-            return None
+        for horas, tope in ((1, ENVIOS_POR_HORA), (24, auth.CODIGOS_POR_DIA)):
+            if db.scalar(select(func.count()).select_from(RegistroPendiente).where(
+                    RegistroPendiente.correo == correo, RegistroPendiente.metodo == "correo",
+                    RegistroPendiente.creado > ahora() - timedelta(hours=horas))) >= tope:
+                return None
         for vieja in db.scalars(select(RegistroPendiente).where(
-                RegistroPendiente.correo == correo, RegistroPendiente.metodo == "correo",
+                RegistroPendiente.correo == correo, RegistroPendiente.metodo == "correo", RegistroPendiente.navegador == nav,
                 RegistroPendiente.verificado_en.is_(None), RegistroPendiente.usado_en.is_(None))):
-            vieja.usado_en = ahora()   # one live code per address (kept, so the hourly count still sees it)
+            vieja.usado_en = ahora()   # one live code per address and browser (kept, so the hourly count still sees it)
         codigo = f"{secrets.randbelow(10**6):06d}"
-        db.add(RegistroPendiente(metodo="correo", correo=correo, invitacion_hash=_hash_inv(invitacion), reglas=reglas, desde_app=desde_app,
+        db.add(RegistroPendiente(metodo="correo", correo=correo, invitacion_hash=_hash_inv(invitacion), reglas=reglas, desde_app=desde_app, navegador=nav,
                                  codigo_hash=_hash_codigo(secret_key, correo, codigo), expira=ahora() + timedelta(minutes=MIN_CODIGO)))
         db.commit()
         return codigo
 
 
-def gastar_codigo(db, secret_key: str, correo: str, codigo: str, desde_app: bool = False) -> str | None:
-    """Checks the newest live parked code of this address (every miss counts; the 5th kills it). Right = the registration is verified
+def gastar_codigo(db, secret_key: str, correo: str, codigo: str, desde_app: bool = False, navegador: str | None = None) -> str | None:
+    """Checks the newest live parked code this browser asked for, or, if it asked for none, the newest of the address with its misses counted
+    apart (same rule as `auth.gastar_codigo`). Right = the registration is verified
     and its plain token comes back; None if wrong or dead."""
     correo = auth.normalizar_correo(correo)
-    p = db.scalar(select(RegistroPendiente).where(
+    vivos = select(RegistroPendiente).where(
         RegistroPendiente.correo == correo, RegistroPendiente.metodo == "correo", RegistroPendiente.verificado_en.is_(None),
-        RegistroPendiente.usado_en.is_(None), RegistroPendiente.expira > ahora(),
-        RegistroPendiente.intentos < INTENTOS).order_by(RegistroPendiente.id.desc()))
+        RegistroPendiente.usado_en.is_(None), RegistroPendiente.expira > ahora()).order_by(RegistroPendiente.id.desc()).limit(1)
+    p = db.scalar(vivos.where(RegistroPendiente.navegador == (auth.hash_token(navegador) if navegador else None)))
+    propio = p is not None
+    p = p or db.scalar(vivos)
     if p is None or p.codigo_hash is None:
         return None
     buenos = hmac.compare_digest(p.codigo_hash, _hash_codigo(secret_key, correo, (codigo or "").strip()))
     token = auth.nuevo_token()
-    cond = [RegistroPendiente.id == p.id, RegistroPendiente.verificado_en.is_(None), RegistroPendiente.intentos < INTENTOS]
+    cuenta, tope = ((RegistroPendiente.intentos, INTENTOS) if propio or p.navegador is None else (RegistroPendiente.intentos_ajenos, auth.INTENTOS_AJENOS))
+    cond = [RegistroPendiente.id == p.id, RegistroPendiente.verificado_en.is_(None), cuenta < tope]
     vals = {"verificado_en": ahora(), "token_hash": auth.hash_token(token), "desde_app": desde_app,
-            "expira": ahora() + timedelta(minutes=MIN_REGISTRO)} if buenos else {"intentos": RegistroPendiente.intentos + 1}
+            "expira": ahora() + timedelta(minutes=MIN_REGISTRO)} if buenos else {cuenta.key: cuenta + 1}
     r = db.execute(RegistroPendiente.__table__.update().where(*cond).values(**vals))
     db.commit()
     return token if buenos and r.rowcount == 1 else None

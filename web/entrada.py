@@ -58,13 +58,14 @@ def entrar(request: Request, form=Depends(formulario), db=Depends(get_db)):
     if request.app.state.settings.exigir_reglas and form.get("reglas") != "on" and not solo_existente:   # the sign-up checkbox (browsers enforce it too)
         return render(request, "entrar.html", status=400, error=request.state.t("reg.err_casilla"))
     limite = request.app.state.__dict__.setdefault("limite_codigos_ip", auth.LimitePorIp())
-    if limite.permite(auth.ip_de(request)):
+    if limite.permite(auth.ip_de(request)) and auth.puede_pedir_codigo(request, correo_in):
         correo = auth.normalizar_correo(correo_in)
         u = auth.buscar_por_correo(db, correo)
         if u is None and not solo_existente and auth.correo_valido(correo):
             if registro_nuevo.preguntar(correo):   # a new address: the code waits in a parked registration, nothing is created yet
                 cfg = request.app.state.settings
-                codigo = registro_nuevo.pedir_codigo(db, cfg.secret_key, correo, reglas=form.get("reglas") == "on")
+                codigo = registro_nuevo.pedir_codigo(db, cfg.secret_key, correo, reglas=form.get("reglas") == "on",
+                                                     navegador=_navegador(request))
                 if codigo:
                     request.app.state.enviar(cfg, correo, i18n.t("correo.codigo_asunto", request.state.idioma),
                                              i18n.t("correo.codigo_texto", request.state.idioma, codigo=codigo))
@@ -91,7 +92,8 @@ def entrar_codigo(request: Request, form=Depends(formulario), usuario=Depends(ac
             resp = RedirectResponse(oauth.destino_login(request.cookies.get(oauth.COOKIE_VOLVER, ""), onboarding.completo(db, usuario)), 303)
             resp.delete_cookie(oauth.COOKIE_VOLVER, path="/")
             return resp
-        token = registro_nuevo.gastar_codigo(db, request.app.state.settings.secret_key, correo_in, str(form.get("codigo", "")))
+        token = registro_nuevo.gastar_codigo(db, request.app.state.settings.secret_key, correo_in, str(form.get("codigo", "")),
+                                             navegador=request.cookies.get(auth.COOKIE_NAVEGADOR))
         if token:   # right code for an address with no account: ask «¿Es tu primera vez?» before creating anything
             resp = RedirectResponse(f"/cuenta/nueva/{token}", 303)
             registro_nuevo._cookie(resp, token, request.app.state.settings)
@@ -152,7 +154,8 @@ def invitacion(request: Request, token: str, form=Depends(formulario), usuario=D
     u = auth.buscar_por_correo(db, correo)
     if u is None and registro_nuevo.preguntar(correo):   # a new address: the invitation is spent only after «Sí, soy nuevo»
         cfg = request.app.state.settings
-        codigo = registro_nuevo.pedir_codigo(db, cfg.secret_key, correo, invitacion=token, reglas=form.get("reglas") == "on")
+        codigo = registro_nuevo.pedir_codigo(db, cfg.secret_key, correo, invitacion=token, reglas=form.get("reglas") == "on",
+                                             navegador=_navegador(request))
         if codigo:
             request.app.state.enviar(cfg, correo, i18n.t("correo.codigo_asunto", request.state.idioma),
                                      i18n.t("correo.codigo_texto", request.state.idioma, codigo=codigo))

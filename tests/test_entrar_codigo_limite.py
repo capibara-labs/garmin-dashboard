@@ -58,7 +58,7 @@ def test_guesses_stay_bounded_per_code_from_the_owner_browser_and_from_the_rest(
         assert con_codigo(cl, "a@x.com", code).status_code == 400   # spent, even with the right one
     with web_ctx.sesiones() as db:
         c = db.query(CodigoLogin).one()
-        assert (c.intentos, c.intentos_ajenos) == (auth.INTENTOS_CODIGO, auth.INTENTOS_CODIGO)
+        assert (c.intentos, c.intentos_ajenos) == (auth.INTENTOS_CODIGO, auth.INTENTOS_AJENOS)
 
 
 def test_the_email_can_be_opened_in_another_browser(web_ctx):
@@ -73,6 +73,7 @@ def test_a_browser_that_already_signed_in_keeps_its_own_count_of_codes(web_ctx):
     owner, stranger = _browser(web_ctx), _browser(web_ctx)
     entrar(web_ctx, owner, "a@x.com")
     owner.cookies.delete(auth.COOKIE_SESION)
+    owner.headers["X-Forwarded-For"] = "203.0.113.7"   # the owner is at home, the stranger somewhere else
     for _ in range(auth.LIGAS_POR_HORA + 1):
         post(stranger, "/entrar", correo="a@x.com")
     sent = len(web_ctx.enviados)

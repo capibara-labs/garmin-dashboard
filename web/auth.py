@@ -1,6 +1,7 @@
 """Invitaciones, liga de entrada por correo, sesiones y CSRF. Todos los tokens se guardan solo como hash (SHA-256)."""
 import hashlib
 import hmac
+import ipaddress
 import secrets
 import threading
 import time
@@ -27,6 +28,7 @@ CODIGOS_POR_IP = 30    # code checks per IP per hour
 MAX_CORREOS_EXTRA = 5   # extra (verified) emails per account, besides the main one
 MIN_CODIGO = 10
 INTENTOS_CODIGO = 5
+INTENTOS_AJENOS = 3   # from any browser but the one that asked: enough for a typo, few for somebody guessing
 MENSAJE_LIGA = i18n.t("entrar.mensaje_liga")   # en español; la web lo pide en el idioma de la persona
 
 
@@ -151,7 +153,27 @@ def ip_de(request) -> str:
     in CF-Connecting-IP (`edge.visitor_ip`)."""
     directa = request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (request.client.host if request.client else "")
     ajustes = getattr(getattr(getattr(request, "app", None), "state", None), "settings", None)
-    return edge.visitor_ip(directa, request.headers, ajustes.base_url if ajustes else "") or directa
+    return una_por_casa(edge.visitor_ip(directa, request.headers, ajustes.base_url if ajustes else "") or directa)
+
+
+def una_por_casa(ip: str) -> str:
+    """An IPv6 home or phone owns a whole /64 (billions of addresses): the limits count the /64, or changing address would dodge them."""
+    try:
+        v = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if v.version == 4:
+        return ip
+    return str(v.ipv4_mapped) if v.ipv4_mapped else str(ipaddress.ip_network((v, 64), strict=False))
+
+
+def puede_pedir_codigo(request, correo: str) -> bool:
+    """One place on the internet can ask for only part of the codes an address may get, so it cannot use them all up and leave the owner without
+    any (the account's own limits, `LIGAS_POR_HORA` and `CODIGOS_POR_DIA`, stay as they are)."""
+    quien = f"{ip_de(request)}|{normalizar_correo(correo)}"
+    estado = request.app.state.__dict__
+    return (estado.setdefault("limite_codigo_correo_dia", LimitePorIp(tope=CODIGOS_POR_DIA - 4, ventana=86400)).permite(quien)
+            and estado.setdefault("limite_codigo_correo_hora", LimitePorIp(tope=LIGAS_POR_HORA - 1)).permite(quien))
 
 
 def es_correo_prueba(correo: str) -> bool:
@@ -303,9 +325,10 @@ def gastar_codigo(db: Session, secret_key: str, correo: str, codigo: str, navega
         c = db.scalar(vigentes)
     if c is None:
         return None
-    cuenta = CodigoLogin.intentos if propio or c.navegador is None else CodigoLogin.intentos_ajenos
+    cuenta, tope = ((CodigoLogin.intentos, INTENTOS_CODIGO) if propio or c.navegador is None
+                    else (CodigoLogin.intentos_ajenos, INTENTOS_AJENOS))
     buenos = hmac.compare_digest(c.codigo_hash, _hash_codigo(secret_key, u.id, (codigo or "").strip()))
-    cond = [CodigoLogin.id == c.id, CodigoLogin.usada_en.is_(None), cuenta < INTENTOS_CODIGO]
+    cond = [CodigoLogin.id == c.id, CodigoLogin.usada_en.is_(None), cuenta < tope]
     vals = {"usada_en": ahora()} if buenos else {cuenta.key: cuenta + 1}
     r = db.execute(CodigoLogin.__table__.update().where(*cond).values(**vals))
     db.commit()

@@ -6,7 +6,9 @@ from .modelos import Coach, MiembroGrupo, Usuario
 
 
 def _es_coach(db: Session, actor: Usuario, atleta_id: int) -> bool:
-    return db.scalar(select(Coach.id).where(Coach.atleta_id == atleta_id, Coach.coach_id == actor.id)) is not None
+    """A deleted account, or one merged into another, has no coach any more."""
+    return db.scalar(select(Coach.id).join(Usuario, Usuario.id == Coach.atleta_id).where(
+        Coach.atleta_id == atleta_id, Coach.coach_id == actor.id, Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None))) is not None
 
 
 def puede_ver(db: Session, actor: Usuario | None, atleta_id: int) -> bool:

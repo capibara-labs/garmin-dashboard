@@ -110,7 +110,7 @@ def test_limite_de_cinco_ligas_por_hora(web_ctx):
     cl = web_ctx.cliente()
     for _ in range(7):
         post(cl, "/entrar", correo="si@x.com")
-    assert len(web_ctx.enviados) == 5
+    assert len(web_ctx.enviados) == auth.LIGAS_POR_HORA - 1   # from one place; the fifth is left for whoever asks from another one
 
 
 def test_liga_un_uso_y_sesion(web_ctx):

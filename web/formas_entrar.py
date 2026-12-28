@@ -14,7 +14,7 @@ from dashboard import i18n
 
 from . import auth, fusion, viaje_grupo
 from .deps import actual, formulario, get_db, idioma_de_pagina, poner_sesion, render
-from .modelos import CorreoCuenta, PruebaCorreo, Sesion, Usuario, ahora
+from .modelos import CodigoOAuth, CorreoCuenta, Fusion, PruebaCorreo, Sesion, TokenOAuth, Usuario, ahora
 
 router = APIRouter()
 
@@ -253,9 +253,14 @@ def deshacer_hacer(request: Request, token: str, form=Depends(formulario), db=De
 
 
 def _cerrar_otras_sesiones(db, request: Request, usuario) -> None:
-    """Whoever got in through the method being removed must not stay in: every session of the account but this one ends."""
+    """Whoever got in through the method being removed must not stay in: every session of the account but this one ends, the AIs connected to it
+    are disconnected, and the «undo» links of its merges stop working (they were also mailed to the address that may be going away; an undo can
+    still be asked for: `web.cli deshacer-union`)."""
     esta = auth.hash_token(request.cookies.get(auth.COOKIE_SESION, ""))
     db.execute(Sesion.__table__.delete().where(Sesion.usuario_id == usuario.id, Sesion.id != esta))
+    for modelo in (TokenOAuth, CodigoOAuth):
+        db.execute(modelo.__table__.delete().where(modelo.usuario_id == usuario.id))
+    db.execute(Fusion.__table__.update().where(Fusion.queda_id == usuario.id).values(deshacer_token_hash=None))
 
 
 @router.post("/cuenta/formas/quitar")

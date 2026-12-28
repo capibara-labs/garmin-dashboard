@@ -173,8 +173,16 @@ def _id_nuevo() -> str:
     return secrets.token_hex(4)
 
 
+def _fecha_cuerda(*fechas: str | None) -> None:
+    """Refuses a date no plan can mean (year 1 or 9999, from an AI or an edited form): the weeks of the event are listed one by one."""
+    for f in fechas:
+        if f and not 2000 <= date.fromisoformat(f).year <= date.today().year + 5:
+            raise ErrorT("err.fecha_lejana")
+
+
 def agregar_carrera(crudo: dict, fecha: str, distancia_km, nombre: str) -> dict:
     """Carrera de paso: solo una meta con fecha (`de_paso`); no rehace el plan ni toca sus semanas."""
+    _fecha_cuerda(fecha)
     nuevo, c = _corrida(crudo)
     c["metas"] = list(c.get("metas") or []) + [{"id": _id_nuevo(), "tipo": "carrera", "fecha": fecha, "de_paso": True,
                                                "distancia_km": distancia_km or None, "nombre": (nombre or "Carrera").strip()}]
@@ -214,6 +222,7 @@ def quitar_meta(crudo: dict, meta_id: str) -> dict:
 
 
 def agregar_evento(crudo: dict, tipo: str, desde: str, hasta: str | None, correr: bool = False, modo: str | None = None) -> dict:
+    _fecha_cuerda(desde, hasta)
     nuevo, c = _corrida(crudo)
     c["eventos"] = normalizar_config(crudo)["eventos"] + [
         {"id": _id_nuevo(), "tipo": tipo, "desde": desde, "hasta": hasta or None,
@@ -233,6 +242,7 @@ def cambiar_modo_viaje(crudo: dict, evento_id: str, modo: str) -> dict:
 
 def cerrar_evento(crudo: dict, evento_id: str, hasta: str) -> dict:
     """«Ya estoy bien»: el evento abierto termina `hasta`."""
+    _fecha_cuerda(hasta)
     nuevo, c = _corrida(crudo)
     eventos = normalizar_config(crudo)["eventos"]
     if not any(e["id"] == evento_id for e in eventos):

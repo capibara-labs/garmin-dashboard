@@ -112,7 +112,7 @@ def _marca(d: dict) -> str | None:
 def codigo(request: Request, db=Depends(get_db)):
     d = _json(request)
     limite = request.app.state.__dict__.setdefault("limite_codigos_ip", auth.LimitePorIp())
-    if limite.permite(auth.ip_de(request)):
+    if limite.permite(auth.ip_de(request)) and auth.puede_pedir_codigo(request, str(d.get("correo", ""))):
         from . import registro_nuevo   # (imports this module)
         correo = auth.normalizar_correo(str(d.get("correo", "")))
         u = auth.buscar_por_correo(db, correo)
@@ -120,7 +120,7 @@ def codigo(request: Request, db=Depends(get_db)):
         if u is None and d.get("nuevo_ok") is True and auth.correo_valido(correo) and registro_nuevo.preguntar(correo):
             # new address and an app that asks «¿Es tu primera vez?»: the code waits in a parked registration, nothing is created yet
             idioma = d.get("idioma") if d.get("idioma") in i18n.idiomas() else "es"
-            c = registro_nuevo.pedir_codigo(db, cfg.secret_key, correo, desde_app=True)
+            c = registro_nuevo.pedir_codigo(db, cfg.secret_key, correo, desde_app=True, navegador=_marca(d))
             if c:
                 request.app.state.enviar(cfg, correo, i18n.t("correo.codigo_asunto", idioma), i18n.t("correo.codigo_texto", idioma, codigo=c))
             return {"ok": True}
@@ -141,7 +141,8 @@ def entrar(request: Request, db=Depends(get_db)):
     u = demo_mundo.gastar_codigo(db, request, str(d.get("correo", "")), str(d.get("codigo", "")), _marca(d))
     if u is None and d.get("nuevo_ok") is True:
         from . import registro_nuevo
-        token = registro_nuevo.gastar_codigo(db, request.app.state.settings.secret_key, str(d.get("correo", "")), str(d.get("codigo", "")), desde_app=True)
+        token = registro_nuevo.gastar_codigo(db, request.app.state.settings.secret_key, str(d.get("correo", "")), str(d.get("codigo", "")), desde_app=True,
+                                             navegador=_marca(d))
         if token:
             return _nuevo_url(request, token)
     return _error() if u is None else _sesion(db, u)
