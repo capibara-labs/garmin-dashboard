@@ -248,12 +248,12 @@ def test_the_passport_lists_one_stamp_per_place_and_one_sheet_per_trip_with_the_
     assert n_yuc == 2   # Progreso and Izamal, once each (the stamp of the stage that arrives there)
 
 
-def test_the_passport_keeps_both_versions_group_stamps_and_return_trips_of_the_old_zones(web_ctx):
+def test_the_passport_carries_versions_group_stamps_and_return_trips_to_the_one_sheet_of_each_place(web_ctx):
     uid, cl = persona(web_ctx, "p3b@x.com", encendido=False)
     _old_stamp(web_ctx, uid, "camino_primitivo", "pola_allande", dias=20)
     _old_stamp(web_ctx, uid, "camino_primitivo", "pola_allande__caminata", dias=5)
     _old_stamp(web_ctx, uid, "camino_primitivo", "lugo", clave="g7", nombre="Los Caminantes")
-    _old_stamp(web_ctx, uid, "yucatan", "progreso", regresos=1)   # went and came back («⇄»): the return stays visible
+    _old_stamp(web_ctx, uid, "yucatan", "progreso", regresos=1)   # went and came back («⇄»): the new stamp says so
     _old_stamp(web_ctx, uid, "holanda", "ruta_que_ya_no_existe")   # no equivalent: kept
     prender(web_ctx, uid)
     d = cl.get("/api/viaje").json()["pasaporte"]
@@ -262,9 +262,12 @@ def test_the_passport_keeps_both_versions_group_stamps_and_return_trips_of_the_o
     assert {x["ruta"] for x in camino} >= {"cp_pola_allande", "cp_pola_allande__caminata", "cp_lugo"}
     assert any(x.get("grupo") and x.get("grupo_nombre", x.get("nombre")) for x in camino)   # the group stamp is there once
     assert "camino_primitivo" not in hojas   # all of it has its equivalent in the ordered sheet
-    assert any(x["hecho"] and x["ruta"] == "progreso" for x in hojas["yucatan"]["sellos"])   # the return trip stays on the old sheet
-    assert any(x["hecho"] for x in hojas["holanda"]["sellos"])   # the stamp with no equivalent too
-    assert all(x["estado"] != "candado" for x in hojas["yucatan"]["sellos"])   # no holes to win in a replaced zone
+    assert not {"yucatan", "holanda"} & set(hojas)   # one sheet per place: never one for the old zone
+    progreso = [x for x in hojas["yucatan_orden"]["sellos"] if x["hecho"]]
+    assert [(x["ruta"], x["regresos"], x["dorado"]) for x in progreso] == [("yu_progreso", 1, True)]   # once, with its «⇄»
+    assert not progreso[0]["escenas_regreso"]   # the ordered trip has no scene to replay for it
+    assert any(x["hecho"] and x["ruta"] == "ruta_que_ya_no_existe" for x in hojas["holanda_orden"]["sellos"])   # no equivalent: not lost
+    assert d["total"] == sum(1 for h in d["hojas"] for x in h["sellos"] if x["hecho"])
 
 
 def test_the_old_gold_stamp_shows_in_the_ordered_sheet(web_ctx):
