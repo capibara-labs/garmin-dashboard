@@ -467,8 +467,13 @@ function modBloquear(id, nombre, alTerminar) {
     h("div", { class: "botones" }, si, DS.boton(T("sitio.ds.cancelar"), { variante: "sec", onclick: () => d.close() }))]);
 }
 
+/** The text `base` of a chat: a direct conversation has its own (`sitio.dm.*`) where the group one says «grupo». */
+function chatTexto(S, base) {
+  return T(`sitio.${S.M && S.M.directo !== undefined ? "dm" : "chat"}.${base}`);
+}
+
 function chatConfirmarBorrar(S, m) {
-  const d = grupoDialogo(T("sitio.chat.borrar_t"), [h("p", {}, T("sitio.chat.borrar_x")),
+  const d = grupoDialogo(T("sitio.chat.borrar_t"), [h("p", {}, chatTexto(S, "borrar_x")),
     h("div", { class: "botones" }, DS.boton(T("sitio.chat.borrar"), { onclick: () => { d.close(); chatBorrar(S, m); } }),
       DS.boton(T("sitio.ds.cancelar"), { variante: "sec", onclick: () => d.close() }))]);
 }
@@ -599,12 +604,12 @@ function chatLleno(S, r) {
     S.nuevosN = 0;
     chatPintar(S, { abajo: true });
   } }, DS.ico("flecha-abajo"), S.nuevosCuenta);
-  S.caja = DS.chatCaja({ miembros: () => S.miembros, etiquetaMenciones: T("sitio.chat.menciones"), max: r.max || 500, etiqueta: T("sitio.chat.escribir"), placeholder: T("sitio.chat.placeholder"), enviarTxt: T("sitio.chat.enviar"),
+  S.caja = DS.chatCaja({ miembros: () => S.miembros, etiquetaMenciones: chatTexto(S, "menciones"), max: r.max || 500, etiqueta: chatTexto(S, "escribir"), placeholder: T("sitio.chat.placeholder"), enviarTxt: T("sitio.chat.enviar"),
     foto: {
       adjuntar: T("sitio.chat.adjuntar"),
       quitar: T("sitio.chat.quitar_foto"),
       subiendo: T("sitio.chat.subiendo"),
-      aviso: T("sitio.chat.foto_aviso"),
+      aviso: chatTexto(S, "foto_aviso"),
       varias: CHAT_ALBUM_MAX,
       tope: T("sitio.chat.fotos_tope", { n: CHAT_ALBUM_MAX }),
     },

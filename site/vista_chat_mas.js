@@ -144,6 +144,7 @@ function chatEnviarNuevo(S, texto, foto, vista, fotos) {
   const citada = S.respondiendo;
   const nuevos = lista.map((f, i) => chatPendienteCrear(S, i ? "" : texto, f.blob, f.vista, i ? null : citada, album));
   S.respondiendo = null;
+  S.raya = null;   // answering is reading: the «unread» line goes, as in WhatsApp
   S.escribioEn = 0;
   chatBarraPintar(S);
   chatBorradorBorrar(S);

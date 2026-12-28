@@ -181,7 +181,7 @@ async function chatFijar(S, m) {
     if (!chatVivo(S)) return;
     S.fijado = (r && r.fijado) || null;
     chatFijadoPintar(S);
-    S.caja.aviso(T(quitar ? "sitio.chat.desfijado_ok" : "sitio.chat.fijado_ok"));
+    S.caja.aviso((quitar ? T("sitio.chat.desfijado_ok") : chatTexto(S, "fijado_ok")));
   } catch (e) { S.caja.error(chatTextoError(e, "sitio.chat.err_accion")); }
 }
 

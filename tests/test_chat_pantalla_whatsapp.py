@@ -475,6 +475,8 @@ out.siguePuesta = document.querySelectorAll("#grupo-chat .cb-raya").length;
 chatS.raya = { id: 3, n: 1 };
 chatPintar(chatS);
 out.unoSolo = document.querySelector("#grupo-chat .cb-raya").textContent;
+chatEnviarNuevo(chatS, "hola", null, null, null);   // answering is reading: the line goes
+out.trasResponder = document.querySelectorAll("#grupo-chat .cb-raya").length;
 // the round arrow
 const flecha = document.querySelector("#grupo-chat .chat-flecha");
 out.flecha = { rol: flecha.tagName, oculta: flecha.hidden, aria: flecha.getAttribute("aria-label") };
@@ -491,6 +493,7 @@ return out;
     assert out["alAbrir"] and out["alAbrir"]["n"] >= 1 and out["lineas"] == 1
     assert out["linea"] == {"texto": "2 mensajes no leídos", "antesDe": "2", "aria": "2 mensajes no leídos"}
     assert out["siguePuesta"] == 1 and out["unoSolo"] == "1 mensaje no leído"
+    assert out["trasResponder"] == 0
     assert out["flecha"]["rol"] == "BUTTON" and out["flecha"]["aria"] == "Bajar al último mensaje"
     assert out["lejos"] == {"oculta": False, "n": "2", "aria": "Bajar al último mensaje. 2 mensajes nuevos", "nuevos": 2}
     assert out["alTocar"] == {"n": 0, "cuenta": True, "visible": False}   # at the bottom the arrow goes away
