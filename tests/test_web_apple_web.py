@@ -152,9 +152,11 @@ def test_rejections_leave_a_line_for_the_alert(web_ctx, capsys):
     post(cl, state, token(nonce), error="user_cancelled_authorize")
     (n,) = lines()
     assert (n["severity"], n["tubo"]["motivo"], n["tubo"]["plataforma"], n["tubo"]["metodo"]) == ("WARNING", "cancelled", "web", "apple")
+    state, nonce = start(web_ctx, cl)   # a rejection ends that attempt
     post(cl, state, token("another"))
     (n,) = lines()
     assert (n["severity"], n["tubo"]["motivo"]) == ("ERROR", "AppleError")
+    state, nonce = start(web_ctx, cl)
     post(cl, "wrong", token(nonce))
     assert lines() == []
 
