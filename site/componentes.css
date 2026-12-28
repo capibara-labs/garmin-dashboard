@@ -1484,30 +1484,6 @@ body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { gr
   .banner-cambio { animation: banner-entra var(--dur-normal) var(--ease-suave); }
 }
 
-/* Motion (P3): changing screens without jumps. The screen you arrive at fades in over --dur-normal (opacity only: the content is there
-   and tappable from the first frame). The active tab and the active segment change colour and background with a transition; sizes and
-   font weight never change. The pressed-state transforms stay in the same lists. */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes vista-entra { from { opacity: 0; } to { opacity: 1; } }
-  .vista-entra { animation: vista-entra var(--dur-normal) var(--ease-suave) both; }
-  .tabs a { transition: transform var(--dur-rapido) var(--ease-suave), filter var(--dur-rapido) var(--ease-suave), color var(--dur-normal) var(--ease-suave); }
-  .tabs svg { transition: background-color var(--dur-normal) var(--ease-suave), color var(--dur-normal) var(--ease-suave); }
-  .segmento button { transition: transform var(--dur-rapido) var(--ease-suave), filter var(--dur-rapido) var(--ease-suave), background-color var(--dur-normal) var(--ease-suave), color var(--dur-normal) var(--ease-suave), box-shadow var(--dur-normal) var(--ease-suave), border-color var(--dur-normal) var(--ease-suave); }
-}
-
-/* Chat: a new message rises and fades in; one in flight is dimmed; once the server confirms it fades to firm; a failed one says so */
-@keyframes cb-entra { from { opacity: 0; transform: translateY(var(--space-8)); } }
-@keyframes cb-firme { from { opacity: .6; } }
-.cb-entra { animation: cb-entra var(--dur-normal) var(--ease-suave); }
-.cb-firme { animation: cb-firme var(--dur-normal) var(--ease-suave); }
-.cb.enviando { opacity: .6; }
-.cb.fallo .cb-burbuja { opacity: .6; }
-.cb-reintentar, .cb-quitar { padding: var(--space-4) 0; border: 0; background: none; color: var(--bad-texto); font: 600 var(--text-xs)/1.3 var(--font-sans); text-align: right; cursor: pointer; }
-.cb-reintentar:focus-visible, .cb-quitar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.cb-motivo { margin: 0; color: var(--muted); font: 400 var(--text-xs)/1.3 var(--font-sans); text-align: right; }   /* why a send failed */
-@media (prefers-reduced-motion: reduce) { .cb-entra, .cb-firme { animation: none; } }
-
-
 /* Chat like WhatsApp, phase 3: the bar under the title (who is typing, magnifier, search), the pinned line, the album grid, several photos
    in the box and the arrows of the viewer. Every height here is fixed: typing, searching or pinning never move what is below. */
 .chat-barra { flex: none; display: flex; align-items: center; gap: var(--space-4); box-sizing: border-box; height: 44px; padding: 0 var(--space-4) 0 var(--space-8); }
@@ -1561,3 +1537,26 @@ body:has(.flotante.en-cuarta:not([hidden])) .tabs.tabs-chats a:nth-child(3) { gr
 .vf-nav.sig svg { transform: rotate(-90deg); }
 .vf-nav:disabled { opacity: .35; cursor: default; }
 .vf-opciones { right: calc(var(--space-8) + 52px); font-size: var(--text-l); }
+
+/* Motion (P3): changing screens without jumps. The screen you arrive at fades in over --dur-normal (opacity only: the content is there
+   and tappable from the first frame). The active tab and the active segment change colour and background with a transition; sizes and
+   font weight never change. The pressed-state transforms stay in the same lists. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vista-entra { from { opacity: 0; } to { opacity: 1; } }
+  .vista-entra { animation: vista-entra var(--dur-normal) var(--ease-suave) both; }
+  .tabs a { transition: transform var(--dur-rapido) var(--ease-suave), filter var(--dur-rapido) var(--ease-suave), color var(--dur-normal) var(--ease-suave); }
+  .tabs svg { transition: background-color var(--dur-normal) var(--ease-suave), color var(--dur-normal) var(--ease-suave); }
+  .segmento button { transition: transform var(--dur-rapido) var(--ease-suave), filter var(--dur-rapido) var(--ease-suave), background-color var(--dur-normal) var(--ease-suave), color var(--dur-normal) var(--ease-suave), box-shadow var(--dur-normal) var(--ease-suave), border-color var(--dur-normal) var(--ease-suave); }
+}
+
+/* Chat: a new message rises and fades in; one in flight is dimmed; once the server confirms it fades to firm; a failed one says so */
+@keyframes cb-entra { from { opacity: 0; transform: translateY(var(--space-8)); } }
+@keyframes cb-firme { from { opacity: .6; } }
+.cb-entra { animation: cb-entra var(--dur-normal) var(--ease-suave); }
+.cb-firme { animation: cb-firme var(--dur-normal) var(--ease-suave); }
+.cb.enviando { opacity: .6; }
+.cb.fallo .cb-burbuja { opacity: .6; }
+.cb-reintentar, .cb-quitar { padding: var(--space-4) 0; border: 0; background: none; color: var(--bad-texto); font: 600 var(--text-xs)/1.3 var(--font-sans); text-align: right; cursor: pointer; }
+.cb-reintentar:focus-visible, .cb-quitar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cb-motivo { margin: 0; color: var(--muted); font: 400 var(--text-xs)/1.3 var(--font-sans); text-align: right; }   /* why a send failed */
+@media (prefers-reduced-motion: reduce) { .cb-entra, .cb-firme { animation: none; } }
