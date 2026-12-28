@@ -146,6 +146,31 @@ def ver(request: Request, pais: str, ruta: str, clave: str, lugar: str | None = 
     return JSONResponse(out, headers=_NO_CACHE)
 
 
+# ---- Hoy and the phone notice ----
+def announceable(db, usuario, rows) -> list[tuple]:
+    """Of `rows` = (kind 1 stamp | 0 town, trip, route, key, town or "", day won, row id), the ones that are a postcard the person is told about:
+    with content, of a trip they can open, and not of a group trip where they put in 0 km. Each one is (order key, id, trip, route, key, place,
+    day, is a stamp); the order key follows the day and then the way travelled."""
+    own = viajes_en_orden.persona_lo_tiene(usuario)
+    found = []
+    for kind, pais, ruta, clave, lugar, day, row_id in rows:
+        stamp = kind == 1
+        place = content.lugar_de(pais, ruta) if stamp else lugar
+        if (clave == "p" and not own) or place is None or not (con_postal(pais, ruta) if stamp else content.de_pueblo(pais, place)):
+            continue
+        position = orden.stage_ids(pais).index(ruta.removesuffix(datos_viaje.SUFIJO_CAMINATA))
+        ident = f"{pais}/{ruta}/{clave}" + ("" if stamp else f"/{place}")
+        found.append(((day, position, kind, row_id), ident, pais, ruta, clave, place, day, stamp))
+    if any(f[4] != "p" for f in found):
+        mute = premios.viajes_sin_km(db, usuario.id)
+        found = [f for f in found if f[4] == "p" or (int(f[4][1:]), f[3].removesuffix(datos_viaje.SUFIJO_CAMINATA)) not in mute]
+    return found
+
+
+def place_name(pais: str, lugar: str, idioma: str) -> str:
+    return _place(pais, lugar, idioma)[0]
+
+
 # ---- Hoy ----
 def _goal_waiting(db, usuario, pais: str, ruta: str, clave: str, hoy: date) -> bool:
     """True while the arrival at that goal is what the trip is showing (`llego_meta`): the system opened the next stage right after it, a few days ago at
@@ -176,25 +201,13 @@ def de_hoy(db, usuario, hoy: date, idioma: str = "es") -> list[dict]:
     queries = [sa.select(sa.literal(kind).label("kind"), model.pais, model.ruta, model.clave, place.label("lugar"), model.postal_desde.label("day"), model.id)
                .where(model.usuario_id == usuario.id, model.postal_desde >= since, model.postal_desde <= hoy)
                for kind, model, place in ((1, Sello, sa.literal("")), (0, PasoLugar, PasoLugar.lugar))]
-    rows = db.execute(sa.union_all(*queries)).all()
-    own = viajes_en_orden.persona_lo_tiene(usuario)
-    found = []
-    for kind, pais, ruta, clave, lugar, day, row_id in rows:
-        stamp = kind == 1
-        place = content.lugar_de(pais, ruta) if stamp else lugar
-        if (clave == "p" and not own) or place is None or not (con_postal(pais, ruta) if stamp else content.de_pueblo(pais, place)):
-            continue
-        position = orden.stage_ids(pais).index(ruta.removesuffix(datos_viaje.SUFIJO_CAMINATA))
-        ident = f"{pais}/{ruta}/{clave}" + ("" if stamp else f"/{place}")
-        found.append(((day, kind, position, row_id), ident, pais, ruta, clave, place, day, stamp))
+    found = announceable(db, usuario, db.execute(sa.union_all(*queries)).all())
     if not found:
         return []
-    if any(f[4] != "p" for f in found):
-        mute = premios.viajes_sin_km(db, usuario.id)
-        found = [f for f in found if f[4] == "p" or (int(f[4][1:]), f[3].removesuffix(datos_viaje.SUFIJO_CAMINATA)) not in mute]
     seen = {k: (closed, value) for k, closed, value in db.execute(sa.select(Visto.clave, Visto.cerrada, Visto.valor).where(
         Visto.usuario_id == usuario.id, Visto.clave.in_([f"p:{f[1]}" for f in found])))}
-    found = sorted((f for f in found if seen.get(f"p:{f[1]}", (None, None))[0] is None), reverse=True)[:MAX_ON_HOY]
+    found = sorted((f for f in found if seen.get(f"p:{f[1]}", (None, None))[0] is None),
+                   key=lambda f: (f[6], f[7], f[0]), reverse=True)[:MAX_ON_HOY]
     gids = {int(f[4][1:]) for f in found if f[4] != "p"}
     names = dict(db.execute(sa.select(Grupo.id, Grupo.nombre).where(Grupo.id.in_(gids))).all()) if gids else {}
     out = []

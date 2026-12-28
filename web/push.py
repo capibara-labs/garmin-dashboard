@@ -36,7 +36,7 @@ from .modelos import NotificacionApagada, NotificacionEnviada, Dispositivo, Sesi
 
 log = logging.getLogger("web.push")
 
-TIPOS = ("social", "coach", "corrida", "semana", "domingo", "grupo", "grupo_hitos", "chat", "mencion", "invitacion_grupo", "amigos")
+TIPOS = ("social", "coach", "corrida", "semana", "domingo", "grupo", "grupo_hitos", "postal", "chat", "mencion", "invitacion_grupo", "amigos")
 MAX_POR_PERSONA = 10
 DIAS_CLAVES = 60             # `notificaciones_enviadas` se poda al insertar
 TOPE_S = 3.0                 # tiempo total de un envío (todos los dispositivos en paralelo)
@@ -285,7 +285,7 @@ def notificar(db, settings, usuario, tipo: str, texto_de, url: str, tag: str, cl
     """Avisa a los dispositivos de `usuario` y devuelve cuántos aceptaron el aviso. Nunca lanza. Hace commit.
 
     - Con las notificaciones de la cuenta apagadas (o nunca encendidas) no sale nada, tampoco la de prueba.
-    - `tipo`: social | coach | corrida | semana | domingo | grupo | chat (respeta el interruptor de ese tipo) o "prueba" (no tiene tipo).
+    - `tipo`: social | coach | corrida | semana | domingo | grupo | postal | chat (respeta el interruptor de ese tipo) o "prueba" (no tiene tipo).
     - `texto_de(idioma) -> (titulo, cuerpo)`: arma el texto en el idioma de la cuenta de quien lo recibe.
     - `url`: ruta propia a la que lleva el toque; `tag`: agrupa o reemplaza avisos del mismo asunto.
     - `clave`: si se da, el aviso sale una sola vez por persona (inserción única); sin ella no se deduplica.

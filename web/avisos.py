@@ -8,7 +8,7 @@ import hashlib
 import logging
 from datetime import date, timedelta, timezone
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, literal, or_, select, update
 
 from dashboard import i18n
 
@@ -16,7 +16,7 @@ from .atleta import crudo_de
 from .db import deshacer
 from . import grupos, hora, menciones, permisos, premios, push
 from .moderation.hidden import blocked_with
-from .modelos import Amistad, Cambio, ChatLeido, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, NotificacionEnviada, Usuario, ahora
+from .modelos import Amistad, Cambio, ChatLeido, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, NotificacionEnviada, PasoLugar, Sello, Usuario, ahora
 
 log = logging.getLogger("web.avisos")
 
@@ -531,13 +531,14 @@ def _km_antes(d, usuario_id: int, tramos: list, acts: list) -> float:
     return max(0.0, sum(d.km_vivo(t) for t in tramos) - de_mas)
 
 
-def ciudades(db, settings, usuario: Usuario, acts: list, hoy: date, mandar=None) -> int:
+def ciudades(db, settings, usuario: Usuario, acts: list, hoy: date) -> list:
     """Si los km nuevos de `usuario` hacen cruzar al grupo una parada de su viaje: «¡Pasaron por X!» y, al llegar, «¡Llegaron a X!» (y se da
-    el sello). A todos los del grupo sin pausa (también a quien los hizo), una sola vez por lugar y sentido. Nunca lanza."""
+    el sello). Writes the chat line and returns the pushes for every member without pause (also whoever did the km), once per place and direction,
+    as [(Aviso, (user id, trip, place id))]: `mandar_ciudades` sends them after the arrivals are stored. Never raises."""
     try:
         acts = [a for a in acts if a["km"] > 0]
         if not acts or not settings.cookie_segura:
-            return 0
+            return []
         from . import viaje_grupo as vg
         avisos, en_chat = [], []
         for g, miembros in _grupos_activos(db, usuario):
@@ -579,15 +580,109 @@ def ciudades(db, settings, usuario: Usuario, acts: list, hoy: date, mandar=None)
                     if llego:
                         return gn, i18n.t("notif.grupo_llegaron_x", idioma, lugar=nombres[uid])
                     return gn, i18n.t("notif.grupo_pasaron_x", idioma, lugar=nombres[uid], km=f"{falta:g}", siguiente=nombres[sid])
-                avisos.append(push.Aviso(u, "grupo_hitos", texto, _url_grupo(u, g.id), f"grupo-{g.id}-lugar", clave))
+                avisos.append((push.Aviso(u, "grupo_hitos", texto, _url_grupo(u, g.id), f"grupo-{g.id}-lugar", clave), (u.id, pais, ultima["id"])))
         from . import chat   # aquí adentro: chat -> avisos
         for gid, dato, clave in en_chat:   # sin autor: lo ve todo el grupo (también quien tiene la pausa; ella solo calla lo suyo)
             chat.auto(db, None, [gid], dato, clave)
-        return push.notificar_varios(db, settings, avisos, mandar) if avisos else 0
+        return avisos
     except Exception as e:   # noqa: BLE001
         log.warning("avisos: ciudades del grupo (%s)", type(e).__name__)
         deshacer(db, "")
-        return 0
+        return []
+
+
+def mandar_ciudades(db, settings, pendientes: list, con_postal: set, mandar=None) -> int:
+    """Sends what `ciudades` prepared, except to whoever is being sent the postcard of that very place (`con_postal`, from `postales`)."""
+    avisos = [aviso for aviso, lugar in pendientes if lugar not in con_postal]
+    return push.notificar_varios(db, settings, avisos, mandar) if avisos else 0
+
+
+# --- postcards: one notice per person per save ---
+
+DIAS_POSTAL = 2       # a postcard won before today minus this is never announced
+NOMBRES_POSTAL = 3    # places named in the notice of several; the rest is «y N más»
+URL_PASAPORTE = "/#viaje/mio/pasaporte"
+
+
+def _compartieron(db, u: Usuario) -> list:
+    """Ids of `u` and of the members without pause of their groups: whose postcards this save may have won."""
+    mios = select(MiembroGrupo.grupo_id).where(MiembroGrupo.usuario_id == u.id)
+    otros = db.scalars(select(MiembroGrupo.usuario_id).where(MiembroGrupo.grupo_id.in_(mios), MiembroGrupo.pausado.is_(False)))
+    return sorted({u.id, *otros})
+
+
+def _apartar_postales(db, uid: int) -> list:
+    """Claims, one `UPDATE … RETURNING` per table, every postcard of the person not handled yet (also the ones too old to announce, so they never
+    come later). Two processes never get the same row. Rows as `postales.announceable` takes them; no commit."""
+    filas = []
+    for tipo, modelo, lugar in ((1, Sello, literal("")), (0, PasoLugar, PasoLugar.lugar)):
+        filas += db.execute(update(modelo).where(modelo.usuario_id == uid, modelo.postal_desde.is_not(None), modelo.postal_avisada.is_(None))
+                            .values(postal_avisada=True)
+                            .returning(literal(tipo), modelo.pais, modelo.ruta, modelo.clave, lugar, modelo.postal_desde, modelo.id)
+                            .execution_options(synchronize_session=False)).all()
+    return filas
+
+
+def _lista(nombres: list, idioma: str) -> str:
+    """«A y B», «A, B y C», «A, B, C y 2 más»; in Spanish «e» before a name that sounds like «i»."""
+    if len(nombres) > NOMBRES_POSTAL:
+        return i18n.t("notif.postal_lista_mas_x", idioma, a=", ".join(nombres[:NOMBRES_POSTAL]), n=len(nombres) - NOMBRES_POSTAL)
+    ultimo = nombres[-1]
+    suena_i = ultimo.lower().startswith(("i", "í", "hi", "hí")) and not ultimo.lower().startswith("hie")
+    return i18n.t("notif.postal_lista_e_x" if suena_i else "notif.postal_lista_y_x", idioma, a=", ".join(nombres[:-1]), b=ultimo)
+
+
+def _aviso_postales(db, u: Usuario, ganadas: list, hoy: date) -> push.Aviso:
+    """The one notice for `ganadas` (rows of `postales.announceable`). A place won alone and in a group counts once, as the person's own."""
+    from . import postales as pantalla
+    lugares: dict = {}
+    for f in sorted(ganadas, key=lambda f: (f[4] != "p", f[0])):
+        lugares.setdefault((f[2], f[5]), f)
+    filas = sorted(lugares.values(), key=lambda f: f[0])
+    _, ident, pais, _, clave, lugar, _, sello = filas[0]
+    grupo = db.get(Grupo, int(clave[1:])) if len(filas) == 1 and clave != "p" else None
+    titulo_grupo = grupo.nombre if grupo is not None else None
+
+    def texto(idioma):
+        titulo = titulo_grupo or i18n.t("notif.prueba_t", idioma)
+        nombres = [pantalla.place_name(f[2], f[5], idioma) for f in filas]
+        if len(filas) > 1:
+            return titulo, i18n.t("notif.postal_varias_x", idioma, n=len(filas), lugares=_lista(nombres, idioma))
+        if sello:
+            k = "notif.postal_llegaron_x" if clave != "p" else "notif.postal_llegaste_x"
+        else:
+            k = "notif.postal_pasaron_x" if clave != "p" else "notif.postal_pasaste_x"
+        return titulo, i18n.t(k, idioma, lugar=nombres[0])
+    huella = hashlib.sha256(f"{hoy.isoformat()}|{'|'.join(sorted(f[1] for f in filas))}".encode()).hexdigest()[:24]
+    return push.Aviso(u, "postal", texto, f"/#postal/{ident}" if len(filas) == 1 else URL_PASAPORTE, "postal", f"postal:{huella}")
+
+
+def postales(db, settings, uids: list, hoy: date, mandar=None) -> set:
+    """One push per person with the postcards (stamps and towns) won and not announced yet. Returns {(user id, trip, place id)} of those whose
+    notice goes out. A person who does not want it is claimed all the same; one whose notice could not be decided is left for the next save.
+    Never raises."""
+    from . import postales as pantalla
+    avisos, avisados = [], set()
+    desde = hoy - timedelta(days=DIAS_POSTAL)
+    for uid in uids:
+        try:
+            ganadas, u = [], None
+            filas = _apartar_postales(db, uid)
+            if filas:
+                u = db.get(Usuario, uid)
+                ganadas = pantalla.announceable(db, u, [f for f in filas if f[5] >= desde])
+            aviso = _aviso_postales(db, u, ganadas, hoy) if ganadas and push.puede_recibir(db, u, "postal", settings) else None
+            db.commit()
+        except Exception as e:   # noqa: BLE001
+            log.warning("avisos: postal (%s)", type(e).__name__)
+            deshacer(db, "")
+            continue
+        if aviso is not None:
+            avisos.append(aviso)
+            avisados |= {(uid, f[2], f[5]) for f in ganadas}
+    if avisos:
+        push.notificar_varios(db, settings, avisos, mandar)
+    return avisados
 
 
 def revisar_viajes_y_premios(db, u: Usuario, hoy: date) -> None:
@@ -615,10 +710,14 @@ def avisar_actividad(db, request, u: Usuario, acts: list) -> None:
             return
         hoy = hora.hoy_de(st.reloj, crudo_de(db, u) or {})
         chat_actividades(db, u, acts, hoy)
+        pendientes = []
         if st.settings.cookie_segura:
-            ciudades(db, st.settings, u, acts, hoy, st.mandar_push)   # before the arrivals are stored: «¡Llegaron a X!» needs the trip still going
+            pendientes = ciudades(db, st.settings, u, acts, hoy)   # before the arrivals are stored: «¡Llegaron a X!» needs the trip still going
             actividad_grupo(db, st.settings, u, acts, hoy, st.mandar_push)
         revisar_viajes_y_premios(db, u, hoy)
+        if st.settings.cookie_segura:   # after the arrivals: the postcards of this save exist now
+            con_postal = postales(db, st.settings, _compartieron(db, u), hoy, st.mandar_push)
+            mandar_ciudades(db, st.settings, pendientes, con_postal, st.mandar_push)
     except Exception as e:   # noqa: BLE001
         log.warning("avisos: grupo (%s)", type(e).__name__)
         deshacer(db, "")
