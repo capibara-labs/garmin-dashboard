@@ -30,7 +30,7 @@ const ESPERA_RED_MS = 15000;
    sitio y se borra al salir, al borrar la cuenta, con una sesión que ya no vale (páginas sin sesión: actualizar.js) y con un
    401/403/404 de ese viaje. Solo guarda lo que el servidor ya le mandó a esa misma persona. FOTOS recuerda la última dirección de
    cada foto (`/perfil/foto/<id>?v=`) para dejarla visible mientras carga la nueva. */
-const VERSION_SITIO = "v439";   // igual a VERSION de sw.js (una prueba lo vigila): con otra versión las copias se descartan
+const VERSION_SITIO = "v440";   // igual a VERSION de sw.js (una prueba lo vigila): con otra versión las copias se descartan
 const COPIA = (() => {
   const PREFIJO = "copiaViaje:", MAX = 4, VIDA_MS = 14 * 24 * 3600 * 1000;
   const CLAVES_UNA_VEZ = ["escenas", "escenas_regreso", "reciente"];   // lo que dispara escenas o avisos de una sola vez
@@ -286,7 +286,10 @@ async function traerTextos(idioma) {
   for (const ms of ESPERAS_TEXTOS) {
     if (ms) await new Promise((sigue) => setTimeout(sigue, ms));
     try {
-      const r = await fetch(`${window.RUTA_I18N || ""}i18n/${idioma}.json`);   // RUTA_I18N = "/" en las páginas de la web que no cuelgan de la raíz
+      // RUTA_I18N = "/" en las páginas de la web que no cuelgan de la raíz.
+      // `no-cache` is needed: going back or reopening a closed tab, Chrome reuses its stored copy without asking, and texts older
+      // than the code show their keys («sitio.pf.titulo_mio»).
+      const r = await fetch(`${window.RUTA_I18N || ""}i18n/${idioma}.json`, { cache: "no-cache" });
       if (!r.ok) continue;
       const textos = await r.json();
       try { localStorage.setItem(llave, JSON.stringify(textos)); } catch (e) {}

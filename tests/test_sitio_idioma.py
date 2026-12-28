@@ -11,7 +11,9 @@ globalThis.setTimeout = (f) => { f(); };
 globalThis.window = globalThis;
 document.documentElement = {};
 let pedidas = 0, red = [];   // lo que contesta cada intento: un objeto (200), un número (estado) o null (sin red); el último se repite
-globalThis.fetch = async () => {
+const modos = [];   // the cache mode of each request
+globalThis.fetch = async (url, op) => {
+  modos.push(op && op.cache);
   const x = red[Math.min(pedidas++, red.length - 1)];
   if (x === null) throw new Error("Load failed");
   return typeof x === "number" ? { ok: false, status: x } : { ok: true, json: async () => x };
@@ -32,6 +34,13 @@ def test_reintenta_y_guarda_la_copia():
     r = _node("""red = [null, 503, EN]; const ok = await cargarIdioma("en");
 console.log(JSON.stringify([ok, pedidas, IDIOMA, T("sitio.x"), MESES, "textos-en" in localStorage.d]));""")
     assert r == [True, 3, "en", "Hi", ["Jan", "Feb"], True]
+
+
+@con_node
+def test_siempre_pregunta_al_servidor():
+    """Going back or reopening a closed tab, Chrome reuses its stored texts without asking (they were older than the code)."""
+    r = _node("""red = [null, EN]; await cargarIdioma("en"); console.log(JSON.stringify(modos));""")
+    assert r == ["no-cache", "no-cache"]
 
 
 @con_node
