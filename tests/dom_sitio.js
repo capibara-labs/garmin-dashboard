@@ -104,6 +104,10 @@ class Nodo {
   get scrollWidth() { return 360; }
   get scrollTop() { return this._scrollTop || 0; }
   set scrollTop(v) { this._scrollTop = v; }
+  get scrollLeft() { return this._scrollLeft || 0; }
+  set scrollLeft(v) { this._scrollLeft = v; }
+  get lang() { return this.attrs.lang || ""; }
+  set lang(v) { this.attrs.lang = String(v); }
   get complete() { return true; }
   get naturalWidth() { return 100; }
   get ownerDocument() { return documento; }
@@ -262,10 +266,22 @@ documento.fonts = { ready: Promise.resolve(), load: () => Promise.resolve() };
 documento.activeElement = null;
 documento.startViewTransition = undefined;
 
-function armarPagina() {
+// `pagina` ({html, scripts}): a server-rendered page instead of the site. All its elements (no text) and only the scripts listed run.
+function buildServerPage(body, source) {
+  const stack = [body];
+  for (const m of source.slice(source.indexOf("<body")).matchAll(/<(\/?)(a|button|div|form|h2|input|main|p|section|span|svg)\b([^>]*)>/g)) {
+    if (m[1]) { if (stack.length > 1) stack.pop(); continue; }
+    const node = new Nodo(m[2]);
+    for (const a of m[3].matchAll(/([\w-]+)="([^"]*)"/g)) node.attrs[a[1]] = a[2];
+    stack.at(-1).append(node);
+    if (m[2] !== "input") stack.push(node);
+  }
+}
+function armarPagina(page) {
   const html = new Nodo("html"), head = new Nodo("head"), body = new Nodo("body");
   html.append(head, body); documento.append(html);
   documento.documentElement = html; documento.head = head; documento.body = body;
+  if (page) { html.attrs.lang = (page.html.match(/<html lang="(\w+)"/) || [])[1] || "es"; buildServerPage(body, page.html); return; }
   const fuente = fs.readFileSync(path.join(SITE, "index.html"), "utf8");
   head.append(Object.assign(new Nodo("meta"), { attrs: { name: "color-scheme", content: "dark light" } }));
   for (const m of fuente.matchAll(/<link rel="x-diferido" id="([^"]+)" href="([^"]+)">/g)) { const l = new Nodo("link"); l.attrs = { rel: "x-diferido", id: m[1], href: m[2] }; head.append(l); }
@@ -284,7 +300,8 @@ function armarPagina() {
 
 // ---------- scripts ----------
 function correrScript(archivo) {
-  const ruta = path.join(SITE, archivo.replace(/\?.*$/, "").replace(/^\//, ""));
+  const clean = archivo.replace(/\?.*$/, "").replace(/^\//, "");
+  const ruta = clean.startsWith("estaticos/") ? path.join(SITE, "..", "web", clean) : path.join(SITE, clean);
   vm.runInThisContext(fs.readFileSync(ruta, "utf8"), { filename: archivo });
 }
 function cargado(n) {   // un <script src> o <link rel=stylesheet> que entra al documento «llega» enseguida
@@ -370,15 +387,16 @@ async function asentar(vueltas = 12) { for (let i = 0; i < vueltas; i++) await p
 async function main() {
   const entrada = JSON.parse(fs.readFileSync(0, "utf8"));
   entradaActual = entrada;
-  armarPagina();
-  const app0 = documento.getElementById("app");   // what the page puts in <main data-...> (`appData`: {yo: "5"} -> data-yo="5")
+  armarPagina(entrada.pagina);
+  const app0 = documento.getElementById("app") || documento.body;   // what the page puts in <main data-...> (`appData`: {yo: "5"} -> data-yo="5")
   for (const [k, v] of Object.entries(entrada.appData || {})) app0.attrs[`data-${k}`] = String(v);
   sembrarGlobales(entrada);
   process.on("unhandledRejection", (e) => errores.push(`promesa rota: ${e && e.stack || e}`));
   process.on("uncaughtException", (e) => errores.push(`excepción: ${e && e.stack || e}`));
   locacion.hash = entrada.rutas[0] || "";
-  for (const s of ["pronto.js", "tema.js", ...(fs.readFileSync(path.join(SITE, "index.html"), "utf8").match(/<script src="[^"]+"><\/script>/g) || [])
-    .map((x) => x.match(/src="([^"]+)"/)[1]).filter((x) => !["pronto.js", "errores.js", "tema.js"].includes(x))]) {
+  const siteScripts = () => ["pronto.js", "tema.js", ...(fs.readFileSync(path.join(SITE, "index.html"), "utf8").match(/<script src="[^"]+"><\/script>/g) || [])
+    .map((x) => x.match(/src="([^"]+)"/)[1]).filter((x) => !["pronto.js", "errores.js", "tema.js"].includes(x))];
+  for (const s of entrada.pagina ? entrada.pagina.scripts : siteScripts()) {
     try { correrScript(s); } catch (e) { errores.push(`script ${s}: ${e && e.stack || e}`); }
   }
   await asentar(40);

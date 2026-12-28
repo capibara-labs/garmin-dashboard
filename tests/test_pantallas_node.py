@@ -805,3 +805,40 @@ return out;
     assert res["errores"] == [], "\n".join(res["errores"])[:3000]
     assert res["guion"] == {"mismaVisita": True, "trasSubpantalla": False, "trasRepintar": False, "otrosDatos": False,
                             "otraElegida": False}, res["guion"]
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+def test_the_welcome_draws_its_three_slides_and_the_carousel_moves(web_ctx, language):
+    """/empezar is a server page: its own scripts run on its own markup, with the landing page's sample data."""
+    _, client = Mundo(web_ctx).persona("Nueva", bienvenida_pendiente=True, idioma=language)
+    html = client.get("/empezar", headers={"accept-language": language}).text
+    page_scripts = [src.split("?")[0] for src in re.findall(r'<script src="([^"]+)" defer></script>', html.split("toast_ok.js", 1)[1])]
+    assert "/estaticos/empezar_arte.js" in page_scripts and "/estaticos/empezar.js" in page_scripts
+    demo = SITE.parent / "web" / "estaticos" / f"landing_demo_{language}.json"
+    script = """
+      await asentar(40);
+      const track = document.querySelector(".emp-pista");
+      track.scrollTo = (to) => { track.scrollLeft = to.left; track.dispatchEvent({ type: "scroll" }); };
+      const art = [1, 2, 3].map((number) => {
+        const box = document.getElementById("emp-arte-" + number);
+        return box.innerHTML.includes("<svg");
+      });
+      const steps = [];
+      for (let tap = 0; tap < 4; tap++) {
+        const dots = [...document.querySelectorAll(".emp-punto")];
+        steps.push([dots.findIndex((dot) => dot.classList.contains("actual")), document.querySelector(".emp").classList.contains("en-ultima")]);
+        document.querySelector(".emp-siguiente").click();
+        track.scrollLeft = Math.min(track.scrollLeft, 3 * track.clientWidth);
+        track.dispatchEvent({ type: "scroll" });
+      }
+      return { art, steps };
+    """
+    entrada = {"respuestas": {f"/estaticos/landing_demo_{language}.json": json.loads(demo.read_text(encoding="utf-8"))}, "rutas": [],
+               "guion": script, "pagina": {"html": html, "scripts": page_scripts},
+               "i18n": {i: json.loads((SITE / "i18n" / f"{i}.json").read_text(encoding="utf-8")) for i in ("es", "en")}}
+    result = subprocess.run(["node", str(DOM)], input=json.dumps(entrada), capture_output=True, text=True, timeout=60, cwd=str(SITE.parent))
+    assert result.returncode == 0, result.stderr[-2000:]
+    seen = json.loads(result.stdout.strip().splitlines()[-1])
+    assert seen["errores"] == [] and seen["faltan"] == [] and seen["posts"] == [], seen
+    assert seen["guion"]["art"] == [True, True, True]
+    assert seen["guion"]["steps"] == [[0, False], [1, False], [2, False], [3, True]]

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "componentes.html" import boton %}
 {% block titulo %}{{ t("empezar.titulo") }}{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ '/estaticos/empezar.css'|est }}">{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ '/viaje.css'|est }}"><link rel="stylesheet" href="{{ '/estaticos/empezar.css'|est }}">{% endblock %}
 {% block clase %}emp{% endblock %}
 {% block clase_pie %}emp-pie{% endblock %}
 {% block contenido %}
@@ -18,17 +18,17 @@
 </div>
 <div class="emp-pista">
   <section class="emp-hoja">
-    <div class="emp-arte" id="emp-arte-1"></div>
+    <div class="emp-arte" id="emp-arte-1" aria-hidden="true"></div>
     <h2 class="pag-t">{{ t("empezar.s1_t") }}</h2>
     <p>{{ t("empezar.s1_x") }}</p>
   </section>
   <section class="emp-hoja">
-    <div class="emp-arte" id="emp-arte-2"></div>
+    <div class="emp-arte" id="emp-arte-2" aria-hidden="true"></div>
     <h2 class="pag-t">{{ t("empezar.s2_t") }}</h2>
     <p>{{ t("empezar.s2_x") }}</p>
   </section>
   <section class="emp-hoja">
-    <div class="emp-arte" id="emp-arte-3"></div>
+    <div class="emp-arte" id="emp-arte-3" aria-hidden="true"></div>
     <h2 class="pag-t">{{ t("empezar.s3_t") }}</h2>
     <p>{{ t("empezar.s3_x") }}</p>
     <button class="boton sec emp-reloj" type="button" hidden>{{ t("empezar.s3_b") }}</button>
@@ -71,4 +71,10 @@
   {% if otra %}<a class="boton emp-listo" href="/">{{ t("empezar.listo") }}</a>{% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ '/estaticos/empezar.js'|est }}" defer></script>{% endblock %}
+{% block scripts %}
+{% for js in ("base", "iconos", "vestuario", "corredor", "viaje_dibujos", "mapa_camara", "viaje_mapa", "bailes") %}
+<script src="{{ ('/' ~ js ~ '.js')|est }}" defer></script>
+{% endfor %}
+<script src="{{ '/estaticos/empezar_arte.js'|est }}" defer></script>
+<script src="{{ '/estaticos/empezar.js'|est }}" defer></script>
+{% endblock %}

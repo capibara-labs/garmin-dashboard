@@ -20,5 +20,6 @@
 {% include "_garmin.html" %}
 {% include "_compartir.html" %}
 {% include "_bloqueos.html" %}
+{% if not pref %}<p class="acciones pag-s">{{ boton(t("empezar.otra_vez"), "texto", chico=True, href="/empezar?otra=1") }}</p>{% endif %}
 <div class="acciones">{{ boton(t("comun.volver"), "sec", href="/") }}</div>
 {% endblock %}

@@ -7,7 +7,11 @@ body.pagina > .caja.emp-pie { display: none; }
 .emp-pista::-webkit-scrollbar { display: none; }
 .emp-hoja { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: grid; align-content: start; gap: var(--space-12); padding: var(--space-4); text-align: center; }
 .emp-hoja h2, .emp-hoja p { margin: 0; overflow-wrap: anywhere; }
-.emp-arte { height: 240px; overflow: hidden; }
+/* The drawings are only to look at (no taps), in a box of fixed height that they never stretch. */
+.emp-arte { height: 240px; overflow: hidden; pointer-events: none; }
+.emp-arte .v-mapa { height: 100%; max-width: 100%; margin-inline: auto; border-radius: var(--radius-inner); }
+.emp-arte .v-rep { display: none; }
+.emp-mono { display: block; height: 100%; aspect-ratio: 100 / 96; max-width: 100%; margin-inline: auto; background: var(--viaje-tierra); border-radius: var(--radius-inner); }
 .emp-reloj { justify-self: center; }
 .emp-cierre { align-content: center; }
 .emp-cierre form { margin: 0; }

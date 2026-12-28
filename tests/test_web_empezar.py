@@ -1,5 +1,5 @@
 """The first-start welcome (`/empezar`, web/empezar.py): who sees it, what it ends with and where each answer goes."""
-from tests.ayudas import codigo_de, con_codigo, crear, crear_usuario, csrf_de, entrar, liga, post, sesion_grupos
+from tests.ayudas import codigo_de, con_codigo, crear, crear_usuario, csrf_de, dar, entrar, liga, listo, post, sesion_grupos
 from web import grupos, oauth
 from web.modelos import Consentimiento, MiembroGrupo, Usuario
 from web.privacidad import VERSION_AVISO
@@ -135,3 +135,14 @@ def test_signing_in_to_an_existing_account_leaves_it_off(web_ctx):
     uid = crear_usuario(web_ctx, "old@x.com")
     entrar(web_ctx, web_ctx.cliente(), "old@x.com")
     assert pending(web_ctx, uid) is False
+
+
+def test_settings_offers_to_see_it_again_only_on_ones_own(web_ctx):
+    athlete_id, athlete = listo(web_ctx, "athlete@x.com")
+    _, coach = listo(web_ctx, "coach@x.com", con_plan=False)
+    dar(athlete, "coach@x.com")
+    assert 'href="/empezar?otra=1"' in athlete.get("/ajustes").text
+    other = coach.get(f"/a/{athlete_id}/ajustes")
+    assert other.status_code == 200 and "/empezar" not in other.text
+    _, without_plan = person(web_ctx, pending=False)
+    assert 'href="/empezar?otra=1"' in without_plan.get("/ajustes").text
