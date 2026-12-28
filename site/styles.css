@@ -347,7 +347,7 @@ a.hoy-linea { color: var(--accent); }
 /* Chat del grupo: la lista tiene alto fijo (llegue o no un mensaje, la pantalla no crece) y la caja de texto queda justo debajo */
 .chat { display: grid; gap: var(--space-8); min-width: 0; }
 .chat-caja { position: relative; min-width: 0; display: flex; flex-direction: column; }
-.chat-lista { flex: 1 1 auto; height: clamp(16rem, 60vh, 40rem); height: clamp(16rem, calc(100dvh - 22rem), 40rem); overflow-y: auto; overscroll-behavior: contain; }
+.chat-lista { flex: 1 1 auto; height: clamp(16rem, 60vh, 40rem); height: clamp(16rem, calc(100dvh - 22rem), 40rem); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 /* Chat a la vista: la página mide lo que la pantalla (sin la barra de abajo); la lista toma lo que sobra y es lo único que se desplaza, la caja queda debajo */
 /* Behind the full chat and the full screen map the page has 1 px to scroll: the Android app pulls to refresh only at the very top (vista_chat.js) */
 html:has(.dg-pleno), html:has(#vista-grupo:not([hidden]) > .grupo-panel.chat:not([hidden])) { min-height: calc(100% + 1px); overscroll-behavior: none; }
@@ -366,8 +366,10 @@ body:has(#vista-grupo:not([hidden]) > .grupo-panel.chat:not([hidden])) > #app { 
 .chat-lista:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .chat-anteriores { display: flex; justify-content: center; margin-bottom: var(--space-8); }
 .chat-anteriores[hidden] { display: none; }
-.chat-nuevos { position: absolute; left: 50%; bottom: var(--space-8); transform: translateX(-50%); box-shadow: var(--shadow-card); }
-.chat-nuevos[hidden] { display: none; }
+.chat-flecha { position: absolute; right: var(--space-12); bottom: var(--space-12); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-2); box-shadow: var(--shadow-flotante); cursor: pointer; }
+.chat-flecha[hidden], .chat-flecha-n[hidden] { display: none; }
+.chat-flecha:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chat-flecha-n { position: absolute; top: calc(-1 * var(--space-6)); box-sizing: border-box; min-width: 20px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 600 var(--text-xs)/20px var(--font-sans); text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Mi monito (#monito, vista_monito.js): arriba (se va con la página: la lista no tiene scroll propio ni el encabezado queda fijo ocupando media pantalla) las zonas, la figura, la cuenta y la frase; debajo, la lista de cosas. Todo de altura fija. */
 .mm-volver { display: flex; align-items: center; gap: var(--space-8); }

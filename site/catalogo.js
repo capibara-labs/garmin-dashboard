@@ -466,7 +466,11 @@ def("Grupo", "Burbujas del chat", "DS.burbujaChat()", "Mensajes del grupo: los t
     DS.burbujaChat({ nombre: "Ana", iniciales: "A", color: 1, mostrarAutor: false, texto: "Hace fresco, ojo.", hora: "6:41 p. m.",
       reacciones: [{ emoji: "👏", n: 2, mia: true }, { emoji: "🔥", n: 1, mia: false }], etiquetaMenu: "Opciones", onMenu: () => {} }),
     DS.burbujaChat({ nombre: "Ana", iniciales: "A", color: 1, mostrarAutor: false, texto: "@Luis ¿te sumas? Tú también, @Pedro.", menciones: [[0, 5, false], [26, 33, true]], hora: "6:42 p. m." }),
-    DS.burbujaChat({ yo: true, texto: "Va, ahí nos vemos.", hora: "6:44 p. m.", etiquetaMenu: "Opciones", onMenu: () => {} }),
+    DS.burbujaChat({ yo: true, texto: "Va, ahí nos vemos.", hora: "6:44 p. m.", etiquetaMenu: "Opciones", onMenu: () => {},
+      cita: { nombre: "Ana", texto: "¿Salimos mañana a las 6?", color: 1, onClick: () => {} } }),
+    DS.burbujaChat({ nombre: "Ana", iniciales: "A", color: 1, ultimo: true, hora: "6:45 p. m.",
+      texto: "La ruta: ahilallevas.com/aprende" }),
+    DS.burbujaChat({ yo: true, texto: "🔥🔥", hora: "6:45 p. m." }),
     DS.chatAuto({ texto: "Luis corrió 5.2 km", href: "#" }),
     DS.burbujaChat({ nombre: "Luis", iniciales: "L", color: 3, borrado: true, textoBorrado: "Mensaje borrado" })));
 def("Grupo", "Caja del chat", "DS.chatCaja()", "Donde se escribe: crece hasta 4 líneas, el contador «n/500» solo se ve cerca del límite (su lugar está reservado), Enter envía y Mayús+Enter hace un salto (en el teléfono, Enter hace un salto). Si falla el envío el texto se queda y sale un aviso pequeño.",

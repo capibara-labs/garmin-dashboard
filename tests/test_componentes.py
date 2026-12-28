@@ -18,7 +18,7 @@ from test_sitio_arte import con_node
 ROOT = Path(__file__).resolve().parent.parent
 CSS = (ROOT / "site" / "componentes.css").read_text()
 CATALOGO = (ROOT / "site" / "catalogo.html").read_text() + (ROOT / "site" / "catalogo.js").read_text()   # página + su código
-COMPONENTES_JS = "".join((ROOT / "site" / f"componentes{part}.js").read_text() for part in ("", "_nav", "_datos", "_grupo", "_chat"))
+COMPONENTES_JS = "".join((ROOT / "site" / f"componentes{part}.js").read_text() for part in ("", "_nav", "_datos", "_grupo", "_chat", "_chat_mensaje"))
 
 # Componentes del sistema: carpeta del diseño -> (clase CSS de su bloque, función de DS que lo arma)
 COMPONENTES = {
@@ -109,7 +109,7 @@ def test_cada_componente_tiene_bloque_y_ejemplo_en_el_catalogo():
 def test_catalogo_solo_carga_tokens_y_componentes():
     assert 'href="tokens.css"' in CATALOGO and 'href="componentes.css"' in CATALOGO and "styles.css" not in CATALOGO
     scripts = re.findall(r'<script src="([^"]+)"', CATALOGO)
-    assert scripts == ["tema.js", "base.js", "iconos.js", "charts.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "arte.js", "celebraciones.js",
+    assert scripts == ["tema.js", "base.js", "iconos.js", "charts.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "componentes_chat_mensaje.js", "arte.js", "celebraciones.js",
                        "vestuario.js", "corredor.js", "viaje_dibujos.js", "viaje_hoy.js", "escenas.js", "escenas_yucatan.js", "escenas_holanda.js", "escenas_camino_primitivo.js", "mapa_camara.js", "mapa_vida.js", "mapa_vida_yucatan.js", "mapa_vida_holanda.js", "mapa_vida_camino_primitivo.js", "viaje_mapa.js", "viaje_pasaporte.js", "viaje.js"]   # los nueve últimos: las escenas de Tu viaje
     assert "Sistema de diseño" in CATALOGO and "data-theme" in CATALOGO
 
@@ -212,7 +212,7 @@ def test_catalogo_ensena_los_botones_grandes_sin_la_clase_js():
 
 def test_orden_de_scripts_del_sitio():
     html = (ROOT / "site" / "index.html").read_text()
-    assert re.findall(r'<script src="([^"]+)"', html) == ["pronto.js", "errores.js", "uso.js", "tema.js", "detalles.js", "base.js", "iconos.js", "charts.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "arte.js", "celebraciones.js", "celebra_hoy.js", "notif.js", "app.js", "vista_semanas.js", "vista_comun.js", "vista_plan.js", "vista_progreso.js", "vista_grupo.js", "vista_chat.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js", "vista_grupos_nuevo.js", "vistas.js"]
+    assert re.findall(r'<script src="([^"]+)"', html) == ["pronto.js", "errores.js", "uso.js", "tema.js", "detalles.js", "base.js", "iconos.js", "charts.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "componentes_chat_mensaje.js", "arte.js", "celebraciones.js", "celebra_hoy.js", "notif.js", "app.js", "vista_semanas.js", "vista_comun.js", "vista_plan.js", "vista_progreso.js", "vista_grupo.js", "vista_chat.js", "vista_chat_acciones.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js", "vista_grupos_nuevo.js", "vistas.js"]
 
 
 def test_filas_de_botones_y_textos_largos_no_desbordan():
@@ -224,7 +224,7 @@ def test_filas_de_botones_y_textos_largos_no_desbordan():
 def _clases_usadas():
     """Clases que arman app.js, vistas.js, componentes.js y charts.js (class: "a b", plantillas con ${}, classList.add) y index.html."""
     usadas = set()
-    for nombre in ("app.js", "vista_semanas.js", "vista_comun.js", "vista_plan.js", "vista_progreso.js", "vista_grupo.js", "vista_chat.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js", "vista_grupos_nuevo.js", "vista_monito.js", "vistas.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "arte.js", "celebraciones.js", "celebra_hoy.js", "charts.js", "iconos.js"):
+    for nombre in ("app.js", "vista_semanas.js", "vista_comun.js", "vista_plan.js", "vista_progreso.js", "vista_grupo.js", "vista_chat.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js", "vista_grupos_nuevo.js", "vista_monito.js", "vistas.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "componentes_chat_mensaje.js", "vista_chat_acciones.js", "arte.js", "celebraciones.js", "celebra_hoy.js", "charts.js", "iconos.js"):
         texto = (ROOT / "site" / nombre).read_text()
         for m in re.finditer(r'class(?:Name)?\s*[:=]\s*("([^"]*)"|`([^`]*)`)', texto):
             crudo = m.group(2) if m.group(2) is not None else m.group(3)
@@ -245,7 +245,7 @@ def test_toda_clase_usada_por_el_sitio_tiene_regla():
 
 
 def test_styles_css_no_tiene_reglas_muertas():
-    codigo = "".join((ROOT / "site" / n).read_text() for n in ("app.js", "vista_semanas.js", "vista_comun.js", "vista_plan.js", "vista_progreso.js", "vista_grupo.js", "vista_chat.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js", "vista_grupos_nuevo.js", "vista_monito.js", "vistas.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "arte.js", "celebraciones.js", "celebra_hoy.js", "viaje_hoy.js", "charts.js", "iconos.js", "index.html"))
+    codigo = "".join((ROOT / "site" / n).read_text() for n in ("app.js", "vista_semanas.js", "vista_comun.js", "vista_plan.js", "vista_progreso.js", "vista_grupo.js", "vista_chat.js", "vista_feed.js", "vista_actividades.js", "vista_sueno.js", "vista_viajes.js", "vista_grupos_nuevo.js", "vista_monito.js", "vistas.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "componentes_chat_mensaje.js", "vista_chat_acciones.js", "arte.js", "celebraciones.js", "celebra_hoy.js", "viaje_hoy.js", "charts.js", "iconos.js", "index.html"))
     dinamicas = {"g0", "g1", "g2", "g3", "g4", "g5", "z1", "z2", "z3", "z4", "z5", "s1", "s2", "walk", "azul", "aqua", "violeta", "amarillo"}   # se arman con ${…}
     propias = _clases_de((ROOT / "site" / "styles.css").read_text())
     muertas = {c for c in propias if c not in dinamicas and not re.search(rf"(?<![\w-]){re.escape(c)}(?![\w-])", codigo)}
@@ -385,7 +385,7 @@ def test_esqueleto_suave_es_un_solo_componente_y_respeta_movimiento_reducido():
 def test_menciones_se_resaltan_por_tramos_sin_innerhtml():
     ini = COMPONENTES_JS.index("const textoConMenciones")
     fin = COMPONENTES_JS.index("const burbujaChat")
-    js = "const h = (tag, a, ...hijos) => ({ tag, class: a.class, hijos });\n" + COMPONENTES_JS[ini:fin] + """
+    js = "const h = (tag, a, ...hijos) => ({ tag, class: a.class, hijos });\nconst DS = { chatLigar: (t) => [t] };\n" + COMPONENTES_JS[ini:fin] + """
 const t = "@Ana ve <b>@Luis</b> ok";
 console.log(JSON.stringify([textoConMenciones(t, [[0, 4, false], [11, 16, true], [99, 120, false]]), textoConMenciones("hola", null)]));
 """
@@ -407,8 +407,8 @@ def test_chat_chico_reacciona_como_el_completo_y_un_toque_largo_abre_un_solo_men
     js = COMPONENTES_JS
     viajes = (ROOT / "site" / "vista_viajes.js").read_text()
     assert 'class: "chc-lista", role: "region"' in js and "nodo.expandir(!abierto); }," not in js.split('class: "chc-lista"')[1].split("\n")[0]
-    assert re.search(r'"contextmenu", \(e\) => \{ e\.preventDefault\(\); if \(menuAbierto\) return;', js)
-    assert "onMenu: S ? () => chatMenu(S, m) : null" in viajes and "chatReaccionar(S, m, emoji)" in viajes
+    assert re.search(r'"contextmenu", \(event\) => \{\s*event\.preventDefault\(\);\s*if \(menuOpened \|\| !onMenu\) return;', js)
+    assert "onMenu: S ? (ancla) => chatMenu(S, m, ancla) : null" in viajes and "chatQuienReacciono(S, m)" in viajes
     assert re.search(r"\.v-chips > \.vr-rep svg\s*\{\s*width:\s*18px;\s*height:\s*18px", (ROOT / "site" / "viaje.css").read_text())
 
 
@@ -472,7 +472,7 @@ def test_route_picker_is_a_wrapping_grid_not_a_sideways_strip():
 def test_own_labels_are_not_third_person_and_the_own_message_sheet_is_named_by_what_it_does():
     """T: «Ver tu perfil» (not «Ver el perfil de Tú»); the sheet of one's own message is «Tu mensaje» with «Borrar mi mensaje»."""
     grupo = (ROOT / "site" / "vista_grupo.js").read_text()
-    chat = (ROOT / "site" / "vista_chat.js").read_text()
+    chat = (ROOT / "site" / "vista_chat_acciones.js").read_text()
     assert 'it.mia ? T("sitio.gr.corr_ver_mio") : T("sitio.gr.corr_ver"' in grupo
     assert 'T(m.yo ? "sitio.chat.borrar_mio" : "sitio.chat.borrar")' in chat and 'T(m.yo ? "sitio.chat.menu_mio" : "sitio.chat.reaccionar")' in chat
     es = (ROOT / "i18n" / "es.yaml").read_text()

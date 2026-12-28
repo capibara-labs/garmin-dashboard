@@ -36,6 +36,7 @@ def _optimistic_helpers():
 
 STUBS_CHAT_EN_CAMINO = """
 const h = () => ({}), chatHora = () => "", chatFecha = () => new Date(), vibrarApp = () => {};
+const chatCitaBurbuja = () => null, chatCitaDeMensaje = (m) => m;   // the quote pieces of vista_chat_acciones.js
 const stubNodo = () => ({ classList: { add() {} }, dataset: {}, setAttribute() {}, querySelector: () => ({ append() {} }) });
 """
 

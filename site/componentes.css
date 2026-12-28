@@ -974,14 +974,15 @@ html:not(.js) dialog.dialogo-autorizar:not([open]) { display: none; }
 .cb-juntos ul { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
 a.cb-auto:hover { background: var(--ring); color: var(--ink); }
 a.cb-auto:focus-visible, .cb-mas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.cb { display: flex; align-items: flex-end; gap: var(--space-6); margin-top: var(--space-8); min-width: 0; }
+.cb { position: relative; display: flex; align-items: flex-end; gap: var(--space-6); margin-top: var(--space-8); min-width: 0; touch-action: pan-y; }   /* pan-y: a swipe to the right is ours, the scroll up and down is the list's */
 .cb.sigue { margin-top: var(--space-2); }   /* consecutivo del mismo autor: pegado al anterior */
 .cb.yo { justify-content: flex-end; }
 .cb-lado { flex: none; width: 28px; }
 .cb-lado .avatar.xs { width: 28px; height: 28px; font-size: var(--text-xs); }   /* el lugar de la foto existe aunque no se pinte (los consecutivos del mismo autor) */
 .cb-col { display: grid; gap: var(--space-2); min-width: 0; max-width: 82%; justify-items: start; }
 .cb.yo .cb-col { justify-items: end; }
-.cb-nombre { padding: 0 var(--space-8); color: var(--muted); font: 600 var(--text-xs)/16px var(--font-sans); }
+.cb-nombre { padding: 0 var(--space-8); color: color-mix(in srgb, var(--av-c, var(--muted)) 45%, var(--ink)); font: 600 var(--text-xs)/16px var(--font-sans); }   /* the avatar colour pulled toward the ink: 4.5:1 or more on both surfaces and both themes (tests/test_chat_pantalla_whatsapp.py) */
+.cb-burbuja > .cb-nombre { display: block; padding: 0; }   /* in the full chat the name sits in the bubble, like WhatsApp */
 .cb-fila { display: flex; align-items: center; gap: var(--space-4); min-width: 0; max-width: 100%; }
 .cb-burbuja { position: relative; min-width: 0; padding: var(--space-6) var(--space-10); border-radius: var(--radius-inner); background: var(--surface); box-shadow: var(--shadow-card); color: var(--ink); font: 400 var(--text-m)/20px var(--font-sans); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-touch-callout: none; }
 .cb.yo .cb-burbuja { background: var(--accent); color: var(--on-accent); box-shadow: none; }
@@ -1075,6 +1076,66 @@ a.cb-auto:focus-visible, .cb-mas:focus-visible { outline: 2px solid var(--focus)
 .cb.yo .chat-mencion { color: var(--on-accent); }   /* on your own accent bubble the accent would vanish: bold is the mark */
 .chat-mencion-tu { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: var(--radius-control); padding: 0 .15em; }
 .chat-items { min-width: 0; }
+/* Chat like WhatsApp: tail, big emojis, quote, links, swipe arrow, unread line, flash, floating menu, who reacted */
+.cb-col { transition: transform var(--dur-normal) var(--ease-suave); }
+.cb.cb-arrastra .cb-col { transition: none; }
+.cb-burbuja { transition: transform var(--dur-rapido) var(--ease-suave); }
+@media (pointer: coarse) { .cb-burbuja { -webkit-user-select: none; user-select: none; } }   /* a long press opens the menu, it does not select words (Copiar is in it) */
+.cb.cb-aprieta .cb-burbuja { transform: scale(.97); }
+.cb:not(.yo).cb-cola .cb-burbuja { border-bottom-left-radius: var(--space-4); }   /* the corner tail of the last bubble of a run */
+.cb.yo.cb-cola .cb-burbuja { border-bottom-right-radius: var(--space-4); }
+.cb-burbuja.cb-grande, .cb.yo .cb-burbuja.cb-grande { padding: var(--space-2) var(--space-4); background: none; box-shadow: none; color: var(--ink); font-size: calc(var(--text-xl) * 2); line-height: calc(var(--text-xl) * 2.4); }
+.cb-grande .cb-hora, .cb.yo .cb-grande .cb-hora { color: var(--muted); font-size: var(--text-xs); opacity: 1; }
+.cb-resp { position: absolute; bottom: var(--space-6); left: calc(28px + var(--space-14)); display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-pill); background: var(--grid); color: var(--ink-2); opacity: 0; transform: scale(.6); pointer-events: none; }
+.cb.yo .cb-resp { left: var(--space-8); }
+.cb-resp.lista { background: var(--accent); color: var(--on-accent); }
+.cb-resp .ico { width: 18px; height: 18px; }
+.cb-cita { display: block; box-sizing: border-box; width: 100%; min-width: 9em; margin: var(--space-2) 0 var(--space-4); padding: var(--space-4) var(--space-8); border: 0; border-left: 3px solid var(--av-c, var(--accent)); border-radius: var(--radius-control); background: color-mix(in srgb, var(--av-c, var(--accent)) 12%, transparent); color: var(--ink); font: 400 var(--text-s)/17px var(--font-sans); text-align: left; white-space: normal; }
+button.cb-cita { cursor: pointer; }
+.cb-cita:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cb-cita-n { display: block; color: color-mix(in srgb, var(--av-c, var(--muted)) 45%, var(--ink)); font: 600 var(--text-xs)/16px var(--font-sans); }
+.cb-cita-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-2); }
+.cb.yo .cb-cita { border-left-color: currentColor; background: color-mix(in srgb, var(--on-accent) 16%, transparent); color: inherit; }
+.cb.yo .cb-cita-n, .cb.yo .cb-cita-t { color: inherit; }
+.cb-cita.linea { min-width: 0; margin: 0 0 var(--space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }   /* the small chat: the quote on one line */
+.cb-cita.linea > * { display: inline; }
+.cb-cita.linea .cb-cita-n::after { content: ": "; }
+.cb-liga { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.cb:not(.yo) .cb-liga { color: var(--accent); }
+.cb-liga:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cb-raya { display: flex; align-items: center; gap: var(--space-10); margin: var(--space-14) 0 var(--space-10); color: var(--accent); font: 600 var(--text-xs)/16px var(--font-sans); }
+.cb-raya::before, .cb-raya::after { content: ""; flex: 1; height: 1px; background: var(--accent); opacity: .45; }
+.cb-resalta .cb-burbuja { animation: cb-resalta 1.3s ease-out; }
+@keyframes cb-resalta { 0%, 45% { box-shadow: 0 0 0 4px var(--festejo); } 100% { box-shadow: 0 0 0 4px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .cb-col, .cb-burbuja { transition: none; }
+  .cb-resalta .cb-burbuja { animation: none; box-shadow: 0 0 0 4px var(--festejo); }
+}
+.cc-arriba { order: -1; display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6); border-radius: var(--radius-inner); background: var(--surface); box-shadow: var(--shadow-card); }
+.cc-arriba[hidden] { display: none; }
+.cc-arriba .cb-cita { flex: 1; min-width: 0; margin: 0; }
+.cc-arriba .cb-cita-t { -webkit-line-clamp: 1; }
+dialog.cbm { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
+dialog.cbm:not([open]) { display: none; }
+.cbm::backdrop { background: color-mix(in srgb, var(--page) 75%, transparent); }
+.cbm-caja { position: absolute; left: var(--space-12); display: grid; gap: var(--space-8); width: min(290px, calc(100% - 2 * var(--space-12))); max-height: calc(100% - 2 * var(--space-12)); overflow-y: auto; }
+.cbm-caja.der { left: auto; right: var(--space-12); justify-items: end; }
+.cbm-reacs { display: flex; justify-content: space-between; padding: var(--space-4) var(--space-6); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-flotante); }
+.cbm-reacs button { width: 33px; height: 40px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; font-size: var(--text-xl); line-height: 40px; cursor: pointer; }
+.cbm-reacs button.on { background: var(--accent-bg); }
+.cbm-menu { width: 200px; border-radius: var(--radius-inner); background: var(--surface); box-shadow: var(--shadow-flotante); overflow: hidden; }
+.cbm-op { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 var(--space-16); border: 0; background: transparent; color: var(--ink); font: 400 var(--text-l)/1.3 var(--font-sans); text-align: left; cursor: pointer; }
+.cbm-op + .cbm-op { border-top: 1px solid var(--grid); }
+.cbm-op:hover, .cbm-reacs button:hover { background: var(--ring); }
+.cbm-op.mal { color: var(--bad-texto); }
+.cbm-op:focus-visible, .cbm-reacs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.cb-quienes { display: grid; gap: var(--space-4); }
+.cb-quien { display: flex; align-items: center; gap: var(--space-12); width: 100%; min-height: 52px; padding: 0; border: 0; background: transparent; color: var(--ink); font: 400 var(--text-l)/1.3 var(--font-sans); text-align: left; }
+button.cb-quien { cursor: pointer; }
+.cb-quien:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cb-quien-t small { display: block; color: var(--muted); font-size: var(--text-xs); line-height: 16px; }
+.cb-quien em { margin-left: auto; font-style: normal; font-size: var(--text-xl); }
+.cb-copia { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
 /* Foto de avatar que todavía carga: el círculo (ya con su tamaño) brilla como un esqueleto y la imagen espera invisible */
 .avatar.av-cargando { background: linear-gradient(100deg, var(--esq-base-av) 30%, var(--esq-brillo-av) 50%, var(--esq-base-av) 70%) 100% 0 / 300% 100%, var(--esq-base-av); animation: esq-pasa 1.4s ease-in-out infinite; --esq-base-av: color-mix(in srgb, var(--ink) 9%, var(--surface)); --esq-brillo-av: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
 .avatar.av-cargando img { opacity: 0; }

@@ -93,7 +93,7 @@
   };
 
   /** Parte `texto` en nodos: lo normal como texto y cada tramo [inicio, fin, esTu] de `menciones` (índices de String.slice) en un span
-   *  `.chat-mencion` (`-tu` si te mencionan a ti). Solo textContent. */
+   *  `.chat-mencion` (`-tu` si te mencionan a ti); el resto, con las ligas http(s) como <a> (DS.chatLigar). Solo nodos y textContent. */
   const textoConMenciones = (texto, menciones) => {
     const isSpan = (m) => Array.isArray(m) && m[0] >= 0 && m[1] > m[0] && m[1] <= texto.length;
     const tramos = (menciones || []).filter(isSpan).sort((a, b) => a[0] - b[0]);
@@ -101,80 +101,76 @@
     let i = 0;
     for (const [ini, fin, tu] of tramos) {
       if (ini < i) continue;
-      if (ini > i) out.push(texto.slice(i, ini));
+      if (ini > i) out.push(...DS.chatLigar(texto.slice(i, ini)));
       const arroba = texto[ini] === "@" ? 1 : 0;   // like WhatsApp: the @ in normal text, only the name colored
       if (arroba) out.push("@");
       out.push(h("span", { class: `chat-mencion${tu ? " chat-mencion-tu" : ""}` }, texto.slice(ini + arroba, fin)));
       i = fin;
     }
-    if (i < texto.length) out.push(texto.slice(i));
+    if (i < texto.length) out.push(...DS.chatLigar(texto.slice(i)));
     return out;
   };
 
   /** Un mensaje del chat. Recibe { imagen {url, ancho, alto} (foto del mensaje; va sobre el texto), altImagen, yo, borrado,
-   *  textoBorrado, nombre, foto, iniciales, color, mostrarAutor (nombre y foto; los consecutivos del mismo autor los omiten pero
-   *  conservan el lugar y quedan más juntos), autor (clave del autor, se guarda en data-autor; sin ella no se agrupa), texto, menciones
-   *  [[inicio, fin, esTu]] (tramos de `texto` que se resaltan), hora, reacciones [{emoji, n, mia}], etiquetaChip(r), etiquetaMenu,
-   *  onChip(emoji), onMenu() }. Mantener presionado (o clic derecho) y el botón ⋯ llaman a onMenu: el menú lo arma quien llama. */
+   *  textoBorrado, nombre, foto, iniciales, color, mostrarAutor (nombre; los consecutivos del mismo autor lo omiten pero conservan el
+   *  lugar y quedan más juntos), conFoto (la carita; por omisión igual que mostrarAutor; el chat grande la pone en la última de la
+   *  racha),
+   *  ultimo (última de la racha: lleva el piquito), autor (clave del autor, se guarda en data-autor; sin ella no se agrupa), id (data-id),
+   *  texto, menciones [[inicio, fin, esTu]] (tramos de `texto` que se resaltan; las ligas http(s) se vuelven <a>), hora, cita {nombre,
+   *  texto, color, onClick, etiqueta} (el mensaje al que responde), reacciones [{emoji, n, mia}], etiquetaChip(r), etiquetaMenu,
+   *  etiqueta (aria-label de la burbuja), onChip(emoji), onMenu(), onResponder() (deslizar a la derecha), alGesto(activo), chico (el
+   *  chat chiquito: cita en un renglón, sin deslizar, sin piquito ni emojis grandes) }. Mantener presionado (o clic derecho), Enter y
+   *  el botón ⋯ llaman a onMenu: el menú lo arma quien llama. De 1 a 3 emojis solos salen grandes, sin burbuja. */
   const burbujaChat = ({
-    yo = false, borrado = false, textoBorrado = "", nombre = "", foto, iniciales = "?", color = 0, mostrarAutor = true, autor = "",
+    yo = false, borrado = false, textoBorrado = "", nombre = "", foto, iniciales = "?", color = 0, mostrarAutor = true, conFoto, autor = "",
     texto = "", hora = "", imagen = null, altImagen = "", menciones = null, reacciones = [], etiquetaChip, etiquetaMenu = "", onChip,
-    onMenu,
+    onMenu, cita = null, ultimo = false, id = null, etiqueta = "", onResponder = null, alGesto = null, chico = false,
   } = {}) => {
+    const verFotoLado = conFoto === undefined ? mostrarAutor : conFoto;
     const lado = yo ? null : h("span", { class: "cb-lado", "aria-hidden": "true" },
-      mostrarAutor && !borrado ? avatar({ iniciales, color, foto }) : null);
+      verFotoLado && !borrado ? avatar({ iniciales, color, foto }) : null);
     if (lado && lado.firstChild) lado.firstChild.classList.add("xs");
-    let menuAbierto = false;   // un toque largo abre el menú: al soltar no debe abrirse también la foto
-    const verFoto = !borrado && imagen && imagen.url ? fotoBurbuja(imagen, altImagen, () => !menuAbierto) : null;
-    const cuerpo = h("div", { class: "cb-burbuja" }, borrado ? h("span", { class: "cb-borrado" }, textoBorrado) : verFoto,
+    let gestures = null;
+    // a long press opens the menu: on release the photo must not open too
+    const verFoto = !borrado && imagen && imagen.url ? fotoBurbuja(imagen, altImagen, () => !(gestures && gestures.menuAbierto())) : null;
+    const big = !chico && !borrado && !cita && !verFoto && !(menciones && menciones.length) && DS.emojiSolo(texto);
+    const withName = mostrarAutor && !yo && !borrado;
+    const nameNode = withName ? h("span", { class: `cb-nombre ${DS.chatColor(color)}` }, nombre) : null;
+    const nameInside = !chico && !big;
+    const quote = !borrado && cita
+      ? DS.chatCita({ ...cita, linea: chico || !!cita.linea })
+      : null;
+    const cuerpo = h("div", { class: `cb-burbuja${big ? " cb-grande" : ""}` }, nameInside ? nameNode : null,
+      borrado ? h("span", { class: "cb-borrado" }, textoBorrado) : quote, borrado ? null : verFoto,
       borrado ? null : (texto || !verFoto ? h("span", { class: "cb-texto" }, ...textoConMenciones(texto, menciones)) : null),
       !borrado && hora ? h("time", { class: "cb-hora" }, hora) : null);
     const conMenu = !borrado && onMenu;
-    let reloj = 0;
-    let x0 = 0;
-    let y0 = 0;
-    const soltar = () => {
-      clearTimeout(reloj);
-      reloj = 0;
-    };
-    const onLongPress = () => {
-      reloj = 0;
-      menuAbierto = true;
-      onMenu();
-    };
+    const arrow = !chico && !borrado && onResponder ? h("span", { class: "cb-resp", "aria-hidden": "true" }, ico("responder")) : null;
     if (conMenu) {
-      cuerpo.addEventListener("pointerdown", (e) => {
-        if (e.pointerType === "mouse") {
-          menuAbierto = false;
-          return;
-        }
-        x0 = e.clientX;
-        y0 = e.clientY;
-        soltar();
-        menuAbierto = false;
-        reloj = setTimeout(onLongPress, 500);
-      });
-      cuerpo.addEventListener("pointermove", (e) => { if (reloj && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) soltar(); });
-      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => cuerpo.addEventListener(ev, soltar));
-      // Android fires contextmenu on the same long press: open one menu, not two
-      cuerpo.addEventListener("contextmenu", (e) => { e.preventDefault(); if (menuAbierto) return;
-        soltar();
-        menuAbierto = true;
-        onMenu();
-      });
+      cuerpo.setAttribute("tabindex", "0");
+      cuerpo.setAttribute("role", "group");
+      if (etiqueta) cuerpo.setAttribute("aria-label", etiqueta);
     }
     const mas = h("button", {
-      type: "button", class: "cb-mas", "aria-label": etiquetaMenu, hidden: !conMenu, onclick: () => onMenu && onMenu(),
+      type: "button", class: "cb-mas", "aria-label": etiquetaMenu, hidden: !conMenu, onclick: () => onMenu && onMenu(cuerpo),
     }, "⋯");
     const reactionChip = (r) => chipReaccion({
       emoji: r.emoji, n: r.n, mia: r.mia, etiqueta: etiquetaChip ? etiquetaChip(r) : r.emoji,
       onclick: () => onChip && onChip(r.emoji),
     });
     const chips = reacciones.length ? h("div", { class: "cb-reacs" }, reacciones.map(reactionChip)) : null;
-    const nodoCb = h("div", { class: `cb${yo ? " yo" : ""}${borrado ? " borrado" : ""}${mostrarAutor ? "" : " sigue"}` }, lado,
-      h("div", { class: "cb-col" }, mostrarAutor && !yo && !borrado ? h("span", { class: "cb-nombre" }, nombre) : null,
-        h("div", { class: "cb-fila" }, yo ? mas : null, cuerpo, yo ? null : mas), chips));
+    const col = h("div", { class: "cb-col" }, nameInside ? null : nameNode,
+      h("div", { class: "cb-fila" }, yo ? mas : null, cuerpo, yo ? null : mas), chips);
+    const flags = `${yo ? " yo" : ""}${borrado ? " borrado" : ""}${mostrarAutor ? "" : " sigue"}${ultimo && !chico ? " cb-cola" : ""}`;
+    const nodoCb = h("div", { class: `cb${flags}` }, arrow, lado, col);
+    if (conMenu || arrow) {
+      gestures = DS.chatGestos({
+        fila: nodoCb, columna: col, flecha: arrow, cuerpo, onMenu: conMenu ? () => onMenu(cuerpo) : null,
+        onResponder: arrow ? onResponder : null, alGesto,
+      });
+    }
     if (!borrado) nodoCb.dataset.autor = yo ? "yo" : String(autor);   // la clave de quien escribió: chatChico agrupa por ella
+    if (id !== null && id !== undefined) nodoCb.dataset.id = String(id);
     return nodoCb;
   };
 
@@ -182,7 +178,8 @@
    *  lugar está reservado), el aviso de error y el botón. Recibe { max, etiqueta, placeholder, enviarTxt, onEnviar(texto) -> promesa
    *  (si falla, el texto se queda) }; con `optimista: true` la caja se vacía al enviar, `onEnviar(texto, blob, vista)` no se espera
    *  y quien llama muestra el mensaje y se encarga del fallo. Enter envía con ratón y teclado; Mayús+Enter hace un salto de línea;
-   *  en pantallas táctiles Enter hace salto. El nodo trae `error(texto)`, `foco()`, `valor()`. */
+   *  en pantallas táctiles Enter hace salto. El nodo trae `error(texto)`, `aviso(texto)`, `foco()`, `valor()`, `estado()`/`poner(texto,
+   *  mapa)` (texto y menciones) y `arriba(config)` (la barra de «responder» o «editar» sobre la caja). */
   const chatCaja = ({
     max = 500, etiqueta, placeholder, enviarTxt, onEnviar, foto = null, miembros = null, etiquetaMenciones = "", optimista = false,
   } = {}) => {
@@ -195,6 +192,7 @@
     const cerca = max - 100;   // la cuenta solo se ve cuando ya falta poco
     let adjunto = null;   // adjunto: { blob, vista }
     let enviando = false;
+    let soloTexto = false;   // editing a message: no photo
     const ajustar = () => {
       campo.style.height = "auto";
       campo.style.height = `${Math.min(campo.scrollHeight, 4 * 20 + 18)}px`;   // 4 líneas de 20 px más el relleno
@@ -286,7 +284,7 @@
       enviando = false;
       enviar.classList.remove("en-espera");
       enviar.title = enviar.ariaLabel = enviarTxt;
-      if (adjuntar) adjuntar.disabled = false;
+      if (adjuntar) adjuntar.disabled = soloTexto;
       pintarPrevia();
       ajustar();
       campo.focus();
@@ -395,8 +393,9 @@
       e.preventDefault();
       mandar();
     };
+    const barra = h("div", { class: "cc-arriba", hidden: "" });
     const form = h("form", { class: "cc", onsubmit: onSubmit },
-      previa, h("div", { class: "cc-fila" }, h("div", { class: "cc-pastilla" }, campo, adjuntar), enviar, archivo),
+      barra, previa, h("div", { class: "cc-fila" }, h("div", { class: "cc-pastilla" }, campo, adjuntar), enviar, archivo),
       h("div", { class: "cc-pie" }, error, cuenta));
     form.error = (t) => decir(t);
     // a calm note in the error slot: it floats over the end of the list (never pushes the layout) and goes away by itself
@@ -409,6 +408,37 @@
     };
     form.foco = () => campo.focus();
     form.valor = () => campo.value;
+    // Text and mentions as they are now ({ texto, mapa: {nombre: id} }) and put back: the draft survives an edit that was cancelled.
+    form.estado = () => ({ texto: campo.value, mapa: Object.fromEntries(recordados) });
+    form.poner = (texto, mapa) => {
+      campo.value = texto || "";
+      recordados.clear();
+      Object.entries(mapa || {}).forEach(([nombre, id]) => recordados.set(nombre, id));
+      cierraMenu();
+      ajustar();
+    };
+    // The bar above the box (answering a message or editing one) grows the box; `arriba(null)` closes it. Recibe { cita {nombre, texto,
+    // color}, titulo (instead of the name), cancelar (aria-label of the ✕), alCancelar() (✕, Escape), sinFoto (no photo) }.
+    let cancelaBarra = null;
+    form.arriba = (config) => {
+      cancelaBarra = config ? config.alCancelar : null;
+      barra.hidden = !config;
+      barra.replaceChildren(...(config ? [
+        DS.chatCita({ nombre: config.titulo || config.cita.nombre, texto: config.cita.texto, color: config.cita.color }),
+        h("button", {
+          type: "button", class: "cc-quitar", "aria-label": config.cancelar, onclick: () => cancelaBarra && cancelaBarra(),
+        }, ico("cerrar")),
+      ] : []));
+      soloTexto = !!(config && config.sinFoto);
+      if (adjuntar) adjuntar.disabled = soloTexto || enviando;
+      if (soloTexto && adjunto) quitarAdjunto();
+    };
+    campo.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !e.defaultPrevented && cancelaBarra) {
+        e.preventDefault();
+        cancelaBarra();
+      }
+    });
     return form;
   };
 

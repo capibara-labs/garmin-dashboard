@@ -34,7 +34,7 @@ GROUP_KM = (("Ana", 64), ("Luis", 47), ("Sofía", 36), ("Diego", 21))
 # load order of the site: the helpers first, then what draws, then the screens
 SCRIPTS = (
     "base.js", "iconos.js", "charts.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js",
-    "componentes_chat.js", "vestuario.js", "corredor.js", "mascotas.js", "bailes.js", "viaje_dibujos.js", "viaje_hoy.js", "escenas.js",
+    "componentes_chat.js", "componentes_chat_mensaje.js", "vestuario.js", "corredor.js", "mascotas.js", "bailes.js", "viaje_dibujos.js", "viaje_hoy.js", "escenas.js",
     "escenas_yucatan.js", "escenas_holanda.js", "escenas_camino_primitivo.js", "mapa_camara.js", "mapa_vida.js", "mapa_vida_yucatan.js",
     "mapa_vida_holanda.js", "mapa_vida_camino_primitivo.js", "viaje_mapa.js", "viaje_pasaporte.js", "viaje.js",
 )

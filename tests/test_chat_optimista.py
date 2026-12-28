@@ -332,6 +332,7 @@ def test_day_separator_only_moves_forward_and_never_repeats_hoy(web_ctx):
 const ahoraIso = new Date().toISOString(), ayer = new Date(Date.now() - 86400000).toISOString();
 const S = chatS;
 S.pend = [];
+S.raya = null;   // the «unread» line is not what this test looks at
 const m = (id, creado, tipo = "texto") => ({ id, tipo, yo: false, texto: `t${id}`, creado, autor: { id: 7, nombre: "Otra" }, reacciones: [] });
 S.msgs = [m(1, ayer), m(2, ahoraIso), m(3, ayer, "auto"), m(4, ahoraIso)];   // id 3 is a notice stamped «yesterday» after today's line
 const nodos = chatNodos(S);

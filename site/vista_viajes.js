@@ -142,10 +142,11 @@ function sencilloMensajeChico(m, S) {
   const altFoto = m.yo ? T("sitio.chat.foto_mia") : T("sitio.chat.foto_de", { nombre });
   return DS.burbujaChat({ yo: m.yo, borrado: m.borrado, textoBorrado: T("sitio.chat.borrado"), nombre, foto: m.autor && m.autor.foto,
     iniciales: chatIniciales(nombre), color: m.autor ? m.autor.id : 0, autor: m.autor ? m.autor.id : "", texto: m.texto, menciones: m.menciones || null,
-    imagen: m.foto || null, altImagen: altFoto, reacciones: m.reacciones || [],
-    // the same touches as the full chat: long press or «⋯» opens the menu, a chip adds or removes that reaction
+    imagen: m.foto || null, altImagen: altFoto, reacciones: m.reacciones || [], chico: true, id: m.id,
+    cita: chatCitaBurbuja(S, m.respuesta, true),   // a quote is one line here; no reply, edit or pin in the small chat
+    // the same touches as the full chat: long press or «⋯» opens the menu, a chip shows who reacted
     etiquetaChip: (r) => T("sitio.chat.reaccion_aria", { emoji: r.emoji, n: r.n }), etiquetaMenu: m.yo ? T("sitio.chat.opciones_mio") : T("sitio.chat.opciones", { nombre }),
-    onChip: S && !m.yo ? (emoji) => chatReaccionar(S, m, emoji) : null, onMenu: S ? () => chatMenu(S, m) : null });
+    onChip: S ? () => chatQuienReacciono(S, m) : null, onMenu: S ? (ancla) => chatMenu(S, m, ancla) : null });
 }
 
 /** El chat chiquito de la tarjeta de un grupo (DS.chatChico). Se pinta vacío con su altura ya reservada y `sencilloLlenar` le pone los mensajes
@@ -187,7 +188,9 @@ function sencilloChatChico(id) {
   const entrada = () => (grupoCache.lista || []).find((x) => x.id === id);
   const ultimos = () => (entrada() && entrada().chat && entrada().chat.ultimos) || [];   // /api/grupos ya trae los últimos 20: expandir no pide nada
   const lista = () => chicoMensajes(ultimos(), previosChico[id]);
-  const S = { id, get emojis() { return (entrada() && entrada().chat && entrada().chat.emojis) || []; }, get msgs() { return lista(); },
+  const S = { id,
+    chico: true,   // no reply, edit or pin here
+    get emojis() { return (entrada() && entrada().chat && entrada().chat.emojis) || []; }, get msgs() { return lista(); },
     // the full chat's reaction code works on this adapter
     get caja() { return chico.caja; }, vivo: () => chico.isConnected, repintar: () => repintarVivo(),
     pend: (pendientesChico[id] ||= []), firmes: (firmesChico[id] ||= new Set()), get vistos() { return vistosChico[id]; },
