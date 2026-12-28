@@ -479,15 +479,27 @@ body:has(#vista-grupo:not([hidden]) > .grupo-panel.chat:not([hidden])) > #app { 
 /* The new postcards of the week (postal_hoy.js): a low card of fixed height per row; opening one only hides its «new» dot. */
 .ph-card { position: relative; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12); margin-bottom: var(--space-16);
   border-radius: var(--radius-card); background: var(--surface); }
-.ph-titulo { margin: 0; padding-right: 44px; font-size: 17px; line-height: 44px; }
+.ph-titulo { margin: 0; font-size: 17px; }
 .ph-renglon { display: flex; flex-direction: column; }
-.ph-abrir { display: grid; grid-template-columns: 56px minmax(0, 1fr) 10px; align-items: center; gap: var(--space-12); height: 68px; padding: 0;
+.ph-abrir { display: grid; grid-template-columns: 56px minmax(0, 1fr) 10px; align-items: center; gap: var(--space-12); min-height: 68px; padding: 0;
   border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ph-sola .ph-abrir { padding-right: 40px; }
 .ph-dib { width: 56px; height: 56px; border-radius: 10px; background: var(--page); }
 .ph-texto { display: flex; flex-direction: column; min-width: 0; }
 .ph-texto > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.35; }
+.ph-texto b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }   /* the name wraps, never cut after a few letters */
 .ph-texto span { color: var(--muted); font-size: 14px; }
+.ph-nota { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
+/* several: one closed row (the places in one line of text, up to two) that a tap opens; the cross keeps its corner */
+.ph-resumen { display: grid; grid-template-columns: minmax(0, 1fr) 20px; align-items: center; gap: var(--space-8); min-height: 44px; padding: 0 44px 0 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ph-resumen:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ph-resumen .ph-titulo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0; font-weight: 700; line-height: 1.35; }
+[data-letra=muy_grande] .ph-resumen .ph-titulo { -webkit-line-clamp: 3; }   /* big letter: a third line so the places still show */
+.ph-chev { justify-self: end; font-size: 22px; line-height: 1; color: var(--muted); transition: transform var(--dur-normal) ease; }
+.ph-abierta .ph-chev { transform: rotate(90deg); }
+.ph-lista { display: flex; flex-direction: column; gap: var(--space-8); }
+.ph-lista[hidden] { display: none; }
 .ph-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .ph-vista .ph-punto { visibility: hidden; }
 .ph-sigue { align-self: flex-start; margin-left: 68px; min-height: 32px; line-height: 32px; font-weight: 600; }

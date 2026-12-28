@@ -25,7 +25,9 @@ return { text: card().textContent, rows: all(".ph-abrir").length, title: !!q(".p
     exigir(res, BOTH)
     assert [p["cuenta"]["cards"] for p in res["pantallas"]] == [1, 1]   # one node, never twice
     r = res["guion"]
-    assert "Ganaste la postal de Progreso" in r["text"] and "Tu viaje" in r["text"] and "Está aquí hasta el " in r["text"]
+    assert "Ganaste la postal de Progreso" in r["text"] and "Tu viaje" in r["text"]
+    assert "Este aviso se quita el " in r["text"] and "La postal se queda guardada en tu Pasaporte." in r["text"]   # says it once, and that nothing is lost
+    assert "Está aquí hasta" not in r["text"]
     assert r["rows"] == 1 and not r["title"] and r["fresh"] == 0
 
 
@@ -33,14 +35,21 @@ def test_several_are_one_card_and_opening_keeps_it(web_ctx):
     _, _, answers = world(web_ctx, since=TODAY)
     r = tap(answers, CARD + """
 const title = q(".ph-titulo").textContent, rows = all(".ph-abrir").length;
+const closed = [q(".ph-lista").hidden, q(".ph-resumen").getAttribute("aria-expanded")];
+const notes = all(".ph-nota").length, text = card().textContent;
+q(".ph-resumen").click();
+const opened = [q(".ph-lista").hidden, q(".ph-resumen").getAttribute("aria-expanded")];
 const button = q(".ph-abrir");
 button.click(); await asentar(80);
 const open = !!q(".postal-papel");
 q(".postal-cerrar").click();
-return { title, rows, open, still: all(".ph-abrir").length, seen: all(".ph-vista").length, same: document.activeElement === button,
+return { title, rows, closed, opened, notes, text, open, still: all(".ph-abrir").length, seen: all(".ph-vista").length, same: document.activeElement === button,
   stored: JSON.parse(localStorage.getItem(`vistos-${VISTOS.cuenta()}`)) };
 """, ["#hoy"])
-    assert r["title"] == "Ganaste 2 postales" and r["rows"] == 2 and r["open"] and r["still"] == 2 and r["seen"] == 1 and r["same"]
+    assert r["title"].startswith("Ganaste 2 postales · ") and r["rows"] == 2 and r["open"]
+    assert r["closed"] == [True, "false"] and r["opened"] == [False, "true"]   # one closed row by default; a tap opens the list
+    assert r["notes"] == 1 and r["text"].count("Este aviso se quita el ") == 1 and "Está aquí hasta" not in r["text"]   # said once for the whole card
+    assert r["rows"] == 2 and r["open"] and r["still"] == 2 and r["seen"] == 1 and r["same"]
     assert r["stored"][f"p:{STAMP}"][2] == "abierta" and f"p:{TOWN}" not in r["stored"]
 
 
