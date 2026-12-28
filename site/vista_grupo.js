@@ -148,10 +148,9 @@ function monitosElegidos(lista, cuantos) {
   const dentro = porTurno.slice(0, cuantos).map((x) => x[1]);
   return dentro.sort((a, b) => a - b);
 }
-/** ¿Falta pulsar la marca «⋯» de tu monito? (una vez por teléfono, hasta el primer toque; nunca con «reducir movimiento»). */
+/** ¿Falta pulsar la marca «⋯» de tu monito? (una vez por cuenta, hasta el primer toque; nunca con «reducir movimiento»). */
 function monitoMenuNuevo(quieto) {
-  if (quieto) return false;
-  try { return !localStorage.getItem("monito-menu-visto"); } catch (e) { return false; }
+  return !quieto && typeof VISTOS !== "undefined" && VISTOS.leer("i:monito-menu") === null;
 }
 /** `todos` (tarjeta de Viajes al abrir al grupo): sin tarjeta ni «Corren juntos», TODOS en una cuadrícula que se acomoda en filas,
  *  en el orden de `orden` (Python), con sus dos líneas (`km`, `ses`: ya redactadas) bajo el nombre.
@@ -233,7 +232,7 @@ function tarjetaMonitosGrupo(g, { todos = false } = {}) {
     if (!(l.q.yo && hayViaje())) { bailar(l); return; }
     const mas = l.boton.querySelector(".gm-mas");
     if (mas) mas.classList.remove("gm-pulso");
-    try { localStorage.setItem("monito-menu-visto", "1"); } catch (e) { /* sin almacenamiento */ }
+    if (typeof VISTOS !== "undefined") VISTOS.marcar("i:monito-menu", { cerrada: true });
     DS.menuChico(l.boton, [
       { texto: T("sitio.monito.menu_ver"), alElegir: () => { location.hash = aMonito; } },
       { texto: T("sitio.monito.menu_bailar"), alElegir: () => bailar(l) },

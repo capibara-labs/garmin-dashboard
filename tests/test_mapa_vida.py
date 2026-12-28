@@ -545,12 +545,13 @@ const mismoTelefono = strip();
 llave = 8;
 const otraCuenta = strip();
 llave = 7;
-console.log(JSON.stringify({ antes, mismoTelefono, otraCuenta, guardado: store["encontradas-7"] }));
+VISTOS.recibir(["v:yucatan|Iguana"]);   // found on another phone: it comes with GET /api/viaje
+console.log(JSON.stringify({ antes, mismoTelefono, otraCuenta, conOtro: strip(), guardado: Object.keys(JSON.parse(store["vistos-7"])) }));
 process.exit(0);
 """
-    result = _node(script, files=("viaje_dibujos.js", "mapa_vida.js", *ART))
+    result = _node(script, files=("vistos.js", "viaje_dibujos.js", "mapa_vida.js", *ART))
     assert '"n":0' in result["antes"] and '"n":1' in result["mismoTelefono"] and '"n":0' in result["otraCuenta"]
-    assert result["guardado"] == '["yucatan|Pájaro toh"]'
+    assert '"n":2' in result["conOtro"] and result["guardado"] == ["v:yucatan|Pájaro toh"]
 
 
 # ── touch drag on the zoomed map: past the vertical limit and a dead margin, the page takes the scroll ──

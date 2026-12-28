@@ -4,6 +4,7 @@ import json
 
 from test_sitio_arte import SITE, con_node
 from test_sitio_celebra_hoy import _node
+from test_sitio_viaje import _tarjeta_hoy
 from test_web_salir import _sw
 
 # The page has a CSRF token and the server keeps the account's marks: `red` is what it answers (0 = no network); `envios` what it got.
@@ -197,3 +198,25 @@ def test_the_site_loads_it_before_the_celebrations():
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert html.index('src="vistos.js"') < html.index('src="celebra_hoy.js"')
     assert "VISTOS.respuesta(resp)" in (SITE / "vistas.js").read_text(encoding="utf-8")
+
+
+@con_node
+def test_the_hoy_card_does_not_run_again_on_another_phone_and_an_old_copy_touches_nothing():
+    r = _tarjeta_hoy("""
+const marcas = {};
+delaCuenta.vistos = { subido: true, marcas };
+const pinta = (km) => { const n = cuadros.length; const el = tarjeta(); VIAJE_HOY.pintar(el, viaje(km), 7); ve(1); const corrio = cuadros.length > n;
+  avanza(20000); return corrio; };
+const otroTelefono = () => Object.keys(guardado).forEach((k) => delete guardado[k]);
+const primera = [pinta(12), marcas["h:progreso"][2]];          // first time: where it is, noted
+const avanza_ = [pinta(23), marcas["h:progreso"][2]];          // new km: runs once
+otroTelefono();
+const otro = pinta(23);                                        // the account already saw it
+const menos = [pinta(20), marcas["h:progreso"][2]];            // a correction down: still, noted lower, no repeat
+const otraVez = pinta(20);
+VISTOS.respuesta({ headers: { get: () => "1" } });
+const copia = [pinta(30), marcas["h:progreso"][2]];
+console.log(JSON.stringify({ primera, avanza_, otro, menos, otraVez, copia }));
+""")
+    assert r == {"primera": [False, "12"], "avanza_": [True, "23"], "otro": False, "menos": [False, "20"], "otraVez": False,
+                 "copia": [False, "20"]}

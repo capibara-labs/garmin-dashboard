@@ -123,8 +123,7 @@ let copy = false;
 const ops = { ...old.ops, quien: "g7", copia: () => copy };
 const openMap = (trip) => { const map = MAPA_GRANDE.obtener(trip, { ...ops, estado: { sel: null } });
   document.querySelector(".vo-card").append(map.box); seen(map); return map; };
-const memory = () => { const k = Object.keys(localStorage).find((x) => x.includes("-g7-")) || VIAJE_MAPA.llaveKm("g7", old.trip.pais);
-  return JSON.parse(localStorage.getItem(k)); };
+const memory = () => { const [e, km] = VISTOS.leer(VIAJE_MAPA.llaveKm("g7", old.trip.pais)).valor.split(":"); return { e, km: Number(km) }; };
 const withKm = (stage, km) => { const trip = JSON.parse(JSON.stringify(old.trip));
   trip.etapas.forEach((e, i) => { e.estado = i < stage ? "hecha" : i === stage ? "en_curso" : "abierta"; e.km_hechos = i < stage ? e.km : i === stage ? km : 0; });
   trip.ruta_actual = trip.etapas[stage].id; return trip; };
@@ -155,7 +154,9 @@ pass(4000);
 const end = { moved: moved(map), trail: trail(map, 0), memory: memory(), run: map.run, same: map.world.querySelector(".mg-fijo") === built,
   center: [map.camera.state.cx, map.camera.state.cy], home: map.home() };
 const again = openMap(withKm(0, 14)); pass(100);
-return { start, waiting, half, end, again: !!again.run };
+localStorage.clear();   // another phone of the same account: only what the server keeps
+const other = openMap(withKm(0, 14)); pass(100);
+return { start, waiting, half, end, again: !!again.run, other: !!other.run };
 """)
     assert out["start"]["run"] is False and out["start"]["moved"] == "" and out["start"]["memory"]["km"] == 5   # the first time: still, noted
     assert out["waiting"]["moved"] and out["waiting"]["memory"]["km"] == 5
@@ -163,7 +164,7 @@ return { start, waiting, half, end, again: !!again.run };
     assert 0 < out["waiting"]["trail"] < out["half"]["trail"] < out["end"]["trail"]
     assert out["end"]["moved"] == "" and out["end"]["memory"]["km"] == 14 and out["end"]["run"] is None and out["end"]["same"]   # nothing was rebuilt
     assert abs(out["end"]["center"][0] - out["end"]["home"][0]) < 2 and abs(out["end"]["center"][1] - out["end"]["home"][1]) < 2
-    assert out["half"]["center"] != out["end"]["center"] and out["again"] is False
+    assert out["half"]["center"] != out["end"]["center"] and out["again"] is False and out["other"] is False
 
 
 def test_a_finished_stage_is_run_to_its_end_and_a_jump_starts_at_the_stage_under_way(web_ctx):

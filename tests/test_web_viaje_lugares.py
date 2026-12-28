@@ -303,7 +303,7 @@ def test_descarga_y_borrado_incluyen_las_fechas_de_paso(web_ctx):
     with web_ctx.sesiones() as db:
         usuario = db.get(Usuario, uid)
         assert cuenta.datos_de(db, usuario)["viaje.json"]["lugares"] == [
-            {"pais": "yucatan", "ruta": "izamal", "origen": "p", "lugar": "tixkokob", "fecha": "2026-11-25"}]
+            {"pais": "yucatan", "ruta": "izamal", "origen": "p", "lugar": "tixkokob", "fecha": "2026-11-25", "postal_desde": None}]
         cuenta.borrar_cuenta(db, usuario)
     assert {x[0] for x in pasos(web_ctx)} == {otro}
     with web_ctx.sesiones() as db:   # «reiniciar» una cuenta de prueba

@@ -1225,17 +1225,20 @@ const MAPA_GRANDE = (() => {
   }
 
 
-  // ── the advance: with new km since what this phone last saw, the runners run to where they are now ──
-  /** What this phone last saw of the trip ({e: stage, km}); null = nothing (or broken), undefined = nowhere to remember it. */
+  // ── the advance: with new km since what this account last saw, the runners run to where they are now ──
+  /** What this account last saw of the trip ({e: stage, km}), stored as «stage:km»; null = nothing (or broken), undefined = nowhere to
+   *  remember it. */
   function readSeen(key) {
-    if (!key) return undefined;
-    try {
-      const value = JSON.parse(localStorage.getItem(key));
-      return value && typeof value.e === "string" && Number.isFinite(value.km) ? value : null;
-    } catch (e) {
-      return e instanceof SyntaxError ? null : undefined;
-    }
+    if (!key || typeof VISTOS === "undefined") return undefined;
+    const mark = VISTOS.leer(key);
+    if (mark === undefined) return undefined;
+    const text = (mark && mark.valor) || "";
+    const cut = text.lastIndexOf(":");
+    const km = Number(text.slice(cut + 1) || NaN);
+    return cut > 0 && Number.isFinite(km) ? { e: text.slice(0, cut), km } : null;
   }
+  /** Only an old copy of the data is on screen: what it says is neither run nor noted. */
+  const oldCopy = (ops) => !!(ops.copia && ops.copia()) || (typeof VISTOS !== "undefined" && VISTOS.esCopia());
   const seenKey = (trip, ops) => (ops.quien ? VIAJE_MAPA.llaveKm(ops.quien, trip.pais) : null);
   const stageUnderWay = (trip) => trip.etapas.find((e) => e.id === trip.ruta_actual) || null;
 
@@ -1325,10 +1328,8 @@ const MAPA_GRANDE = (() => {
     const still = () => reduced() || typeof IntersectionObserver === "undefined" || typeof requestAnimationFrame !== "function";
     const note = () => {
       const [key, here] = [seenKey(ctl.trip, ctl.ops), stageUnderWay(ctl.trip)];
-      if (!key || !here) return;
-      try {
-        localStorage.setItem(key, JSON.stringify({ e: here.id, km: here.km_hechos }));
-      } catch (e) { /* no storage: it shows where it is */ }
+      if (!key || !here || typeof VISTOS === "undefined" || oldCopy(ctl.ops)) return;
+      VISTOS.marcar(key, { valor: `${here.id}:${here.km_hechos}` });
     };
     const halt = () => {
       cancelAnimationFrame(frame);
@@ -1416,7 +1417,7 @@ const MAPA_GRANDE = (() => {
     ctl.kick = () => {
       if (!inSight || !box.isConnected || frame) return;
       clearTimeout(retry);
-      if (ctl.ops.copia && ctl.ops.copia()) {   // an old copy is on screen: neither run nor noted until the fresh answer
+      if (oldCopy(ctl.ops)) {   // an old copy is on screen: neither run nor noted until the fresh answer
         retry = setTimeout(ctl.kick, COPY_RETRY_MS);
         return;
       }

@@ -352,7 +352,7 @@ function buscar(url, o) {
   const p = new URL(url, "https://ahilallevas.test/").pathname + new URL(url, "https://ahilallevas.test/").search;
   const metodo = (o.method || "GET").toUpperCase();
   const r = metodo === "GET" ? (entradaActual.respuestas[p] ?? entradaActual.respuestas[p.split("?")[0]]) : undefined;
-  const hecho = (cuerpo, ok = true, status = 200) => Promise.resolve({ ok, status, url, headers: { get: () => "application/json" }, json: async () => cuerpo, text: async () => JSON.stringify(cuerpo), clone() { return this; } });
+  const hecho = (cuerpo, ok = true, status = 200) => Promise.resolve({ ok, status, url, headers: { get: (name) => (/^content-type$/i.test(name) ? "application/json" : null) }, json: async () => cuerpo, text: async () => JSON.stringify(cuerpo), clone() { return this; } });
   if (r !== undefined) return hecho(r);
   if (metodo === "GET" && p.startsWith("/i18n/")) return hecho(entradaActual.i18n[p.includes("/en") ? "en" : "es"]);
   if (metodo !== "GET") { posts.add(`${metodo} ${p.split("?")[0]}`); return hecho({}); }   // avisos que el sitio manda solo («visto», «leído»): se anotan

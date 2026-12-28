@@ -344,37 +344,7 @@ const VIAJE_ORDEN = (() => {
       ...quienesLlegan(trip, ops.grupo, ops.corredor) };
     llegada.meta = !!e.meta;
     llegada.grupo = !!ops.grupo;
-    const alVer = () => anotarLlegada(trip, e);
-    return !!ESCENAS.abrir({ salida: null, llegada, desde: "llegada", destino: lugar.nombre, falta_km: null, volver, onVisto: alVer });
-  }
-
-  /** What this phone has already seen of the arrivals of a trip: stage id plus times done, so a repeat plays again. */
-  const llaveLlegadas = (trip) => `viaje-orden-llegadas-${trip.pais}`;
-  function llegadasVistas(trip) {
-    try {
-      const guardado = JSON.parse(localStorage.getItem(llaveLlegadas(trip)));
-      return Array.isArray(guardado) ? guardado : [];
-    } catch (e) {
-      return null;
-    }
-  }
-  const marcaLlegada = (e) => `${e.id}-${e.veces}`;
-  function anotarLlegada(trip, e) {
-    const vistas = llegadasVistas(trip);
-    if (vistas === null || vistas.includes(marcaLlegada(e))) return;
-    try {
-      localStorage.setItem(llaveLlegadas(trip), JSON.stringify([...vistas, marcaLlegada(e)]));
-    } catch (error) {
-      return;
-    }
-  }
-  /** The arrival that just happened plays by itself once per phone (never on a phone that cannot remember: it would play every time). */
-  function llegadaSola(trip, ops) {
-    const llego = trip.ultima_llegada;
-    const e = llego ? trip.etapas.find((x) => x.id === llego.id) : null;
-    const vistas = llegadasVistas(trip);
-    if (!e || vistas === null || vistas.includes(marcaLlegada(e))) return;
-    abrirLlegada(trip, e, null, ops);
+    return !!ESCENAS.abrir({ salida: null, llegada, desde: "llegada", destino: lugar.nombre, falta_km: null, volver });
   }
 
   /** Quien no puede elegir ve quién sí (un grupo: quien administra; la primera semana de una etapa, cualquiera). */
@@ -683,7 +653,6 @@ const VIAJE_ORDEN = (() => {
         ops.vida ? ops.vida() : null);
     }
     dibujar(null);
-    llegadaSola(trip, ops);
   }
 
   return { pintar, abrirLlegada, mapa, proyeccion, hastaKm, miraHacia, colocarLetreros, glifoDe, textoIbas, botonEtapa, lineaDe };

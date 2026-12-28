@@ -183,16 +183,14 @@ const ESCENAS = (() => {
   const sinMovimiento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const PARTES = ["salida", "llegada", "sello"];
-  const AUTO_MS = 8000;   // lo que dura «¡Ya saliste!» antes de cerrarse solo, la primera vez
   const SELLO_EN = 5400;   // ms de la llegada donde empieza «Sello»: los corredores ya están y el sello está por caer
 
   /** Abre el video de una ruta a pantalla. Tiene tres partes (Salida, Llegada, Sello) y un botón por cada una: desde la que se elija
    *  sigue hasta el final. `o`: { salida, llegada (los datos de cada escena, como los de `armar`; la que falta sale apagada y «Sello» va
-   *  con la llegada), desde (la parte donde empieza; "salida"), hasta ("salida": al terminar la salida no sigue a la llegada), volver (a
+   *  con la llegada), desde (la parte donde empieza; "salida"), volver (a
    *  dónde regresa el foco), onVisto() (una vez: al terminar la parte con la que se abrió, o al cerrar), onCerrar(), alParte(parte),
    *  arriba, abajo (nodos extra junto a la ✕ y bajo los botones), destino (el lugar al que se llega; sin él, el nombre de la salida) y
-   *  falta_km (km que faltan; sin él, el renglón de ayuda no los dice), auto (true: salió sola la primera vez; al terminar la salida la
-   *  tarjeta «¡Ya saliste!» trae una barrita de 8 s y el diálogo se cierra solo; otro botón del reproductor lo cancela) }.
+   *  falta_km (km que faltan; sin él, el renglón de ayuda no los dice) }.
    *  Llegada y Sello sin desbloquear llevan candado y aria-disabled (se pueden tocar: solo cambian el renglón de ayuda, de altura fija).
    *  Con «reducir movimiento»: el cuadro final de la parte, quieto.
    *  Devuelve false si ya hay uno abierto; si no, { poner(o) } para cambiar de ruta en el mismo diálogo ({salida, llegada, desde}). */
@@ -200,9 +198,7 @@ const ESCENAS = (() => {
     if (actual) return false;
     const quieto = sinMovimiento(), antes = o.volver || document.activeElement;
     const tipoDe = (parte) => (parte === "salida" ? "salida" : "llegada");
-    // the departure that opens by itself (`auto`) is the trip starting: its title says so; a repeat by hand keeps «¡Arrancas!»
-    const textoDe = (q) => (datos.auto && q.tipo === "salida" ? T(`sitio.viaje.esc_empezo${q.grupo ? "_g" : ""}`, { ruta: q.nombre })
-      : T(`sitio.viaje.esc_${q.tipo}${q.grupo ? "_g" : ""}`, { ruta: q.nombre, km: U.dist(q.km, 1) }));
+    const textoDe = (q) => T(`sitio.viaje.esc_${q.tipo}${q.grupo ? "_g" : ""}`, { ruta: q.nombre, km: U.dist(q.km, 1) });
     const tituloDe = (q) => T(`sitio.viaje.esc_${q.tipo}_t`, { ruta: q.nombre });
     let datos = o, e = null, ahora = null, texto = "";   // las dos escenas de la ruta; la armada, sus datos y su letrero
     const dicho = h("span", {});
@@ -218,8 +214,7 @@ const ESCENAS = (() => {
       onclick: () => jugar(p, true) }, candados[i], T("sitio.viaje.esc_corto_" + p)));
     const ayuda = h("p", { class: "v-esc-ayuda", id: "v-esc-ayuda", role: "status" });   // siempre ahí: su altura está reservada
     const x = DS.botonIco("cerrar", T("sitio.ds.cerrar"), { onclick: () => cerrar() });
-    const barra = h("i", { class: "v-esc-barra" });
-    const verMapa = h("button", { type: "button", class: "v-esc-gran", id: "v-esc-ver-mapa", onclick: () => cerrar() }, barra, h("span", {}, T("sitio.viaje.esc_ver_mapa")));
+    const verMapa = h("button", { type: "button", class: "v-esc-gran", id: "v-esc-ver-mapa", onclick: () => cerrar() }, h("span", {}, T("sitio.viaje.esc_ver_mapa")));
     const finT = h("h4", {}), finX = h("p", {});
     const tarjetaFin = h("div", { class: "v-esc-fin", id: "v-esc-fin", hidden: true },
       h("div", { class: "v-esc-fin-c" }, finT, finX, verMapa));
@@ -229,8 +224,6 @@ const ESCENAS = (() => {
         h("div", { class: "v-esc-pie" }, botones), ayuda, o.abajo || null));
     const primera = o.desde || "salida";
     let cuadro = 0, visto = false, cerrada = false, marcada = null;
-    let cierre = 0;   // el cierre solo de «¡Ya saliste!»
-    const sinCierre = () => { if (cierre) clearTimeout(cierre); cierre = 0; barra.classList.remove("corre"); };
     const lugar = () => datos.destino || (datos.salida && datos.salida.nombre) || "";
     const ayudaBase = () => T("sitio.viaje.esc_ayuda", { lugar: lugar() });
     const ayudaToque = () => (datos.falta_km > 0 ? T("sitio.viaje.esc_ayuda_toque", { lugar: lugar(), km: U.total(datos.falta_km) }) : T("sitio.viaje.esc_ayuda_toque_sin", { lugar: lugar() }));
@@ -239,12 +232,8 @@ const ESCENAS = (() => {
     function mostrarFin(si) {
       tarjetaFin.hidden = !si;
       if (!si) return;
-      finT.textContent = datos.auto && datos.salida ? textoDe(datos.salida) : T("sitio.viaje.esc_ya_t");
+      finT.textContent = T("sitio.viaje.esc_ya_t");
       finX.textContent = T("sitio.viaje.esc_ya_x", { lugar: lugar() });
-      if (datos.auto && !cierre) {
-        if (!quieto) barra.classList.add("corre");
-        cierre = setTimeout(() => { cierre = 0; cerrar(); }, AUTO_MS);
-      }
     }
     const anotar = () => { if (!visto) { visto = true; if (o.onVisto) o.onVisto(); } };
     const parar = () => { if (cuadro) cancelAnimationFrame(cuadro); cuadro = 0; };
@@ -265,14 +254,13 @@ const ESCENAS = (() => {
     function final(parte) {
       const tipo = tipoDe(parte);
       e.pinta(e.dura); decir(texto); marcar(parte);
-      mostrarFin(parte === "salida" && (!datos.llegada || datos.hasta === "salida"));
+      mostrarFin(parte === "salida" && !datos.llegada);
       if (tipo === tipoDe(primera)) anotar();
     }
     function jugar(parte, delUsuario) {
       const tipo = tipoDe(parte);
-      if (delUsuario) sinCierre();   // tocó algo: ya no se cierra solo
       if (!datos[tipo]) { if (delUsuario) ponerAyuda(ayudaToque()); return; }
-      parar(); mostrarFin(false); sinCierre();
+      parar(); mostrarFin(false);
       if (hayCandado()) ponerAyuda(ayudaBase());
       poner(tipo);
       if (quieto) { final(parte); return; }
@@ -283,7 +271,7 @@ const ESCENAS = (() => {
         ms = Math.min(ms + (ultimo === null ? 0 : Math.min(t - ultimo, 64)), e.dura);   // tras una pausa sigue donde iba
         ultimo = t;
         if (ms >= e.dura) {
-          if (tipo === "salida" && datos.llegada && datos.hasta !== "salida") { final("salida"); jugar("llegada"); }
+          if (tipo === "salida" && datos.llegada) { final("salida"); jugar("llegada"); }
           else final(tipo === "salida" ? "salida" : "sello");
           return;
         }
@@ -310,7 +298,7 @@ const ESCENAS = (() => {
     function terminar() {   // una sola vez, se cierre como se cierre (botón, Escape, atrás o cambiar de pantalla)
       if (cerrada) return;
       cerrada = true;
-      parar(); sinCierre();
+      parar();
       window.removeEventListener("hashchange", cerrar);
       actual = null;
       anotar();
@@ -326,7 +314,7 @@ const ESCENAS = (() => {
     dl.showModal();
     empezar(primera);
     x.focus();
-    return { poner(nuevo) { if (cerrada) return; parar(); sinCierre(); mostrarFin(false); datos = nuevo; empezar(nuevo.desde || "salida"); } };
+    return { poner(nuevo) { if (cerrada) return; parar(); mostrarFin(false); datos = nuevo; empezar(nuevo.desde || "salida"); } };
   }
 
   // ── The special touch of the arrival at a goal of an ordered trip ──

@@ -601,32 +601,27 @@ const VIAJE_MAPA = (() => {
   const CARRERA = 2800;  // ms running
   const LETRERO = 1400;  // ms the name of the last place stays
   const DESLIZA = 450;   // ms the runners take to slide to the free spot when they finish running
-  const EN_META = 700;   // ms celebrating at the goal before the arrival scene opens
 
   /** Where it runs from: what was saved if it is behind today's km; otherwise (nothing saved, broken or ahead) it is already there. */
   const desdeDe = (saved, km) => (typeof saved === "number" && saved >= 0 && km - saved >= 0.05 ? saved : km);
-  /** number | null (missing or broken) | undefined (the phone does not let us read) */
+  /** number | null (nothing seen or broken) | undefined (nothing can be remembered, or an old copy of the data is on screen) */
   const leerKm = (key) => {
-    let text;
-    try {
-      text = localStorage.getItem(key);
-    } catch (e) {
-      return undefined;
-    }
-    const value = text === null || text === "" ? NaN : Number(text);
+    if (typeof VISTOS === "undefined" || VISTOS.esCopia()) return undefined;
+    const mark = VISTOS.leer(key);
+    if (mark === undefined) return undefined;
+    const value = mark && mark.valor ? Number(mark.valor) : NaN;
     return Number.isFinite(value) ? value : null;
   };
   const guardarKm = (key, km) => {
-    try {
-      localStorage.setItem(key, String(km));
-    } catch (e) { /* no storage: it shows where it is */ }
+    if (typeof VISTOS !== "undefined" && !VISTOS.esCopia()) VISTOS.marcar(key, { valor: String(km) });
   };
-  /** What the way back adds to a key of the phone: the ones of the way out stay as always (what was seen is not repeated). */
+  /** What the way back adds to a key: the ones of the way out stay as always (what was seen is not repeated). */
   const deSentido = (sentido) => (sentido === "regreso" ? "-regreso" : "");
-  /** The key of the last thing seen: by account, by trip (`quien` = "p" personal, "g<id>" a group), by route and direction. */
+  /** The key of the last thing seen, on the account (`m:`, vistos.js): by trip (`quien` = "p" personal, "g<id>" a group), route and
+   *  direction. */
   const llaveKm = (quien, ruta, sentido) => {
     const account = ((((typeof ui === "function" ? ui() : {}).primer_inicio || {}).barras) || {}).llave;
-    return account === undefined || account === null ? null : `viaje-km-${account}-${quien}-${ruta}${deSentido(sentido)}`;
+    return account === undefined || account === null ? null : `m:${quien}:${ruta}${deSentido(sentido)}`;
   };
   const sinMovimiento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -703,7 +698,7 @@ const VIAJE_MAPA = (() => {
   }
 
   /** Puts the runners on the painted map. `o`: { C (line), cuerpo, lista, resto, k, ruta, km, tramos, llave (null = still and nothing is
-   *  saved), paso (key of the sign), alMeta() (once, with the map in sight: it arrived, running or because it was already there) }. It
+   *  saved), paso (key of the sign) }. It
    *  leaves in `mapa.parar()` how to cancel. The animation only advances with the map in sight and cancels itself if the map leaves the
    *  page. The drawings of the places that end up below are hidden. */
   function ponerCorredor(mapa, o) {
@@ -775,12 +770,6 @@ const VIAJE_MAPA = (() => {
     let previous = null;
     let lastPlace = 0;
     let saved = false;
-    let warned = false;
-    const atGoal = () => {
-      if (!o.alMeta || warned || mapa.isConnected === false) return;
-      warned = true;
-      o.alMeta();
-    };
     function stop() {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
@@ -820,11 +809,6 @@ const VIAJE_MAPA = (() => {
       ms += previous === null ? 0 : Math.min(t - previous, 64);   // after a pause it goes on where it was, without jumps
       previous = t;
       scene();
-      if (o.alMeta && ms >= ESPERA + CARRERA + EN_META) {
-        stop();
-        atGoal();
-        return;
-      }
       if (ms < ESPERA + CARRERA + LETRERO) frame = requestAnimationFrame(tick);
       else stop();
     }
@@ -861,7 +845,6 @@ const VIAJE_MAPA = (() => {
     if (seen === undefined) return;   // looking at another route (or no storage): still and the saved value untouched
     if (typeof IntersectionObserver === "undefined") {
       guardarKm(o.llave, km);
-      if (o.alMeta) setTimeout(atGoal);
       return;
     }
     watcher = new IntersectionObserver((entries) => {   // «seen» = the map in sight; hidden, it stops
@@ -871,7 +854,6 @@ const VIAJE_MAPA = (() => {
       if (inSight && !animates) {
         guardarKm(o.llave, km);
         stop();
-        atGoal();
       } else if (inSight && !frame) {
         previous = null;
         frame = requestAnimationFrame(tick);
@@ -902,12 +884,8 @@ const VIAJE_MAPA = (() => {
     const marca = addNode(nodo, "g", { class: "v-yo-mas", "aria-hidden": "true" });
     addNode(marca, "circle", { cx: 14, cy: -70, r: 8 });
     addNode(marca, "text", { x: 14, y: -66 }).textContent = "⋯";
-    let visto = false;   // the soft pulse shows only once per phone, until the first tap (never with «reduce motion»)
-    try {
-      visto = !!localStorage.getItem("monito-menu-visto");
-    } catch (x) {
-      visto = true;
-    }
+    // the soft pulse shows only until the first tap, once per account (never with «reduce motion»)
+    const visto = typeof VISTOS === "undefined" || VISTOS.leer("i:monito-menu") !== null;
     if (!visto && !sinMovimiento()) marca.setAttribute("class", "v-yo-mas v-pulso");
     const etiqueta = T("sitio.monito.menu_etq");
     const attributes = { role: "button", tabindex: "0", "aria-haspopup": "menu", "aria-label": etiqueta, class: "v-corredor v-yo" };
@@ -936,9 +914,7 @@ const VIAJE_MAPA = (() => {
     ], { etiqueta });
     const open = () => {
       marca.setAttribute("class", "v-yo-mas");
-      try {
-        localStorage.setItem("monito-menu-visto", "1");
-      } catch (x) { /* no storage */ }
+      if (typeof VISTOS !== "undefined") VISTOS.marcar("i:monito-menu", { cerrada: true });
       return openMenu();
     };
     let pressed = null;

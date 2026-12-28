@@ -244,9 +244,6 @@
 .v-esc-gran { position: relative; overflow: hidden; width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-pill); background: var(--accent-bg); color: var(--accent); font: 600 var(--text-m) var(--font-sans); cursor: pointer; display: grid; place-items: center; }
 .v-esc-gran:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .v-esc-gran span { position: relative; }
-.v-esc-barra { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--accent); }
-.v-esc-barra.corre { animation: v-esc-llena 8s linear forwards; }
-@keyframes v-esc-llena { from { width: 0; } to { width: 100%; } }
 .v-esc-b:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* «Ver otras rutas» / «Volver a mi ruta»: un botón en el mismo renglón, abra o cierre */

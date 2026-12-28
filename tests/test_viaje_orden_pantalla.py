@@ -213,7 +213,7 @@ return raiz.querySelectorAll(".vo-meta")[0].textContent;
 
 # ---- Hoy ----
 def hoy(js):
-    fuente = (SITE / "viaje_hoy.js").read_text(encoding="utf-8")
+    fuente = "".join((SITE / f).read_text(encoding="utf-8") for f in ("vistos.js", "viaje_hoy.js"))
     app = (SITE / "app.js").read_text(encoding="utf-8")
     ayuda = app[app.index("function textosOrdenHoy"):app.index("const viajeEnCurso")]
     r = subprocess.run(["node", "-"], input=HOY_DOM + ayuda + fuente + js, capture_output=True, text=True)
@@ -252,7 +252,7 @@ def test_hoy_the_run_since_last_seen_survives_a_stage_and_a_goal_in_between():
 const vistos2 = [];
 const corre = (km, base, visto) => {
   for (const k of Object.keys(guardado)) delete guardado[k];
-  if (visto !== null) guardado["viaje-hoy-7-baja_california"] = String(visto);
+  if (visto !== null) anota("h:baja_california", String(visto));
   const el = tarjeta();
   cuadros.length = 0;
   VIAJE_HOY.pintar(el, orden(km, base), 7);
@@ -260,7 +260,7 @@ const corre = (km, base, visto) => {
   const primero = [];
   avanza(900, () => { primero.push(el.partes[".vr-t"].textContent); return null; });
   avanza(20000, () => null);
-  return { corrio: primero.length > 0 && primero[0] !== "titulo", guardado: guardado["viaje-hoy-7-baja_california"] };
+  return { corrio: primero.length > 0 && primero[0] !== "titulo", guardado: vio("h:baja_california") };
 };
 console.log(JSON.stringify({
   mismaPieza: corre(130, 0, 100),            // saw 100 of the trip, now 130 in the same piece: runs and saves 130

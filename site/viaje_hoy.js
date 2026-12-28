@@ -48,8 +48,10 @@ const VIAJE_HOY = (() => {
   // (cada grupo lleva la suya, aparte de la personal)
   // (una llegada nueva — `v.llegada`, por llegada y no por ruta — lleva su id: repetir la ruta vuelve a correr hasta la meta)
   const llegadaDe = (v) => (v.estado === "llego" && v.llegada && v.llegada.ruta_id === v.ruta_id && v.llegada.sentido === v.sentido ? String(v.llegada.id) : null);
-  const llaveDe = (cuenta, v) => (cuenta === undefined || cuenta === null ? null
-    : `viaje-hoy-${cuenta}-${v.grupo_id === undefined ? "" : `g${v.grupo_id}-`}${v.ruta_id}${v.sentido === "regreso" ? "-regreso" : ""}${llegadaDe(v) ? `-${llegadaDe(v)}` : ""}`);
+  const llaveRuta = (v) => `h:${v.grupo_id === undefined ? "" : `g${v.grupo_id}-`}${v.ruta_id}${v.sentido === "regreso" ? "-regreso" : ""}`;
+  // an old copy of the data on screen: nothing is read, run or noted
+  const llaveDe = (cuenta, v) => (cuenta === undefined || cuenta === null || typeof VISTOS === "undefined" || VISTOS.esCopia() ? null
+    : llaveRuta(v) + (llegadaDe(v) ? `-${llegadaDe(v)}` : ""));
   /** El título mientras se mueve (quieto manda el de la tarjeta). El de un grupo lleva su nombre. */
   const nombreDe = (v) => v.version || v.ruta;   // walking: «<ruta> · versión caminata»
   const tituloDe = (v, llego) => {
@@ -58,13 +60,13 @@ const VIAJE_HOY = (() => {
     if (typeof v.grupo !== "string") return T(llego ? "sitio.viaje.hoy_llego_t" : regreso ? "sitio.viaje.hoy_regreso_t" : "sitio.viaje.hoy_t", { ruta: nombreDe(v) });
     return T(llego ? "sitio.viaje.hoy_g_llego_t" : regreso ? "sitio.viaje.hoy_g_regreso_t" : "sitio.viaje.hoy_g_t", { grupo: v.grupo, ruta: nombreDe(v) });
   };
-  const leer = (llave) => {   // número | null (nada guardado o roto) | undefined (el teléfono no deja leer)
-    let t;
-    try { t = localStorage.getItem(llave); } catch (e) { return undefined; }
-    const n = t === null || t === "" ? NaN : Number(t);
+  const leer = (llave) => {   // número | null (nada visto o roto) | undefined (no hay dónde recordarlo)
+    const marca = VISTOS.leer(llave);
+    if (marca === undefined) return undefined;
+    const n = marca && marca.valor ? Number(marca.valor) : NaN;
     return Number.isFinite(n) ? n : null;
   };
-  const guardar = (llave, km) => { try { localStorage.setItem(llave, String(km)); } catch (e) { /* sin almacenamiento: aparece donde va */ } };
+  const guardar = (llave, km) => VISTOS.marcar(llave, { valor: String(km) });
   /** Desde dónde corre: lo guardado si va atrás de donde va hoy; si no (nada guardado, roto o por delante), ya está ahí. */
   const desdeDe = (visto, km) => (typeof visto === "number" && visto >= 0 && km - visto >= 0.05 ? visto : km);
 
@@ -249,8 +251,10 @@ const VIAJE_HOY = (() => {
     const base = v.orden ? v.base || 0 : 0;
     const vistoAqui = typeof visto === "number" ? visto - base : visto;
     const empiezaAntes = v.orden && typeof vistoAqui === "number" && vistoAqui < 0 && v.km >= 0.05;
+    // an arrival not run yet starts from the beginning of the route, but only for who had already seen that route
+    const llegadaNueva = visto === null && !!llegadaDe(v) && leer(llaveRuta(v)) !== null;
     let desde = visto === undefined || sinMovimiento() || !miraPantalla ? v.km
-      : empiezaAntes ? 0 : (visto === null && llegadaDe(v) ? 0 : desdeDe(vistoAqui, v.km));
+      : empiezaAntes || llegadaNueva ? 0 : desdeDe(vistoAqui, v.km);
     const anima = desde < v.km, festejo = v.km >= v.total ? LLEGADA : AVANCE;
     let repiteCosa = false, cuadro = 0, ojo = null, ms = 0, antes = null, paso = -LETRERO, lugar = "", festejando = false;
     let pasados = new Set(v.lugares.filter((s) => s.km <= desde).map((s) => s.km));
@@ -262,10 +266,10 @@ const VIAJE_HOY = (() => {
     };
 
     // «¡Nuevo: <cosa>!» con su frase (`v.paso` = {cosa, nombre, dato}, la cosa del último lugar cruzado; en un grupo, la de quien mira): un globito junto al
-    // monito, una sola vez por teléfono y cuenta y cosa, cuando la tarjeta
+    // monito, una sola vez por cuenta y cosa, cuando la tarjeta
     // está a la vista y ya terminó de correr. No cambia la altura de la tarjeta (va encima del dibujo) y se queda hasta tocarlo o tocar fuera.
     const hayPaso = !!v.paso && !!v.paso.cosa && !!v.paso.dato;
-    const llavePaso = cuenta === undefined || cuenta === null || !hayPaso ? null : `viaje-cosa-${cuenta}-${v.paso.cosa}`;   // la llave vieja (`viaje-paso-…`, por objeto) ya no cuenta
+    const llavePaso = !llave || !hayPaso ? null : `i:cosa:${v.paso.cosa}`;
     const fija = !!opciones.globo, sin = v.monitos === false;
     let dg = d;   // el dibujo donde sale el globito: el de la tarjeta, o el de la carrera mientras el mapa chico de un grupo está crecido
     /** `repetir`: tocó al monito, sale otra vez aunque ya lo haya visto. `alCerrar`: se llama al cerrarse. Devuelve si salió. */

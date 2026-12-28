@@ -24,14 +24,19 @@ return { etiqueta, ids: abiertas.map((o) => [o.llegada.id, o.llegada.meta, o.lle
     assert out["cerrada"] is None   # a stage not done has no scene to see
 
 
-def test_the_new_arrival_plays_once_per_phone(web_ctx):
+def test_a_new_arrival_never_opens_by_itself(web_ctx):
     m, cl = persona_en_baja(web_ctx, km=160.4 + 5)
     out = abrir(m, cl, "#viaje/mio", """
 const abiertas = [];
-globalThis.__abiertas = abiertas;
-return { escenas: typeof ESCENAS, guardado: localStorage.getItem("viaje-orden-llegadas-baja_california") };
+const real = ESCENAS.abrir;
+ESCENAS.abrir = (o) => { abiertas.push(o); return true; };
+const trip = MAPA_GRANDE.ultimo.trip;
+VIAJE_ORDEN.pintar(document.createElement("div"), trip, { estado: {}, pedir() {}, selector: () => null, repintar() {} });
+await asentar(10);
+ESCENAS.abrir = real;
+return { arrivals: trip.etapas.filter((e) => e.estado === "hecha").length, opened: abiertas.length };
 """)
-    assert out["escenas"] == "object"
+    assert out["arrivals"] >= 1 and out["opened"] == 0
 
 
 @con_node

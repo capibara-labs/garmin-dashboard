@@ -1,4 +1,4 @@
-"""Tu viaje en el teléfono: qué sellos son nuevos, cuándo salen solas las escenas (una vez por teléfono y cuenta) y cómo se repiten, que con
+"""Tu viaje en el teléfono: que ninguna escena se abre sola y cómo se ven con su botón, que con
 una ruta en curso solo se vea esa, con «Abandonar ruta» en el ⋯, y cómo se ve el viaje sin ruta (node, DOM mínimo)."""
 import json
 import re
@@ -22,75 +22,15 @@ T = (k, v) => k.replace("sitio.viaje.", "") + (v ? JSON.stringify(v) : "");
 const sello = (id, nombre, extra = {}) => ({ id, nombre, dibujo: "faro", hecho: true, fecha: "25 nov 2026", grupo: false, grupo_nombre: "", reciente: true, reciente_regreso: true, ...extra });
 const pas = (...s) => ({ hojas: [{ pais: "yucatan", sellos: s }], orden: s.map((x) => x.id) });
 const conPas = (g, quien) => ({ ...g, pasaporte: pas(...g.rutas.map((x) => sello(`yucatan/${x.id}/${quien}`, x.id, { ruta: x.id }))) });
-const guardado = () => (localStorage.getItem("viaje-sellos-7") === null ? null : JSON.parse(localStorage.getItem("viaje-sellos-7")));
 """
 
 
 def _node(js):
-    fuente = "".join((SITE / f).read_text(encoding="utf-8") for f in ("base.js", "iconos.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "viaje_dibujos.js", "mapa_camara.js", "mapa_vida.js", "mapa_vida_yucatan.js", "mapa_vida_holanda.js", "mapa_vida_camino_primitivo.js", "viaje_mapa.js", "viaje_pasaporte.js", "viaje.js"))
+    fuente = "".join((SITE / f).read_text(encoding="utf-8") for f in ("vistos.js", "base.js", "iconos.js", "componentes.js", "componentes_nav.js", "componentes_datos.js", "componentes_grupo.js", "componentes_chat.js", "viaje_dibujos.js", "mapa_camara.js", "mapa_vida.js", "mapa_vida_yucatan.js", "mapa_vida_holanda.js", "mapa_vida_camino_primitivo.js", "viaje_mapa.js", "viaje_pasaporte.js", "viaje.js"))
     # por la entrada estándar: como argumento, en Linux no cabe más de 128 KB
     r = subprocess.run(["node", "-"], input=DOM + fuente + TELEFONO + js, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
     return json.loads(r.stdout)
-
-
-@con_node
-def test_nuevos_primera_vez_solo_los_de_hoy_y_con_registro_los_que_faltan():
-    r = _node("""
-const s = { a: sello("a", "A", { reciente: false }), b: sello("b", "B"), c: sello("c", "C", { reciente: false }) };
-console.log(JSON.stringify([VIAJE.nuevos(["a", "b", "c"], s, null), VIAJE.nuevos(["a", "b", "c"], s, ["a"]), VIAJE.nuevos(["a", "b", "c"], s, ["a", "b", "c"]),
-  VIAJE.nuevos(["a", "x"], s, [])]));
-""")
-    assert r == [["b"], ["b"], [], []]   # lo viejo nunca sale solo, ni con registro
-
-
-@con_node
-def test_llegada_pendiente_solo_la_mas_reciente_y_anota_todas():
-    r = _node("""
-const llega = { llegada: "llegada-x" };
-const p = pas(sello("y/a/p", "Progreso", { ruta: "a", escenas: llega }), sello("y/b/g3", "Izamal", { ruta: "b", grupo: true, escenas: llega }),
-  sello("y/viejo/p", "Sin escena", { ruta: "viejo", escenas: {} }));
-localStorage.setItem("viaje-sellos-7", JSON.stringify([]));   // un teléfono que ya conoce la cuenta
-const uno = VIAJE.llegadaPendiente(p);
-const antes = guardado();   // aún no se anota: es al cerrar la escena
-uno.anotar();
-console.log(JSON.stringify({ cual: uno.sello.id, antes, despues: guardado(), a: localStorage["viaje-escena-7-p-a-llegada"],
-  b: localStorage["viaje-escena-7-g3-b-llegada"], otra: VIAJE.llegadaPendiente(p) }));
-""")
-    assert r["cual"] == "y/b/g3" and r["antes"] == [] and r["despues"] == ["y/a/p", "y/b/g3", "y/viejo/p"]
-    assert r["a"] == r["b"] == "1" and r["otra"] is None   # las demás quedan vistas: no salen en cadena
-
-
-@con_node
-def test_llegada_pendiente_respeta_lo_visto_en_el_grupo_el_telefono_nuevo_y_sin_almacenamiento():
-    r = _node("""
-const q = (id, ruta, extra = {}) => sello(id, ruta, { ruta, escenas: { llegada: "llegada-x" }, ...extra });
-const nuevo = VIAJE.llegadaPendiente(pas(q("y/a/p", "a", { reciente: false })));   // teléfono nuevo y sello viejo: se anota sin escena
-const anotado = guardado();
-localStorage["viaje-escena-7-g3-b-llegada"] = "1";   // ya se vio en el mapa del grupo
-const grupo = VIAJE.llegadaPendiente(pas(q("y/a/p", "a"), q("y/b/g3", "b")));
-const tras = guardado();
-const hoy = pas(q("y/a/p", "a"), q("y/b/g3", "b"), q("y/z/p", "z", { reciente: true }));
-globalThis.falla = true; const sinLeer = VIAJE.llegadaPendiente(hoy); globalThis.falla = false;
-llave = null; const sinLlave = VIAJE.llegadaPendiente(hoy); llave = 7;
-const escribe = localStorage.setItem; localStorage.setItem = () => { throw new Error("lleno"); };
-const sinEscribir = VIAJE.llegadaPendiente(hoy); localStorage.setItem = escribe;
-localStorage.setItem("viaje-sellos-7", "{roto");   // registro roto = primera vez: solo lo de hoy o ayer
-console.log(JSON.stringify({ nuevo, anotado, grupo, tras, sinLeer, sinLlave, sinEscribir, roto: VIAJE.llegadaPendiente(hoy).sello.id }));
-""")
-    assert r["nuevo"] is None and r["anotado"] == ["y/a/p"] and r["grupo"] is None and r["tras"] == ["y/a/p", "y/b/g3"]
-    assert r["sinLeer"] is r["sinLlave"] is r["sinEscribir"] is None and r["roto"] == "y/z/p"
-
-
-@con_node
-def test_un_mes_de_sellos_viejos_en_un_telefono_con_registro_viejo_no_festeja_nada_y_los_anota():
-    r = _node("""
-const q = (id, ruta) => sello(id, ruta, { ruta, escenas: { llegada: "llegada-x" }, reciente: false });
-localStorage.setItem("viaje-sellos-7", JSON.stringify(["y/ya/p"]));   // un registro que no los conoce
-const out = VIAJE.llegadaPendiente(pas(q("y/a/p", "a"), q("y/b/p", "b"), q("y/ya/p", "ya")));
-console.log(JSON.stringify({ out, guardado: guardado() }));
-""")
-    assert r["out"] is None and r["guardado"] == ["y/a/p", "y/b/p", "y/ya/p"]
 
 
 # Un DOM con lo justo para pintar la tarjeta, tocar botones y salir de la pantalla.
@@ -333,109 +273,52 @@ def _escenario(js, **extra):
 
 
 @con_node
-def test_la_salida_sale_sola_una_vez_y_se_repite_desde_el_mapa():
+def test_ninguna_escena_se_abre_sola_y_la_salida_se_ve_con_su_boton():
     r = _escenario("""
 const e = conEscenas(d, "izamal", salida);
 VIAJE.pintar(raiz, e, {}); await reloj();
-const primera = resumen(), grupo = [abiertas[0].salida.corredores, abiertas[0].salida.resto, abiertas[0].salida.nombre];
-const hasta = abiertas[0].hasta;
-cerrar();
-const anotada = localStorage["viaje-escena-7-p-izamal-salida"];
-VIAJE.pintar(raiz, e, {}); await reloj();
-const despues = abiertas.length, hayBotones = botones();
+const solas = abiertas.length, hayBotones = botones();
 el("v-rep-salida").toca("click");
-const repetida = [abiertas.length, abiertas[1].volver === el("v-rep-salida")];
-console.log(JSON.stringify({ primera, grupo, anotada, despues, hayBotones, repetida, hasta: [hasta, abiertas[1].hasta || null] }));
+const abre = [resumen(), abiertas[0].llegada, abiertas[0].salida.corredores, abiertas[0].volver === el("v-rep-salida")];
+console.log(JSON.stringify({ solas, hayBotones, abre }));
 """, foto="/perfil/foto/1")
-    assert r["primera"] == [["salida", "salida-merida", False]] and r["grupo"] == [[{"foto": "/perfil/foto/1"}], 0, "Izamal"]
-    assert r["hasta"] == ["salida", None]   # la que sale sola no sigue a la llegada; a mano, hasta el final
-    assert r["anotada"] == "1" and r["despues"] == 1 and r["hayBotones"] == ["v-rep-salida"] and r["repetida"] == [2, True]
+    assert r["solas"] == 0 and r["hayBotones"] == ["v-rep-salida"]
+    assert r["abre"] == [[["salida", "salida-merida", False]], None, [{"foto": "/perfil/foto/1"}], True]
 
 
 @con_node
-def test_de_lo_bloqueado_no_hay_boton_y_sin_almacenamiento_no_sale_sola():
+def test_de_lo_bloqueado_no_hay_boton():
     r = _escenario("""
 VIAJE.pintar(raiz, conEscenas(d, "izamal", {}), {}); await reloj();
-const bloqueada = [abiertas.length, botones()];
-globalThis.falla = true;
-VIAJE.pintar(raiz, conEscenas(d, "izamal", ambas), {}); await reloj();
-console.log(JSON.stringify({ bloqueada, sin: [abiertas.length, botones()] }));
+console.log(JSON.stringify([abiertas.length, botones()]));
 """)
-    assert r["bloqueada"] == [0, []] and r["sin"] == [0, ["v-rep-salida", "v-rep-llegada"]]
+    assert r == [0, []]
 
 
 @con_node
-def test_recien_terminada_abre_la_llegada_y_luego_queda_la_pantalla_de_llegaste():
+def test_recien_terminada_queda_la_pantalla_de_llegaste_sin_abrir_nada():
     r = _escenario("""
 const q = sello("yucatan/izamal/p", "Izamal", { ruta: "izamal", km: 67, escenas: ambas });
 const e = { ...conEscenas(d, "izamal", ambas), estado: "llego", pasaporte: pas(q) };
-localStorage.setItem("viaje-sellos-7", "[]");
-VIAJE.pintar(raiz, e, {});
-const antes = llego();   // la pantalla de «llegaste» aún no tapa el mapa
-await reloj();
-const abre = resumen(), durante = llego();
-cerrar();
-const queda = [llego(), botones(), guardado()];
 VIAJE.pintar(raiz, e, {}); await reloj();
-console.log(JSON.stringify({ antes, abre, durante, queda, otra: [abiertas.length, llego()] }));
+console.log(JSON.stringify([llego(), botones(), abiertas.length]));
 """)
-    assert r["antes"] is False and r["abre"] == [["llegada", "llegada-izamal", False]] and r["durante"] is False
-    assert r["queda"] == [True, ["v-rep-salida", "v-rep-llegada"], ["yucatan/izamal/p"]] and r["otra"] == [1, True]
+    assert r == [True, ["v-rep-salida", "v-rep-llegada"], 0]
 
 
 @con_node
-def test_si_ya_vas_en_otra_ruta_la_llegada_no_sale_sola_encima_y_la_salida_si():
-    """Simulation 2: an arrival never opens by itself on top of another screen (the route picker); only the departure of the route in progress does."""
-    r = _escenario("""
-const q = sello("yucatan/progreso/p", "Progreso", { ruta: "progreso", km: 35, escenas: { llegada: "llegada-progreso" } });
-const e = { ...conEscenas(d, "izamal", salida), pasaporte: pas(q) };
-localStorage.setItem("viaje-sellos-7", "[]");
-VIAJE.pintar(raiz, e, {}); await reloj();
-const primero = resumen();
-cerrar(); await reloj();
-const sinCadena = abiertas.length;
-VIAJE.pintar(raiz, e, {}); await reloj();
-console.log(JSON.stringify({ primero, sinCadena, luego: resumen().slice(1) }));
-""")
-    assert r["primero"] == [["salida", "salida-merida", False]] and r["sinCadena"] == 1 and r["luego"] == []
-
-
-@con_node
-def test_grupo_cada_miembro_la_ve_una_vez_y_no_se_repite_lo_visto_en_su_pasaporte():
+def test_grupo_la_llegada_no_se_abre_sola_y_su_boton_la_abre_con_el_peloton():
     r = _escenario("""
 const peloton = { corredores: [{ color: 1, foto: null, mapa: true }, { color: 2, foto: "/perfil/foto/2", mapa: false }], mas: 3, mas_mapa: 4 };
 const g = conPas({ ...conEscenas(d, "izamal", ambas), estado: "llego", puede_elegir: false }, "g3");
 g.rutas = g.rutas.map((x) => ({ ...x, vista: { ...x.vista, peloton } }));
-const ops = { url: "/api/grupos/3/viaje/elegir" };
-VIAJE.pintarGrupo(raiz, g, ops); await reloj();
-const abre = [resumen(), abiertas[0].llegada.corredores.map((c) => c.color), abiertas[0].llegada.resto];
-cerrar();
-const anotada = [localStorage["viaje-escena-7-g3-izamal-llegada"], llego(), guardado()];
-VIAJE.pintarGrupo(raiz, g, ops); await reloj();
-const unaVez = abiertas.length;
-VIAJE.pintarGrupo(raiz, g, { url: "/api/grupos/4/viaje/elegir" });   // otro grupo, pero este sello ya salió en su viaje personal
-localStorage.setItem("viaje-sellos-7", JSON.stringify(["yucatan/izamal/g5"]));
-await reloj(); if (hay) cerrar();
-const antes = abiertas.length;
-VIAJE.pintarGrupo(raiz, g, { url: "/api/grupos/5/viaje/elegir" }); await reloj();
-console.log(JSON.stringify({ abre, anotada, unaVez, repetida: abiertas.length - antes }));
+VIAJE.pintarGrupo(raiz, g, { url: "/api/grupos/3/viaje/elegir" }); await reloj();
+const solas = abiertas.length;
+el("v-rep-llegada").toca("click");
+console.log(JSON.stringify({ solas, llego: llego(), abre: [resumen(), abiertas[0].llegada.corredores.map((c) => c.color), abiertas[0].llegada.resto] }));
 """)
+    assert r["solas"] == 0 and r["llego"] is True
     assert r["abre"] == [[["llegada", "llegada-izamal", True]], ["var(--viaje-g1)", "var(--viaje-g2)"], 3]
-    assert r["anotada"] == ["1", True, None] and r["unaVez"] == 1 and r["repetida"] == 0
-
-
-@con_node
-def test_grupo_la_ruta_que_venias_siguiendo_y_ya_cambiaron_tambien_sale():
-    r = _escenario("""
-const g = conPas({ ...conEscenas(conEscenas(d, "izamal", salida), "progreso", { llegada: "llegada-progreso" }), puede_elegir: false }, "g3");
-localStorage["viaje-escena-7-g3-izamal-salida"] = "1";
-VIAJE.pintarGrupo(raiz, g, { url: "/api/grupos/3/viaje/elegir" }); await reloj();
-const sinSeguir = abiertas.length;
-localStorage["viaje-km-7-g3-progreso"] = "12";
-VIAJE.pintarGrupo(raiz, g, { url: "/api/grupos/3/viaje/elegir" }); await reloj();
-console.log(JSON.stringify({ sinSeguir, abre: resumen() }));
-""")
-    assert r["sinSeguir"] == 0 and r["abre"] == [["llegada", "llegada-progreso", True]]
 
 
 # El reproductor de verdad (escenas.js con corredor.js) sobre el DOM mínimo.
@@ -504,80 +387,45 @@ console.log(JSON.stringify({ si: !!si, dos, inicio, arrancando, llegando, sellan
 
 
 @con_node
-def test_lo_bloqueado_sale_apagado_y_la_salida_sola_no_sigue_a_la_llegada():
+def test_lo_bloqueado_sale_apagado():
     r = _reproductor("""
 ESCENAS.abrir(ruta({ llegada: null }));
 const sin = apagadas();
 avanza(9000);
 const fin = [marcada(), cuadros.size, vistos];
 dialogo().toca("close");
-ESCENAS.abrir(ruta({ hasta: "salida" }));
-avanza(9000);
-const sola = [marcada(), cuadros.size, vistos, apagadas()];
-boton("v-esc-llegada").toca("click");
-const aMano = [marcada(), cuadros.size];
-dialogo().toca("close");
 ESCENAS.abrir(ruta({ salida: null, desde: "llegada" }));
-console.log(JSON.stringify({ sin, fin, sola, aMano, soloLlegada: [apagadas(), marcada()] }));
+console.log(JSON.stringify({ sin, fin, soloLlegada: [apagadas(), marcada()] }));
 """)
     assert r["sin"] == ["llegada", "sello"] and r["fin"] == ["salida", 0, 1]
-    assert r["sola"] == ["salida", 0, 2, []] and r["aMano"] == ["llegada", 1]
     assert r["soloLlegada"] == [["salida"], "llegada"]
 
 
 @con_node
-def test_candados_ayuda_fija_y_cierre_ya_saliste():
+def test_candados_ayuda_fija_y_tarjeta_ya_saliste():
     r = _reproductor("""
 const plazos = [];
 globalThis.setTimeout = (f, ms) => { plazos.push([f, ms]); return plazos.length; };
-globalThis.clearTimeout = (i) => { if (plazos[i - 1]) plazos[i - 1][0] = null; };
 const ayuda = () => dialogo().querySelector(".v-esc-ayuda").textContent;
 const fin = () => !dialogo().querySelector("#v-esc-fin").hidden;
-const barra = () => dialogo().querySelector(".v-esc-barra").classList.contains("corre");
-const sin = ruta({ llegada: null, hasta: "salida", destino: "Mérida", falta_km: 120, auto: true });
-ESCENAS.abrir(sin);
-const al_inicio = [ayuda(), fin(), plazos.length, apagadas()];
+ESCENAS.abrir(ruta({ llegada: null, destino: "Mérida", falta_km: 120 }));
+const al_inicio = [ayuda(), fin(), apagadas()];
 boton("v-esc-llegada").toca("click");
 const toque = [ayuda(), marcada(), cuadros.size];
 avanza(9000);
-const final = [fin(), barra(), plazos.length, plazos[0] && plazos[0][1]];
-const [cierra] = plazos[0];
-cierra();
-const cerro = [ESCENAS.abierta(), cierres];
-// otro botón antes de los 8 s cancela el cierre solo
-plazos.length = 0;
-ESCENAS.abrir({ ...sin });
-avanza(9000);
-const hay = plazos.length;
-boton("v-esc-llegada").toca("click");
-const cancelado = plazos[0][0] === null;
+const final = [fin(), plazos.length, ESCENAS.abierta()];   // the card stays until it is closed
 dialogo().toca("close");
-// repetida a mano (sin auto): tarjeta sin barrita ni cierre
-plazos.length = 0;
-ESCENAS.abrir(ruta({ llegada: null, destino: "Mérida" }));
-avanza(9000);
-const mano = [fin(), barra(), plazos.length];
-dialogo().toca("close");
-// con llegada y sin hasta: sin candados, renglón vacío, sin tarjeta
 ESCENAS.abrir(ruta());
 const abierta = [ayuda(), apagadas()];
 avanza(2500);
 const sigue = fin();
 dialogo().toca("close");
-// movimiento reducido: sin barrita pero igual se cierra
-quieto = true; plazos.length = 0;
-ESCENAS.abrir({ ...sin });
-const quieta = [fin(), barra(), plazos.length, plazos[0][1]];
-console.log(JSON.stringify({ al_inicio, toque, final, cerro, hay, cancelado, mano, abierta, sigue, quieta }));
+console.log(JSON.stringify({ al_inicio, toque, final, abierta, sigue }));
 """)
-    assert r["al_inicio"] == ["esc_ayuda", False, 0, ["llegada", "sello"]]
+    assert r["al_inicio"] == ["esc_ayuda", False, ["llegada", "sello"]]
     assert r["toque"][0] == "esc_ayuda_toque" and r["toque"][1:] == ["salida", 1]   # nada se reproduce distinto
-    assert r["final"] == [True, True, 1, 8000]
-    assert r["cerro"] == [False, 1]
-    assert r["hay"] == 1 and r["cancelado"] is True
-    assert r["mano"] == [True, False, 0]
+    assert r["final"] == [True, 0, True]
     assert r["abierta"] == ["", []] and r["sigue"] is False
-    assert r["quieta"] == [True, False, 1, 8000]
 
 
 @con_node
@@ -637,21 +485,10 @@ console.log(JSON.stringify({ todas, pintados }));
 def test_el_video_solo_trae_lo_desbloqueado():
     r = _escenario("""
 VIAJE.pintar(raiz, conEscenas(d, "izamal", salida), {}); await reloj();
-const bloqueada = abiertas[0].llegada;
-cerrar();
-const q = sello("yucatan/izamal/p", "Izamal", { ruta: "izamal", km: 67, escenas: ambas });
-localStorage.setItem("viaje-sellos-7", "[]");
-delete localStorage["viaje-escena-7-p-izamal-salida"];
-VIAJE.pintar(raiz, { ...conEscenas(d, "izamal", ambas), estado: "llego", pasaporte: pas(q) }, {}); await reloj();
-const sola = [abiertas[1].desde, abiertas[1].salida.id, abiertas[1].llegada.id, abiertas[1].hasta || null];
-cerrar();
-const anotadas = [localStorage["viaje-escena-7-p-izamal-llegada"], localStorage["viaje-escena-7-p-izamal-salida"] || null];
 el("v-rep-salida").toca("click");
-console.log(JSON.stringify({ bloqueada, sola, anotadas, repetida: [abiertas[2].desde, !!abiertas[2].llegada] }));
+console.log(JSON.stringify(abiertas[0].llegada));
 """)
-    assert r["bloqueada"] is None
-    assert r["sola"] == ["llegada", "salida-merida", "llegada-izamal", None]
-    assert r["anotadas"][0] == "1" and r["anotadas"][1] != "1" and r["repetida"] == ["salida", True]
+    assert r is None
 
 
 PASAPORTE = """
@@ -663,7 +500,6 @@ const lejos = hueco("yucatan/campeche/p", "Campeche", { hecho: false, estado: "c
 const libro = (orden, hojas) => ({ ...d, pasaporte: { texto_total: "total", orden, hojas } });
 const slots = () => raiz.querySelectorAll(".p-slot").map((s) => s.attrs["data-id"]);
 const abrir = () => VIAJE.pintar(raiz, e, { estado: { nivel: "pasaporte" } });
-localStorage.setItem("viaje-sellos-7", JSON.stringify(["yucatan/progreso/p", "holanda/gouda/g3"]));
 """
 
 
@@ -1025,21 +861,19 @@ const ve = () => [el("v-accion").hidden, el("v-hacer-ida").hidden, el("v-hacer-r
 
 
 @con_node
-def test_en_el_regreso_manda_el_titulo_el_mapa_va_al_reves_y_la_salida_tiene_su_llave():
+def test_en_el_regreso_manda_el_titulo_el_mapa_va_al_reves_y_su_salida_es_la_del_regreso():
     r = _escenario(REGRESO + """
-localStorage["viaje-escena-7-p-izamal-salida"] = "1";   // la de la ida ya se vio
 const e = volviendo(d);
 VIAJE.pintar(raiz, e, {}); await reloj();
+const solas = abiertas.length, hay = botones();
+el("v-rep-salida").toca("click");
 const sale = [resumen(), abiertas[0].salida.nombre, abiertas[0].llegada];
-cerrar();
 const svg = raiz.querySelector(".v-mapa").innerHTML;
 const lugares = [...svg.matchAll(/data-km="([^"]+)" data-nombre="([^"]+)"/g)].map((m) => [m[2], Number(m[1])]);
 const textos = [raiz.querySelector(".v-etq").hijos.map((n) => n.textContent || n.texto).join(""), el("v-datos").attrs["aria-label"]];
-VIAJE.pintar(raiz, e, {}); await reloj();
-console.log(JSON.stringify({ sale, lugares, textos, llave: localStorage["viaje-escena-7-p-izamal-regreso-salida"], veces: abiertas.length,
-  botones: botones() }));
+console.log(JSON.stringify({ solas, sale, lugares, textos, botones: hay }));
 """)
-    assert r["sale"] == [[["salida", "salida-izamal", False]], "Mérida", None] and r["llave"] == "1" and r["veces"] == 1
+    assert r["solas"] == 0 and r["sale"] == [[["salida", "salida-izamal", False]], "Mérida", None]
     lugares = dict(r["lugares"])
     total = next(x for x in v.cargar("yucatan")["rutas"] if x["id"] == "izamal")["km"]
     assert lugares["Izamal"] == 0 and lugares["Mérida"] == total and r["textos"] == ["Regreso a Mérida"] * 2
@@ -1070,40 +904,17 @@ console.log(JSON.stringify({json.dumps(casos)}.map((c) => {{
 
 
 @con_node
-def test_la_llegada_del_regreso_sale_aparte_de_la_ida_y_pasa_a_su_salida():
+def test_la_llegada_del_regreso_se_ve_con_su_boton():
     r = _escenario(REGRESO + """
-const ini = { nombre: "Mérida", dibujo: "merida" };
-const q = sello("yucatan/izamal/p", "Izamal", { ruta: "izamal", km: 67, escenas: ambas, inicio: ini,
-  escenas_regreso: { salida: "salida-izamal", llegada: "llegada-merida" } });
-localStorage.setItem("viaje-sellos-7", JSON.stringify(["yucatan/izamal/p"]));   // la ida ya se vio
-const e = { ...volviendo(d, { escenas_regreso: q.escenas_regreso }), estado: "llego", pasaporte: pas(q) };
+const e = { ...volviendo(d, { escenas_regreso: { salida: "salida-izamal", llegada: "llegada-merida" } }), estado: "llego" };
 VIAJE.pintar(raiz, e, {}); await reloj();
-const abre = [resumen(), abiertas[0].llegada.nombre, abiertas[0].salida.id, abiertas[0].llegada.sello === VIAJE.dib(e.rutas.find((x) => x.id === "izamal").dibujo)];
-cerrar();
-const queda = [llego(), guardado(), localStorage["viaje-escena-7-p-izamal-regreso-llegada"], localStorage["viaje-escena-7-p-izamal-llegada"] || null];
-VIAJE.pintar(raiz, e, {}); await reloj();
-const unaVez = abiertas.length;
-for (const k of Object.keys(localStorage)) delete localStorage[k];
-const viejo = pas({ ...q, reciente: false, reciente_regreso: false });
-const nuevo = [VIAJE.llegadaPendiente(viejo), guardado()];   // teléfono nuevo: el regreso no se celebra
-console.log(JSON.stringify({ abre, queda, unaVez, nuevo }));
+const solas = abiertas.length;
+el("v-rep-llegada").toca("click");
+const sello = abiertas[0].llegada.sello === VIAJE.dib(e.rutas.find((x) => x.id === "izamal").dibujo);
+console.log(JSON.stringify({ solas, abre: [resumen(), abiertas[0].llegada.nombre, abiertas[0].salida.id, sello] }));
 """)
+    assert r["solas"] == 0
     assert r["abre"] == [[["llegada", "llegada-merida", False]], "Mérida", "salida-izamal", True]   # cae el sello de la ruta, no el de Mérida
-    todos = ["yucatan/izamal/p", "yucatan/izamal/p#regreso"]
-    assert r["queda"] == [True, todos, "1", None] and r["unaVez"] == 1 and r["nuevo"] == [None, todos]
-
-
-@con_node
-def test_grupo_la_llegada_del_regreso_sale_aunque_la_de_ida_ya_se_vio():
-    r = _escenario(REGRESO + """
-localStorage["viaje-escena-7-g3-izamal-llegada"] = "1";
-localStorage.setItem("viaje-sellos-7", JSON.stringify(["yucatan/izamal/g3"]));
-const g = conPas({ ...volviendo(d, { escenas_regreso: { salida: "salida-izamal", llegada: "llegada-merida" } }), estado: "llego", puede_elegir: false }, "g3");
-VIAJE.pintarGrupo(raiz, g, { url: "/api/grupos/3/viaje/elegir" }); await reloj();
-const abre = resumen(); cerrar();
-console.log(JSON.stringify({ abre, llave: localStorage["viaje-escena-7-g3-izamal-regreso-llegada"] }));
-""")
-    assert r == {"abre": [["llegada", "llegada-merida", True]], "llave": "1"}
 
 
 @con_node
@@ -1117,20 +928,20 @@ raiz.querySelectorAll(".p-slot")[0].toca("click");
 const hay = botones();
 el("v-rep-llegada-regreso").toca("click");
 const escena = [resumen().at(-1), abiertas.at(-1).llegada.nombre, abiertas.at(-1).salida.id]; cerrar();
-console.log(JSON.stringify({ hay, escena, llave: localStorage["viaje-escena-7-p-progreso-regreso-llegada"] }));
+console.log(JSON.stringify({ hay, escena }));
 """)
     assert r["hay"] == ["v-rep-salida", "v-rep-llegada", "v-rep-salida-regreso", "v-rep-llegada-regreso"]
-    assert r["escena"] == [["llegada", "llegada-merida", False], "Mérida", "salida-progreso"] and r["llave"] == "1"
+    assert r["escena"] == [["llegada", "llegada-merida", False], "Mérida", "salida-progreso"]
 
 
 @con_node
 def test_hoy_el_regreso_guarda_aparte_lo_visto():
     r = _tarjeta_hoy("""
-guardado["viaje-hoy-7-progreso"] = "35";   // lo visto en la ida
+anota("h:progreso", "35");   // lo visto en la ida
 VIAJE_HOY.pintar(tarjeta(), { ...viaje(5), sentido: "regreso" }, 7); ve(1);
-console.log(JSON.stringify(guardado));
+console.log(JSON.stringify(memoria()));
 """)
-    assert r == {"viaje-hoy-7-progreso": "35", "viaje-hoy-7-progreso-regreso": "5"}
+    assert r == {"h:progreso": "35", "h:progreso-regreso": "5"}
 
 
 @con_node
@@ -1172,11 +983,18 @@ const ve = (r) => { const o = ojos.at(-1); if (o.vivo) o.f([{ intersectionRatio:
 let reloj = 0;
 const avanza = (ms, dice) => { for (let t = 0; t < ms && cuadros.length; t += 50) { reloj += 50; cuadros.shift()(reloj); if (dice) { const x = dice(); if (x) vistos.add(x); } } };
 const vistos = new Set();
+const delaCuenta = { primer_inicio: { barras: { llave: 7 } } };
+const ui = () => delaCuenta;
+// the account's memory on this phone (vistos.js): what a test seeds and reads back
+const anota = (k, v) => VISTOS.marcar(k, { valor: v });
+const vio = (k) => ((VISTOS.leer(k) || {}).valor ?? undefined);
+const memoria = () => Object.fromEntries(VISTOS.claves("h:").map((k) => [k, vio(k)]));
+const olvida = (k) => { const m = JSON.parse(guardado["vistos-7"]); delete m[k]; guardado["vistos-7"] = JSON.stringify(m); };
 """
 
 
 def _tarjeta_hoy(js):
-    fuente = (SITE / "viaje_hoy.js").read_text(encoding="utf-8")
+    fuente = "".join((SITE / f).read_text(encoding="utf-8") for f in ("vistos.js", "viaje_hoy.js"))
     r = subprocess.run(["node", "-"], input=HOY_DOM + fuente + js, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
     return json.loads(r.stdout)
@@ -1185,19 +1003,19 @@ def _tarjeta_hoy(js):
 @con_node
 def test_hoy_el_corredor_espera_a_que_lo_vean_corre_festeja_y_guarda():
     r = _tarjeta_hoy("""
-guardado["viaje-hoy-7-progreso"] = "12";
+anota("h:progreso", "12");
 const el = tarjeta(), dice = () => el.partes[".vr-falta"].textContent;
 VIAJE_HOY.pintar(el, viaje(23), 7);
-const antes = [dice(), cuadros.length, guardado["viaje-hoy-7-progreso"]];
+const antes = [dice(), cuadros.length, vio("h:progreso")];
 ve(0.5); const a_medias = cuadros.length;
-ve(1); avanza(1000, dice); ve(0.2); const pausa = [cuadros.length, guardado["viaje-hoy-7-progreso"]];
+ve(1); avanza(1000, dice); ve(0.2); const pausa = [cuadros.length, vio("h:progreso")];
 ve(1); avanza(10000, dice);
 console.log(JSON.stringify({ antes, a_medias, pausa, vistos: [...vistos], fin: [el.partes[".vr-t"].textContent, dice(), el.partes[".vr-km"].textContent],
-  guardado, posturas: [...new Set(posturas)], queda: [cuadros.length, ojos.at(-1).vivo] }));
+  guardado: memoria(), posturas: [...new Set(posturas)], queda: [cuadros.length, ojos.at(-1).vivo] }));
 """)
     assert r["antes"] == ["falta 5|Dzibilchaltún", 0, "12"] and r["a_medias"] == 0 and r["pausa"] == [0, "12"]
     assert "paso Dzibilchaltún" in r["vistos"] and "avanzo 11" in r["vistos"] and not any(x.startswith("llegaste") for x in r["vistos"])
-    assert r["fin"] == ["titulo", "falta", "km"] and r["guardado"] == {"viaje-hoy-7-progreso": "23"}   # quieto: los textos de Python
+    assert r["fin"] == ["titulo", "falta", "km"] and r["guardado"] == {"h:progreso": "23"}   # quieto: los textos de Python
     assert {"corre", "gana", "quieto"} <= set(r["posturas"]) and r["queda"] == [0, False]
 
 
@@ -1205,7 +1023,7 @@ console.log(JSON.stringify({ antes, a_medias, pausa, vistos: [...vistos], fin: [
 def test_hoy_with_headline_the_figures_stay_static_while_the_monito_runs():
     # the headline («te faltan 2.5 km») is static text: the footer must never count up a second, different «faltan» or «x de y km»
     r = _tarjeta_hoy("""
-guardado["viaje-hoy-7-progreso"] = "12";
+anota("h:progreso", "12");
 const el = tarjeta(), seen = new Set(), todo = () => [".vr-t", ".vr-falta", ".vr-km"].map((q) => el.partes[q].textContent).join("|");
 VIAJE_HOY.pintar(el, { ...viaje(23), titular: { etiqueta: "x" } }, 7);
 ve(1); avanza(10000, () => { seen.add(todo()); return null; });
@@ -1230,13 +1048,13 @@ const globos = (el) => el.partes[".vr-dib"].childNodes.filter((n) => n.className
 @con_node
 def test_hoy_grupo_sin_km_nuevos_pero_con_cosa_sin_ver_crece_y_la_cae_una_sola_vez():
     r = _tarjeta_hoy(SIN_MONITOS + """
-guardado["viaje-hoy-7-g4-progreso"] = "23";   // los km ya los vio en este teléfono: no hay km nuevos
+anota("h:g4-progreso", "23");   // los km ya los vio en este teléfono: no hay km nuevos
 const el = tarjetaSin();
 VIAJE_HOY.pintar(el, sinMonitos(23), 7); ve(1);
 const dib = el.partes[".vr-dib"];
 const arranca = [cuadros.length, dib.style.height];
 avanza(20000);
-const final = { globos: globos(el).length, cosa: guardado["viaje-cosa-7-gorro"], crecida: dib.style.height };
+const final = { globos: globos(el).length, cosa: vio("i:cosa:gorro"), crecida: dib.style.height };
 dib.childNodes.filter((n) => n.className && n.className.startsWith("vr-globo")).forEach((g) => g.remove());
 const otra = tarjetaSin();
 VIAJE_HOY.pintar(otra, sinMonitos(23), 7); ve(1); avanza(20000);   // la cosa ya está marcada: nada
@@ -1253,7 +1071,7 @@ def test_hoy_grupo_el_mapa_crece_para_que_quepa_el_globito_y_vuelve_al_cerrarlo(
 const base = document.createElement;
 const clics = [];
 document.createElement = (tag) => { const e = base(tag); e.offsetHeight = 180; e.offsetTop = 4; e.addEventListener = (n, f) => { if (n === "click") clics.push(f); }; return e; };
-guardado["viaje-hoy-7-g4-progreso"] = "23";
+anota("h:g4-progreso", "23");
 const el = tarjetaSin();
 VIAJE_HOY.pintar(el, sinMonitos(23), 7); ve(1); avanza(20000);
 const dib = el.partes[".vr-dib"], g = globos(el)[0];
@@ -1284,20 +1102,20 @@ def _tarjeta_grupo(js):
 @con_node
 def test_hoy_el_grupo_corre_en_peloton_con_quien_mira_al_frente_y_su_propia_llave():
     r = _tarjeta_grupo("""
-guardado["viaje-hoy-7-progreso"] = "35";   // lo visto en el viaje personal
-guardado["viaje-hoy-7-g4-progreso"] = "12";
+anota("h:progreso", "35");   // lo visto en el viaje personal
+anota("h:g4-progreso", "12");
 const el = tarjeta(), dice = () => el.partes[".vr-falta"].textContent;
 VIAJE_HOY.pintar(el, deGrupo(23), 7); ve(1);
 const titulos = new Set();
 avanza(10000, () => { titulos.add(el.partes[".vr-t"].textContent); return dice(); });
 VIAJE_HOY.pintar(tarjeta(), { ...deGrupo(5), sentido: "regreso" }, 7); ve(1);
-console.log(JSON.stringify({ lista: listas[0], vistos: [...vistos], titulos: [...titulos], guardado }));
+console.log(JSON.stringify({ lista: listas[0], vistos: [...vistos], titulos: [...titulos], guardado: memoria() }));
 """)
     assert r["lista"] == [[{"foto": None, "color": "g3"}, {"foto": None, "color": "g1"},
                           {"foto": "/perfil/foto/1", "color": "g2"}], 0]
     assert "g_paso Dzibilchaltún" in r["vistos"] and "g_avanzo 11" in r["vistos"]
     assert "g_t Los {ruta}|Progreso" in r["titulos"]
-    assert r["guardado"] == {"viaje-hoy-7-progreso": "35", "viaje-hoy-7-g4-progreso": "23", "viaje-hoy-7-g4-progreso-regreso": "5"}
+    assert r["guardado"] == {"h:progreso": "35", "h:g4-progreso": "23", "h:g4-progreso-regreso": "5"}
 
 
 @con_node
@@ -1324,7 +1142,7 @@ console.log(JSON.stringify({ orillas, caja: [c.x0, c.x1] }));
 @con_node
 def test_hoy_el_grupo_festeja_la_llegada_en_plural():
     r = _tarjeta_grupo("""
-guardado["viaje-hoy-7-g4-progreso"] = "29";
+anota("h:g4-progreso", "29");
 const el = tarjeta(), dice = () => el.partes[".vr-falta"].textContent;
 VIAJE_HOY.pintar(el, deGrupo(35), 7); ve(1); avanza(20000, dice);
 console.log(JSON.stringify([...vistos]));
@@ -1367,9 +1185,9 @@ console.log(JSON.stringify({
 @con_node
 def test_hoy_si_ya_corrio_en_la_otra_vista_se_queda_quieto():
     r = _tarjeta_hoy("""
-guardado["viaje-hoy-7-progreso"] = "5";
+anota("h:progreso", "5");
 VIAJE_HOY.pintar(tarjeta(), viaje(23), 7);   // pintada antes (escondida): iba a correr
-guardado["viaje-hoy-7-progreso"] = "23";     // la otra ya corrió
+anota("h:progreso", "23");     // la otra ya corrió
 ve(1);
 console.log(JSON.stringify([cuadros.length, ojos.at(-1).vivo, posturas.at(-1)]));
 """)
@@ -1379,7 +1197,7 @@ console.log(JSON.stringify([cuadros.length, ojos.at(-1).vivo, posturas.at(-1)]))
 @con_node
 def test_hoy_en_la_meta_festeja_mas_y_sin_km_nuevos_se_queda_quieto():
     r = _tarjeta_hoy("""
-guardado["viaje-hoy-7-progreso"] = "29";
+anota("h:progreso", "29");
 const el = tarjeta(), dice = () => el.partes[".vr-falta"].textContent;
 VIAJE_HOY.pintar(el, viaje(35), 7);
 ve(1); avanza(20000, dice);
@@ -1388,14 +1206,14 @@ vistos.clear(); posturas.length = 0;
 const otra = tarjeta();
 VIAJE_HOY.pintar(otra, viaje(35), 7); ve(1);
 const quieto = [cuadros.length, [...new Set(posturas)]];
-delete guardado["viaje-hoy-7-progreso"];
+olvida("h:progreso");
 VIAJE_HOY.pintar(tarjeta(), viaje(23), 7); const primera = cuadros.length; ve(1);
 const sin_llave = ojos.length; VIAJE_HOY.pintar(tarjeta(), viaje(30), undefined);
-console.log(JSON.stringify({ llegada, quieto, primera, guardado, sin_llave: ojos.length - sin_llave }));
+console.log(JSON.stringify({ llegada, quieto, primera, guardado: memoria(), sin_llave: ojos.length - sin_llave }));
 """)
     assert "llegaste Progreso" in r["llegada"] and not any(x.startswith("avanzo") for x in r["llegada"])
     assert r["quieto"] == [0, ["gana"]]   # ya visto: en la meta con los brazos arriba, sin correr
-    assert r["primera"] == 0 and r["guardado"] == {"viaje-hoy-7-progreso": "23"}   # la primera vez no corre; queda anotado al verlo
+    assert r["primera"] == 0 and r["guardado"] == {"h:progreso": "23"}   # la primera vez no corre; queda anotado al verlo
     assert r["sin_llave"] == 0
 
 
@@ -1420,9 +1238,9 @@ globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] || null; }, set
 const T = (k, v) => k + (v ? " " + Object.values(v).join("|") : "");
 const CORREDOR = { monito: (svg, q) => { svg.quien = q; return { pose: (m) => poses.push(m) }; } };
 const pedirGuion = () => Promise.resolve();
-const hayViaje = () => true, ui = () => ({ viajes_grupo: [{ grupo_id: 5, zona: "holanda" }] });
+const hayViaje = () => true, ui = () => ({ viajes_grupo: [{ grupo_id: 5, zona: "holanda" }], primer_inicio: { barras: { llave: 7 } } });
 globalThis.location = { hash: "" };
-""" + trozo + """
+""" + (SITE / "vistos.js").read_text(encoding="utf-8") + trozo + """
 const t = tarjetaMonitosGrupo({ monitos: [{ nombre: "Ana", foto: "/perfil/foto/1", color: 2, yo: false }, { nombre: "Beto", foto: null, color: 1, yo: true }] });
 const botones = t.hijos[0].hijos;
 setTimeout(() => {
@@ -1442,7 +1260,7 @@ setTimeout(() => {
   const m = menus[0], antesHash = location.hash;
   m.ops[0].alElegir();
   console.log(JSON.stringify({ ...salida, abre: [location.hash, suyo.attrs["aria-label"], poses.length - antes], menu: [menus.length, m.ops.map((o) => o.texto), antesHash, m.ancla === suyo, suyo.attrs["aria-haspopup"]],
-    marca: [marca.attrs.class, localStorage.getItem("monito-menu-visto")], ajeno: botones[0].attrs["aria-haspopup"] || null }));
+    marca: [marca.attrs.class, !!VISTOS.leer("i:monito-menu").cerrada], ajeno: botones[0].attrs["aria-haspopup"] || null }));
 }, 0);
 """
     r = subprocess.run(["node", "-"], input=js, capture_output=True, text=True)
@@ -1451,7 +1269,7 @@ setTimeout(() => {
     assert r["titulo"] == "sitio.gr.monitos" and r["nombres"] == ["Ana", "sitio.gr.monito_tu"] and r["aria"] == "sitio.gr.monito_baila Ana"
     assert r["abre"] == ["#monito/holanda", "sitio.monito.menu_etq", 0]   # el tuyo no baila ni navega al tocarlo: abre el menú, y «Ver mi monito» va a Mi monito
     assert r["menu"] == [1, ["sitio.monito.menu_ver", "sitio.monito.menu_bailar"], "", True, "menu"] and r["ajeno"] is None   # los demás siguen bailando, sin menú
-    assert r["marca"][0].startswith("gm-mas") and r["marca"][1] == "1"   # la marca «⋯» está siempre; el primer toque anota que ya la vieron
+    assert r["marca"][0].startswith("gm-mas") and r["marca"][1] is True   # la marca «⋯» está siempre; el primer toque anota que ya la vieron
     assert r["caras"] == [{"foto": "/perfil/foto/1", "color": "var(--viaje-g2)"}, {"foto": None, "color": "var(--viaje-g1)"}]
     assert r["lejos"] == ["translateX(-200vw)"] * 2 and all(x.startswith("translateX(-") for x in r["corriendo"]) and r["quietos"] == ["", ""]
     assert "corre" in r["llegaron"] and r["llegaron"][-1] == "quieto" and r["llegaron"].count("quieto") == 6 and {"gana", "festeja"} <= set(r["llegaron"])   # parados al cargar y al llegar, y los dos bailan al llegar (el básico, sin `baile`)
@@ -1554,36 +1372,20 @@ console.log(JSON.stringify({ ganar, todos, resto, titulos: raiz.querySelectorAll
 @con_node
 def test_hoy_una_llegada_nueva_corre_hasta_la_meta_y_repetir_la_vuelve_a_correr():
     r = _tarjeta_hoy("""
-guardado["viaje-hoy-7-progreso"] = "35";   // the old per-route key: seen on this phone before
+anota("h:progreso", "35");   // the old per-route key: seen on this phone before
 const llegada = (id) => ({ ...viaje(35), estado: "llego", sentido: "ida", llegada: { id, ruta_id: "progreso", sentido: "ida" } });
 const corre = (v) => { cuadros.length = 0; ojos.length = 0; const el = tarjeta(); VIAJE_HOY.pintar(el, v, 7); ve(1); return cuadros.length > 0; };
 const sinLlegada = corre({ ...viaje(35), estado: "llego", sentido: "ida" });   // no `llegada`: quiet, as before
 const primera = corre(llegada("p-progreso-ida-1"));   // not run under its own key: runs from the start
 avanza(20000);
-const guardadas = Object.keys(guardado).sort();
+const guardadas = Object.keys(memoria()).sort();
 const otraVez = corre(llegada("p-progreso-ida-1"));   // already run: quiet
 const repetida = corre(llegada("p-progreso-ida-2"));   // a repeat is a new arrival
 const otraRuta = VIAJE_HOY.llegadaDe({ ...llegada("p-izamal-ida-1"), llegada: { id: "p-izamal-ida-1", ruta_id: "izamal", sentido: "ida" } });
 console.log(JSON.stringify({ sinLlegada, primera, guardadas, otraVez, repetida, otraRuta }));
 """)
     assert r["sinLlegada"] is False and r["primera"] is True and r["otraVez"] is False and r["repetida"] is True
-    assert r["guardadas"] == ["viaje-hoy-7-progreso", "viaje-hoy-7-progreso-p-progreso-ida-1"] and r["otraRuta"] is None   # an arrival of another route does not mark this card
-
-
-@con_node
-def test_llegada_pendiente_una_ruta_repetida_vuelve_a_salir_y_la_primera_vez_conserva_sus_ids():
-    r = _node("""
-const q = (id, extra = {}) => sello(id, "a", { ruta: "a", escenas: { llegada: "llegada-x" }, idas: 1, regresos: 0, ...extra });
-localStorage.setItem("viaje-sellos-7", JSON.stringify([]));
-const uno = VIAJE.llegadaPendiente(pas(q("y/a/p")));
-uno.anotar();
-const guardado1 = guardado(), quieta = VIAJE.llegadaPendiente(pas(q("y/a/p")));
-const otra = VIAJE.llegadaPendiente(pas(q("y/a/p", { idas: 2 })));   // the second time: a new arrival
-otra.anotar();
-console.log(JSON.stringify({ veces1: uno.veces, guardado1, quieta, veces2: otra.veces, guardado2: guardado(), llave: localStorage["viaje-escena-7-p-a-llegada-2"] }));
-""")
-    assert r["veces1"] == 1 and r["guardado1"] == ["y/a/p"] and r["quieta"] is None
-    assert r["veces2"] == 2 and r["guardado2"] == ["y/a/p#2"] and r["llave"] == "1"
+    assert r["guardadas"] == ["h:progreso", "h:progreso-p-progreso-ida-1"] and r["otraRuta"] is None   # an arrival of another route does not mark this card
 
 
 def _close_up(km: float, route_id: str = "santiago", todo: str = "") -> tuple:
@@ -1723,10 +1525,10 @@ console.log(JSON.stringify([scroll(1), scroll(0), scroll(40)]));
 def test_hoy_no_bubble_while_a_celebration_card_is_up_and_the_thing_counts_as_seen():
     r = _tarjeta_hoy(SIN_MONITOS + """
 globalThis.CELEBRA_HOY = { hayTarjeta: () => true };
-guardado["viaje-hoy-7-g4-progreso"] = "23";
+anota("h:g4-progreso", "23");
 const el = tarjetaSin();
 VIAJE_HOY.pintar(el, sinMonitos(23), 7); ve(1); avanza(20000);
-console.log(JSON.stringify({ globos: globos(el).length, cosa: guardado["viaje-cosa-7-gorro"] }));
+console.log(JSON.stringify({ globos: globos(el).length, cosa: vio("i:cosa:gorro") }));
 """)
     assert r == {"globos": 0, "cosa": "1"}   # no second notice, and it does not come back after the card is closed
 
@@ -1735,7 +1537,7 @@ console.log(JSON.stringify({ globos: globos(el).length, cosa: guardado["viaje-co
 def test_hoy_once_arrived_no_faltan_of_an_intermediate_place():
     """I: an arrived card never says «Faltan N km para <lugar>», even if the place list has a stop past the total (stale or rescaled data)."""
     r = _tarjeta_hoy("""
-guardado["viaje-hoy-7-progreso"] = "20";
+anota("h:progreso", "20");
 const el = tarjeta(), dice = () => el.partes[".vr-falta"].textContent;
 const v = { ...viaje(35), estado: "llego", lugares: [...viaje(35).lugares, { nombre: "Hoctún", km: 36.7, dibujo: "pueblo" }] };
 VIAJE_HOY.pintar(el, v, 7);
@@ -1743,27 +1545,6 @@ ve(1); avanza(12000, dice);
 console.log(JSON.stringify({ vistos: [...vistos], fin: dice() }));
 """)
     assert not any("Hoctún" in x for x in r["vistos"]) and "Hoctún" not in r["fin"]
-
-
-@con_node
-def test_the_scene_that_opens_when_the_trip_starts_says_the_trip_started():
-    """Simulation 3: after «Empezar este viaje» the big scene opened and nothing said the trip had started. Only the self-opened start
-    (`auto`) says it in its title and in its closing card; a repeat by hand keeps «¡Arrancas!»."""
-    r = _reproductor("""
-const fin = () => dialogo().querySelector("h4").textContent;
-ESCENAS.abrir(ruta({ llegada: null, hasta: "salida", destino: "Izamal", auto: true }));
-avanza(4500); const sola = [letrero(), titulo()];
-avanza(9000); sola.push(fin());
-dialogo().toca("close");
-ESCENAS.abrir(ruta({ llegada: null, hasta: "salida", destino: "Izamal", grupo: true, auto: true, salida: o({ grupo: true }) }));
-avanza(4500); const grupo = letrero();
-dialogo().toca("close");
-ESCENAS.abrir(ruta({ llegada: null, hasta: "salida", destino: "Izamal" }));
-avanza(4500); const mano = letrero();
-console.log(JSON.stringify({ sola, grupo, mano }));
-""")
-    assert r["sola"][0].endswith("esc_empezo") and r["sola"][1] == "esc_salida_t" and r["sola"][2] == "esc_empezo"
-    assert r["grupo"].endswith("esc_empezo_g") and r["mano"].endswith("esc_salida")
 
 
 @con_node
@@ -1805,13 +1586,6 @@ def test_map_hides_a_name_that_would_overlap_another_instead_of_drawing_it_on_to
     from pathlib import Path
     mapa = (Path(__file__).resolve().parent.parent / "site" / "viaje_mapa.js").read_text(encoding="utf-8")
     assert "if (spot && !big && idx !== 0 && clashes(" in mapa
-
-
-def test_sim6_b4_the_personal_passport_never_plays_the_pending_departure_scene_over_itself():
-    """Sim6 B4 (item 11): «Ver pasaporte» from a festejo opened the personal trip with its «Salida» scene covering the passport."""
-    fuente = (SITE / "viaje.js").read_text(encoding="utf-8")
-    personal = fuente.split("function pintar(")[1].split("function pantallaLlego")[0]
-    assert "if (!pasaporte) esperarSola(raiz, sola, tarjeta);" in personal   # the scene waits for the map; the passport is what was asked for
 
 
 @con_node

@@ -182,6 +182,7 @@ const VISTOS = (() => {
       if (valor !== null) traer(llave, `m:${cola.replace("-", ":")}`, { valor });
     });
     resto(`viaje-hoy-${llave}-`).forEach(([nombre, cola]) => traer(llave, `h:${cola}`, { valor: crudo(nombre) }));
+    resto(`viaje-cosa-${llave}-`).forEach(([, cosa]) => traer(llave, `i:cosa:${cosa}`, { valor: "1" }));
     leerJson(`encontradas-${llave}`, []).filter((x) => typeof x === "string").forEach((x) => traer(llave, `v:${x}`));
   };
   const traerDelTelefono = (llave, nombres) => {
