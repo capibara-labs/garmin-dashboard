@@ -456,7 +456,7 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     coach = {"nombre": usuario.apodo or usuario.correo, "volver": "/coach"} if pref else None
     celebra = base.get("celebraciones") or {}   # `pasadas` is only for «Mientras no estabas»: it never leaves the server
     pasadas = celebra.get("pasadas") or []
-    primera = None if pref else primera_actividad.de(db, uid, hora.hoy_de(ahora_naive, cfg))   # the first activity of the account: the big festejo, ahead of the rest
+    primera = None if pref else primera_actividad.de(db, uid, hora.hoy_de(ahora_naive, cfg), a_mano, garmin=hechos.garmin)   # the first activity of the account: the big festejo, ahead of the rest
     publica = {k: x for k, x in celebra.items() if k != "pasadas"}
     if primera is not None:
         publica["hoy"] = [primera, *(celebra.get("hoy") or [])]
