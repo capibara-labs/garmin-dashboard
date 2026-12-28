@@ -372,7 +372,7 @@ def caso_t(web_ctx):
 
 
 def caso_u(web_ctx):
-    """Postcards (real content): a stamp and a town won this week, in the passport."""
+    """Postcards (real content): a stamp and a town won this week, on Hoy, on Viajes and in the passport."""
     from web import viajes_en_orden
     from web.modelos import PasoLugar, Sello
     m = Mundo(web_ctx)
@@ -383,7 +383,8 @@ def caso_u(web_ctx):
         won = {"usuario_id": uid, "pais": "baja_california", "ruta": "bc_ensenada", "clave": "p", "fecha": day, "postal_desde": day}
         db.add_all([Sello(**won, idas=1, ultima=day), PasoLugar(**won, lugar="rosarito")])
         db.commit()
-    return m, cl, ["#viaje/mio/pasaporte"], {
+    return m, cl, ["#hoy", "#viaje", "#viaje/mio/pasaporte"], {
+        "#hoy": {"postcard": ".ph-card"}, "#viaje": {"postcard": ".ph-card"},
         "#viaje/mio/pasaporte": {"stamp": '.p-slot[aria-haspopup="dialog"]', "towns": ".p-pueblos"}}
 
 

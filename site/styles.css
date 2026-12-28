@@ -473,3 +473,22 @@ body:has(#vista-grupo:not([hidden]) > .grupo-panel.chat:not([hidden])) > #app { 
   .fila-ses > summary, a.card[href], .chc-btn, .chc-resumen, .card-mas, .sg-tarjeta, .sn-pastilla, .mi-cab, .act-cab, .reac):not(:disabled):not([aria-disabled="true"]):not(.cargando):active { transform: none; }
   .gm-mas.gm-pulso, .gm-baila svg > g { animation: none; }
 }
+
+/* The new postcards of the week (postal_hoy.js): a low card of fixed height per row; opening one only hides its «new» dot. */
+.ph-card { position: relative; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12); margin-bottom: var(--space-16);
+  border-radius: var(--radius-card); background: var(--surface); }
+.ph-titulo { margin: 0; padding-right: 44px; font-size: 17px; line-height: 44px; }
+.ph-renglon { display: flex; flex-direction: column; }
+.ph-abrir { display: grid; grid-template-columns: 56px minmax(0, 1fr) 10px; align-items: center; gap: var(--space-12); height: 68px; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ph-sola .ph-abrir { padding-right: 40px; }
+.ph-dib { width: 56px; height: 56px; border-radius: 10px; background: var(--page); }
+.ph-texto { display: flex; flex-direction: column; min-width: 0; }
+.ph-texto > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.35; }
+.ph-texto span { color: var(--muted); font-size: 14px; }
+.ph-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.ph-vista .ph-punto { visibility: hidden; }
+.ph-sigue { align-self: flex-start; margin-left: 68px; min-height: 32px; line-height: 32px; font-weight: 600; }
+.ph-quitar { position: absolute; top: var(--space-8); right: var(--space-8); width: 44px; height: 44px; border: 0; background: none;
+  color: var(--muted); font-size: 18px; cursor: pointer; }
+.ph-abrir:focus-visible, .ph-quitar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -103,7 +103,8 @@ const CELEBRA_HOY = (() => {
     const filasLlegada = [], premiosLlegada = [];
     for (const x of nuevas) {
       const ll = x.llegada;
-      filasLlegada.push({ id: `sello:${ll.id}`, texto: [T("sitio.celebra.l_sello", { ruta: ll.ruta }), x.grupo || T("sitio.celebra.tu_viaje")].join(" · "), sello: ll.sello, href: ll.href_pasaporte, ver: T("sitio.celebra.ver_pasaporte") });
+      // the one that won a postcard has its own card on Hoy (postal_hoy.js): its prizes and things are still celebrated here
+      if (!ll.postal) filasLlegada.push({ id: `sello:${ll.id}`, texto: [T("sitio.celebra.l_sello", { ruta: ll.ruta }), x.grupo || T("sitio.celebra.tu_viaje")].join(" · "), sello: ll.sello, href: ll.href_pasaporte, ver: T("sitio.celebra.ver_pasaporte") });
       for (const q of ll.premios || []) {
         const id = `premio_${String(q.href).replace("#monito/", "")}_${q.clave}`;
         if (id in vistos || hay.has(id) || premiosLlegada.some((r) => r.id === id)) continue;   // seen, or already a row
@@ -127,6 +128,7 @@ const CELEBRA_HOY = (() => {
     });
     const filasCosas = lista.map(filaCosa);
     const filas = [...filasLlegada, ...premiosLlegada, ...filasCosas];
+    if (!filas.length) return null;   // only arrivals whose postcard says it all
     const lineas = resumen ? resumen.lista : !nuevas.length && lista.length === 1 && lista[0].paso.dato ? [lista[0].paso.dato] : [];
     const primera = lista[0] || nuevas[0], fuente = primera.fuente || {};
     const deResumen = resumen ? resumen.cosas.map((id, i) => ({ id, nombre: resumen.lista[i] || "" })) : null;
@@ -360,6 +362,8 @@ const CELEBRA_HOY = (() => {
       } else if (donde && donde.firstChild !== a.nodo) donde.prepend(a.nodo);
     }
     contarMas(lista);
+    // the postcards of the week have their own place, outside this queue
+    if (typeof POSTAL_HOY !== "undefined") POSTAL_HOY.poner(donde, abiertaEn(FESTEJO) ? FESTEJO.actual.nodo : null);
     const c = donde ? porAbrir(lista) : null;
     if (!c || (c.fuente === "viajes" && !dibujosListos())) {
       clearTimeout(FESTEJO.espera);
