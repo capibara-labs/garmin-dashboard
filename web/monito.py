@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 import viaje as datos_viaje
+from viaje import RANURAS
 from viaje import orden as viajes_orden
 from dashboard import i18n
 from dashboard import premios as motor_premios
@@ -54,13 +55,27 @@ def _revisar_premios(db, usuario_id: int, hoy) -> None:
 
 def _baile_elegido(db, usuario_id: int, zona: str) -> int | None:
     """The level chosen in the zone (1..3) or None."""
-    cosa = db.scalar(sa.select(VestuarioPuesto.cosa).where(VestuarioPuesto.usuario_id == usuario_id, VestuarioPuesto.zona == zona, VestuarioPuesto.ranura == RANURA_BAILE))
+    vieja = vestuario_web.vieja_de(zona)   # the choice made in the old zone an ordered trip replaces stands until a new one is made
+    filas = dict(db.execute(sa.select(VestuarioPuesto.zona, VestuarioPuesto.cosa).where(
+        VestuarioPuesto.usuario_id == usuario_id, VestuarioPuesto.zona.in_([zona, vieja or zona]), VestuarioPuesto.ranura == RANURA_BAILE)).all())
+    cosa = filas.get(zona) or filas.get(vieja)
     return int(cosa[-1]) if cosa in ("baile1", "baile2", "baile3") else None
+
+
+def _ganados(db, usuario_id: int, zona: str) -> dict:
+    """The prizes of `zona`; for an ordered trip, also what was won in the zone it replaces and has not been copied yet (read only, nothing is written)."""
+    ganados = premios_web.ganados_de(db, usuario_id, zona)
+    vieja = vestuario_web.vieja_de(zona)
+    if vieja:
+        for clave, premio in premios_web.ganados_de(db, usuario_id, vieja).items():
+            if clave in motor_premios.COPIA_DEL_VIEJO:
+                ganados.setdefault(clave, premio)
+    return ganados
 
 
 def _premios(request: Request, db, usuario, zona: str, nombre_zona: str) -> dict:
     """bailes, baile and (when won) mascota of `zona`."""
-    ganados = premios_web.ganados_de(db, usuario.id, zona)
+    ganados = _ganados(db, usuario.id, zona)
     nivel_ganado = [n for n in (1, 2, 3) if f"baile{n}" in ganados]
     elegido = _baile_elegido(db, usuario.id, zona)
     baile = elegido if elegido in nivel_ganado else (nivel_ganado[-1] if nivel_ganado else None)
@@ -96,27 +111,40 @@ def armar(db, request: Request, usuario, zona: str | None) -> dict:
         por.setdefault(pais, []).append((lugar, fecha))
     ganadas = {z: motor.coleccion(z, por[z]) for z in datos_viaje.PAISES if z in por}
     visibles = [z for z in viajes_orden.TRIPS if z not in viajes_en_orden.zonas_ocultas(db, usuario.id)]   # an ordered trip only for who has the switch on
-    ganadas.update({z: vestuario_web.coleccion_de(db, usuario.id, z) for z in visibles})
+    ganadas.update({z: vestuario_web.coleccion_de(db, usuario.id, z) for z in visibles})   # an ordered trip also holds what was won in its old zone
     del_viaje = en_viaje.get("zona") if en_viaje.get("estado") in ("en_camino", "llego") else None
-    zonas = [z for z in (*datos_viaje.PAISES, *visibles) if ganadas.get(z) or z == del_viaje]
+    unidas = vestuario_web.unificar((*datos_viaje.PAISES, *visibles), visibles)   # one place, one chip: the old zone is the ordered trip's
+    del_viaje = vestuario_web.unificar([del_viaje], visibles)[0] if del_viaje else None
+    zonas = [z for z in unidas if ganadas.get(z) or z == del_viaje]
+    zona = vestuario_web.unificar([zona], visibles)[0] if zona else None   # a link to the old zone lands on the place
     zona = zona if zona in zonas else (zonas[0] if zonas else None)
     cara = {"foto": perfil.urls_foto(db, [usuario.id]).get(usuario.id), "reloj": usuario.id in tubo.con_reloj(db, [usuario.id])}
-    chips = [{"id": z, "nombre": datos_viaje.cargar(z, idioma)["corto"]} for z in zonas]
+    chips = [{"id": z, "nombre": vestuario_web.nombre_corto(z, idioma)} for z in zonas]
     if zona is None:
         return {"zona": None, "zonas": [], "cosas": [], "viste": [], "cuenta": "", "completo": False, "lleva": _lleva(request, []), **cara}
     cat, pais = datos_viaje.vestuario(zona), datos_viaje.cargar(zona, idioma)
     lugares = {p["id"]: p["nombre"] for r in pais["rutas"] + pais["grupo"] for p in r["paradas"]}
     ganada = {c["cosa"]: c for c in ganadas.get(zona, [])}
-    viste = motor.puesto(list(ganadas.get(zona, [])), vestuario_web.elecciones_de(db, [usuario.id], [zona]).get((usuario.id, zona)))
-    nombre = {c: i18n.t(f"viaje.cosa.{c}", idioma) for c in cat["cosas"]}
+    coleccion, elecciones = vestuario_web.elecciones_y_coleccion(db, usuario.id, zona)
+    viste = motor.puesto(coleccion, elecciones)
+    cosas_cat = {cosa: (c, cat["lugares"][c["lugar"]], lugares) for cosa, c in cat["cosas"].items()}
+    vieja = vestuario_web.vieja_de(zona)
+    if vieja:   # what was won in the old zone joins the list after the new zone's own garments (what was not won can no longer be won)
+        cat_viejo, pais_viejo = datos_viaje.vestuario(vieja), datos_viaje.cargar(vieja, idioma)
+        lugares_viejo = {p["id"]: p["nombre"] for r in pais_viejo["rutas"] + pais_viejo["grupo"] for p in r["paradas"]}
+        cosas_cat.update({cosa: (cat_viejo["cosas"][cosa], cat_viejo["lugares"][cat_viejo["cosas"][cosa]["lugar"]], lugares_viejo)
+                          for cosa in ganada if cosa not in cat["cosas"] and cosa in cat_viejo["cosas"]})
+    nombre = {c: i18n.t(f"viaje.cosa.{c}", idioma) for c in cosas_cat}
     falta = en_viaje.get("falta") if en_viaje.get("estado") == "en_camino" and del_viaje == zona else None
     cosas = []
-    for cosa, c in sorted(cat["cosas"].items(), key=lambda kv: kv[1]["orden"]):
-        lugar = lugares.get(c["lugar"], "")
+    propias = sorted((x for x in cosas_cat.items() if x[0] in cat["cosas"]), key=lambda kv: kv[1][0]["orden"])
+    heredadas = sorted((x for x in cosas_cat.items() if x[0] not in cat["cosas"]), key=lambda kv: kv[1][0]["orden"])
+    for cosa, (c, sitio, sus_lugares) in [*propias, *heredadas]:
+        lugar = sus_lugares.get(c["lugar"], "")
         sellos = motor_premios.puntos_para(zona).get(c["lugar"]) if zona in viajes_orden.TRIPS else None   # by number of stamps: no place
         x = {"id": cosa, "nombre": nombre[cosa], "ranura": c["ranura"], "lugar": lugar,
              "estado": "candado" if cosa not in ganada else "puesta" if cosa in viste else "guardada",
-             "dato": cat["lugares"][c["lugar"]]["dato_en" if idioma == "en" else "dato"]}
+             "dato": sitio["dato_en" if idioma == "en" else "dato"]}
         if cosa in ganada:
             if ganada[cosa]["fecha"] is not None:
                 x["fecha"] = _fecha(request, ganada[cosa]["fecha"])
@@ -124,14 +152,14 @@ def armar(db, request: Request, usuario, zona: str | None) -> dict:
             x["gana"] = _t(request, "monito.gana_sellos", n=sellos) if sellos else _t(request, "monito.gana", lugar=lugar)
             if falta and falta["lugar"] == lugar and not any("falta" in y for y in cosas):   # solo el siguiente lugar de la ruta en curso
                 x["falta"] = _t(request, "monito.falta", km=_num(falta["km"]))
-        en_ranura = [o for o in viste if o != cosa and cat["cosas"][o]["ranura"] == c["ranura"]]
+        en_ranura = [o for o in viste if o != cosa and cosas_cat[o][0]["ranura"] == c["ranura"]]
         if x["estado"] == "guardada" and en_ranura and c["sobre"] is None:   # putting it on takes the other one off: say which
             x["sustituye"] = _t(request, "monito.sustituye", cosa=nombre[en_ranura[0]])
         if c["sobre"] is not None:
             x["mejora_de"] = _t(request, "monito.mejora_de", cosa=nombre[c["sobre"]].lower())
         cosas.append(x)
     return {"zona": zona, "titulo": pais["nombre"], "zonas": chips, "viste": viste,
-            "cuenta": _t(request, "monito.cuenta", n=len(ganada), m=len(cat["cosas"])), "completo": len(ganada) == len(cat["cosas"]),
+            "cuenta": _t(request, "monito.cuenta", n=len(ganada), m=len(cosas_cat)), "completo": set(cat["cosas"]) <= set(ganada),
             "lleva": _lleva(request, [nombre[c].lower() for c in viste]), "cosas": cosas, **_premios(request, db, usuario, zona, pais["corto"]), **cara}
 
 
@@ -151,8 +179,9 @@ def poner(request: Request, form=Depends(formulario), usuario=Depends(actual), d
         return JSONResponse({"error": "Entra primero."}, status_code=401, headers=_SIN_CACHE)
     zona, ranura, cosa = str(form.get("zona") or ""), str(form.get("ranura") or ""), str(form.get("cosa") or "") or None
     malo = JSONResponse({"error": "cosa"}, status_code=400, headers=_SIN_CACHE)
-    if zona not in premios_web.zonas() or ranura not in {c["ranura"] for c in datos_viaje.vestuario(zona)["cosas"].values()}:
+    if zona not in premios_web.zonas() or ranura not in RANURAS:
         return malo
+    zona = vestuario_web.unificada(db, usuario.id, zona)   # a form that still names the old zone lands on the place
     ganadas = vestuario_web.coleccion_de(db, usuario.id, zona)
     ultima = motor.ultima_de(ganadas).get(ranura)
     if ultima is None or (cosa is not None and not any(c["cosa"] == cosa and c["ranura"] == ranura and c["sobre"] is None for c in ganadas)):
@@ -172,7 +201,8 @@ def elegir_baile(request: Request, form=Depends(formulario), usuario=Depends(act
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401, headers=_SIN_CACHE)
     zona, nivel = str(form.get("zona") or ""), str(form.get("nivel") or "")
-    if zona not in premios_web.zonas() or nivel not in ("1", "2", "3") or f"baile{nivel}" not in premios_web.ganados_de(db, usuario.id, zona):
+    zona = vestuario_web.unificada(db, usuario.id, zona)
+    if zona not in premios_web.zonas() or nivel not in ("1", "2", "3") or f"baile{nivel}" not in _ganados(db, usuario.id, zona):
         return JSONResponse({"error": "baile"}, status_code=400, headers=_SIN_CACHE)
     fila = db.scalar(sa.select(VestuarioPuesto).where(VestuarioPuesto.usuario_id == usuario.id, VestuarioPuesto.zona == zona, VestuarioPuesto.ranura == RANURA_BAILE))
     if fila is None:
@@ -192,7 +222,8 @@ def elegir_mascota(request: Request, form=Depends(formulario), usuario=Depends(a
     zona, opcion = str(form.get("zona") or ""), str(form.get("opcion") or "")
     if zona not in premios_web.zonas():
         return JSONResponse({"error": "zona"}, status_code=400, headers=_SIN_CACHE)
-    premio = premios_web.ganados_de(db, usuario.id, zona).get("mascota")
+    zona = vestuario_web.unificada(db, usuario.id, zona)
+    premio = _ganados(db, usuario.id, zona).get("mascota")
     cambio = 0
     if premio is not None and opcion in motor_premios.MASCOTAS[zona]:
         cambio = db.execute(sa.update(Premio).where(Premio.id == premio.id, Premio.eleccion.is_(None)).values(eleccion=opcion)).rowcount

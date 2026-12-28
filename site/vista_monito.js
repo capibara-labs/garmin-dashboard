@@ -248,6 +248,11 @@ const MONITO = (() => {
           h("div", { class: "mm-cuenta" }, chico, h("div", { class: "mm-num" }, cuenta, completo), h("span", { class: "mm-zona" }, d.titulo)),
           h("div", { class: "mm-frase", "aria-live": "polite" }, frase, acc)),
         premios, lista));
+    const chipElegido = [...chips.children].find((c) => c.getAttribute("aria-selected") === "true");
+    if (chipElegido) {   // the chosen one in view
+      const sobra = chips.clientWidth - chipElegido.offsetWidth;
+      chips.scrollLeft = chipElegido.offsetLeft - sobra / 2;
+    }
     figura(!elegida);
     const x = elegida && d.cosas.find((c) => c.id === elegida);
     if (x) toca(x, lista.querySelector(`.mm-fila[data-id="${elegida}"]`));

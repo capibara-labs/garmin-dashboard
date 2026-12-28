@@ -23,30 +23,119 @@ def elecciones_de(db: Session, uids, zonas) -> dict:
     return out
 
 
-def _puestos(db: Session, uids, zonas, elecciones: dict | None = None) -> dict:
-    """{(uid, zona): ([ids de cosa], ¿tiene todas las de la zona?)} de lo que lleva cada persona en cada zona; una consulta de lo ganado y otra de
-    lo elegido (solo si hay algo ganado). Solo las que llevan algo. `elecciones` {(uid, zona): {ranura: {cosa, ultima}}} reemplaza la lectura."""
-    de_lugares = [z for z in zonas if z not in orden.TRIPS]
-    filas = [(uid, pais, lugar, fecha) for uid, cruzados in lecturas.lugares_cruzados(db, uids).items() for pais, lugar, fecha in cruzados
-             if pais in de_lugares] if de_lugares else []
-    por: dict[tuple, list] = {}
-    for uid, zona, lugar, fecha in filas:
-        por.setdefault((uid, zona), []).append((lugar, fecha))
+def vieja_de(zona: str) -> str | None:
+    """The old zone whose garments join the collection of `zona` (an ordered trip that replaces it), or None."""
+    return orden.replaced(zona) if zona in orden.TRIPS else None
+
+
+def nombre_corto(zona: str, idioma: str) -> str:
+    """The short name of the place: an ordered trip that replaces an old zone keeps the old short name («Yucatán», «Holanda», «Camino de Santiago»)."""
+    from viaje import cargar   # lazy: the package imports this module's siblings
+    return cargar(vieja_de(zona) or zona, idioma)["corto"]
+
+
+def unificar(zonas, visibles) -> list[str]:
+    """`zonas` with every old zone replaced by the ordered trip that takes its place when the person sees it (`visibles`): one entry per place,
+    in the order of the first appearance. An old zone whose trip is not seen stays as it is."""
+    sustitutas = {orden.replaced(z): z for z in visibles if orden.replaced(z)}
+    return list(dict.fromkeys(sustitutas.get(z, z) for z in zonas))
+
+
+def unificada(db: Session, uid: int, zona: str) -> str:
+    """`zona`, or the ordered trip that replaces it when the person sees that trip (a link or a form that still names the old zone lands on the place)."""
+    from . import viajes_en_orden   # lazy: it imports the models
+    nueva = orden.replacement(zona)
+    return nueva if nueva is not None and nueva not in viajes_en_orden.zonas_ocultas(db, uid) else zona
+
+
+def _fusionar(propia: list, vieja: list) -> list:
+    """The collection of an ordered trip plus what was won in the zone it replaces: the old garments are added (an id in both is one garment, the new
+    zone's entry with the oldest day), oldest first like `coleccion`; a tie puts the new zone's own first. An entry that comes only from the
+    old zone says `viejo: True`."""
+    por_cosa = {c["cosa"]: dict(c) for c in propia}
+    for c in vieja:
+        if c["cosa"] not in por_cosa:
+            por_cosa[c["cosa"]] = dict(c, viejo=True)
+            continue
+        fechas = [f for f in (por_cosa[c["cosa"]]["fecha"], c["fecha"]) if f is not None]
+        por_cosa[c["cosa"]]["fecha"] = min(fechas) if fechas else None
+    return sorted(por_cosa.values(), key=lambda c: (c["fecha"] is None, c["fecha"] or 0, 1 if c.get("viejo") else 0))
+
+
+def _validas(eleccion: dict | None, propia: list, total: list) -> dict:
+    """The choices of one zone that still stand, in the terms of the merged collection: `ultima` must be the zone's own newest of the slot (what it was
+    when chosen) or the merged one, and it is rewritten as the merged newest."""
+    propias, totales = v.ultima_de(propia), v.ultima_de(total)
+    return {r: {"cosa": e["cosa"], "ultima": totales[r]} for r, e in (eleccion or {}).items()
+            if isinstance(e, dict) and r in totales and e.get("ultima") in (propias.get(r), totales[r])}
+
+
+def _colecciones(db: Session, uids, zonas) -> tuple[dict, dict]:
+    """({(uid, zona): [entries]}, {(uid, zona): (own, old)}): what each person won in each of `zonas`, oldest first (by place passed, or by clothing
+    prizes in an ordered trip, which also takes in what was won in the zone it replaces: `_fusionar`) and, for such a trip, the two parts before
+    merging. Two queries (places passed, clothing prizes)."""
+    zonas = list(zonas)
+    de_lugares = {z for z in zonas if z not in orden.TRIPS} | {x for z in zonas if (x := vieja_de(z))}
     de_numero = [z for z in zonas if z in orden.TRIPS]
+    lugares: dict[tuple, list] = {}
+    if de_lugares:
+        for uid, cruzados in lecturas.lugares_cruzados(db, uids).items():
+            for pais, lugar, fecha in cruzados:
+                if pais in de_lugares:
+                    lugares.setdefault((uid, pais), []).append((lugar, fecha))
+    ropa: dict[tuple, list] = {}
     if de_numero:   # an ordered trip: the clothes are the clothing prizes won by number of stamps (never deleted), dated the day they were won
         for uid, zona, clave, fecha in db.execute(sa.select(Premio.usuario_id, Premio.zona, Premio.clave, Premio.fecha).where(
                 Premio.usuario_id.in_(uids), Premio.zona.in_(de_numero), Premio.clave.in_(motor_premios.ROPA))):
-            por.setdefault((uid, zona), []).append((clave, fecha))
-    if not por:
+            ropa.setdefault((uid, zona), []).append((clave, fecha))
+    out, partes = {}, {}
+    for uid in uids:
+        for zona in zonas:
+            if zona not in orden.TRIPS:
+                out[(uid, zona)] = v.coleccion(zona, lugares.get((uid, zona), []))
+                continue
+            propia, vieja = v.coleccion(zona, ropa.get((uid, zona), [])), []
+            if vieja_de(zona):
+                vieja = v.coleccion(vieja_de(zona), lugares.get((uid, vieja_de(zona)), []))
+                partes[(uid, zona)] = (propia, vieja)
+            out[(uid, zona)] = _fusionar(propia, vieja) if vieja else propia
+    return out, partes
+
+
+def _elecciones_unidas(elecciones: dict, uid: int, zona: str, coleccion: list, partes: dict) -> dict | None:
+    """The choices that apply to `zona`: its own and, for the slots with none, the ones made in the old zone it replaces (see `_validas`)."""
+    if (uid, zona) not in partes:
+        return elecciones.get((uid, zona))
+    propia, vieja = partes[(uid, zona)]
+    out = _validas(elecciones.get((uid, zona)), propia, coleccion)
+    for ranura, e in _validas(elecciones.get((uid, vieja_de(zona))), vieja, coleccion).items():
+        out.setdefault(ranura, e)
+    return out
+
+
+def elecciones_y_coleccion(db: Session, uid: int, zona: str) -> tuple[list, dict | None]:
+    """(collection, choices that apply) of one person in `zona`, both ready for `dashboard.vestuario.puesto`: three queries at most."""
+    colecciones, partes = _colecciones(db, [uid], [zona])
+    coleccion = colecciones[(uid, zona)]
+    todas = elecciones_de(db, [uid], [zona, *([vieja_de(zona)] if vieja_de(zona) else [])])
+    return coleccion, _elecciones_unidas(todas, uid, zona, coleccion, partes)
+
+
+def _puestos(db: Session, uids, zonas, elecciones: dict | None = None) -> dict:
+    """{(uid, zona): ([ids de cosa], ¿tiene todas las de la zona?)} de lo que lleva cada persona en cada zona; una consulta de lo ganado y otra de
+    lo elegido (solo si hay algo ganado). Solo las que llevan algo. `elecciones` {(uid, zona): {ranura: {cosa, ultima}}} reemplaza la lectura."""
+    colecciones, partes = _colecciones(db, uids, zonas)
+    if not any(colecciones.values()):
         return {}
     if elecciones is None:
-        elecciones = elecciones_de(db, uids, zonas)
+        elecciones = elecciones_de(db, uids, [*zonas, *(x for z in zonas if (x := vieja_de(z)))])
     salida = {}
-    for (uid, zona), lugares in por.items():
-        ganadas = v.coleccion(zona, lugares)
-        puesto = v.puesto(ganadas, elecciones.get((uid, zona)))
+    for (uid, zona), ganadas in colecciones.items():
+        if not ganadas:
+            continue
+        puesto = v.puesto(ganadas, _elecciones_unidas(elecciones, uid, zona, ganadas, partes))
         if puesto:
-            salida[(uid, zona)] = (puesto, len(ganadas) == len(catalogo(zona)["cosas"]))
+            salida[(uid, zona)] = (puesto, set(catalogo(zona)["cosas"]) <= {c["cosa"] for c in ganadas})
     return salida
 
 
@@ -77,31 +166,16 @@ def de_zonas_completo(db: Session, uid: int, zonas) -> tuple[dict[str, list[str]
 
 def coleccion_de(db: Session, uid: int, zona: str) -> list:
     """What the person won in `zona`, oldest first (`dashboard.vestuario.coleccion`): by place passed, or, in an ordered trip, by the clothing prizes
-    won by number of stamps. One query."""
-    if zona in orden.TRIPS:
-        filas = db.execute(sa.select(Premio.clave, Premio.fecha).where(Premio.usuario_id == uid, Premio.zona == zona,
-                                                                         Premio.clave.in_(motor_premios.ROPA))).all()
-        return v.coleccion_por_numero(zona, [tuple(x) for x in filas])
-    filas = [(lugar, fecha) for pais, lugar, fecha in lecturas.lugares_cruzados(db, [uid])[uid] if pais == zona]
-    return v.coleccion(zona, [tuple(x) for x in filas])
+    won by number of stamps plus what they won in the zone it replaces (`_fusionar`). Two queries."""
+    return _colecciones(db, [uid], [zona])[0][(uid, zona)]
 
 
 def colecciones_de(db: Session, uid: int, zonas) -> dict[str, list]:
     """What the person won in each of `zonas`, oldest first, with the day (`coleccion_de` for several zones): {zona: [{cosa, lugar, ranura, sobre, fecha}]}.
     Two queries (places passed, clothing prizes); it feeds «Así ibas» of the passport, the outfit on the day of a stamp."""
     zonas = list(zonas)
-    de_lugares = [z for z in zonas if z not in orden.TRIPS]
-    por: dict[str, list] = {z: [] for z in zonas}
-    if de_lugares:
-        for zona, lugar, fecha in lecturas.lugares_cruzados(db, [uid])[uid]:
-            if zona in de_lugares:
-                por[zona].append((lugar, fecha))
-    de_numero = [z for z in zonas if z in orden.TRIPS]
-    if de_numero:
-        for zona, clave, fecha in db.execute(sa.select(Premio.zona, Premio.clave, Premio.fecha).where(
-                Premio.usuario_id == uid, Premio.zona.in_(de_numero), Premio.clave.in_(motor_premios.ROPA))):
-            por[zona].append((clave, fecha))
-    return {z: v.coleccion(z, lugares) for z, lugares in por.items()}
+    por = _colecciones(db, [uid], zonas)[0]
+    return {z: por[(uid, z)] for z in zonas}
 
 
 def puesto_el_dia(coleccion: list, dia) -> list[str]:

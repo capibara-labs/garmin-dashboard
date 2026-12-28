@@ -50,11 +50,15 @@ def _zonas(db, usuario, idioma: str) -> tuple[list[dict], str | None]:
     if visibles:   # its clothes come from the prizes won by number of stamps, not from places passed
         ganadas |= set(db.scalars(sa.select(Premio.zona).where(Premio.usuario_id == usuario.id, Premio.zona.in_(visibles),
                                                                Premio.clave.in_(motor_premios.ROPA)).distinct()))
-    ids = [z for z in (*datos_viaje.PAISES, *visibles) if z in ganadas or z == personal or z in de_grupo]
+    sustitutas = {orden.replaced(z): z for z in visibles if orden.replaced(z)}
+    ganadas |= {sustitutas[z] for z in ganadas if z in sustitutas}   # what was won in an old zone shows in the ordered trip that replaces it
+    personal = sustitutas.get(personal, personal)
+    de_grupo = [sustitutas.get(z, z) for z in de_grupo]
+    ids = vestuario_web.unificar((z for z in (*datos_viaje.PAISES, *visibles) if z in ganadas or z == personal or z in de_grupo), visibles)
     viste = vestuario_web.de_zonas(db, usuario.id, ids) if ids else {}
     dibujadas = _dibujadas()   # never send a piece the package cannot draw (the page would skip it, but the data must be valid on its own)
     viste = {z: [c for c in cosas if c in dibujadas] for z, cosas in viste.items()}
-    zonas = [{"id": z, "nombre": datos_viaje.cargar(z, idioma)["corto"], "viste": viste.get(z, [])} for z in ids]
+    zonas = [{"id": z, "nombre": vestuario_web.nombre_corto(z, idioma), "viste": viste.get(z, [])} for z in ids]
     inicial = next((z for z in [personal, *de_grupo] if z in ids), ids[0] if ids else None)
     return zonas, inicial
 
