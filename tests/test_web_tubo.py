@@ -216,24 +216,6 @@ def test_regla_de_oro_por_el_tubo(ctx, carpeta):
 
 # --- estado del repo ---
 
-def test_banner_de_repo_atrasado(ctx):
-    uid = usuario_amigo(ctx, repo_id=777)
-    with ctx.sesiones() as db:
-        u = db.get(Usuario, uid)
-        assert calculo.estado_repo(db, u, ahora())["texto"].startswith("Tu repo todavía no ha mandado datos")
-        db.add(Subida(usuario_id=uid, fecha=ahora() - timedelta(hours=30), ok=True))
-        db.commit()
-        e = calculo.estado_repo(db, u, ahora())
-        assert "30 h" in e["texto"] and e["ligas"][0]["url"] == "https://github.com/amigo/garmin-prueba/actions"
-        d = {"ui": {"repo_estado": e}}
-        assert [p for p in validar.problemas({**d, **{k: {} for k in validar.OBLIGATORIAS if k != "ui"}}) if "URL" in p] == []
-        db.add(Subida(usuario_id=uid, fecha=ahora() - timedelta(hours=2), ok=True))
-        db.commit()
-        assert calculo.estado_repo(db, u, ahora()) is None
-        u.repo_id = None
-        assert calculo.estado_repo(db, u, ahora()) is None
-
-
 def test_validar_no_deja_pasar_otras_urls_en_repo_estado():
     base = {k: {} for k in validar.OBLIGATORIAS}
     malo = {**base, "ui": {"repo_estado": {"ligas": [{"url": "https://evil.example/x"}]}}}

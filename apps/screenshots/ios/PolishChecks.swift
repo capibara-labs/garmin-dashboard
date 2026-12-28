@@ -74,7 +74,8 @@ final class PolishChecks: XCTestCase {
         for round in 1...2 {
             let out = launch(path: "/salir")   // signed in: the page with the sign-out button; not signed in: the entry screen
             let leave = out.webViews.buttons.matching(NSPredicate(format: "label == 'Sign out'")).firstMatch
-            if leave.waitForExistence(timeout: 10) { leave.tap() }
+            if leave.waitForExistence(timeout: 10) { Thread.sleep(forTimeInterval: 1); leave.tap() }
+        if !out.buttons["entry.email"].waitForExistence(timeout: 8), leave.exists { leave.tap() }   // a tap while it was still loading is lost
             XCTAssertTrue(out.buttons["entry.email"].waitForExistence(timeout: 20))
             out.terminate()
             let app = launch(extra: ["-sources.was_connected", "YES"])
@@ -109,7 +110,8 @@ final class PolishChecks: XCTestCase {
         try demo("/_demo/old-way")
         let out = launch(path: "/salir")
         let leave = out.webViews.buttons.matching(NSPredicate(format: "label == 'Sign out'")).firstMatch
-        if leave.waitForExistence(timeout: 10) { leave.tap() }
+        if leave.waitForExistence(timeout: 10) { Thread.sleep(forTimeInterval: 1); leave.tap() }
+        if !out.buttons["entry.email"].waitForExistence(timeout: 8), leave.exists { leave.tap() }   // a tap while it was still loading is lost
         XCTAssertTrue(out.buttons["entry.email"].waitForExistence(timeout: 20))
         out.terminate()
         var app = launch()

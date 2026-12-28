@@ -3,6 +3,7 @@
 {% block titulo %}{{ t("salir.titulo_pagina") }}{% endblock %}
 {% block contenido %}
 <h1 class="pag-t">{{ t("salir.titulo") }}</h1>
+{% if en_app %}<p>{{ t("sitio.salir.texto_app") }}</p>{% endif %}
 <form class="pila" method="post" action="/salir">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <div class="acciones">

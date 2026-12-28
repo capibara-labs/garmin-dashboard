@@ -206,6 +206,8 @@ def data_de(request: Request, db, usuario, atleta_id: int, pref: str = "") -> Re
             if propia:   # quiet warnings about missing watch data: the native apps only, never a coach
                 today = hora.hoy_de(request.app.state.reloj, {"timezone": salida["ui"].get("zona")})
                 salida = watch_warnings.apply(db, atleta.id, salida, today)
+        else:   # a browser says nothing about connecting a watch or leaving the old connection
+            salida = {**salida, "ui": {k: v for k, v in salida["ui"].items() if k not in ("tube_farewell", "tube_dialog")}}
         if propia:
             salida = {**salida, "ui": {**salida["ui"], **calculo.ui_modo(usuario, request.state.idioma, primer_inicio.tiene_plan(db, usuario))}}   # letra y ☰: fuera de la caché
         if es_admin(usuario, request.app.state.settings):

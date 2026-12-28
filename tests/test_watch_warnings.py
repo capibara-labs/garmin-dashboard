@@ -195,8 +195,8 @@ def test_site_paints_the_way_out_of_the_old_connection(web_ctx):
         result = pintar(answers, ["#hoy"], guion=setup + """
 const opened = []; const make = DS.dialogo;
 DS.dialogo = (o) => { const d = make(o); d.showModal = () => opened.push(d.textContent); return d; };
-$('app').dataset.csrf = 'c'; tubeDialogShown = null; renderHoy(datos); renderHoy(datos); await asentar(40);
-return { opened, page: $("vista-hoy").textContent };""")
+$('app').dataset.csrf = 'c'; tubeDialogShown = null; pintarFormaVieja(); pintarFormaVieja(); await asentar(40);
+return { opened, page: $("repo-estado").textContent };""")
         assert result["errores"] == [], "\n".join(result["errores"])[:3000]
         return result["guion"]
 

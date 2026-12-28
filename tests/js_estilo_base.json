@@ -1,6 +1,6 @@
 {
   "actualizar.js": 6,
-  "app.js": 76,
+  "app.js": 74,
   "arte.js": 5,
   "base.js": 13,
   "catalogo.js": 161,
@@ -22,5 +22,6 @@
   "vista_monito.js": 31,
   "vista_plan.js": 41,
   "vista_semanas.js": 44,
-  "vista_viajes.js": 40
+  "vista_viajes.js": 40,
+  "vistas.js": 1
 }

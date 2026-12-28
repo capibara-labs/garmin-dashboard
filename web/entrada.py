@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse
 
 from dashboard import i18n
 
-from . import auth, demo_mundo, oauth, onboarding, registro_nuevo, reglas_uso
+from . import app_nativa, auth, demo_mundo, oauth, onboarding, registro_nuevo, reglas_uso
 from .deps import actual, formulario, get_db, idioma_de_pagina, pagina_suspendida, poner_sesion, render
 from .modelos import Invitacion, Usuario
 from .privacidad import VERSION_AVISO
@@ -183,7 +183,7 @@ def cambiar_idioma(request: Request, form=Depends(formulario), usuario=Depends(a
 
 @router.get("/salir")
 def salir_form(request: Request):
-    return render(request, "salir.html")
+    return render(request, "salir.html", en_app=app_nativa.es_app(request))
 
 @router.post("/salir")
 def salir(request: Request, form=Depends(formulario), db=Depends(get_db)):

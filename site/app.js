@@ -509,7 +509,7 @@ function avisoCopiaGithub() {
     const res = await accion(null, send, { clave: key });
     if (!res.ok) return;
     delete ui().tube_farewell;
-    repintarVistas();
+    pintarFormaVieja();
   };
   const mine = Boolean(app.dataset.csrf);
   const deleted = { texto: farewell.borrada, onclick: dismiss("/copia-github/listo", "copia-github-listo") };
@@ -531,8 +531,8 @@ function avisoFormaVieja() {
   }
   if (tubeDialogShown === step.paso || document.querySelector("dialog[open]")) return null;
   tubeDialogShown = step.paso;
-  const send = (url) => () => fetchRed(url, { method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ csrf: app.dataset.csrf }) });
+  const headers = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
+  const send = (url) => () => fetchRed(url, { method: "POST", headers, body: new URLSearchParams({ csrf: app.dataset.csrf }) });
   const guide = () => { location.href = "/copia-github"; };
   let answered = false;
   const yes = async () => {
@@ -542,7 +542,8 @@ function avisoFormaVieja() {
     if (res.ok) { dialog.close(); guide(); } else answered = false;
   };
   const dialog = DS.dialogo({ titulo: step.titulo, cuerpo: [h("p", {}, step.texto),
-    h("div", { class: "botones" }, DS.boton(step.si, { onclick: yes }), DS.boton(step.no, { variante: "sec", onclick: () => dialog.close() }))] });
+    h("div", { class: "botones" }, DS.boton(step.si, { onclick: yes }),
+      DS.boton(step.no, { variante: "sec", onclick: () => dialog.close() }))] });
   dialog.addEventListener("close", () => {
     dialog.remove();
     if (answered) return;
@@ -552,6 +553,14 @@ function avisoFormaVieja() {
   document.body.append(dialog);
   dialog.showModal();
   return null;
+}
+
+/** Both notices about the old connection, in the strip above every screen (the app opens on Viajes, not on Hoy). Apps only: Python does
+ *  not send them to a browser. */
+function pintarFormaVieja() {
+  const strip = $("repo-estado"), notices = deCoach() ? [] : [avisoFormaVieja(), avisoCopiaGithub()].filter(Boolean);
+  strip.hidden = !notices.length;
+  strip.replaceChildren(...notices);
 }
 
 /** Cuántas barras encendidas vio ya este teléfono de esa cuenta (null: nunca, o sin almacenamiento). */
@@ -566,6 +575,7 @@ function guardarBarrasVistas(llave, n) {
  *  sitio es recordar cuántas se vieron: las nuevas se encienden una vez, y con 5 de 5 brincan y la tarjeta se va, solo si aquí se
  *  había visto incompleta (con «reducir movimiento» ya no sale). «Saltar» y «No tengo Garmin» vuelven a pedir data.json. */
 function tarjetaPasos(b) {
+  if (b.vista === "reloj" && !ui().app) return null;   // a browser never talks about connecting a watch
   const { vista, hechos: n, llave } = b, total = b.total || 5, antes = barrasVistas(llave), completa = vista === "completa";
   if (completa) {
     if (antes === null || antes >= n) return null;
@@ -575,12 +585,11 @@ function tarjetaPasos(b) {
   const post = (url, extra = {}) => fetchRed(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ csrf, ...extra }) });
   let ranura = null;   // the card itself: «No tengo reloj» / «Saltar» take it off the screen at once, before the data comes back
-  const saltar = (texto, confirmacion = null) => {
+  const saltar = (texto) => {
     if (!csrf) return null;
     const boton = DS.boton(texto, { variante: "texto", onclick: async () => {
       if (ranura) ranura.classList.add("cerrada");
       const res = await accion(boton, () => post(b.ocultar, { id: paso.saltar, huella: "0" }));
-      if (res.ok && confirmacion) avisarAccion(T(confirmacion));   // the card leaves: say why, so it does not look like a loss
       if (res.ok) await recargarDatos();
       else if (ranura) ranura.classList.remove("cerrada");   // it could not be saved: the card stays
     } });
@@ -602,15 +611,11 @@ function tarjetaPasos(b) {
       acciones: [DS.boton(T("sitio.pi.conectar"), { href: paso.url }), csrf ? DS.boton(T("sitio.pi.liga"), { variante: "sec", onclick: mandar }) : null,
         saltar(T("sitio.pi.sin_garmin"))].filter(Boolean) });
   } else if (vista === "reloj") {
-    // Python decides the step; inside the Android app (ui.app + the bridge) it opens the native screen, anywhere else it is only a line of text.
-    const enApp = !!ui().app, puente = !!(window.AhiApp && window.AhiApp.conectarReloj);
-    const abrir = () => { try { window.AhiApp.conectarReloj(); } catch (e) { /* sin puente: nada */ } };
-    // on the web nothing can be connected: the step says to download the app, with the stores that are public
-    const tiendas = enApp ? [] : (b.tiendas || []).map((s) => DS.boton(T(`sitio.pi.reloj_si_${s.id}`), { href: s.url }));
-    Object.assign(props, { cuenta: T("sitio.pi.cuenta", { n, total }), titulo: T(enApp ? "sitio.pi.reloj_t" : "sitio.pi.reloj_web_t"),
-      texto: T(enApp && puente ? "sitio.pi.reloj_x" : enApp ? "sitio.pi.reloj_vieja" : "sitio.pi.reloj_web"),
-      acciones: [enApp && puente ? DS.boton(T("sitio.pi.reloj_b"), { onclick: abrir }) : null, ...tiendas,
-        saltar(T(enApp ? "sitio.pi.reloj_no" : "sitio.pi.reloj_sin"), enApp ? null : "sitio.pi.reloj_sin_listo")].filter(Boolean) });   // on the web «No tengo reloj» answers the question
+    // only inside the apps; one too old to have the bridge says to update it
+    const abrir = abrirReloj();
+    Object.assign(props, { cuenta: T("sitio.pi.cuenta", { n, total }), titulo: T("sitio.pi.reloj_t"),
+      texto: T(abrir ? "sitio.pi.reloj_x" : "sitio.pi.reloj_vieja"),
+      acciones: [abrir ? DS.boton(T("sitio.pi.reloj_b"), { onclick: abrir }) : null, saltar(T("sitio.pi.reloj_no"))].filter(Boolean) });
   } else if (vista === "historial") {
     const m = b.meses;   // historial por bloques de un mes: cuántos van (ausente en datos viejos)
     Object.assign(props, { titulo: T("sitio.pi.historial_t"), mientras: T("sitio.pi.mientras"),
@@ -949,8 +954,6 @@ function renderHoySinPlan(d) {
     saludoHoy(d),
     lineaPendiente(),
     avisoKeyRechazada(),
-    avisoFormaVieja(),
-    avisoCopiaGithub(),
     avisoReloj(),
     buildSleepCard(d),
     tarjetaMientras(),
@@ -992,8 +995,6 @@ function renderHoy(d) {
     saludoHoy(d),
     lineaPendiente(),
     avisoKeyRechazada(),
-    avisoFormaVieja(),
-    avisoCopiaGithub(),
     avisoReloj(),
     d.hoy.semaforo.repetir_semana
       ? avisoCerrable("repetir", { clase: "bad", simbolo: "✕", extra: "ancha", texto: [h("strong", {}, T("sitio.rep.t")), T("sitio.rep.d")] })

@@ -151,9 +151,9 @@ def bloqueos_extra(db, usuario, atleta, request) -> dict:
 def garmin_extra(request, db, usuario, atleta) -> dict:
     if atleta.id != usuario.id:   # un coach viendo a su atleta no ve ni toca su conexión
         return {}
-    tubo = bool(atleta.repo_id or atleta.gh_instalacion)   # deprecated: only who is still connected sees it, to disconnect
-    farewell = tube_farewell.state(db, atleta, request.app.state.reloj())
     in_app = app_nativa.es_app(request)
+    tubo = in_app and bool(atleta.repo_id or atleta.gh_instalacion)   # deprecated: only who is still connected sees it, in the app, to disconnect
+    farewell = tube_farewell.state(db, atleta, request.app.state.reloj()) if in_app else None
     missing = in_app and watch_warnings.something_missing(db, atleta.id, hora.hoy_de(request.app.state.reloj, crudo_de(db, atleta)))
     return {"tube_farewell": tube_farewell.GUIDE_URL if farewell else None, "fuentes_fila": in_app, "fuentes_dot": missing, "garmin": contexto_garmin(db, atleta, request.state.t, request.app.state.settings) if tubo else None,
             "garmin_aviso": request.query_params.get("garmin")}

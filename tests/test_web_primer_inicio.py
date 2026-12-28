@@ -184,7 +184,7 @@ def test_ajustes_con_app_instalada_sin_copia_muestra_la_seccion_retirada(web_ctx
     uid, cl = nuevo(web_ctx)
     con_tubo(web_ctx, uid)
     saltar(cl, "paso_reloj")
-    html = cl.get("/ajustes").text
+    html = cl.get("/ajustes", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text
     assert "ya no se usa" in html and 'href="/bienvenida"' not in html and "Conectar Garmin" not in html
 
 
@@ -252,7 +252,7 @@ def test_ajustes_solo_muestra_garmin_a_quien_sigue_conectado(web_ctx):
     poner_plan(web_ctx, uid)
 
     def seccion():
-        html = cl.get("/ajustes").text
+        html = cl.get("/ajustes", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text
         assert 'href="/bienvenida"' not in html and "Conectar Garmin" not in html
         return "garmin-caja" in html
 
@@ -264,7 +264,7 @@ def test_ajustes_solo_muestra_garmin_a_quien_sigue_conectado(web_ctx):
     con_tubo(web_ctx, uid)
     assert seccion()
     cambiar(web_ctx, uid, gh_instalacion=None, repo_id=5)
-    assert seccion() and "Desconectar Garmin" in cl.get("/ajustes").text
+    assert seccion() and "Desconectar Garmin" in cl.get("/ajustes", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text
 
 
 def test_sin_tubo_no_hay_barra_de_sincronizacion(web_ctx):

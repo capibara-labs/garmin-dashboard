@@ -57,7 +57,7 @@ def test_admin_page_says_when_it_can_be_deleted(web_ctx):
 
 def test_anyone_connected_can_disconnect_and_stops_counting(web_ctx):
     uid, cl = person(web_ctx, "sin-app@x.com", days_ago=1)   # connected the old way, without the GitHub App
-    page = cl.get("/ajustes").text
+    page = cl.get("/ajustes", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text
     assert 'name="g-desc"' in page and "/ajustes/garmin/desconectar" in page
     from ayudas import csrf_de
     cl.post("/ajustes/garmin/desconectar", data={"csrf": csrf_de(page)})

@@ -12,6 +12,7 @@ from web.github_app import GitHubApp
 from web.modelos import Cambio, DatoGarmin, Subida, Usuario
 
 NOW = HOY.replace(tzinfo=None)
+APP = {"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}
 
 
 class FakeGitHub:
@@ -26,6 +27,7 @@ class FakeGitHub:
 
 def connected(ctx, *, tube=True, error=None):
     uid, cl = listo(ctx)
+    cl.headers.update(APP)
     ctx.app.state.github_app = FakeGitHub(error)
     if tube:
         with ctx.sesiones() as db:
@@ -253,6 +255,7 @@ def step(cl):
 def linked_only(ctx):
     """Still on the tube, signed in, and no phone connected yet."""
     uid, cl = listo(ctx)
+    cl.headers.update(APP)
     ctx.app.state.github_app = FakeGitHub()
     with ctx.sesiones() as db:
         u = db.get(Usuario, uid)
@@ -308,3 +311,17 @@ def test_without_the_old_way_there_is_no_dialog(ctx):
     assert cl.post("/api/app/reloj-visto", headers=key).status_code == 200
     phone(cl, key)
     assert step(cl) is None
+
+
+def test_a_browser_never_hears_about_the_old_way(ctx):
+    uid, cl = linked_only(ctx)
+    web = {"User-Agent": "Mozilla/5.0 Chrome"}
+
+    def seen_on_the_web():
+        ui = cl.get("/data.json", headers=web).json()["ui"]
+        return "tube_dialog" in ui or "tube_farewell" in ui or ui["repo_estado"] or "garmin-viejo" in cl.get("/ajustes", headers=web).text
+
+    assert step(cl) == "conectar" and "garmin-viejo" in cl.get("/ajustes").text and not seen_on_the_web()
+    key = {"X-Ahi-Conexion": cl.post("/api/app/conexion").json()["conexion"]}
+    phone(cl, key)
+    assert step(cl) == "borrar" and reminder(cl) and not seen_on_the_web()

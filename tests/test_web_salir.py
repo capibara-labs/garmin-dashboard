@@ -182,3 +182,10 @@ def test_menu_salir_abre_dialogo_y_la_pagina_sigue_de_respaldo():
     assert (raiz / "web" / "plantillas" / "salir.html").exists()
     css = (raiz / "site" / "componentes.css").read_text(encoding="utf-8")
     assert ".dialogo.dialogo-version" in css and "max-height: 85vh" not in css   # the update dialog must not size itself with vh
+
+
+def test_signing_out_inside_the_app_says_the_watch_disconnects(ctx):
+    from ayudas import listo
+    _, cl = listo(ctx)
+    line = "se borra la conexión con tu reloj"
+    assert line in cl.get("/salir", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text and line not in cl.get("/salir").text

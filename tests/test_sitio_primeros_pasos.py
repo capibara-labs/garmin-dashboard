@@ -28,6 +28,7 @@ globalThis.fetch = async (url, o) => { posts.push([url, Object.fromEntries(o.bod
 globalThis.setTimeout = (f, ms) => timers.push([f, ms]);
 const avisos = []; avisarAccion = (texto, malo) => avisos.push([texto, !!malo]);
 const $ = () => ({ dataset: { csrf: "c" } }); const ui = () => ({ primer_inicio: PI, app: globalThis.EN_APP }); const recargarDatos = async () => { recargas++; };
+const abrirReloj = () => (window.AhiApp && window.AhiApp.conectarReloj ? () => window.AhiApp.conectarReloj() : null);
 Nodo.prototype.addEventListener = function (e, f) { (this.al = this.al || {})[e] = f; };
 Nodo.prototype.remove = function () { this.quitado = true; };
 const texto = (n) => n.texto !== undefined ? n.texto : (n.hijos || []).map(texto).join(" ");
@@ -80,12 +81,10 @@ def test_reloj_dentro_de_la_app_abre_la_pantalla_nativa():
     assert all(b[1] != "/garmin" for b in r["botones"])
 
 
-def test_reloj_fuera_de_la_app_solo_dice_que_la_descargues():
-    web = _reloj(False, False)
-    assert "sitio.pi.reloj_web_t" in web["texto"] and "sitio.pi.reloj_web" in web["texto"] and web["abierto"] == 0
-    assert "sitio.pi.reloj_t " not in web["texto"] + " "   # nothing can be connected on the web: the title says to download the app
-    assert [b[0] for b in web["botones"]][0] == "sitio.pi.reloj_sin"   # the web asks «¿Tienes un reloj?»; «No tengo reloj» answers no (marks the step done)
-    vieja = _reloj(True, False)   # inside the app but without the bridge (older app, iOS for now)
+def test_on_the_web_nothing_says_to_connect_a_watch():
+    b = barras("reloj", ["cuenta"], "reloj", ["plan", "grupo", "inbody"])
+    assert correr("PI = { con_fuente: false, barras: %s }; globalThis.EN_APP = false; console.log(JSON.stringify(tarjetaPrimerosPasos()));" % json.dumps(b)) is None
+    vieja = _reloj(True, False)   # inside the app but without the bridge (older app)
     assert "sitio.pi.reloj_vieja" in vieja["texto"] and vieja["botones"][0][0] == "sitio.pi.reloj_no"
 
 
@@ -167,7 +166,7 @@ const CELEBRA_HOY = { pintar: () => {} };
 const raiz = new Nodo("section"); raiz.replaceChildren = (...x) => { raiz.hijos = x; };
 let semIdx = null, semInicial = 0;
 const $ = () => raiz; const ui = () => ({ primer_inicio: { sin_actividad: %s } });
-const conViajes = () => false; const tarjetasViajeGrupo = () => []; const nada = () => null; const accionRegistrar = () => null; const tarjetaMientras = nada, tarjetaTuMes = nada, tarjetaActividades = nada, buildSleepCard = nada, saludoHoy = nada, lineaPendiente = nada, tarjetaViajeHoy = nada, recordatorioCorrida = nada, avisoKeyRechazada = nada, avisoCopiaGithub = nada, avisoFormaVieja = nada, avisoReloj = nada, avisoNoSumada = nada, avisoSugerirFcMax = nada, cuentaRegresiva = nada, botonRegistrar = nada, calendarioTocable = () => [], invitaciones = () => ({ arriba: null, abajo: null }), zonaBar = nada;
+const conViajes = () => false; const tarjetasViajeGrupo = () => []; const nada = () => null; const accionRegistrar = () => null; const tarjetaMientras = nada, tarjetaTuMes = nada, tarjetaActividades = nada, buildSleepCard = nada, saludoHoy = nada, lineaPendiente = nada, tarjetaViajeHoy = nada, recordatorioCorrida = nada, avisoKeyRechazada = nada, avisoReloj = nada, avisoNoSumada = nada, avisoSugerirFcMax = nada, cuentaRegresiva = nada, botonRegistrar = nada, calendarioTocable = () => [], invitaciones = () => ({ arriba: null, abajo: null }), zonaBar = nada;
 DS.tarjeta = (o) => o.titulo + (o.accion ? "+" : ""); DS.tiles = nada; DS.estadoVacio = nada;
 %s
 renderHoySinPlan({ semana_libre: { actividades: 0, } });
@@ -253,7 +252,7 @@ const $ = () => raiz; const ui = () => ({}); const semanasHoy = (d) => d.semanas
 const pieza = (n) => () => n;
 const bannerPausa = pieza(null);
 const bannerRegreso = pieza(null);
-const conViajes = () => false; const tarjetaMientras = pieza(null), tarjetaTuMes = pieza(null), tarjetaActividades = pieza(null), buildSleepCard = pieza(null), saludoHoy = pieza("saludo"), lineaPendiente = pieza(null), avisoKeyRechazada = pieza("key"), avisoCopiaGithub = pieza(null), avisoFormaVieja = pieza(null), avisoReloj = pieza(null), avisoNoSumada = pieza(null), avisoSugerirFcMax = pieza(null), avisoRetomar = pieza("retomar"), botonRegistrar = pieza("registrar"), recordatorioCorrida = pieza(null), tarjetaViajeHoy = pieza(null), tarjetasViajeGrupo = () => [],
+const conViajes = () => false; const tarjetaMientras = pieza(null), tarjetaTuMes = pieza(null), tarjetaActividades = pieza(null), buildSleepCard = pieza(null), saludoHoy = pieza("saludo"), lineaPendiente = pieza(null), avisoKeyRechazada = pieza("key"), avisoReloj = pieza(null), avisoNoSumada = pieza(null), avisoSugerirFcMax = pieza(null), avisoRetomar = pieza("retomar"), botonRegistrar = pieza("registrar"), recordatorioCorrida = pieza(null), tarjetaViajeHoy = pieza(null), tarjetasViajeGrupo = () => [],
   cuentaRegresiva = pieza("cuenta"), resumenSemanaPasada = pieza("pasada"), tarjetaTuSemana = pieza(null), tarjetaResultadoCarrera = pieza("carrera"), pintarSemana = pieza(null),
   invitaciones = () => ({ arriba: null, abajo: "invita" }), CELEBRA_HOY = { pintar: pieza(null) };
 const tarjetaPlanTerminado = (d) => (d.hoy.tarjeta.tipo === "plan_terminado" ? "terminado" : null);
@@ -320,14 +319,6 @@ def test_gancho_de_la_app_para_refrescar_datos():
     assert src.index("async function recargarDatos(") < src.index("window.AhiDatos")
 
 
-def test_on_the_web_the_watch_step_offers_the_public_stores():
-    b = barras("reloj", ["cuenta"], "reloj")
-    b["tiendas"] = [{"id": "ios", "url": "https://apps.apple.com/app/id1"}]
-    b["pasos"][1] = {"id": "reloj", "hecho": False, "url": None, "saltar": "paso_reloj"}
-    r = pintar(b)
-    assert ["sitio.pi.reloj_si_ios", "https://apps.apple.com/app/id1"] in r["botones"]
-
-
 def test_inked_stamps_are_tinted_so_they_read_against_the_hollow_slots():
     css = (SITE / "componentes.css").read_text(encoding="utf-8")
     assert ".pi-sellos g.ps > g > circle:first-child { fill: color-mix(in srgb, var(--accent)" in css
@@ -354,15 +345,3 @@ console.log(JSON.stringify([resumenHecha({ km: 5, minutos: 31 }), resumenHecha({
 }
 """ % fuente)
     assert r == ["sitio.hecha_sub|5 km|31", "sitio.hecha_sub_min||19", None]
-
-
-@pytest.mark.parametrize("ok,avisos", [(True, [["sitio.pi.reloj_sin_listo", False]]), (False, [["sitio.red.fallo", True]])])
-def test_no_tengo_reloj_confirma_con_un_aviso_que_quedo_guardado(ok, avisos):
-    b = barras("reloj", ["cuenta"], "reloj", ["plan", "grupo", "inbody"])
-    b["pasos"][1] = {"id": "reloj", "hecho": False, "url": None, "saltar": "paso_reloj"}
-    r = correr("""
-PI = { registrar: "/actividad/nueva", con_fuente: false, barras: %s }; globalThis.EN_APP = false;
-const c = tarjetaPrimerosPasos(), boton = botones(c).find((x) => texto(x) === "sitio.pi.reloj_sin");
-(async () => { await boton.al.click(); console.log(JSON.stringify({ avisos, posts })); })();
-""" % json.dumps(b), ok=ok)
-    assert r["avisos"] == avisos and len(r["posts"]) == 1

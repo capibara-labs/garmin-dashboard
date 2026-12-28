@@ -17,7 +17,7 @@ SITE = RAIZ / "site"
 def test_ajustes_trae_el_dialogo_con_la_copia(ctx, gh):
     cl, uid = sesion(ctx)
     con_ajustes(ctx, uid)
-    h = cl.get("/ajustes").text          # conectado a la manera vieja: sin instalación
+    h = cl.get("/ajustes", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text          # conectado a la manera vieja: sin instalación
     assert 'id="dlg-autorizar"' in h and 'data-abre="dlg-autorizar"' in h
     assert 'href="/conectar/github?para=ajustes"' in h          # sin JS, liga normal a GitHub
     assert "<strong>ana/ahilallevas-datos</strong>" in h and "<strong>Only select repositories</strong>" in h
@@ -25,13 +25,13 @@ def test_ajustes_trae_el_dialogo_con_la_copia(ctx, gh):
     with ctx.sesiones() as db:
         db.get(Usuario, uid).gh_instalacion = 55
         db.commit()
-    assert "dlg-autorizar" not in cl.get("/ajustes").text       # ya autorizada: sin diálogo
+    assert "dlg-autorizar" not in cl.get("/ajustes", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text       # ya autorizada: sin diálogo
 
 
 def test_sin_app_ajustes_sin_dialogo(ctx):
     cl, uid = sesion(ctx)
     con_ajustes(ctx, uid)
-    assert "dlg-autorizar" not in cl.get("/ajustes").text
+    assert "dlg-autorizar" not in cl.get("/ajustes", headers={"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}).text
 
 
 def test_ui_sync_repo_solo_la_propia_cuenta(ctx, gh):

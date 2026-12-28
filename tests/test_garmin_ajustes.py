@@ -3,9 +3,11 @@
 from web.modelos import Ajustes, Cambio, DatoGarmin, Subida, Usuario
 from ayudas import con_ajustes, csrf_de, empezar, sesion, volver
 
+APP = {"User-Agent": "x AhiLaLlevasApp/1.0 (ios)"}   # the old connection shows only inside the apps
+
 
 def desconectar(cl, **extra):
-    t = csrf_de(cl.get("/ajustes").text)
+    t = csrf_de(cl.get("/ajustes", headers=APP).text)
     return cl.post("/ajustes/garmin/desconectar", data={"csrf": t, **extra})
 
 
@@ -16,7 +18,7 @@ def test_sin_conexion_no_hay_seccion_garmin(ctx, gh):
         u = db.get(Usuario, uid)
         u.repo = u.repo_id = None
         db.commit()
-    h = cl.get("/ajustes").text
+    h = cl.get("/ajustes", headers=APP).text
     assert "garmin-caja" not in h and "Conectar Garmin" not in h and 'href="/bienvenida"' not in h and "Desconectar Garmin" not in h
 
 
@@ -26,14 +28,14 @@ def test_estado_con_app_y_sin_app(ctx, gh):
     with ctx.sesiones() as db:
         db.add(Subida(usuario_id=uid, ok=True))
         db.commit()
-    h = cl.get("/ajustes").text          # conectado con el código viejo: sin instalación
+    h = cl.get("/ajustes", headers=APP).text          # conectado con el código viejo: sin instalación
     assert "ya no se usa" in h and "garmin-viejo" in h
     assert "Autoriza una vez" in h and "/conectar/github?para=ajustes" in h and "Desconectar Garmin" in h   # anyone connected can leave the tube
     assert "última descarga hace un momento" in h
     with ctx.sesiones() as db:
         db.get(Usuario, uid).gh_instalacion = 55
         db.commit()
-    h = cl.get("/ajustes").text
+    h = cl.get("/ajustes", headers=APP).text
     assert "Desconectar Garmin" in h and "Volver a traer los últimos 30 días" in h and "Sí, desconectar" in h
     assert "Autoriza una vez" not in h
 
@@ -41,7 +43,7 @@ def test_estado_con_app_y_sin_app(ctx, gh):
 def test_sin_variables_de_la_app_solo_se_puede_desconectar(ctx):
     cl, uid = sesion(ctx)
     con_ajustes(ctx, uid)
-    h = cl.get("/ajustes").text
+    h = cl.get("/ajustes", headers=APP).text
     assert "Autoriza una vez" not in h and "Desconectar Garmin" in h and "Conectado" in h
 
 

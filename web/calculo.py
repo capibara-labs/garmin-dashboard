@@ -257,24 +257,6 @@ def huella(db: Session, usuario: Usuario, hoy_local: str, idioma: str = "es", aj
     return hashlib.sha256(json.dumps(partes, default=str).encode()).hexdigest()
 
 
-HORAS_SIN_SUBIR = 24
-LIGA_KEY = "https://connect.garmin.com/app/settings/personalApiToken"
-
-
-def estado_repo(db: Session, usuario: Usuario, ahora_utc: datetime, idioma: str = "es") -> dict | None:
-    """Aviso para quien tiene repo vinculado y lleva más de 24 h sin subir (o nunca ha subido). Nada si no está vinculado."""
-    if not usuario.repo_id:
-        return None
-    ultima = tubo.ultima_subida(db, usuario.id)
-    if ultima and ahora_utc - ultima < timedelta(hours=HORAS_SIN_SUBIR):
-        return None
-    cuando = (i18n.t("web.repo.nunca", idioma) if ultima is None else
-              i18n.t("web.repo.hace", idioma, h=int((ahora_utc - ultima).total_seconds() // 3600)))
-    return {"texto": i18n.t("web.repo.aviso", idioma, cuando=cuando),
-            "ligas": [{"texto": i18n.t("web.repo.actions", idioma), "url": f"https://github.com/{usuario.repo}/actions"},
-                      {"texto": i18n.t("web.repo.key", idioma), "url": LIGA_KEY}]}
-
-
 PREFIJABLES = ("/ajustes", "/historial", "/cuerpo", "/plan")   # rutas que existen también bajo /a/<id>
 
 
@@ -462,7 +444,7 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     if primera is not None:
         publica["hoy"] = [primera, *(celebra.get("hoy") or [])]
     salida = {**base, "celebraciones": publica,
-              "ui": {**base["ui"], "repo_estado": estado_repo(db, usuario, ahora_naive, base.get("idioma") or "es"),
+              "ui": {**base["ui"], "repo_estado": None,
                              "grupos": n_grupos, "coach": coach, "editar_manual": editar_manual(db, usuario, pref, editable, a_mano),
                              "actividades_url": f"{pref}/api/actividades",
                              "carrera_url": f"{pref}/actividad/carrera" if editable else None, "primer_inicio": primer_inicio.de(db, usuario, pref, editable, hechos),

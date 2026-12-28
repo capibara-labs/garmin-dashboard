@@ -236,7 +236,7 @@ function confirmarSalir(ev) {
       () => fetchRed("/salir", { method: "POST", credentials: "same-origin", body: new URLSearchParams({ csrf }) }));
     if (res.ok) location.assign("/");   // sin sesión carga la entrada, que avisa a la app nativa (sesionCerrada)
   } });
-  const d = grupoDialogo(T("sitio.salir.titulo"), [h("p", {}, T("sitio.salir.texto")), h("div", { class: "botones" },
+  const d = grupoDialogo(T("sitio.salir.titulo"), [h("p", {}, T(ui().app ? "sitio.salir.texto_app" : "sitio.salir.texto")), h("div", { class: "botones" },
     salir,
     DS.boton(T("sitio.ds.cancelar"), { variante: "sec", onclick: () => d.close() }))]);
 }
@@ -337,15 +337,7 @@ function pintarEncabezado() {
   const bc = $("barra-coach");
   bc.hidden = !u.coach;
   bc.replaceChildren(...(u.coach ? [DS.avisoCoach(u.coach)] : []));
-  // Aviso de repo atrasado (lo decide Python: ui.repo_estado = {texto, ligas}).
-  const re = $("repo-estado");
-  const est = u.repo_estado;
-  re.hidden = !est;
-  const avisoRepo = () => {
-    const ligas = (est.ligas || []).map((l) => h("a", { href: l.url, target: "_blank", rel: "noopener" }, `${l.texto} `));
-    return DS.aviso({ clase: "warn", simbolo: "!", texto: [est.texto, " ", ...ligas] });
-  };
-  re.replaceChildren(...(est ? [avisoRepo()] : []));
+  pintarFormaVieja();
   // Avisos de cambios del coach o de tu IA (data.avisos, solo en la web): ver y deshacer en el historial.
   const av = $("avisos-web");
   const lista = (datos && datos.avisos) || [];

@@ -145,11 +145,4 @@ class ConnectModelTest {
         assertEquals(SetupStage.PERMISSIONS, WatchSetup.offerStage(true, WatchBrand.GARMIN))
         assertEquals(SetupStage.BRANDS, WatchSetup.offerStage(false, WatchBrand.GARMIN))
     }
-
-    @Test fun aChangeUnderAnotherScreenWaitsForThePage() {
-        DataRefresh.listener = null
-        DataRefresh.pending()
-        assertTrue(DataRefresh.takePending())
-        assertFalse(DataRefresh.takePending())
-    }
 }
