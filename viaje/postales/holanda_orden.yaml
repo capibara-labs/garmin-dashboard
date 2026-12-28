@@ -1,0 +1,894 @@
+# Postcards of the ordered trip through the Netherlands (docs/PLAN_POSTALES_Y_RESUMEN.md, phase 5). The key is the place id.
+delft:
+  tipo: pueblo
+  nota:
+    es: Todo me quiere vender platitos azules.
+    en: Everyone here wants to sell me blue plates.
+  fotos:
+  - archivo: delft-1.jpg
+    titulo:
+      es: Azul y blanco
+      en: Blue and white
+    texto:
+      es: Delft es famosa por su cerámica azul y blanca. En la Iglesia Nueva, la de la torre alta, está la cripta de la familia real.
+      en: Delft is famous for its blue and white pottery. The New Church, the one with the tall tower, holds the royal family vault.
+    alt:
+      es: La torre de la Iglesia Nueva al fondo de la plaza de Delft, con cielo azul
+      en: The New Church tower at the end of the Delft market square under a blue sky
+    autor: Jan Geerling
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:0804_Delft,_Markt_with_Nieuwe_Kerk,_Delft_407.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Delft
+rotterdam:
+  tipo: pueblo
+  nota:
+    es: Aquí hasta las casas están de cabeza.
+    en: Even the houses stand tilted here.
+  fotos:
+  - archivo: rotterdam-1.jpg
+    titulo:
+      es: Casas en forma de cubo
+      en: Cube-shaped houses
+    texto:
+      es: El centro quedó casi destruido en la Segunda Guerra Mundial y se levantó con ideas nuevas. Las casas cubo de Piet Blom están inclinadas,
+        como apoyadas en una esquina.
+      en: The centre was almost destroyed in the Second World War and rebuilt with fresh ideas. Piet Blom’s cube houses are tilted, as if resting
+        on one corner.
+    alt:
+      es: Casas cubo amarillas y la torre Lápiz junto a un puerto con barcos
+      en: Yellow cube houses and the Pencil tower beside a harbour with boats
+    autor: W. Bulach
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:01_Rotterdam_-_Kubushaus.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Rotterdam
+  - https://en.wikipedia.org/wiki/Cube_house
+kinderdijk:
+  nota:
+    es: Conté 19 molinos junto al agua.
+    en: I counted 19 windmills by the water.
+  fotos:
+  - archivo: kinderdijk-1.jpg
+    titulo:
+      es: Molinos para no inundarse
+      en: Windmills against the water
+    texto:
+      es: Esta tierra es baja y se inunda fácil. Desde alrededor de 1740, los molinos sacaban el agua para mantenerla seca.
+      en: This land is low and floods easily. Since around 1740, the windmills have pumped the water out to keep it dry.
+    alt:
+      es: Fila de molinos reflejados en un canal con juncos y lirios de agua
+      en: A row of windmills reflected in a canal with reeds and water lilies
+    autor: Tarod
+    licencia: CC BY-SA 3.0 nl
+    liga: https://commons.wikimedia.org/wiki/File:The_windmills_of_Kinderdijk.JPG
+  - archivo: kinderdijk-2.jpg
+    titulo:
+      es: Gigantes del viento
+      en: Giants of the wind
+    texto:
+      es: Quedan 19 y son Patrimonio de la Humanidad desde 1997. Abajo, cada uno tiene una rueda que sube el agua.
+      en: There are 19 of them, a World Heritage Site since 1997. At the bottom, each one has a wheel that lifts the water.
+    alt:
+      es: Las aspas de un molino vistas desde abajo, contra el cielo
+      en: Windmill sails seen from below against the sky
+    autor: Dennis G. Jarvis
+    licencia: CC BY-SA 2.0
+    liga: https://commons.wikimedia.org/wiki/File:Netherlands-4799_-_Blade_Power_(12321205805).jpg
+  - archivo: kinderdijk-3.jpg
+    titulo:
+      es: Molineros de casa
+      en: Living in a mill
+    texto:
+      es: Los molineros vivían dentro con su familia. Una leyenda cuenta que, en la inundación de 1421, un gato mantuvo a flote la cuna de un
+        bebé.
+      en: Millers lived inside with their families. A legend says that in the 1421 flood a cat kept a baby’s cradle afloat.
+    alt:
+      es: Un canal ancho y tranquilo con molinos a lo lejos
+      en: A wide, calm canal with windmills in the distance
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Kinderdijk,_Overwaard_molens_no8tm3_RM30558tm3_en_Nederwaard_molens_no5en4_RM30547%2B6_IMG_9372_2021-06-13_11.20.jpg
+  historia:
+    es:
+    - 'El pueblo está donde se juntan dos ríos, el Lek y el Noord, a unos 15 km de Róterdam. La tierra de alrededor es un pólder: terreno bajo
+      que hay que mantener seco a la fuerza.'
+    - Hacia 1740 se construyeron 19 molinos para sacar el agua. La subían primero a un depósito y de ahí pasaba al río cuando el nivel lo permitía.
+    - Algunos molinos todavía funcionan, aunque el trabajo pesado lo hacen dos estaciones de bombeo. Desde 1997 el lugar es Patrimonio de la Humanidad.
+    en:
+    - 'The village sits where two rivers, the Lek and the Noord, meet, about 15 km from Rotterdam. The land around it is a polder: low ground
+      that has to be kept dry by force.'
+    - Around 1740, 19 windmills were built to get rid of the water. They lifted it into a reservoir first, and from there it went into the river
+      when the level allowed.
+    - Some mills still work, although two pumping stations now do the heavy lifting. The site has been a World Heritage Site since 1997.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Kinderdijk
+  - https://nl.wikipedia.org/wiki/Molens_van_Kinderdijk
+breda:
+  tipo: pueblo
+  nota:
+    es: Se ve la torre desde lejos. ¡Ya casi!
+    en: You can spot the tower from far away.
+  fotos:
+  - archivo: breda-1.jpg
+    titulo:
+      es: El truco del barco de turba
+      en: The peat boat trick
+    texto:
+      es: En 1590, unos 68 hombres entraron a la ciudad escondidos en un barco cargado de turba y la recuperaron. El Spanjaardsgat, una puerta
+        de agua, se relaciona con esa hazaña.
+      en: In 1590, some 68 men slipped into the city hidden in a boat loaded with peat and took it back. The Spanjaardsgat water gate is linked
+        to that feat.
+    alt:
+      es: Dos torres redondas junto al agua, con gente remando en tablas
+      en: Two round towers by the water with people on paddle boards
+    autor: Renée Kools
+    licencia: CC BY 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Breda_Spanjaardsgat_peddelsurfers_2024-08-05.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Breda
+eindhoven:
+  tipo: pueblo
+  nota:
+    es: Vi un platillo volador. Era un edificio.
+    en: I saw a flying saucer. It was a building.
+  fotos:
+  - archivo: eindhoven-1.jpg
+    titulo:
+      es: El platillo de Philips
+      en: The Philips saucer
+    texto:
+      es: Aquí Philips empezó en 1891 haciendo focos. En 1966 abrió el Evoluon, un museo de ciencia con forma de platillo volador.
+      en: Philips started here in 1891 making light bulbs. In 1966 it opened the Evoluon, a science museum shaped like a flying saucer.
+    alt:
+      es: El Evoluon, un edificio redondo como platillo volador, sobre un jardín
+      en: The Evoluon, a round building like a flying saucer, above a lawn
+    autor: Zairon
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Eindhoven_Evoluon_06.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Eindhoven
+  - https://en.wikipedia.org/wiki/Evoluon
+maastricht:
+  nota:
+    es: Crucé un puente más viejo que mis tenis. Por mucho.
+    en: This bridge is far older than my shoes.
+  fotos:
+  - archivo: maastricht-1.jpg
+    titulo:
+      es: El puente de San Servacio
+      en: Saint Servatius Bridge
+    texto:
+      es: Cruza el Mosa desde finales del siglo XIII y ha sido reparado muchas veces. Se le llama el puente más antiguo del país.
+      en: It has crossed the Meuse since the late 13th century and been repaired many times. It has been called the oldest bridge in the country.
+    alt:
+      es: Puente de piedra con varios arcos sobre un río ancho
+      en: A stone bridge with several arches over a wide river
+    autor: Kleon3
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Maastricht,_Maas,_Sint-Servaasbrug.jpg
+  - archivo: maastricht-2.jpg
+    titulo:
+      es: La Puerta del Infierno
+      en: Hell’s Gate
+    texto:
+      es: La Helpoort, con sus dos torres, se levantó hacia 1230. Es la puerta de ciudad más antigua de los Países Bajos.
+      en: The Helpoort, with its two towers, was built around 1230. It is the oldest city gate in the Netherlands.
+    alt:
+      es: Puerta medieval de piedra con torres redondas y muralla
+      en: A medieval stone gate with round towers and a wall
+    autor: Sergey Ashmarin
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Helpoort_-_Maastricht,_Holland_-_panoramio.jpg
+  - archivo: maastricht-3.jpg
+    titulo:
+      es: San Servacio, de noche
+      en: Saint Servatius at night
+    texto:
+      es: La basílica creció sobre la tumba de San Servacio, un obispo. A su lado se asoma la torre roja de la iglesia de San Juan.
+      en: The basilica grew over the grave of Saint Servatius, a bishop. Next to it rises the red tower of Saint John’s church.
+    alt:
+      es: Iglesias iluminadas de noche, una con torre roja
+      en: Churches lit up at night, one with a red tower
+    autor: Mark Ahsmann
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:20140525_Maastricht;_Sint-Janskerk_and_Sint-Servaasbasilica_at_dusk.JPG
+  historia:
+    es:
+    - 'Maastricht nació como un asentamiento romano junto al río Mosa. Su nombre viene justo de ahí: el lugar por donde se cruzaba el Mosa.'
+    - Los romanos levantaron un puente en el siglo I. El puente de madera se cayó en 1275, y entre 1280 y 1298 se construyó el de San Servacio,
+      de piedra. Lo han reparado varias veces.
+    - Con los siglos fue puerto de río, centro religioso y ciudad de soldados. Aquí se firmó el tratado europeo que abrió el camino al euro.
+    en:
+    - 'Maastricht began as a Roman settlement on the Meuse river. Even its name comes from that: the place where people crossed the Meuse.'
+    - The Romans built a bridge in the 1st century. That wooden bridge fell in 1275, and the stone Saint Servatius Bridge was built between 1280
+      and 1298. It has been repaired several times.
+    - Over the centuries it was a river port, a religious centre and a garrison town. The European treaty that opened the way to the euro is named
+      after it.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Maastricht
+  - https://en.wikipedia.org/wiki/Sint_Servaasbrug
+nimega:
+  tipo: pueblo
+  nota:
+    es: Dos mil años de historia y yo sudando.
+    en: Two thousand years of history, and me sweating.
+  fotos:
+  - archivo: nimega-1.jpg
+    titulo:
+      es: Ciudad de romanos
+      en: A Roman city
+    texto:
+      es: 'Nimega es de las ciudades más antiguas del país: en 2005 festejó 2,000 años. Este puente sobre el río Waal se inauguró en 1936.'
+      en: 'Nijmegen is one of the oldest cities in the country: in 2005 it celebrated 2,000 years. This bridge over the Waal river opened in 1936.'
+    alt:
+      es: Un gran puente de arco sobre el río, con un barco amarrado
+      en: A large arch bridge over the river with a moored boat
+    autor: Marc Ryckaert (MJJR)
+    licencia: CC BY-SA 3.0 nl
+    liga: https://commons.wikimedia.org/wiki/File:Nijmegen_Waalbrug_R03.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Nijmegen
+  - https://en.wikipedia.org/wiki/Waalbrug
+arnhem:
+  tipo: pueblo
+  nota:
+    es: Me paré un ratito a mirar el puente.
+    en: I stopped for a while to look at the bridge.
+  fotos:
+  - archivo: arnhem-1.jpg
+    titulo:
+      es: El puente John Frost
+      en: John Frost Bridge
+    texto:
+      es: En septiembre de 1944 hubo una batalla dura por este cruce del Rin. El puente se reconstruyó y lleva el nombre del comandante John Frost.
+      en: In September 1944 there was a hard battle for this crossing of the Rhine. The bridge was rebuilt and is named after commander John Frost.
+    alt:
+      es: Puente de acero con barandal rojo y un arco blanco
+      en: A steel bridge with a red railing and a white arch
+    autor: Michielverbeek
+    licencia: CC BY 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Arnhem,_de_John_Frostbrug_RM529907_IMG_3795_2024-07-15_13.06.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Arnhem
+utrecht:
+  nota:
+    es: La torre se ve desde casi cualquier esquina.
+    en: That tower keeps peeking over the roofs.
+  fotos:
+  - archivo: utrecht-1.jpg
+    titulo:
+      es: La Torre Dom
+      en: The Dom Tower
+    texto:
+      es: Mide 112 metros y es la torre de iglesia más alta del país. Para subir hay 465 escalones.
+      en: It is 112 metres tall, the highest church tower in the country. There are 465 steps to the top.
+    alt:
+      es: Canal en otoño con casas y la Torre Dom al fondo
+      en: An autumn canal with houses and the Dom Tower behind
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Utrecht,_de_Domtoren_(RM36075)_vanaf_de_Oudegracht_230_ongeveer_foto5_2015-11-01_08.56.jpg
+  - archivo: utrecht-2.jpg
+    titulo:
+      es: El jardín del claustro
+      en: The cloister garden
+    texto:
+      es: Junto a la catedral hay un patio rodeado de arcos, con setos recortados y una fuente. Un buen lugar para respirar.
+      en: Beside the cathedral is a courtyard ringed with arches, with clipped hedges and a fountain. A good place to catch your breath.
+    alt:
+      es: Jardín con setos rodeado de arcos góticos
+      en: A garden with hedges surrounded by Gothic arches
+    autor: Ludvig14
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Utrecht_Pandhof_9079.jpg
+  - archivo: utrecht-3.jpg
+    titulo:
+      es: Muelles bajo la calle
+      en: Wharves below the street
+    texto:
+      es: El Oudegracht tiene muelles al ras del agua. Se pudieron construir cuando las esclusas dejaron el nivel siempre igual, en 1275.
+      en: The Oudegracht has wharves right at water level. They could be built once locks kept the water level steady, in 1275.
+    alt:
+      es: Canal angosto entre casas altas, con un puente al fondo
+      en: A narrow canal between tall houses with a bridge in the distance
+    autor: Robert von Oliva (naruciakk)
+    licencia: CC0
+    liga: https://commons.wikimedia.org/wiki/File:Oudegracht_without_wharfs_in_Utrecht.jpg
+  historia:
+    es:
+    - Utrecht empezó, hacia el año 50, como un fuerte romano. Desde el siglo VIII fue el centro religioso de los Países Bajos, y recibió derechos
+      de ciudad en 1122.
+    - La Torre Dom se construyó entre 1321 y 1382 junto a la catedral. En 1674 una tormenta tiró la nave de la iglesia y la torre quedó sola.
+      Hoy una plaza las separa.
+    - El canal viejo, el Oudegracht, tiene muelles y bodegas al nivel del agua, más abajo que la calle. Muchas bodegas ahora son cafés y restaurantes.
+    en:
+    - Utrecht started out, around the year 50, as a Roman fort. From the 8th century it was the religious centre of the Netherlands, and it got
+      city rights in 1122.
+    - The Dom Tower was built between 1321 and 1382 next to the cathedral. In 1674 a storm brought down the nave and the tower was left on its
+      own. Today a square separates them.
+    - The old canal, the Oudegracht, has wharves and cellars at water level, below the street. Many of the cellars are now cafés and restaurants.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Utrecht
+  - https://en.wikipedia.org/wiki/Dom_Tower_of_Utrecht
+  - https://en.wikipedia.org/wiki/Oudegracht
+amersfoort:
+  tipo: pueblo
+  nota:
+    es: Saludé a una piedra famosa. No contestó.
+    en: I said hi to a famous rock. No answer.
+  fotos:
+  - archivo: amersfoort-1.jpg
+    titulo:
+      es: Puerta de agua y tierra
+      en: Water and land gate
+    texto:
+      es: La Koppelpoort se construyó entre 1380 y 1425 para vigilar el río y el camino. La ciudad también presume una roca de 9 toneladas que
+        400 personas arrastraron en 1661.
+      en: The Koppelpoort was built between 1380 and 1425 to guard both river and road. The town also boasts a 9-tonne boulder that 400 people
+        dragged in 1661.
+    alt:
+      es: Puerta medieval de ladrillo con torres sobre el río
+      en: A medieval brick gate with towers over the river
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Amersfoort,_de_Koppelpoort_RM79287_foto17_2017-07-09_19.21.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Amersfoort
+  - https://en.wikipedia.org/wiki/Koppelpoort
+zwolle:
+  tipo: pueblo
+  nota:
+    es: Le dicen pimentero a la torre. ¡Sí parece!
+    en: They call the tower the pepper pot. It fits!
+  fotos:
+  - archivo: zwolle-1.jpg
+    titulo:
+      es: La torre pimentero
+      en: The pepper pot tower
+    texto:
+      es: Zwolle entró a la Liga Hanseática en 1294, una alianza de ciudades comerciantes. Su torre más famosa se llama Peperbus, o sea, «pimentero».
+      en: Zwolle joined the Hanseatic League, an alliance of trading towns, in 1294. Its best-known tower is called the Peperbus, or “pepper pot”.
+    alt:
+      es: Casas blancas en una calle y detrás una torre alta con cúpula verde
+      en: White houses on a street with a tall green-domed tower behind
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Zwolle,_de_Peperbus_RM41765_vanaf_de_Eekwal_foto8_2016-06-05_12.38.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Zwolle
+giethoorn:
+  nota:
+    es: Aquí la calle es de agua. ¡Hasta los patos tienen prisa!
+    en: Here the street is water. Even the ducks rush!
+  fotos:
+  - archivo: giethoorn-1.jpg
+    titulo:
+      es: El pueblo de los canales
+      en: The village of canals
+    texto:
+      es: 'En la parte vieja casi no había calles: todo se movía por agua. Muchas casas están en islitas y tienen techo de carrizo.'
+      en: 'The old part had almost no roads: everything travelled by water. Many houses sit on little islands and have thatched roofs.'
+    alt:
+      es: Casa con techo de paja en una islita, con una barca al lado
+      en: A thatched house on a small island with a boat beside it
+    autor: Wernervc
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Giethoorn_-_Nederland.JPG
+  - archivo: giethoorn-2.jpg
+    titulo:
+      es: Más de 170 puentes
+      en: Over 170 bridges
+    texto:
+      es: Muchos son privados y llevan a una sola casa. Cruzarlos es la forma de llegar a la puerta.
+      en: Many are private and lead to a single house. Crossing one is how you get to the front door.
+    alt:
+      es: Casas de campo y un puentecito blanco sobre el canal
+      en: Farmhouses and a small white footbridge over the canal
+    autor: Ben Bender
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:8355_Giethoorn,_Netherlands_-_panoramio_(40).jpg
+  - archivo: giethoorn-3.jpg
+    titulo:
+      es: El punter
+      en: The punter
+    texto:
+      es: Es la barca plana del pueblo, de unos 6 metros. Se empuja con una vara y antes llevaba de todo, hasta a los novios el día de su boda.
+      en: This is the village’s flat boat, about 6 metres long. It is pushed with a pole and once carried everything, even couples on their wedding
+        day.
+    alt:
+      es: Una persona empuja una barca con una vara por un canal con árboles
+      en: Someone poles a boat along a tree-lined canal
+    autor: IJsbrand Heins
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Varen_in_een_met_riet_beladen_Giethoornse_punter_-_Giethoorn_-_20351660_-_RCE.jpg
+  historia:
+    es:
+    - Giethoorn empezó como un pueblo que sacaba turba, una tierra que se seca y se quema como leña. Los primeros canales se cavaron para transportarla.
+    - Muchas casas quedaron en islitas y solo se llega a ellas por un puente. La gente se movía en el punter, una barca plana que se empuja con
+      una vara.
+    - El nombre se suele explicar con los cuernos de cabra que, según la leyenda, hallaron aquí los primeros pobladores. En 1958 una comedia filmada
+      en sus canales lo hizo famoso.
+    en:
+    - Giethoorn started as a village that dug peat, a kind of soil that is dried and burned like firewood. The first canals were dug to carry
+      it away.
+    - Many houses ended up on little islands that you can only reach by footbridge. People got around in the punter, a flat boat pushed along
+      with a pole.
+    - The name is often explained by the goat horns that, legend says, the first settlers found here. In 1958 a comedy filmed on its canals made
+      it famous.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Giethoorn
+  - https://nl.wikipedia.org/wiki/Giethoorn
+groninga:
+  nota:
+    es: Aquí las bicis me rebasan por todos lados.
+    en: Bikes overtake me from every side here.
+  fotos:
+  - archivo: groninga-1.jpg
+    titulo:
+      es: La torre Martini
+      en: The Martini Tower
+    texto:
+      es: Mide unos 97 metros y se ve desde la Grote Markt, la plaza principal. Arriba se llega por 260 escalones.
+      en: It is about 97 metres tall and overlooks the Grote Markt, the main square. It takes 260 steps to reach the top.
+    alt:
+      es: Torre alta de piedra junto a una plaza amplia
+      en: A tall stone tower beside a wide square
+    autor: Wutsje
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:20100523_Grote_Markt_en_Martinitoren_Groningen_NL.jpg
+  - archivo: groninga-2.jpg
+    titulo:
+      es: Las bodegas del muelle
+      en: Warehouses on the quay
+    texto:
+      es: El Hoge der A fue el primer puerto de la ciudad. Todavía quedan bodegas antiguas donde se guardaba la mercancía.
+      en: The Hoge der A was the city’s first harbour. Old warehouses where goods were stored are still standing.
+    alt:
+      es: Casas y bodegas reflejadas en el agua del canal
+      en: Houses and warehouses reflected in the canal
+    autor: Wenkbrauwalbatros
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Hoge_der_Aa2.jpg
+  - archivo: groninga-3.jpg
+    titulo:
+      es: Un museo sobre el agua
+      en: A museum on the water
+    texto:
+      es: El Museo de Groninga abrió este edificio en 1994, dentro de un canal. Varios diseñadores hicieron pabellones muy distintos.
+      en: The Groninger Museum opened this building in 1994, right in a canal. Different designers made very different pavilions.
+    alt:
+      es: Edificio de colores con una torre amarilla sobre el canal
+      en: A colourful building with a yellow tower on the canal
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Groningen,_het_Groninger_museum_positie1_foto8_2015-03-22_10.20.jpg
+  historia:
+    es:
+    - Groninga tiene cerca de mil años. Fue ciudad de la Liga Hanseática, una alianza de comerciantes, y por estar lejos del poder aprendió a
+      arreglárselas sola.
+    - En 1672 el obispo de Münster la sitió y no pudo entrar. La ciudad todavía lo festeja cada 28 de agosto con música y fuegos artificiales.
+    - Hoy está llena de estudiantes y de bicicletas. La torre Martini, a la que llaman «la vieja gris», sigue siendo su señal más conocida.
+    en:
+    - Groningen is about a thousand years old. It belonged to the Hanseatic League, an alliance of merchants, and being far from power it learned
+      to manage on its own.
+    - In 1672 the bishop of Münster laid siege to it and could not get in. The city still celebrates that every 28 August with music and fireworks.
+    - Today it is full of students and bicycles. The Martini Tower, nicknamed “the old grey one”, is still its best-known landmark.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Groningen
+  - https://en.wikipedia.org/wiki/Martinitoren
+  - https://en.wikipedia.org/wiki/Groninger_Museum
+  - https://nl.wikipedia.org/wiki/Hoge_der_A
+leeuwarden:
+  tipo: pueblo
+  nota:
+    es: Esa torre está chueca. No soy yo.
+    en: That tower is crooked. It is not just me.
+  fotos:
+  - archivo: leeuwarden-1.jpg
+    titulo:
+      es: La torre chueca
+      en: The crooked tower
+    texto:
+      es: La Oldehove empezó a inclinarse mientras la construían, y en 1532 dejaron la obra. Sigue de pie, sin terminar, con unos 2 metros de
+        desvío arriba.
+      en: The Oldehove started leaning while it was being built, and work stopped in 1532. It still stands, unfinished, with its top about 2 metres
+        off centre.
+    alt:
+      es: Torre de ladrillo inclinada detrás de una fila de árboles
+      en: A leaning brick tower behind a row of trees
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Leeuwarden,_de_Oldehove_RM24331_in_straatzicht_IMG_3748_2018-05-23_15.02.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Oldehove_(tower)
+  - https://en.wikipedia.org/wiki/Leeuwarden
+den_oever:
+  tipo: pueblo
+  nota:
+    es: Frente a mí, 32 km de dique. ¡Respira!
+    en: Ahead of me, 32 km of dike. Breathe!
+  fotos:
+  - archivo: den_oever-1.jpg
+    titulo:
+      es: El gran dique
+      en: The great dike
+    texto:
+      es: De Den Oever sale el Afsluitdijk, un dique de 32 kilómetros terminado en 1932. Cerró un mar interior que después se volvió el lago IJsselmeer.
+      en: 'The Afsluitdijk starts at Den Oever: a 32 km dike finished in 1932. It closed off an inland sea that later became the IJsselmeer lake.'
+    alt:
+      es: Carretera recta sobre un dique largo, con agua a los dos lados
+      en: A straight road on a long dike with water on both sides
+    autor: C messier
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Afsluitdijk_1031.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Afsluitdijk
+  - https://en.wikipedia.org/wiki/Den_Oever
+texel:
+  nota:
+    es: Hice amistad con una oveja. Bueno, eso creo.
+    en: I made friends with a sheep. I think.
+  fotos:
+  - archivo: texel-1.jpg
+    titulo:
+      es: Las ovejas de la isla
+      en: Island sheep
+    texto:
+      es: La oveja texel nació aquí. Tiene la cara blanca, no lleva cuernos y es muy robusta.
+      en: The Texel sheep comes from here. It has a white face, no horns and a very sturdy build.
+    alt:
+      es: Una oveja y su cordero pastando en el campo verde
+      en: A sheep and her lamb grazing on a green field
+    autor: rs-foto
+    licencia: CC BY-SA 3.0
+    liga: https://commons.wikimedia.org/wiki/File:Texel_2009_03_074.jpg
+  - archivo: texel-2.jpg
+    titulo:
+      es: El faro rojo
+      en: The red lighthouse
+    texto:
+      es: Está en la punta norte, sobre una duna, y se encendió por primera vez en 1864. Quedó muy dañado en 1945 y lo repararon.
+      en: It stands at the northern tip on top of a dune and was first lit in 1864. It was badly damaged in 1945 and repaired.
+    alt:
+      es: Faro rojo junto a una casa de techo naranja
+      en: A red lighthouse beside a house with an orange roof
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:De_Cocksdorp,_vuurtoren_Eierland_RM35278_IMG_6024_2020-06-07_11.32.jpg
+  - archivo: texel-3.jpg
+    titulo:
+      es: Dunas y sendero
+      en: Dunes and a path
+    texto:
+      es: Las dunas de la costa oeste son parque nacional. El punto más alto de la isla es una duna de casi 20 metros.
+      en: The dunes on the west coast are a national park. The highest point on the island is a dune almost 20 metres tall.
+    alt:
+      es: Sendero de tierra entre dunas cubiertas de pasto
+      en: A dirt path through grassy dunes
+    autor: Ymblanter
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Texel_De_Slufter_06.jpg
+  historia:
+    es:
+    - Texel quedó como isla después de una gran inundación en 1170. Recibió derechos de ciudad en 1415.
+    - 'La gente ha vivido sobre todo del campo y de la pesca: ovejas, papas, leche, tulipanes y grano. De aquí salió la raza de oveja texel, que
+      se cría sobre todo por su carne.'
+    - La costa oeste, llena de dunas, está protegida como parque nacional. A la isla se llega en barco desde Den Helder.
+    en:
+    - Texel became an island after a great flood in 1170. It was granted city rights in 1415.
+    - 'People have lived mostly from farming and fishing: sheep, potatoes, dairy, tulips and grain. The Texel sheep breed comes from here and
+      is raised mainly for meat.'
+    - The west coast, full of dunes, is protected as a national park. You reach the island by boat from Den Helder.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Texel
+  - https://en.wikipedia.org/wiki/Texel_sheep
+  - https://en.wikipedia.org/wiki/Eierland_Lighthouse
+alkmaar:
+  tipo: pueblo
+  nota:
+    es: Huele a queso. Me está dando hambre.
+    en: It smells like cheese. I am getting hungry.
+  fotos:
+  - archivo: alkmaar-1.jpg
+    titulo:
+      es: La casa de pesar queso
+      en: The cheese weigh house
+    texto:
+      es: Este edificio fue una capilla antes de ser la casa de pesaje. En la plaza se hace el famoso mercado de queso, con cargadores y balanzas.
+      en: This building was a chapel before it became the weigh house. The famous cheese market is held in the square, with carriers and scales.
+    alt:
+      es: Edificio antiguo con torre y fachada adornada, cielo azul
+      en: An old building with a tower and a decorated front under a blue sky
+    autor: A. Bakker
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Alkmaar_-_Waaggebouw_full_color.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Alkmaar
+  - https://nl.wikipedia.org/wiki/Waag_(Alkmaar)
+zaanse_schans:
+  tipo: pueblo
+  nota:
+    es: Molinos, casitas verdes y yo muy feliz.
+    en: Windmills, green houses and one happy me.
+  fotos:
+  - archivo: zaanse_schans-1.jpg
+    titulo:
+      es: Un barrio que llegó en camión
+      en: A village moved by truck
+    texto:
+      es: Entre 1961 y 1974 trajeron aquí casas y talleres de madera de toda la región, en remolques, para cuidarlos. Todavía hay gente que vive
+        en ellos.
+      en: Between 1961 and 1974, wooden houses and workshops from around the region were brought here on trailers to protect them. People still
+        live in some.
+    alt:
+      es: Molinos de viento y casas de madera sobre un campo
+      en: Windmills and wooden houses above a meadow
+    autor: DimiTalen
+    licencia: CC0
+    liga: https://commons.wikimedia.org/wiki/File:Windmills_at_Zaanse_Schans,_Zaanstad,_2022.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Zaanse_Schans
+amsterdam:
+  nota:
+    es: Casi me atropella una bici. ¡Qué bonito todo!
+    en: A bike nearly got me. So pretty, though!
+  fotos:
+  - archivo: amsterdam-1.jpg
+    titulo:
+      es: El canal de los cerveceros
+      en: The brewers’ canal
+    texto:
+      es: El Brouwersgracht se llama así por las muchas cervecerías que hubo. Sus viejas bodegas ahora son casas, y hay barcos donde vive gente.
+      en: The Brouwersgracht is named after the many breweries once here. Its old warehouses are now homes, and people live on boats too.
+    alt:
+      es: Canal con casas estrechas y casas flotantes
+      en: A canal with narrow houses and houseboats
+    autor: Jvhertum
+    licencia: Public domain
+    liga: https://commons.wikimedia.org/wiki/File:Brouwersgracht_Apr_2_2011_2.jpg
+  - archivo: amsterdam-2.jpg
+    titulo:
+      es: El puente flaco
+      en: The skinny bridge
+    texto:
+      es: Magere Brug quiere decir «puente flaco». Se levanta para dejar pasar barcos, y hoy solo lo cruzan peatones y bicis.
+      en: Magere Brug means “skinny bridge”. It lifts to let boats through, and today only walkers and bikes cross it.
+    alt:
+      es: Puente levadizo de madera pintado de blanco
+      en: A white wooden drawbridge
+    autor: C messier
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Magere_Brug_2048.jpg
+  - archivo: amsterdam-3.jpg
+    titulo:
+      es: El Rijksmuseum
+      en: The Rijksmuseum
+    texto:
+      es: Es el museo nacional. Pierre Cuypers diseñó el edificio, que abrió aquí en 1885, y las bicis pasan por en medio.
+      en: This is the national museum. Pierre Cuypers designed the building, which opened here in 1885, and bikes ride right through it.
+    alt:
+      es: Fachada de ladrillo con figuras y un escudo
+      en: A brick gable with figures and a coat of arms
+    autor: Alf van Beem
+    licencia: Public domain
+    liga: https://commons.wikimedia.org/wiki/File:Gevel_Rijksmuseum_pic1.JPG
+  historia:
+    es:
+    - 'El nombre lo dice todo: Ámsterdam viene de un dique, o «dam», en el río Amstel. Se hizo para controlar las inundaciones.'
+    - En el siglo XVII se cavaron los tres grandes canales que rodean el centro, uno detrás de otro. Esa zona es Patrimonio de la Humanidad desde
+      2010.
+    - Hoy tiene unas 90 islas y alrededor de 1,500 puentes. Es una de las grandes ciudades más amables con la bici.
+    en:
+    - 'The name says it all: Amsterdam comes from a dam on the river Amstel. It was built to control flooding.'
+    - In the 17th century the three big canals that circle the centre were dug, one around the other. That area has been a World Heritage Site
+      since 2010.
+    - Today it has some 90 islands and around 1,500 bridges. It is one of the most bike-friendly big cities in the world.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Amsterdam
+  - https://en.wikipedia.org/wiki/Canals_of_Amsterdam
+  - https://en.wikipedia.org/wiki/Magere_Brug
+  - https://en.wikipedia.org/wiki/Brouwersgracht
+  - https://en.wikipedia.org/wiki/Rijksmuseum
+haarlem:
+  tipo: pueblo
+  nota:
+    es: En la plaza me dieron ganas de sentarme.
+    en: This square makes me want to sit down.
+  fotos:
+  - archivo: haarlem-1.jpg
+    titulo:
+      es: El molino que volvió
+      en: The mill that came back
+    texto:
+      es: De Adriaan se levantó junto al río Spaarne en 1779. Se quemó en 1932 y, 70 años después, en 2002, volvió a abrir reconstruido.
+      en: De Adriaan went up beside the Spaarne river in 1779. It burned down in 1932 and, 70 years later, in 2002, reopened rebuilt.
+    alt:
+      es: Molino junto a un río, con luz de atardecer
+      en: A windmill by a river in evening light
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Haarlem,_molen_de_Adriaan_foto2_2015-01-04_09.37.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Haarlem
+  - https://nl.wikipedia.org/wiki/De_Adriaan_(Haarlem)
+zandvoort:
+  tipo: pueblo
+  nota:
+    es: Traigo arena hasta en los calcetines.
+    en: I have sand even in my socks.
+  fotos:
+  - archivo: zandvoort-1.jpg
+    titulo:
+      es: De pescadores a playa
+      en: From fishing to beach
+    texto:
+      es: Zandvoort vivió de la pesca por siglos y en el siglo XIX se volvió lugar de playa. Tiene una playa de arena muy larga y un circuito
+        de carreras.
+      en: Zandvoort lived off fishing for centuries and turned into a beach resort in the 19th century. It has a long sandy beach and a racing
+        circuit.
+    alt:
+      es: Playa larga de arena vista desde arriba, con olas
+      en: A long sandy beach seen from above, with waves
+    autor: dronepicr
+    licencia: CC BY 2.0
+    liga: https://commons.wikimedia.org/wiki/File:Beach_along_the_North_Sea_in_Zandvoort,_the_Netherlands_(47980163402).jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Zandvoort
+keukenhof:
+  nota:
+    es: Nunca había visto tantos colores juntos.
+    en: I had never seen so many colours at once.
+  fotos:
+  - archivo: keukenhof-1.jpg
+    titulo:
+      es: Alfombras de tulipanes
+      en: Carpets of tulips
+    texto:
+      es: Cada año se plantan unos 7 millones de bulbos en el parque. Los colores salen en franjas, uno tras otro.
+      en: About 7 million bulbs are planted in the park every year. The colours come in stripes, one after another.
+    alt:
+      es: Franjas de tulipanes rojos y amarillos en un jardín
+      en: Bands of red and yellow tulips in a garden
+    autor: Willem van Valk
+    licencia: CC BY 2.0
+    liga: https://commons.wikimedia.org/wiki/File:Keukenhof_tulips_-_17591061520.jpg
+  - archivo: keukenhof-2.jpg
+    titulo:
+      es: Un parque de 32 hectáreas
+      en: A 32-hectare park
+    texto:
+      es: 'Entre las flores hay árboles, agua y senderos. Tómalo con calma: hay mucho que ver.'
+      en: 'Among the flowers are trees, water and paths. Take your time: there is a lot to see.'
+    alt:
+      es: Tulipanes rosas bajo un árbol en flor
+      en: Pink tulips beneath a blossoming tree
+    autor: Elena.laps
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Tulips_and_tree_at_Keukenhof_gardens.jpg
+  - archivo: keukenhof-3.jpg
+    titulo:
+      es: Los campos de alrededor
+      en: The fields around
+    texto:
+      es: Fuera del parque hay campos de flores en franjas largas. Los productores de bulbos fueron quienes crearon Keukenhof.
+      en: Outside the park, flower fields stretch in long stripes. It was bulb growers who created Keukenhof.
+    alt:
+      es: Campos planos con franjas amarillas y rojas
+      en: Flat fields with yellow and red stripes
+    autor: Guilhem Vellut from Annecy, France
+    licencia: CC BY 2.0
+    liga: https://commons.wikimedia.org/wiki/File:Flower_field_@_View_from_the_windmill_@_Keukenhof_(17184246682).jpg
+  historia:
+    es:
+    - El nombre viene de «keukentuin», la huerta de la cocina. En el siglo XV estas tierras daban caza, fruta y verdura al castillo de Teylingen.
+    - En 1857 los dueños de la finca encargaron rediseñar el parque a Jan David Zocher y su hijo, que también diseñaron el Vondelpark de Ámsterdam.
+    - En 1949 un grupo de productores y exportadores de flores creó el jardín para enseñar sus bulbos. Abrió al público en 1950.
+    en:
+    - The name comes from “keukentuin”, the kitchen garden. In the 15th century this land supplied Teylingen castle with game, fruit and vegetables.
+    - In 1857 the owners of the estate had the park redesigned by Jan David Zocher and his son, who also designed Amsterdam's Vondelpark.
+    - In 1949 a group of bulb growers and flower exporters created the garden to show off their bulbs. It opened to the public in 1950.
+  fuentes:
+  - https://en.wikipedia.org/wiki/Keukenhof
+leiden:
+  tipo: pueblo
+  nota:
+    es: Voy leyendo poemas en las paredes.
+    en: I am reading poems off the walls.
+  fotos:
+  - archivo: leiden-1.jpg
+    titulo:
+      es: Canales y universidad
+      en: Canals and a university
+    texto:
+      es: En 1574 la ciudad resistió un sitio hasta que rompieron los diques y llegaron barcos con comida. Un año después nació su universidad,
+        la más antigua del país.
+      en: In 1574 the city held out under siege until the dikes were cut and boats brought food. A year later its university was founded, the
+        oldest in the country.
+    alt:
+      es: Canal con faroles y árboles en un día soleado
+      en: A canal with lamp posts and trees on a sunny day
+    autor: Roger Veringmeier
+    licencia: CC BY 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Rapenburg_Leiden_Centrum.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Leiden
+scheveningen:
+  tipo: pueblo
+  nota:
+    es: Olor a mar. Ya casi llego a casa.
+    en: I can smell the sea. Almost home.
+  fotos:
+  - archivo: scheveningen-1.jpg
+    titulo:
+      es: La playa de La Haya
+      en: The Hague’s beach
+    texto:
+      es: Fue un pueblo de pescadores y hoy es balneario, con playa larga, muelle y faro. El gran hotel Kurhaus abrió en 1886.
+      en: Once a fishing village, it is now a seaside resort with a long beach, a pier and a lighthouse. The grand Kurhaus hotel opened in 1886.
+    alt:
+      es: Muelle con rueda de la fortuna y torre frente a la playa
+      en: A pier with a ferris wheel and a tower off the beach
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Den_Haag-Scheveningen,_de_Pier_IMG_0095_2021-08-04_10.46.jpg
+  fuentes:
+  - https://en.wikipedia.org/wiki/Scheveningen
+la_haya:
+  nota:
+    es: Di toda la vuelta y regresé. ¡Guau!
+    en: I went all the way round and came back. Wow!
+  fotos:
+  - archivo: la_haya-1.jpg
+    titulo:
+      es: El Binnenhof junto al estanque
+      en: The Binnenhof by the pond
+    texto:
+      es: El Hofvijver refleja el viejo conjunto de edificios del gobierno. Ahí se reúne el parlamento; desde 2021 está en obras de restauración.
+      en: The Hofvijver pond mirrors the old government buildings. Parliament belongs here; restoration work has been under way since 2021.
+    alt:
+      es: Edificios antiguos reflejados en un estanque con fuente
+      en: Old buildings reflected in a pond with a fountain
+    autor: Michielverbeek
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Den_Haag,_het_Binnenhof_diverse_RM_met_de_Hofvijver_op_de_voorgrond_foto8_2015-08-05_18.56.jpg
+  - archivo: la_haya-2.jpg
+    titulo:
+      es: El Salón de los Caballeros
+      en: The Knights’ Hall
+    texto:
+      es: El Ridderzaal, con sus dos torrecitas, era el gran salón del conde para recibir invitados. Es del siglo XIII.
+      en: The Ridderzaal, with its two small towers, was the count’s great hall for receiving guests. It dates from the 13th century.
+    alt:
+      es: Fachada de ladrillo con dos torres puntiagudas
+      en: A brick front with two pointed towers
+    autor: Zairon
+    licencia: CC BY-SA 4.0
+    liga: https://commons.wikimedia.org/wiki/File:Den_Haag_Binnenhof_Ridderzaal_5.jpg
+  - archivo: la_haya-3.jpg
+    titulo:
+      es: El Palacio de la Paz
+      en: The Peace Palace
+    texto:
+      es: Se construyó entre 1907 y 1913 como sede de un tribunal para que los países resuelvan pleitos sin guerra.
+      en: It was built between 1907 and 1913 as the home of a court where countries can settle disputes without war.
+    alt:
+      es: Palacio de ladrillo con torre del reloj frente a un jardín
+      en: A brick palace with a clock tower facing a lawn
+    autor: Peegmehh
+    licencia: CC BY-SA 3.0 nl
+    liga: https://commons.wikimedia.org/wiki/File:Vredespaleis_Den_Haag.JPG
+  historia:
+    es:
+    - La Haya creció alrededor del Binnenhof, un castillo de los condes de Holanda construido sobre todo en el siglo XIII. En 1242 el pueblo ya
+      aparecía escrito como Die Haghe.
+    - Desde 1584 fue el centro político de la república. El Binnenhof todavía es la sede del parlamento, aunque la capital oficial es Ámsterdam.
+    - 'También se le conoce por la justicia entre países: el Palacio de la Paz se construyó entre 1907 y 1913. Su símbolo es una cigüeña.'
+    en:
+    - The Hague grew up around the Binnenhof, a castle of the counts of Holland built mostly in the 13th century. By 1242 the village was already
+      written down as Die Haghe.
+    - From 1584 it was the political centre of the republic. The Binnenhof is still the home of parliament, although the official capital is Amsterdam.
+    - 'It is also known for justice between countries: the Peace Palace was built between 1907 and 1913. The city''s symbol is a stork.'
+  fuentes:
+  - https://en.wikipedia.org/wiki/The_Hague
+  - https://en.wikipedia.org/wiki/Binnenhof
