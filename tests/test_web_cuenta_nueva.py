@@ -412,6 +412,10 @@ def test_group_invitation_survives_sign_up_and_first_start(web_ctx):
     r = cl.post("/perfil", data={"csrf": csrf_de(cl.get("/perfil").text), "nombre": "Beto", "apellido": "Paz", "acepto": "on"})
     assert r.status_code == 303 and r.headers["location"] == "/"   # simulation 2: no install prompt in the invitation flow
     r = cl.get("/")
+    assert r.status_code == 303 and r.headers["location"] == "/empezar"   # the welcome, once; it ends by handing the invitation back
+    r = cl.post("/empezar", data={"csrf": csrf_de(cl.get("/empezar").text)})
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    r = cl.get("/")
     assert r.status_code == 303 and r.headers["location"] == f"/grupos/unirse/{token}?auto=1", r.headers.get("location")
     r = cl.get(f"/grupos/unirse/{token}?auto=1")   # just signed up through this link: joins without a second tap
     assert r.status_code == 303 and r.headers["location"].endswith("?entro=1")

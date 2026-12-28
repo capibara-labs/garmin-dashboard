@@ -36,6 +36,7 @@ class Usuario(Base):
     nombre: Mapped[str | None] = mapped_column(sa.String(60))             # G1: None = aún no lo ha dicho (se le pide en /perfil)
     apellido: Mapped[str | None] = mapped_column(sa.String(60))
     compartir_actividades: Mapped[bool] = mapped_column(default=True, server_default=sa.true())   # Social: los grupos ven mis actividades (apagado: solo totales de la semana)
+    bienvenida_pendiente: Mapped[bool] = mapped_column(default=False, server_default=sa.false())   # first-start welcome not seen yet (web/empezar.py)
     frase: Mapped[str | None] = mapped_column(sa.String(80))   # profile tagline (clean_text.one_line); null = none
     compartir_plan: Mapped[bool] = mapped_column(default=True, server_default=sa.true())          # Social: los grupos ven mi plan (calendario, etapa, avance)
     gh_instalacion: Mapped[int | None] = mapped_column(sa.BigInteger)   # Conexión: id de la instalación de la GitHub App; None = no conectado así

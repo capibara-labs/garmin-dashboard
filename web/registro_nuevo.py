@@ -168,6 +168,7 @@ def crear_cuenta(db, p: RegistroPendiente) -> tuple[Usuario | None, str]:
     if tomada.rowcount != 1:
         return None, "nuevo.ya_usado"
     u, clave = None, "nuevo.no_se_pudo"
+    last_id = db.scalar(select(func.max(Usuario.id))) or 0   # a sign-in may also land on an account that already exists
     if p.metodo == "correo":
         if p.invitacion_hash:
             u = auth.aceptar_invitacion_hash(db, p.invitacion_hash, p.correo) or auth.buscar_por_correo(db, p.correo)
@@ -186,6 +187,8 @@ def crear_cuenta(db, p: RegistroPendiente) -> tuple[Usuario | None, str]:
         p.usado_en = None   # nothing was created: the person can try again
         db.commit()
         return None, clave
+    if u.id > last_id:
+        u.bienvenida_pendiente = True   # brand-new account: it gets the first-start welcome (web/empezar.py)
     p.usuario_id = u.id
     db.commit()
     return u, ""

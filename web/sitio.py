@@ -117,6 +117,8 @@ def inicio(request: Request, usuario=Depends(actual), db=Depends(get_db)):
         renueva = onboarding.renueva_aviso(db, usuario)
         if not renueva:
             return RedirectResponse("/perfil", 303)   # nombre y aviso de privacidad, la primera vez (E1)
+    if usuario.bienvenida_pendiente and not renueva:   # before the pending invitation: the welcome ends by handing it back
+        return RedirectResponse("/empezar", 303)
     pendiente = request.cookies.get(oauth.COOKIE_VOLVER, "")
     if oauth.LIGA_GRUPO.fullmatch(pendiente) and not renueva:   # the group invitation opened before signing up
         return RedirectResponse(f"{pendiente}?auto=1", 303)   # just signed up through that invitation: joining needs no second tap
