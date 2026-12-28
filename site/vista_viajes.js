@@ -425,7 +425,7 @@ const masLargaViajes = (d) => ((d.hoy && d.hoy.mas_larga) || []).map((m) => h("p
  *  the key notice, the watch notice, the first steps on top, Tu semana and the race result (docs/historial/PLAN_VIAJES.md V2).
  *  The greeting is the headline itself. */
 const arribaViajes = (d, inv, enTuViaje) => [lineaPendiente(), cajaInvitaciones(), filaMasViajes(), ...masLargaViajes(d),
-  avisoKeyRechazada(), avisoReloj(), inv.arriba, tarjetaMientras(), tarjetaTuMes(d), tarjetaTuSemana(d, enTuViaje),
+  avisoKeyRechazada(), avisoReloj(), inv.arriba, tarjetaMientras(), avisoNoSumada(), tarjetaTuMes(d), tarjetaTuSemana(d, enTuViaje),
   tarjetaResultadoCarrera(d)];
 
 /** El selector de grupos de Viajes (barra nueva): una tarjetita por elemento de `ui.sencillo`, en el orden de Python. Id = el del grupo o «tu». */

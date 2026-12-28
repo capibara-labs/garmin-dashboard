@@ -19,7 +19,7 @@ from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
-from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
+from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, sin_pulso, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
 from . import memoria
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
@@ -485,6 +485,7 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     if viaje and not pref:   # only the person's own data.json on the site
         _ui_mientras(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")), pasadas)
         _ui_mes(db, uid, salida, hora.hoy_de(ahora_naive, cfg))
+        _ui_sin_pulso(db, uid, salida, hora.hoy_de(ahora_naive, cfg), cfg["idioma"], unidades.normalize(cfg.get("unidades")))
         farewell = tube_farewell.reminder(db, usuario, ahora_naive, base.get("idioma") or "es")
         if farewell:
             salida["ui"]["tube_farewell"] = farewell
@@ -504,6 +505,16 @@ def _ui_mientras(db: Session, uid: int, salida: dict, hoy: date, idioma: str, un
     huella_ = tarjeta.pop("huella")
     salida["ui"]["mientras"] = tarjeta
     salida["ui"]["avisos"] = {**(salida["ui"].get("avisos") or {}), mientras.ID_AVISO: huella_}
+
+
+def _ui_sin_pulso(db: Session, uid: int, salida: dict, hoy: date, idioma: str, unidad: str) -> None:
+    """`ui.sin_pulso` (web/sin_pulso.py): only the owner's own data.json; its ✕ fingerprint goes to `ui.avisos.sin_pulso`. Absent when there is nothing."""
+    tarjeta = sin_pulso.de(db, uid, hoy, idioma, unidad)
+    if tarjeta is None:
+        return
+    huella_ = tarjeta.pop("huella")
+    salida["ui"]["sin_pulso"] = tarjeta
+    salida["ui"]["avisos"] = {**(salida["ui"].get("avisos") or {}), sin_pulso.ID_AVISO: huella_}
 
 
 def _ui_mes(db: Session, uid: int, salida: dict, hoy: date) -> None:

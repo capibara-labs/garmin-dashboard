@@ -29,6 +29,13 @@ def impossible_pace(row: ActividadManual) -> bool:
     return manual.imposible(datos) is not None
 
 
+def no_pulse(row: ActividadManual) -> bool:
+    """True for the one reason that is the person's to fix: a phone run/walk/hike over the manual limit that came with no heart rate."""
+    if row.origen not in ("hc", "apple") or not row.distancia_m or (row.extras or {}).get(TYPED):
+        return False
+    return row.tipo in ON_FOOT and row.fc_prom is None and row.distancia_m > manual.MAX_KM_A_MANO * 1000
+
+
 def not_credible(row: ActividadManual) -> bool:
     """True when a phone-source activity must not count: a made-up upload could finish a whole group route with one run (security sweep, 2026-12-27).
     The pace rule, and the limit of the manual form for what no watch vouches for: Apple Health says a person typed it, or a run/walk with no heart rate
@@ -38,8 +45,7 @@ def not_credible(row: ActividadManual) -> bool:
         return True
     if row.origen not in ("hc", "apple") or not row.distancia_m:
         return False
-    no_watch = bool((row.extras or {}).get(TYPED)) or (row.tipo in ON_FOOT and row.fc_prom is None)
-    return no_watch and row.distancia_m > manual.MAX_KM_A_MANO * 1000
+    return no_pulse(row) or (bool((row.extras or {}).get(TYPED)) and row.distancia_m > manual.MAX_KM_A_MANO * 1000)
 
 
 def _same(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime) -> bool:
@@ -68,22 +74,43 @@ def _garmin_intervals(db: Session, user_id: int, since) -> list[tuple[datetime, 
     return out
 
 
-def hide_duplicates(db: Session, user_id: int) -> None:
-    """Set `oculta` on the losing phone rows and clear it on rows that stopped being duplicates. Commits only if something changed."""
-    rows = list(db.scalars(select(ActividadManual).where(
+def _is_duplicate(r: ActividadManual, rows: list, garmin: list, outing_zone: dict) -> bool:
+    """Overlaps a Garmin activity, or a credible phone row that wins by priority (never counts the credibility of `r` itself)."""
+    zone = r.zona or (outing_zone.get(r.id) or {}).get("zona") or "UTC"
+    local_start = hora.local(r.inicio, zone).replace(tzinfo=None)
+    local_end = hora.local(r.fin, zone).replace(tzinfo=None)
+    return any(_same(local_start, local_end, a, b) for a, b in garmin) or any(
+        o.id != r.id and not not_credible(o) and _same(r.inicio, r.fin, o.inicio, o.fin) and _priority(o) < _priority(r) for o in rows)
+
+
+def _phone_rows(db: Session, user_id: int) -> list:
+    return list(db.scalars(select(ActividadManual).where(
         ActividadManual.usuario_id == user_id, ActividadManual.origen.in_(PHONE_ORIGINS),
         ActividadManual.inicio.is_not(None), ActividadManual.fin.is_not(None))))
+
+
+def no_pulse_rows(db: Session, user_id: int, since=None) -> list[ActividadManual]:
+    """The rows hidden ONLY for lacking a heart rate (not a duplicate, not an impossible pace), newest first: what the owner is told about.
+    `since`: a date; older rows are left out."""
+    rows = _phone_rows(db, user_id)
+    candidates = [r for r in rows if no_pulse(r) and not impossible_pace(r) and (since is None or r.fecha >= since)]
+    if not candidates:
+        return []
+    outing_zone = dict(db.execute(select(RutaSalida.actividad_id, RutaSalida.resumen).where(RutaSalida.actividad_id.in_([r.id for r in rows]))).all())
+    garmin = _garmin_intervals(db, user_id, min(r.fecha for r in rows))
+    return sorted((r for r in candidates if not _is_duplicate(r, rows, garmin, outing_zone)), key=lambda r: (r.fecha, r.id), reverse=True)
+
+
+def hide_duplicates(db: Session, user_id: int) -> None:
+    """Set `oculta` on the losing phone rows and clear it on rows that stopped being duplicates. Commits only if something changed."""
+    rows = _phone_rows(db, user_id)
     if not rows:
         return
     outing_zone = dict(db.execute(select(RutaSalida.actividad_id, RutaSalida.resumen).where(RutaSalida.actividad_id.in_([r.id for r in rows]))).all())
     garmin = _garmin_intervals(db, user_id, min(r.fecha for r in rows))
     changed = False
     for r in rows:
-        zone = r.zona or (outing_zone.get(r.id) or {}).get("zona") or "UTC"
-        local_start = hora.local(r.inicio, zone).replace(tzinfo=None)
-        local_end = hora.local(r.fin, zone).replace(tzinfo=None)
-        duplicate = not_credible(r) or any(_same(local_start, local_end, a, b) for a, b in garmin) or any(
-            o.id != r.id and not not_credible(o) and _same(r.inicio, r.fin, o.inicio, o.fin) and _priority(o) < _priority(r) for o in rows)
+        duplicate = not_credible(r) or _is_duplicate(r, rows, garmin, outing_zone)
         if duplicate != r.oculta:
             r.oculta, r.actualizada, changed = duplicate, ahora(), True   # `actualizada` changes the data.json fingerprint
     if changed:

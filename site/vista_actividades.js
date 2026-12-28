@@ -187,6 +187,6 @@ function abrirActividades() {
     } });
   $("vista-actividades").replaceChildren(
     h("div", { class: "ma-cab ancha" }, h("a", { href: actividadesVolver }, T("sitio.ma.volver")), h("h2", {}, tituloActividades())),
-    filtros, cuerpo);
+    avisoNoSumada(), filtros, cuerpo);
   cargarActividades(cuerpo);
 }
