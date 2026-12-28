@@ -17,7 +17,7 @@ def peticion(xff, **cabeceras):
 def test_through_our_worker_each_visitor_keeps_their_own_ip():
     buena = {"cf-worker": "ahilallevas.com"}
     assert auth.ip_de(peticion(f"9.9.9.9, {CLOUDFLARE}", **buena, **{"cf-connecting-ip": "201.1.2.3"})) == "201.1.2.3"
-    assert auth.ip_de(peticion("2a06:98c0:3600::103", **buena, **{"cf-connecting-ip": "2806:2f0::1"})) == "2806:2f0::1"
+    assert auth.ip_de(peticion("2a06:98c0:3600::103", **buena, **{"cf-connecting-ip": "2806:2f0::1"})) == "2806:2f0::/64"   # an IPv6 home counts as one (auth.una_por_casa)
 
 
 @pytest.mark.parametrize("xff, cabeceras", [
