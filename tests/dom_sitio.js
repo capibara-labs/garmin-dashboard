@@ -120,7 +120,10 @@ class Nodo {
   removeEventListener(t, f) { this.escuchas[t] = (this.escuchas[t] || []).filter((x) => x !== f); }
   dispatchEvent(ev) { ev.target ||= this; ev.currentTarget = this; for (const f of [...(this.escuchas[ev.type] || [])]) f.call(this, ev); return !ev.defaultPrevented; }
   toca(t, ev = {}) { return this.dispatchEvent({ type: t, target: this, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ev }); }
-  click() { this.toca("click"); }
+  click() {
+    if (this.disabled || (this.getAttribute && this.getAttribute("disabled") !== null)) return;   // like a browser: a disabled button takes no tap
+    this.toca("click");
+  }
   adoptar(x) { const n = typeof x === "object" && x !== null && x.nodeType ? x : new Texto(String(x)); if (n.parent) n.remove(); n.parent = this; return n; }
   append(...xs) { this._html = null; for (const x of xs.flat()) { if (x === null || x === undefined || x === false) continue; if (x.nodeType === 11) { this.append(...x.hijos); continue; } this.hijos.push(this.adoptar(x)); if (x.tag === "script" || x.tag === "link") cargado(x); } }
   appendChild(x) { this.append(x); return x; }
