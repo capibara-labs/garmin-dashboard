@@ -65,9 +65,11 @@ def credentials(base: str, carpeta: Path, email: str, fresh: bool = False) -> di
     return datos
 
 
-def build_activity(email: str, start_local: datetime, km: float, minutes: float, kind: str, zone: str) -> dict:
+def build_activity(email: str, start_local: datetime, km: float, minutes: float, kind: str, zone: str, pulse: int = 0) -> dict:
+    """`pulse` = average heart rate (0 = a phone alone, no watch: over 10 km on foot the web stores it but does not count it)."""
     end_local = start_local + timedelta(minutes=minutes)
-    return {"id": f"sim-{email}-{start_local:%Y%m%dT%H%M}", "inicio": start_local.isoformat(timespec="seconds"),
+    heart = {"fc_prom": pulse, "fc_max": pulse + 14} if pulse else {}
+    return {**heart, "id": f"sim-{email}-{start_local:%Y%m%dT%H%M}", "inicio": start_local.isoformat(timespec="seconds"),
             "fin": end_local.isoformat(timespec="seconds"), "zona": zone, "tipo": kind, "distancia_m": round(km * 1000),
             "duracion_s": round(minutes * 60), "app": "SimWatch"}
 
@@ -84,6 +86,7 @@ def main(argv=None) -> int:
     ap.add_argument("--min", type=float, required=True, dest="minutos")
     ap.add_argument("--tipo", choices=("correr", "caminar"), default="correr")
     ap.add_argument("--hora", default=None, help="HH:MM local; por defecto 30 min antes de la hora simulada")
+    ap.add_argument("--pulso", type=int, default=None, help="pulso promedio; 0 = sin reloj (por defecto, 145 al correr y 0 al caminar)")
     ap.add_argument("--dia", default=None, help="YYYY-MM-DD local (por defecto, el día simulado de hoy)")
     ap.add_argument("--run", default=None)
     args = ap.parse_args(argv)
@@ -98,7 +101,8 @@ def main(argv=None) -> int:
             start = datetime(day.year, day.month, day.day, hour, minute, tzinfo=reloj.zona())
         else:
             start = datetime.combine(day, local.time(), tzinfo=reloj.zona()) - timedelta(minutes=args.minutos + 30)
-        activity = build_activity(args.email.lower(), start, args.km, args.minutos, args.tipo, reloj.zona().key)
+        pulse = args.pulso if args.pulso is not None else (145 if args.tipo == "correr" else 0)
+        activity = build_activity(args.email.lower(), start, args.km, args.minutos, args.tipo, reloj.zona().key, pulse)
         creds = credentials(base, carpeta, args.email.lower())
         status, body = upload(base, creds, activity)
         if status in (401, 409):   # the session or the key was lost: sign in again, like the app would
