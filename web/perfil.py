@@ -194,8 +194,8 @@ def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actu
         db.rollback()
         return pantalla(request, usuario, db, 400, t("perfil.err_usuario_tomado"), valores)
     if era_primera:   # the heart-rate question is not asked here: it comes later, once, in Entreno (`avisos.pedir_pulso`)
-        if oauth.LIGA_GRUPO.fullmatch(request.cookies.get(oauth.COOKIE_VOLVER, "")):
-            return RedirectResponse("/", 303)   # arrived through a group invitation: no install prompt now, Inicio hands the invitation back
+        if oauth.liga_guardada(request.cookies.get(oauth.COOKIE_VOLVER, "")):
+            return RedirectResponse("/", 303)   # arrived through a group invitation or a profile link: no install prompt now, Inicio hands the invitation back
         return RedirectResponse("/instalar?siguiente=/", 303)
     return RedirectResponse("/perfil?ok=1", 303)
 

@@ -202,14 +202,14 @@ def test_friend_without_group_sees_what_a_group_mate_sees_and_a_stranger_gets_40
         db.add(FotoPerfil(usuario_id=ids["Ana"], contenido=b"x"))
         db.commit()
     quienes = lambda q: sorted(x["usuario_id"] for x in m.cl[q].get("/api/juntos/feed").json()["items"])   # noqa: E731
-    assert quienes("Dani") == [d] and m.cl["Dani"].get(f"/api/juntos/persona/{ids['Ana']}").status_code == 404
+    assert quienes("Dani") == [d] and m.cl["Dani"].get(f"/api/juntos/persona/{ids['Ana']}").json().get("limitada") is True   # findable by name: only who she is
     assert m.cl["Dani"].get(f"/perfil/foto/{ids['Ana']}").status_code == 404
     hacer_amigos(m, "Dani", "Ana")
     assert quienes("Dani") == sorted([d, ids["Ana"]])
     assert quienes("Elena") == []                                      # a stranger still sees nothing
     assert m.cl["Dani"].get(f"/api/juntos/persona/{ids['Ana']}").status_code == 200
     assert m.cl["Dani"].get(f"/perfil/foto/{ids['Ana']}").status_code == 200
-    assert m.cl["Elena"].get(f"/api/juntos/persona/{ids['Ana']}").status_code == 404
+    assert m.cl["Elena"].get(f"/api/juntos/persona/{ids['Ana']}").json().get("limitada") is True
     assert m.cl["Elena"].get(f"/perfil/foto/{ids['Ana']}").status_code == 404
     assert m.cl["Elena"].get(f"/api/juntos/feed?persona={ids['Ana']}").json()["items"] == []
     assert quienes("Ana") == sorted([d, ids["Ana"], ids["Beto"]])
@@ -469,7 +469,7 @@ def test_blocking_clears_a_held_request_and_nothing_breaks_in_lists(m):
     with m.ctx.sesiones() as db:
         amigos.terminar_con(db, m.ids["Ana"], m.ids["Dani"])
         db.commit()
-    assert [e for _, _, e in fila(m)] == ["terminada"]
+    assert [e for _, _, e in fila(m)] == ["retenida"]   # the lock of the silent decline (and its date) stays through a block
 
 
 def test_my_data_does_not_leak_the_date_of_a_declined_request(m):

@@ -19,13 +19,23 @@ def _anunciada(db: Session, uid: int) -> int:
     return int(fila.huella) if fila is not None and fila.huella.isdigit() else 0
 
 
+def totales_de(db: Session, uid: int) -> tuple[float, float]:
+    """(running km, walking km) of the person's whole life: the one rule every screen uses (the profile of somebody else reads it too: it writes nothing)."""
+    return regla.totales(viaje_km.con_clase(db, [uid], regla.EMPIEZA)[uid])
+
+
+def total_de(db: Session, uid: int) -> float:
+    """Running + walking km of the person's whole life, one decimal. Read only."""
+    correr, caminar = totales_de(db, uid)
+    return round(correr + caminar, 1)
+
+
 def de_persona(db: Session, usuario: Usuario) -> dict | None:
     """The block of the person, or None when the switch is off (nothing is read then). Marks the new badge as announced: the answer carries it
     once (`nueva`), also when several were passed (the highest), and turning the switch off and on repeats nothing."""
     if not viajes_en_orden.persona_lo_tiene(usuario):
         return None
-    actividades = viaje_km.con_clase(db, [usuario.id], regla.EMPIEZA)[usuario.id]
-    correr, caminar = regla.totales(actividades)
+    correr, caminar = totales_de(db, usuario.id)
     total = round(correr + caminar, 1)
     nueva = regla.nueva_insignia(total, _anunciada(db, usuario.id))
     if nueva:

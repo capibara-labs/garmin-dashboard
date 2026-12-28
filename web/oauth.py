@@ -28,12 +28,18 @@ MAX_URIS = 10
 COOKIE_VOLVER = "oauth_volver"
 ENTRADA = "/oauth/autorizar"
 LIGA_GRUPO = re.compile(r"/grupos/unirse/[\w-]{8,120}")   # a group invitation a signed-out visitor opened: kept through sign-up
+LIGA_PERFIL = re.compile(r"/@[a-z0-9._]{3,20}")   # a profile link a signed-out visitor opened: kept through sign-in and sign-up (web/persona.py)
 LIGA_DISENO = re.compile(r"/diseno\?abre=[a-z-]{1,80}")   # la liga que se comparte del sistema de diseño
+
+
+def liga_guardada(valor: str) -> bool:
+    """A link kept in the return cookie that waits through the first-start steps of a new account: a group invitation or a profile."""
+    return bool(LIGA_GRUPO.fullmatch(valor) or LIGA_PERFIL.fullmatch(valor))
 
 
 def volver_seguro(valor: str) -> str:
     """Adónde se regresa al entrar: solo la pantalla de consentimiento o la liga del sistema de diseño; si no, al inicio (sin redirección abierta)."""
-    if LIGA_DISENO.fullmatch(valor) or LIGA_GRUPO.fullmatch(valor):
+    if LIGA_DISENO.fullmatch(valor) or LIGA_GRUPO.fullmatch(valor) or LIGA_PERFIL.fullmatch(valor):
         return valor
     if valor.startswith(ENTRADA + "?") and "\\" not in valor and "\r" not in valor and "\n" not in valor:
         return valor

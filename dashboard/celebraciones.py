@@ -180,4 +180,5 @@ def celebraciones(hoy: date, semanas: list, inbody=None, corridas=(), carreras=(
     c = {"semanas": semanas, "corridas": corridas, "carreras": carreras, "inicio_plan": inicio_plan, "largas": largas, "vigentes": vigentes}
     lista = [x for tipo in PRIORIDAD for x in _DE[tipo](hoy, c)]
     viejas = pasadas(hoy, c)
-    return {"hoy": lista, "cuerpo": _cuerpo(inbody), **({"pasadas": viejas} if viejas else {})}
+    # `vigentes` = the longest run and walk that still stand (km and day): the profile of a person reads its «most km in one run» here
+    return {"hoy": lista, "cuerpo": _cuerpo(inbody), **({"pasadas": viejas} if viejas else {}), **({"vigentes": list(vigentes)} if vigentes else {})}

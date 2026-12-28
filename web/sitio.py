@@ -120,6 +120,10 @@ def inicio(request: Request, usuario=Depends(actual), db=Depends(get_db)):
     pendiente = request.cookies.get(oauth.COOKIE_VOLVER, "")
     if oauth.LIGA_GRUPO.fullmatch(pendiente) and not renueva:   # the group invitation opened before signing up
         return RedirectResponse(f"{pendiente}?auto=1", 303)   # just signed up through that invitation: joining needs no second tap
+    if oauth.LIGA_PERFIL.fullmatch(pendiente) and not renueva:   # the profile link opened before signing in or up
+        resp = RedirectResponse(f"/#persona/{pendiente[1:]}", 303)
+        resp.delete_cookie(oauth.COOKIE_VOLVER, path="/")
+        return resp
     cookie = request.cookies.get(auth.COOKIE_CSRF)
     nueva = cookie is None
     cookie = cookie or secrets.token_urlsafe(24)

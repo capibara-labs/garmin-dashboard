@@ -299,9 +299,9 @@ def _terminar(request: Request, db, u: Usuario, p: RegistroPendiente, formas: bo
     else:
         volver = request.cookies.get(oauth.COOKIE_VOLVER, "")
         # a new account does the first-start steps first; the group invitation waits in the cookie until Inicio hands it back
-        resp = RedirectResponse("/" if oauth.LIGA_GRUPO.fullmatch(volver) else oauth.destino_login(volver, onboarding.completo(db, u)), 303)
+        resp = RedirectResponse("/" if oauth.liga_guardada(volver) else oauth.destino_login(volver, onboarding.completo(db, u)), 303)
     resp.delete_cookie(COOKIE, path="/")
-    if not oauth.LIGA_GRUPO.fullmatch(request.cookies.get(oauth.COOKIE_VOLVER, "")):
+    if not oauth.liga_guardada(request.cookies.get(oauth.COOKIE_VOLVER, "")):
         resp.delete_cookie(oauth.COOKIE_VOLVER, path="/")
     return resp
 

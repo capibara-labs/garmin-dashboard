@@ -46,14 +46,28 @@ grupo solo calla en ese grupo: un amigo sí ve. Reaccionar o comentar revisa a e
 - El directo usa las rutas de siempre `/api/grupos/{chat}/chat...` (fotos, respuestas, editar, fijar, reacciones, buscar, escribiendo),
   y su GET agrega `directo: {persona: P}`. Sin menciones ni avisos automáticos; nadie es admin (cada quien borra solo lo suyo).
   Cualquier otra ruta de grupo con ese id contesta 404.
-- `GET /api/juntos/persona/{uid}` (forma nueva, sin quitar claves viejas): agrega `relacion`, `frase`, `amigos_n`, `km_total`, `sellos`,
-  `viaje:{zona,rumbo,km,de,grupo|null}`, `hechos:{racha,mas_larga_km,carreras,proxima}`. `grupo` solo si quien mira también está en él.
-  Quien no puede ver recibe `{limitada:true, relacion, id, usuario, nombre, viste}` solo si la persona se deja encontrar por nombre, si hay
-  solicitud entre las dos, o si la petición trae su @usuario exacto (`?usuario=`); si no, 404.
-  Con actividades apagadas no salen km, viaje, sellos ni la más larga; con plan apagado, ni la meta, ni la racha, ni la próxima carrera.
-  A uno mismo le sale todo, con `interruptores` para poner «Solo tú lo ves».
-- `POST /api/perfil` (frase y los dos interruptores). `GET /@usuario` abre ese perfil; sin sesión, la entrada de siempre, y al entrar, el
-  perfil. Nunca dice si el usuario existe.
+- `GET /api/juntos/persona/{uid}` (forma nueva, sin quitar claves viejas): agrega `relacion`, `frase`, `amigos_n`, `km_total`, `sellos`, `sellos_n`,
+  `viaje:{zona,zona_id,rumbo,km,de,grupo|null}`, `hechos:{racha,mas_larga_km,mas_larga_tipo,carreras,proxima}`, `viste`. Solo lectura: no entrega sellos, premios ni avisos.
+  - `km_total`: los km de toda la vida (`km_vida.total_de`, la misma cuenta del bloque de Tu viaje), corriendo + caminando.
+  - `sellos`: los ganados (sin los de zona de oro), el más nuevo primero, máximo 60; `sellos_n` = cuántos hay. Cada uno trae lo que pinta `selloSVG`:
+    `{id, nombre, hecho, fecha, dibujo, nivel, tinta, modo, meta?, grupo, numero, dorado, grupo_nombre?}`. Los de grupo salen solo como `grupo:true`
+    (sin caras, sin id de grupo); `grupo_nombre` solo si quien mira también está en ese grupo.
+  - `viaje`: el viaje que se movió más reciente (el personal o el de un grupo suyo sin pausa), `rumbo` = el lugar al que va, `km`/`de` = avance y largo
+    de la ruta como los ve la propia persona. `grupo` (nombre) solo si quien mira también está en él; de un grupo ajeno solo salen ruta y avance.
+  - `hechos`: `racha` y `proxima` ({fecha, distancia_km}) siguen «compartir plan»; `mas_larga_km` (corrida; si no hay, caminata, con `mas_larga_tipo`) y
+    `carreras` siguen «compartir actividades». Lo apagado va en `null`. La más larga sale de `celebraciones.vigentes` del data.json.
+  - `viste`: lo que lleva puesto el monito en la zona del viaje mostrado (`[]` sin viaje o sin actividades).
+  - Quien no puede ver recibe `{limitada:true, relacion, id, usuario, nombre, viste:[]}` solo si la persona se deja encontrar por nombre
+    (`buscable_por_nombre`), si hay solicitud entre las dos, o si la petición trae su @usuario exacto (`?usuario=` o la ruta de abajo); si no, 404.
+    Bloqueo en cualquier sentido, suspendida, borrada, fusionada o del otro lado del muro demo: 404 siempre, con el mismo cuerpo que «no existe».
+  - `GET /api/juntos/persona/@{usuario}`: lo mismo, por @ exacto (la usa `#persona/@usuario`); la respuesta trae el `id`. Con límite como el buscador.
+  - Con actividades apagadas no salen km, viaje, sellos, la más larga, carreras ni actividades; con plan apagado, ni la meta, ni la racha, ni la próxima carrera.
+    A uno mismo le sale todo (también lo apagado), con `interruptores` para poner «Solo tú lo ves» y `comparte` con lo que ven los demás.
+- `POST /api/perfil` (`frase` ≤80 por `clean_text.one_line`, `compartir_actividades`, `compartir_plan`; cada campo opcional, ausente = sin cambio) → `{ok, frase, interruptores}`.
+  La frase va en «mis datos», se borra con la cuenta y, al fusionar, queda la de la cuenta que se queda (si no tenía, toma la de la otra; deshacer la devuelve).
+- `GET /@{usuario}` (nunca dice si existe; con límite como el buscador): con sesión, 303 a `/#persona/@usuario`; sin sesión, 303 a `/entrar` y la
+  liga queda en la cookie `oauth_volver` (solo un @ válido, `oauth.LIGA_PERFIL`); al entrar por cualquier camino cae en la liga y de ahí en el perfil;
+  en una cuenta nueva espera a Inicio, igual que la invitación de grupo.
 - Avisos push: tipo nuevo `amigos` (te mandaron solicitud, te aceptaron), con su interruptor. Los directos usan el tipo `chat`.
 
 ## Fases (un commit cada una)

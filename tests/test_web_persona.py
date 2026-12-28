@@ -59,6 +59,10 @@ def escenario(web_ctx, monkeypatch):
 
 def test_404_sin_grupo_en_comun_y_sin_sesion(web_ctx, monkeypatch):
     a, b, c, ua, ub, uc = escenario(web_ctx, monkeypatch)
+    with web_ctx.sesiones() as db:   # people who can be found by name get the limited answer (tests/test_web_perfil_social.py); these do not
+        for uid in (ua, uc):
+            db.get(Usuario, uid).buscable_por_nombre = False
+        db.commit()
     assert get(c, ua).status_code == 404            # c no comparte grupo
     assert get(a, uc).status_code == 404
     assert get(a, 99999).status_code == 404
@@ -117,7 +121,7 @@ def test_perfil_propio_igual_a_vista_de_miembro_y_respeta_interruptores(web_ctx,
     a, b, c, ua, ub, uc = escenario(web_ctx, monkeypatch)
     yo, ellos = get(a, ua).json(), get(b, ua).json()
     def igual(x):
-        x = {k: v for k, v in x.items() if k not in ("mia", "yo")}
+        x = {k: v for k, v in x.items() if k not in ("mia", "yo", "relacion")}
         x["actividades"] = [{k: v for k, v in i.items() if k != "mia"} for i in x["actividades"]["items"]]
         return x
     assert igual(yo) == igual(ellos)
@@ -126,7 +130,8 @@ def test_perfil_propio_igual_a_vista_de_miembro_y_respeta_interruptores(web_ctx,
         db.get(Usuario, ua).compartir_actividades = False
         db.commit()
     yo, ellos = get(a, ua).json(), get(b, ua).json()
-    assert yo["actividades"] is None and yo["comparte"] == ellos["comparte"] == {"plan": True, "actividades": False}
+    assert ellos["actividades"] is None and yo["actividades"] is not None   # one's own profile comes whole; `comparte` says what the others get
+    assert yo["comparte"] == ellos["comparte"] == {"plan": True, "actividades": False}
     assert yo["interruptores"]["actividades"] is False
 
 
@@ -150,7 +155,8 @@ def test_perfil_sin_campos_prohibidos(web_ctx, monkeypatch):
                           "correo", "a@x.com", "peso", "80.1", "hrv", "rhr", "composicion", "inbody", "fecha_nacimiento", "latitud", "gps"):
             assert prohibido.lower() not in crudo.lower(), prohibido
         assert set(json.loads(crudo)) <= {"usuario_id", "usuario", "nombre", "mia", "pausa", "foto", "nivel", "grupos", "comparte", "interruptores", "semana",
-                                          "plan", "progreso", "logros", "actividades", "emojis", "yo"}
+                                          "plan", "progreso", "logros", "actividades", "emojis", "yo", "relacion", "frase", "amigos_n", "km_total", "sellos",
+                                          "sellos_n", "viaje", "viste", "hechos"}
 
 
 # ---- S6: tarjetas del grupo con semana vs plan y mini calendario ----
@@ -274,4 +280,5 @@ def test_perfil_propio_en_pausa_en_todos_mis_grupos_muestra_lo_que_ven_ellos(web
         db.commit()
     yo, ellos = get(a, ua).json(), get(b, ua).json()
     assert yo["pausa"] is True and ellos["pausa"] is True
-    assert yo["semana"] is None and yo["progreso"] is None and yo["actividades"] is None
+    assert ellos["semana"] is None and ellos["progreso"] is None and ellos["actividades"] is None
+    assert yo["semana"] is not None and yo["progreso"] is not None and yo["actividades"] is not None   # oneself: everything comes

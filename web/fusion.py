@@ -285,6 +285,10 @@ def fusionar(db: Session, queda: Usuario, absorbida: Usuario, metodo: str, por_a
                     db.flush()
                     setattr(queda, campo, sub)
                     movido[campo] = sub
+            # the tagline: the account that stays keeps its own; one without it takes the absorbed one (the undo gives it back only if untouched)
+            movido["frase"] = absorbida.frase if absorbida.frase and not queda.frase else None
+            if movido["frase"]:
+                queda.frase = movido["frase"]
             # devices
             disp = list(db.scalars(select(Dispositivo).where(Dispositivo.usuario_id == aid)))
             subs = list(db.scalars(select(SuscripcionPush).where(SuscripcionPush.usuario_id == aid)))
@@ -378,6 +382,8 @@ def deshacer(db: Session, fusion: Fusion, *, hoy: date | None = None, reloj=None
                     setattr(queda, campo, None)
                     db.flush()
                     setattr(absorbida, campo, sub)
+            if mv.get("frase") and queda.frase == mv["frase"]:
+                queda.frase = None
             for modelo, ids in ((Dispositivo, mv["dispositivos"]), (SuscripcionPush, mv["suscripciones"])):
                 for i in ids:
                     d = db.get(modelo, i)

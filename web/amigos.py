@@ -220,8 +220,10 @@ def quitar(db: Session, yo: Usuario, uid: int) -> str:
 def terminar_con(db: Session, yo_id: int, otro_id: int) -> None:
     """Blocking ends the friendship and cancels any request between the two (unblocking does not bring them back). Commits nothing."""
     a, b = par(yo_id, otro_id)
-    db.execute(sa.update(Amistad).where(Amistad.a_id == a, Amistad.b_id == b, Amistad.estado.in_(("aceptada", "pendiente", "rechazada", "retenida")))
-               .values(estado="terminada", respondida=None))
+    pair = and_(Amistad.a_id == a, Amistad.b_id == b)
+    db.execute(sa.update(Amistad).where(pair, Amistad.estado.in_(("aceptada", "pendiente"))).values(estado="terminada", respondida=None))
+    # a silent «not now» keeps its lock (and its date) through a block and an unblock: the asker cannot skip the 30 days that way
+    db.execute(sa.update(Amistad).where(pair, Amistad.estado == "rechazada").values(estado="retenida"))
 
 
 # --- lists ---
