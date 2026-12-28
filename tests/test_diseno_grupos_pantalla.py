@@ -1,6 +1,7 @@
 """The redesigned group screens (switch `diseno_grupos`) painted in node with the real answers of the test app: the Chats tab and list,
 the group screen map-first, the full screen map, Tu viaje; and the switch off keeps today's screens. See tests/test_pantallas_node.py."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -464,3 +465,13 @@ return {{ antes, titulo: txt(".dg-atras-n"), mapa: q(".dg-atras a").map((a) => a
 """)
     assert out["antes"] in ([], [""]), out   # never the placeholder word «Grupos» while the name is unknown
     assert out["titulo"] == [nombre] and all(nombre in a for a in out["mapa"]), (out, nombre)
+
+
+def test_the_bottom_card_line_keeps_the_percentage_in_a_node_of_its_own_so_only_the_place_is_cut(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    out = _correr(m, cl, """
+await go("#viaje"); await asentar(40);
+return { pct: txt(".sg-tarjeta .sg-l-pct"), lugar: txt(".sg-tarjeta .sg-l-lugar"), linea: txt(".sg-tarjeta .sg-l") };
+""")
+    assert out["pct"] and re.fullmatch(r"· \d+ ?%", out["pct"][0]), out
+    assert out["lugar"] and out["linea"][0] == out["lugar"][0] + " " + out["pct"][0], out

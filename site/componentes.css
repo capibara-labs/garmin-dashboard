@@ -1148,6 +1148,9 @@ button.cb-quien { cursor: pointer; }
 .sg-mas-ico { color: var(--accent); font: 500 26px/1 var(--font-sans); }
 .sg-tarjeta:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sg-t, .sg-l { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-l:has(.sg-l-pct) { display: flex; }   /* the place gives way («…»), the percentage never */
+.sg-l-lugar { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-l-pct { flex: none; white-space: pre; }
 .sg-t { font: 600 var(--text-s)/1.25rem var(--font-sans); }
 .sg-l { color: var(--ink-2); font-size: var(--text-xs); line-height: 1.1rem; }
 .sg-caras { display: flex; align-items: center; height: 1.5rem; max-width: 100%; color: var(--ink-2); }
