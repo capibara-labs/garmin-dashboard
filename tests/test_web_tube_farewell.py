@@ -244,3 +244,67 @@ def test_the_engine_repo_is_never_a_copy_to_delete(ctx):
     assert reminder(cl) is None
     assert "garmin-dashboard" not in cl.get("/copia-github").text
     assert row(ctx, uid) is None
+
+
+def step(cl):
+    return (cl.get("/data.json").json()["ui"].get("tube_dialog") or {}).get("paso")
+
+
+def linked_only(ctx):
+    """Still on the tube, signed in, and no phone connected yet."""
+    uid, cl = listo(ctx)
+    ctx.app.state.github_app = FakeGitHub()
+    with ctx.sesiones() as db:
+        u = db.get(Usuario, uid)
+        u.repo, u.repo_id, u.gh_instalacion = "amigo/garmin-prueba", 777, 55
+        db.commit()
+    return uid, cl
+
+
+def test_the_whole_way_out_connect_disconnect_delete(ctx):
+    uid, cl = linked_only(ctx)
+    assert step(cl) == "conectar"
+    csrf = {"csrf": csrf_de(cl.get("/ajustes").text)}
+    assert cl.post("/copia-github/desconectar", data=csrf).status_code == 409   # the watch was never seen: the old way stays
+    key = {"X-Ahi-Conexion": cl.post("/api/app/conexion").json()["conexion"]}
+    assert step(cl) is None                                                     # connected, but no workout seen yet
+    assert cl.post("/api/app/reloj-visto", headers={"X-Ahi-Conexion": "other"}).status_code == 409
+    assert cl.post("/api/app/reloj-visto", headers=key).json() == {"ok": True}
+    assert step(cl) == "desconectar"
+    assert cl.post("/copia-github/desconectar", data={"csrf": "bad"}).status_code == 403
+    assert cl.post("/copia-github/desconectar", data=csrf).json() == {"ok": True}
+    assert ctx.app.state.github_app.disabled == [(55, "amigo/garmin-prueba")]
+    with ctx.sesiones() as db:
+        u = db.get(Usuario, uid)
+        assert (u.repo, u.repo_id, u.gh_instalacion, u.tube_watch_seen_at) == (None, None, None, None)
+    assert step(cl) == "borrar"
+    assert "amigo/garmin-prueba" in cl.get("/copia-github").text
+    assert cl.post("/copia-github/listo", data=csrf, headers={"accept": "application/json"}).json() == {"ok": True}
+    assert step(cl) is None
+
+
+def test_not_now_on_the_dialog_comes_back_in_three_days(ctx):
+    uid, cl = linked_only(ctx)
+    key = {"X-Ahi-Conexion": cl.post("/api/app/conexion").json()["conexion"]}
+    cl.post("/api/app/reloj-visto", headers=key)
+    csrf = {"csrf": csrf_de(cl.get("/ajustes").text)}
+    assert cl.post("/avisos/copia-github/luego", data=csrf).status_code == 200
+    assert step(cl) is None
+    clock(ctx, days=3, hours=1)
+    assert step(cl) == "desconectar"
+    cl.post("/api/app/conexion/revocar", headers=key)                           # signed out of the phone: connect again first
+    assert step(cl) == "conectar"
+
+
+def test_a_new_workout_from_the_phone_also_ends_in_the_dialog(ctx):
+    uid, cl, key = connected(ctx)
+    assert step(cl) is None
+    phone(cl, key)
+    assert step(cl) == "borrar"
+
+
+def test_without_the_old_way_there_is_no_dialog(ctx):
+    uid, cl, key = connected(ctx, tube=False)
+    assert cl.post("/api/app/reloj-visto", headers=key).status_code == 200
+    phone(cl, key)
+    assert step(cl) is None

@@ -495,6 +495,9 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
         farewell = tube_farewell.reminder(db, usuario, ahora_naive, base.get("idioma") or "es")
         if farewell:
             salida["ui"]["tube_farewell"] = farewell
+        goodbye = tube_farewell.dialog(db, usuario, ahora_naive, base.get("idioma") or "es")
+        if goodbye:
+            salida["ui"]["tube_dialog"] = goodbye
     if pref:
         salida["sleep_card"] = None   # sleep is the athlete's own card: a coach does not get it
         _hide_day_light(salida)

@@ -115,6 +115,12 @@ final class ConnectModelTests: XCTestCase {
         XCTAssertFalse(store.wasConnected)
     }
 
+    func testConnectingAgainShowsTheStepsWhenTheWatchIsUnknown() {
+        XCTAssertEqual(WatchSetup.offerStage(reconnect: true, brand: nil), .brands)
+        XCTAssertEqual(WatchSetup.offerStage(reconnect: true, brand: .garmin), .permissions)
+        XCTAssertEqual(WatchSetup.offerStage(reconnect: false, brand: .garmin), .brands)
+    }
+
     func testNoWatchMarksOfferedAndFinishes() {
         let store = FakeStore()
         store.connected = false

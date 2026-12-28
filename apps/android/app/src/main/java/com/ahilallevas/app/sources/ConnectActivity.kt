@@ -162,7 +162,17 @@ class ConnectActivity : ComponentActivity() {
             testRead = withContext(Dispatchers.IO) {
                 TestRead.run(HealthConnectSource(applicationContext), granted, Instant.now(), ZoneId.systemDefault())
             }
+            reportSeen()
         }
+    }
+
+    private var reported = false
+
+    /** Tells the server once per visit that the watch is there, so the person can leave the old GitHub way (the page asks on return). */
+    private suspend fun reportSeen() {
+        if (reported || !Sources.isConnected(this) || !WatchSetup.done(verdict)) return
+        reported = withContext(Dispatchers.IO) { Sources.reportWatchSeen(applicationContext) }
+        if (reported) DataRefresh.pending()
     }
 
     private suspend fun readGranted(): Set<String> = try {
@@ -211,7 +221,7 @@ class ConnectActivity : ComponentActivity() {
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) { Sources.connectWithKey(applicationContext) }
             connecting = false
-            if (!ok) { connectFailed = true; wantsConnect = false }   // offline or signed out: back to the question
+            if (!ok) { connectFailed = true; wantsConnect = false } else DataRefresh.pending()   // offline or signed out: back to the question
             refresh()
         }
     }
@@ -351,10 +361,10 @@ class ConnectActivity : ComponentActivity() {
         if (connectFailed) Text(stringResource(R.string.fuentes_err_conectar), color = Paleta.error, fontSize = 15.sp)
         Primary(stringResource(if (reconnect) R.string.fuentes_conectar else R.string.fuentes_si_conectar)) {
             connectFailed = false
-            stage = if (reconnect) SetupStage.PERMISSIONS else SetupStage.BRANDS
+            stage = WatchSetup.offerStage(reconnect, brand)
             wantsConnect = true
             // The permissions of the last time are usually still there: then one tap is enough.
-            if (reconnect && availability == HcAvailability.AVAILABLE) {
+            if (stage == SetupStage.PERMISSIONS && availability == HcAvailability.AVAILABLE) {
                 if (ConnectModel.shouldConnect(granted)) connect() else ask(Permissions.ALL - granted, all = true)
             }
         }

@@ -167,7 +167,7 @@ const CELEBRA_HOY = { pintar: () => {} };
 const raiz = new Nodo("section"); raiz.replaceChildren = (...x) => { raiz.hijos = x; };
 let semIdx = null, semInicial = 0;
 const $ = () => raiz; const ui = () => ({ primer_inicio: { sin_actividad: %s } });
-const conViajes = () => false; const tarjetasViajeGrupo = () => []; const nada = () => null; const accionRegistrar = () => null; const tarjetaMientras = nada, tarjetaTuMes = nada, tarjetaActividades = nada, buildSleepCard = nada, saludoHoy = nada, lineaPendiente = nada, tarjetaViajeHoy = nada, recordatorioCorrida = nada, avisoKeyRechazada = nada, avisoCopiaGithub = nada, avisoReloj = nada, avisoNoSumada = nada, avisoSugerirFcMax = nada, cuentaRegresiva = nada, botonRegistrar = nada, calendarioTocable = () => [], invitaciones = () => ({ arriba: null, abajo: null }), zonaBar = nada;
+const conViajes = () => false; const tarjetasViajeGrupo = () => []; const nada = () => null; const accionRegistrar = () => null; const tarjetaMientras = nada, tarjetaTuMes = nada, tarjetaActividades = nada, buildSleepCard = nada, saludoHoy = nada, lineaPendiente = nada, tarjetaViajeHoy = nada, recordatorioCorrida = nada, avisoKeyRechazada = nada, avisoCopiaGithub = nada, avisoFormaVieja = nada, avisoReloj = nada, avisoNoSumada = nada, avisoSugerirFcMax = nada, cuentaRegresiva = nada, botonRegistrar = nada, calendarioTocable = () => [], invitaciones = () => ({ arriba: null, abajo: null }), zonaBar = nada;
 DS.tarjeta = (o) => o.titulo + (o.accion ? "+" : ""); DS.tiles = nada; DS.estadoVacio = nada;
 %s
 renderHoySinPlan({ semana_libre: { actividades: 0, } });
@@ -253,7 +253,7 @@ const $ = () => raiz; const ui = () => ({}); const semanasHoy = (d) => d.semanas
 const pieza = (n) => () => n;
 const bannerPausa = pieza(null);
 const bannerRegreso = pieza(null);
-const conViajes = () => false; const tarjetaMientras = pieza(null), tarjetaTuMes = pieza(null), tarjetaActividades = pieza(null), buildSleepCard = pieza(null), saludoHoy = pieza("saludo"), lineaPendiente = pieza(null), avisoKeyRechazada = pieza("key"), avisoCopiaGithub = pieza(null), avisoReloj = pieza(null), avisoNoSumada = pieza(null), avisoSugerirFcMax = pieza(null), avisoRetomar = pieza("retomar"), botonRegistrar = pieza("registrar"), recordatorioCorrida = pieza(null), tarjetaViajeHoy = pieza(null), tarjetasViajeGrupo = () => [],
+const conViajes = () => false; const tarjetaMientras = pieza(null), tarjetaTuMes = pieza(null), tarjetaActividades = pieza(null), buildSleepCard = pieza(null), saludoHoy = pieza("saludo"), lineaPendiente = pieza(null), avisoKeyRechazada = pieza("key"), avisoCopiaGithub = pieza(null), avisoFormaVieja = pieza(null), avisoReloj = pieza(null), avisoNoSumada = pieza(null), avisoSugerirFcMax = pieza(null), avisoRetomar = pieza("retomar"), botonRegistrar = pieza("registrar"), recordatorioCorrida = pieza(null), tarjetaViajeHoy = pieza(null), tarjetasViajeGrupo = () => [],
   cuentaRegresiva = pieza("cuenta"), resumenSemanaPasada = pieza("pasada"), tarjetaTuSemana = pieza(null), tarjetaResultadoCarrera = pieza("carrera"), pintarSemana = pieza(null),
   invitaciones = () => ({ arriba: null, abajo: "invita" }), CELEBRA_HOY = { pintar: pieza(null) };
 const tarjetaPlanTerminado = (d) => (d.hoy.tarjeta.tipo === "plan_terminado" ? "terminado" : null);

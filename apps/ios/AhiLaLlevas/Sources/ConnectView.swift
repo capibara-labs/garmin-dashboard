@@ -57,7 +57,7 @@ final class ConnectViewModel: ObservableObject {
             guard number == readNumber else { return }   // a newer read is on the way
             asked = rows
             let found = await Sources.testRead(rows)
-            if number == readNumber { read = found }
+            if number == readNumber { read = found; await reportSeen() }
         }
     }
 
@@ -89,7 +89,17 @@ final class ConnectViewModel: ObservableObject {
             read = await Sources.testRead(rows)
             checking = false
             checked = true
+            await reportSeen()
         }
+    }
+
+    private var reported = false
+
+    /// Tells the server once per visit that the watch is there, so the person can leave the old GitHub way.
+    private func reportSeen() async {
+        refresh()
+        guard connected, !reported, WatchSetup.done(verdict) else { return }
+        reported = await Sources.reportWatchSeen()
     }
 
     func disconnect() {
@@ -163,9 +173,9 @@ struct ConnectView: View {
                 Text(tr(model.reconnect ? "connect.again.title" : "connect.question.title")).font(.system(size: 28, weight: .bold)).foregroundStyle(p.ink)
                 body2(tr(model.reconnect ? "connect.again.text" : "connect.question.text"))
                 primary(tr(model.reconnect ? "connect.connect" : "connect.yes")) {
-                    model.stage = model.reconnect ? .permissions : .brands
+                    model.stage = WatchSetup.offerStage(reconnect: model.reconnect, brand: model.brand)
                     model.wantsConnect = true
-                    if model.reconnect { model.grant(PermissionChecklist.missing(asked: model.asked), offer: true) }
+                    if model.stage == .permissions { model.grant(PermissionChecklist.missing(asked: model.asked), offer: true) }
                 }.accessibilityIdentifier("connect.yes")
                 Button { if Sources.noWatch() { close() } } label: {
                     Text(tr(model.reconnect ? "connect.later" : "connect.no")).font(.system(size: 16)).foregroundStyle(p.ink)

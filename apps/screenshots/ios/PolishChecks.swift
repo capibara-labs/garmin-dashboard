@@ -98,6 +98,46 @@ final class PolishChecks: XCTestCase {
         attach("diagnosis-not-connected")
     }
 
+    private func demo(_ path: String) throws {
+        let answer = try String(contentsOf: XCTUnwrap(URL(string: base + path)), encoding: .utf8)
+        XCTAssertTrue(answer.contains("ok"), answer)
+    }
+
+    /// Someone who still uses the old GitHub connection: signs in, gets the steps of their watch, and once the app sees the watch a
+    /// dialog disconnects the old way.
+    @MainActor func testOldWayPersonConnectsTheWatchAndLeavesGitHub() throws {
+        try demo("/_demo/old-way")
+        let out = launch(path: "/salir")
+        let leave = out.webViews.buttons.matching(NSPredicate(format: "label == 'Sign out'")).firstMatch
+        if leave.waitForExistence(timeout: 10) { leave.tap() }
+        XCTAssertTrue(out.buttons["entry.email"].waitForExistence(timeout: 20))
+        out.terminate()
+        var app = launch()
+        try signIn(app)
+        let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
+        if deny.waitForExistence(timeout: 6) { deny.tap() }
+        XCTAssertTrue(app.buttons["connect.yes"].waitForExistence(timeout: 15), "no watch offer after signing in")
+        app.buttons["connect.yes"].tap()
+        XCTAssertTrue(app.buttons["watch.garmin"].waitForExistence(timeout: 5))
+        app.buttons["watch.garmin"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Garmin Connect'")).firstMatch.waitForExistence(timeout: 5))
+        attach("old-way-1-steps")
+        app.buttons["watch.nowatch"].tap()
+        // Not connected yet: Hoy keeps asking.
+        XCTAssertTrue(app.webViews.buttons["Connect my watch"].waitForExistence(timeout: 20), "no card for the old way")
+        attach("old-way-2-card")
+        app.terminate()
+
+        try demo("/_demo/watch-seen")
+        app = launch()
+        let yes = app.webViews.buttons["Yes, disconnect GitHub"]
+        XCTAssertTrue(yes.waitForExistence(timeout: 20), "no dialog once the watch is seen")
+        attach("old-way-3-dialog")
+        yes.tap()
+        XCTAssertTrue(app.webViews.staticTexts["How to delete your GitHub copy"].waitForExistence(timeout: 20))
+        attach("old-way-4-delete")
+    }
+
     private func probeElement(_ app: XCUIApplication) -> XCUIElement {
         app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'probe:'")).firstMatch
     }

@@ -180,3 +180,29 @@ def test_connected_days_ago_without_a_workout_warns_in_the_data_json(web_ctx):
         db.execute(update(ConexionFuente).where(ConexionFuente.usuario_id == uid).values(created_at=old))
         db.commit()
     assert data_of(client)["ui"]["avisos_reloj"]["hoy"] == {"motivo": "nunca", "id": "reloj_nunca", "n": 5, "todo": False}
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="sin node")
+def test_site_paints_the_way_out_of_the_old_connection(web_ctx):
+    """A card to connect the watch (only inside the app), then one dialog that asks to disconnect."""
+    from test_pantallas_node import pintar
+    world, _, client = person(web_ctx, ALL, with_data=True)
+    answers = world.capturar(client)
+
+    def paint(step, bridge):
+        answers["/data.json"]["ui"]["tube_dialog"] = {"paso": step, "titulo": "TITULO", "texto": "TEXTO", "si": "SI", "no": "NO"}
+        setup = "window.AhiApp = { conectarReloj() {} };" if bridge else ""
+        result = pintar(answers, ["#hoy"], guion=setup + """
+const opened = []; const make = DS.dialogo;
+DS.dialogo = (o) => { const d = make(o); d.showModal = () => opened.push(d.textContent); return d; };
+$('app').dataset.csrf = 'c'; tubeDialogShown = null; renderHoy(datos); renderHoy(datos); await asentar(40);
+return { opened, page: $("vista-hoy").textContent };""")
+        assert result["errores"] == [], "\n".join(result["errores"])[:3000]
+        return result["guion"]
+
+    card = paint("conectar", True)
+    assert card["opened"] == [] and "TITULO" in card["page"] and "SI" in card["page"]
+    assert "TITULO" not in paint("conectar", False)["page"]
+    for step in ("desconectar", "borrar"):
+        asked = paint(step, True)
+        assert len(asked["opened"]) == 1 and "TITULO" in asked["opened"][0] and "SI" in asked["opened"][0] and "TITULO" not in asked["page"]

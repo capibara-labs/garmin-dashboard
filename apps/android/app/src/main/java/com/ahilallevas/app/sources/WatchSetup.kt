@@ -58,6 +58,10 @@ object WatchSetup {
         return if (own.isEmpty()) WatchVerdict.OtherApps(read.apps) else WatchVerdict.Seen(own)
     }
 
+    /** Connecting again skips the watch's own steps only when we know which watch it is. */
+    fun offerStage(reconnect: Boolean, brand: WatchBrand?): SetupStage =
+        if (reconnect && brand != null) SetupStage.PERMISSIONS else SetupStage.BRANDS
+
     /** The connection is done: nothing left for the person to do. */
     fun done(verdict: WatchVerdict): Boolean = verdict is WatchVerdict.Arrived || verdict is WatchVerdict.Seen
 }

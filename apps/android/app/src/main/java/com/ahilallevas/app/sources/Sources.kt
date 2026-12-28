@@ -80,6 +80,15 @@ object Sources {
         try { api(c)?.revocarConexion(key) } catch (e: Exception) { /* best effort */ }
     }
 
+    /** The watch's workouts can be read here: the server then offers to disconnect the old GitHub way. False = not told. Blocking: call from IO. */
+    fun reportWatchSeen(context: Context): Boolean {
+        val c = context.applicationContext
+        val store = PrefsSyncStore(c)
+        val key = store.connectionKey
+        if (!store.connected || key == null) return false
+        return api(c)?.relojVisto(key) is Resultado.Ok
+    }
+
     fun currentKey(context: Context): String? = PrefsSyncStore(context.applicationContext).connectionKey
 
     fun disconnect(context: Context) {

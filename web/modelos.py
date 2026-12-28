@@ -65,6 +65,7 @@ class Usuario(Base):
     tube_released_at: Mapped[datetime | None] = mapped_column()
     tube_retry_at: Mapped[datetime | None] = mapped_column()   # last time that copy knocked after the release
     tube_reminder_hidden_until: Mapped[datetime | None] = mapped_column()
+    tube_watch_seen_at: Mapped[datetime | None] = mapped_column()   # still on the tube, and the phone app already reads the watch's workouts
 
 
 class FotoPerfil(Base):

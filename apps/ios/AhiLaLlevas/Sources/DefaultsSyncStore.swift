@@ -44,7 +44,8 @@ final class DefaultsSyncStore: SyncStore {
     /// The connection key is a credential for uploads: kept in the Keychain like the session, not in defaults.
     var connectionKey: String? { get { ConnectionKeyStore.read() } set { if let newValue { ConnectionKeyStore.save(newValue) } else { ConnectionKeyStore.delete() } } }
     /// The first-start watch offer was shown for this account. Not part of the sync state: survives a plain disconnect.
-    var offered: Bool { get { d.bool(forKey: key("offered")) } set { d.set(newValue, forKey: key("offered")) } }
+    // «_2»: up to build 20 the offer was marked as shown even when iOS never put it on screen; everybody not connected is asked once more.
+    var offered: Bool { get { d.bool(forKey: key("offered_2")) } set { d.set(newValue, forKey: key("offered_2")) } }
     var wasConnected: Bool { get { d.bool(forKey: key("was_connected")) } set { d.set(newValue, forKey: key("was_connected")) } }
 
     var sleepSent: Bool { get { d.bool(forKey: key("sleepSent")) } set { d.set(newValue, forKey: key("sleepSent")) } }

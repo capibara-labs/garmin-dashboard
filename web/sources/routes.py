@@ -73,6 +73,20 @@ def revocar_conexion(request: Request, db=Depends(get_db)):
     return {"ok": True}
 
 
+@router.post("/api/app/reloj-visto")
+def watch_seen(request: Request, db=Depends(get_db)):
+    """The app's test read found workouts of the person's watch on the phone (nothing is uploaded). Idempotent."""
+    u = _dueno(request, db)
+    if u is None:
+        return _sin_sesion()
+    c = _conexion(db, request.headers.get(HEADER))
+    if c is None or c.usuario_id != u.id:
+        return JSONResponse({"error": "otra_cuenta"}, status_code=409)
+    tube_farewell.watch_seen(db, u, request.app.state.reloj())
+    db.commit()
+    return {"ok": True}
+
+
 def _receive(request: Request, db):
     """Session, connection key, rate and size limits and JSON of an upload: (user, body, None) or (None, None, error)."""
     u = _dueno(request, db)

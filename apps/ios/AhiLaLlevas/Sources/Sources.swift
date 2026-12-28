@@ -78,6 +78,7 @@ enum Sources {
     static func connectWithKey() async -> Bool {
         guard let session = SessionStore.read(), case .ok(let key) = await api(session: session).createConnection() else { return false }
         connect(key: key)
+        DataRefresh.shared.listener?()   // the page's «connect your watch» line goes away
         return true
     }
 
@@ -114,6 +115,15 @@ enum Sources {
     static func revokeKey(_ key: String?, session: String?) async {
         guard let key, let session else { return }
         _ = await api(session: session).revokeConnection(key: key)
+    }
+
+    /// The watch's workouts can be read here: the server then offers to disconnect the old GitHub way, and the open page re-fetches
+    /// its data to show it. False = not told (offline, signed out): the next read tries again.
+    static func reportWatchSeen() async -> Bool {
+        guard store.connected, let session = SessionStore.read(), let key = store.connectionKey,
+              case .ok = await api(session: session).watchSeen(key: key) else { return false }
+        DataRefresh.shared.listener?()
+        return true
     }
 
     /// At every launch, before the app finishes starting: the background task handler must be registered now, and the

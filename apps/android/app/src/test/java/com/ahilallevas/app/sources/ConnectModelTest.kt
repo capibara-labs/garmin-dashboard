@@ -139,4 +139,17 @@ class ConnectModelTest {
         ConnectionLifecycle.signOut(store)   // never connected: the plain question
         assertFalse(store.wasConnected)
     }
+
+    @Test fun connectingAgainShowsTheStepsWhenTheWatchIsUnknown() {
+        assertEquals(SetupStage.BRANDS, WatchSetup.offerStage(true, null))
+        assertEquals(SetupStage.PERMISSIONS, WatchSetup.offerStage(true, WatchBrand.GARMIN))
+        assertEquals(SetupStage.BRANDS, WatchSetup.offerStage(false, WatchBrand.GARMIN))
+    }
+
+    @Test fun aChangeUnderAnotherScreenWaitsForThePage() {
+        DataRefresh.listener = null
+        DataRefresh.pending()
+        assertTrue(DataRefresh.takePending())
+        assertFalse(DataRefresh.takePending())
+    }
 }

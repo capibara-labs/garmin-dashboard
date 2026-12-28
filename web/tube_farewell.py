@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from dashboard import i18n
 
 from .deps import actual, formulario, get_db, render
-from .modelos import Usuario
+from .modelos import ConexionFuente, Usuario
 from .permisos import puede_editar
 
 log = logging.getLogger("web.tube_farewell")
@@ -63,6 +63,7 @@ def release(request: Request, db: Session, user: Usuario) -> None:
         _disable_workflow(request.app, installation_id, repo)
         user = db.get(Usuario, user_id)
         ajustes_web.desconectar_garmin(db, user, DESCRIPTION)
+        user.tube_watch_seen_at = None
         if repo_id and not _is_engine(repo):
             user.former_repo, user.former_repo_id, user.tube_released_at = repo, repo_id, _now(request)
             user.tube_retry_at = user.tube_reminder_hidden_until = None
@@ -82,7 +83,27 @@ def stamp_attempt(db: Session, repo_id: int, now: datetime) -> None:
         db.commit()
 
 
-CLEARED = {"former_repo": None, "former_repo_id": None, "tube_released_at": None, "tube_retry_at": None, "tube_reminder_hidden_until": None}
+def watch_seen(db: Session, user: Usuario, now: datetime) -> None:
+    """The phone app reads the watch's workouts: from now on the person is asked to disconnect the old way. Does not commit."""
+    if (user.repo_id or user.gh_instalacion) and user.tube_watch_seen_at is None:
+        user.tube_watch_seen_at, user.tube_reminder_hidden_until = _naive(now), None
+
+
+def dialog(db: Session, user: Usuario, now: datetime, language: str) -> dict | None:
+    """`ui.tube_dialog` of the person's own data.json, the three steps of leaving the old way: `conectar` (a card: connect the watch in
+    the app), `desconectar` (the app already sees the watch: ask) and `borrar` (disconnected: delete the copy). The JS only paints."""
+    if user.repo_id or user.gh_instalacion:
+        connected = db.scalar(select(ConexionFuente.id).where(ConexionFuente.usuario_id == user.id, ConexionFuente.revoked_at.is_(None)).limit(1))
+        step = "desconectar" if user.tube_watch_seen_at and connected else None if connected else "conectar"
+    else:
+        step = "borrar" if state(db, user, now) is not None else None
+    hidden = user.tube_reminder_hidden_until and _naive(now) < user.tube_reminder_hidden_until
+    if step is None or (hidden and step != "conectar"):
+        return None
+    return {"paso": step, **{k: i18n.t(f"copia.{step}.{k}", language) for k in ("titulo", "texto", "si", "no")}}
+
+
+CLEARED = {"tube_watch_seen_at": None, "former_repo": None, "former_repo_id": None, "tube_released_at": None, "tube_retry_at": None, "tube_reminder_hidden_until": None}
 
 
 def forget(db: Session, user_id: int, repo_id: int | None = None) -> None:
@@ -137,9 +158,22 @@ def snooze(request: Request, form=Depends(formulario), usuario=Depends(actual), 
     """«Ahora no»: the reminder comes back in three days if the copy is still running. Only one's own."""
     if usuario is None or not puede_editar(db, usuario, usuario.id):
         return JSONResponse({"error": "sesion"}, status_code=403)
-    if usuario.tube_released_at is not None:
+    if usuario.tube_released_at is not None or usuario.tube_watch_seen_at is not None:
         usuario.tube_reminder_hidden_until = _now(request) + SNOOZE
         db.commit()
+    return {"ok": True}
+
+
+@router.post("/copia-github/desconectar")
+def disconnect(request: Request, form=Depends(formulario), usuario=Depends(actual), db=Depends(get_db)):
+    """«Sí, desconectar» of the dialog: only when the phone app already sees the watch, so nobody is left without workouts. Only one's own."""
+    if usuario is None or not puede_editar(db, usuario, usuario.id):
+        return JSONResponse({"error": "sesion"}, status_code=403)
+    if usuario.tube_watch_seen_at is not None:
+        release(request, db, usuario)
+    db.refresh(usuario)
+    if usuario.repo_id or usuario.gh_instalacion:
+        return JSONResponse({"error": "sigue_conectado"}, status_code=409)
     return {"ok": True}
 
 

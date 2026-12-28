@@ -7,6 +7,17 @@ package com.ahilallevas.app.sources
 object DataRefresh {
     @Volatile var listener: (() -> Unit)? = null
 
+    @Volatile private var stale = false
+
+    /** Something changed on the server while another screen covers the page: re-fetch now if it is showing, else when it comes back. */
+    fun pending() {
+        val open = listener
+        if (open != null) open() else stale = true
+    }
+
+    /** True once after [pending] with no page showing. */
+    fun takePending(): Boolean = stale.also { stale = false }
+
     /** Only a run that uploaded or deleted something (or new resting heart rate, sleep or HRV) changes what the page shows. */
     fun changedData(result: RunResult): Boolean = result is RunResult.Done && (result.sent > 0 || result.deleted > 0 || result.resting > 0 || result.sleep)
 

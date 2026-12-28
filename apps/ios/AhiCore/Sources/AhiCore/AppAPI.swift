@@ -135,6 +135,11 @@ public struct AppAPI {
         HttpRequest(method: "POST", url: base + "/api/app/conexion/revocar", body: Data("{}".utf8), headers: [Self.connectionHeader: key])
     }
 
+    /// The app can read the watch's workouts on this phone (`POST /api/app/reloj-visto`, idempotent; nothing is uploaded).
+    public func watchSeenRequest(key: String) -> HttpRequest {
+        HttpRequest(method: "POST", url: base + "/api/app/reloj-visto", body: Data("{}".utf8), headers: [Self.connectionHeader: key])
+    }
+
     /// Registers this phone's APNs token (`POST /api/app/dispositivo`); `environment` = "production" | "sandbox".
     public func deviceRequest(token: String, environment: String) -> HttpRequest {
         post("/api/app/dispositivo", ["token_apns": token, "plataforma": "ios", "entorno": environment])
@@ -260,6 +265,10 @@ public struct AppAPI {
 
     public func revokeConnection(key: String) async -> ApiResult<Bool> {
         await call(revokeConnectionRequest(key: key)) { _ in true }
+    }
+
+    public func watchSeen(key: String) async -> ApiResult<Bool> {
+        await call(watchSeenRequest(key: key)) { _ in true }
     }
 
     func call<T: Equatable>(_ request: HttpRequest, read: ([String: Any]) -> T?) async -> ApiResult<T> {

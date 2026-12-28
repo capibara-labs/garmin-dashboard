@@ -207,6 +207,10 @@ class ApiApp(private val base: String, private val transporte: Transporte, priva
     fun revocarConexion(llave: String): Resultado<Unit> =
         llamar("POST", "/api/app/conexion/revocar", JSONObject(), mapOf(HEADER_CONEXION to llave)) { Unit }
 
+    /** The app can read the watch's workouts on this phone (idempotent; nothing is uploaded). */
+    fun relojVisto(llave: String): Resultado<Unit> =
+        llamar("POST", "/api/app/reloj-visto", JSONObject(), mapOf(HEADER_CONEXION to llave)) { Unit }
+
     private fun <T : Any> llamar(
         metodo: String,
         ruta: String,

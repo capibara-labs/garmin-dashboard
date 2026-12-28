@@ -70,6 +70,9 @@ public enum WatchSetup {
         return own.isEmpty ? .otherApps(read.apps) : .seen(own)
     }
 
+    /// Connecting again skips the watch's own steps only when we know which watch it is.
+    public static func offerStage(reconnect: Bool, brand: WatchBrand?) -> SetupStage { reconnect && brand != nil ? .permissions : .brands }
+
     /// The connection is done: nothing left for the person to do.
     public static func done(_ verdict: WatchVerdict) -> Bool {
         switch verdict {

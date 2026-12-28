@@ -299,6 +299,10 @@ def problemas(datos: dict) -> list:
     if farewell is not None and not (isinstance(farewell, dict) and set(farewell) == {"texto", "guia", "borrada", "luego"}
                                      and isinstance(farewell["guia"], dict) and farewell["guia"].get("url") == "/copia-github"):
         out.append("ui.tube_farewell no vale")
+    goodbye = (datos.get("ui") or {}).get("tube_dialog")   # leaving the old GitHub connection, step by step
+    if goodbye is not None and not (isinstance(goodbye, dict) and set(goodbye) == {"paso", "titulo", "texto", "si", "no"}
+                                    and goodbye["paso"] in ("conectar", "desconectar", "borrar")):
+        out.append("ui.tube_dialog no vale")
     vistos = (datos.get("ui") or {}).get("vistos")   # what the person already saw: their own keys and dates
     if vistos is not None and not _vistos_vale(vistos):
         out.append("ui.vistos no vale")

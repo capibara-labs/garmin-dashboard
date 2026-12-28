@@ -519,6 +519,41 @@ function avisoCopiaGithub() {
     onEntendido: mine ? dismiss("/avisos/copia-github/luego", "copia-github-luego") : undefined, textoEntendido: farewell.luego });
 }
 
+/** Leaving the old GitHub connection (`ui.tube_dialog`, Python decides the step). `conectar` is a card and only inside an app that can
+ *  connect a watch; `desconectar` and `borrar` are a dialog, once per visit. */
+let tubeDialogShown = null;
+function avisoFormaVieja() {
+  const step = ui().tube_dialog, app = $("app"), open = abrirReloj();
+  if (!step || !app.dataset.csrf) return null;
+  if (step.paso === "conectar") {
+    return open ? DS.aviso({ clase: "warn", simbolo: "!", extra: "ancha", texto: [h("strong", {}, step.titulo), " ", step.texto],
+      accion: { texto: step.si, onclick: open } }) : null;
+  }
+  if (tubeDialogShown === step.paso || document.querySelector("dialog[open]")) return null;
+  tubeDialogShown = step.paso;
+  const send = (url) => () => fetchRed(url, { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ csrf: app.dataset.csrf }) });
+  const guide = () => { location.href = "/copia-github"; };
+  let answered = false;
+  const yes = async () => {
+    answered = true;
+    if (step.paso === "borrar") { dialog.close(); guide(); return; }
+    const res = await accion(null, send("/copia-github/desconectar"), { clave: "copia-github-desconectar" });
+    if (res.ok) { dialog.close(); guide(); } else answered = false;
+  };
+  const dialog = DS.dialogo({ titulo: step.titulo, cuerpo: [h("p", {}, step.texto),
+    h("div", { class: "botones" }, DS.boton(step.si, { onclick: yes }), DS.boton(step.no, { variante: "sec", onclick: () => dialog.close() }))] });
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (answered) return;
+    delete ui().tube_dialog;   // «Ahora no»: it comes back in three days
+    accion(null, send("/avisos/copia-github/luego"), { clave: "copia-github-luego" });
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  return null;
+}
+
 /** Cuántas barras encendidas vio ya este teléfono de esa cuenta (null: nunca, o sin almacenamiento). */
 function barrasVistas(llave) {
   try { const n = parseInt(localStorage.getItem(`pasos-${llave}`), 10); return Number.isNaN(n) ? null : n; } catch (e) { return null; }
@@ -914,6 +949,7 @@ function renderHoySinPlan(d) {
     saludoHoy(d),
     lineaPendiente(),
     avisoKeyRechazada(),
+    avisoFormaVieja(),
     avisoCopiaGithub(),
     avisoReloj(),
     buildSleepCard(d),
@@ -956,6 +992,7 @@ function renderHoy(d) {
     saludoHoy(d),
     lineaPendiente(),
     avisoKeyRechazada(),
+    avisoFormaVieja(),
     avisoCopiaGithub(),
     avisoReloj(),
     d.hoy.semaforo.repetir_semana

@@ -461,6 +461,7 @@ class MainActivity : ComponentActivity() {
         com.ahilallevas.app.sources.DataRefresh.listener = {
             runOnUiThread { webView?.evaluateJavascript("window.AhiDatos && AhiDatos.refrescar()", null) }
         }
+        if (com.ahilallevas.app.sources.DataRefresh.takePending()) com.ahilallevas.app.sources.DataRefresh.listener?.invoke()
     }
 
     /** Reads a never-finished outing from disk (off the main thread) for the strip. */
