@@ -679,7 +679,7 @@ function tarjetaCamino(v) {
     return fmt(r, r % 1 ? 1 : 0);
   };
   // walking: the title keeps only the route name (the long «· versión caminata» got cut); the version goes on a small line below
-  const nombre = v.ruta;
+  const nombre = llego && v.lugar ? v.lugar : v.ruta;   // an ordered trip reached: the place, not the stage's «A a B»
   const tit = v.titular || null;   // Python's headline (old cached data has none: the card keeps today's texts)
   const deOrden = v.orden ? textosOrdenHoy(v, v.km) : null;   // an ordered trip: the next place and the goal of its piece
   const titulo = tit ? tit.etiqueta : deOrden ? deOrden.titulo : v.corto

@@ -539,7 +539,8 @@ def textos_viaje(request: Request, *, pais: dict, ruta: dict | None, pv: dict, r
             textos["mapa_alt"] = _t(request, c + "mapa_alt_camino", pais=pais["nombre"], inicio=pv["inicio"]["nombre"], ruta=rv["nombre"],
                                     km=_num(av["km"]), total=_num(rv["km"]))
         else:
-            textos["llego_t"] = _t(request, "viaje.g_llegaron" if g else "viaje.llegaste", ruta=rv["nombre"])
+            alla = rv["paradas"][-1]["nombre"] if pais.get("pais") in orden.TRIPS and rv.get("paradas") and sentido != "regreso" else rv["nombre"]   # a stage: the place it reaches
+            textos["llego_t"] = _t(request, "viaje.g_llegaron" if g else "viaje.llegaste", ruta=alla)
             textos["llego_x"] = _t(request, c + "regreso_llego_x", lugar=pv["inicio"]["nombre"]) if sentido == "regreso" else ruta["dato"]
             textos["mapa_alt"] = _t(request, c + "mapa_alt_llego", pais=pais["nombre"], ruta=rv["nombre"])
     else:

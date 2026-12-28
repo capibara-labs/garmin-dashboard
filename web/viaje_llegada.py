@@ -76,7 +76,8 @@ def de(db: Session, usuario_id: int, clave: str, hoy: date, idioma: str = "es") 
     pais = datos_viaje.cargar(fila.pais, idioma)
     yo = SimpleNamespace(state=SimpleNamespace(idioma=idioma))   # `viaje._sello` only reads the language of the request
     sello = {**web_viaje._sello(yo, pais, ruta, fila.ruta, fila, hoy, grupo=grupo, con_regreso=True), "fecha": "", "detalle": ""}   # no dates in the data.json
-    en_orden = {"escena": f"llegada-{ruta['escena']}"} if fila.pais in orden.TRIPS else {}   # the scene of the place it reaches (an ordered trip)
+    # an ordered trip: the scene and the name of the place it reaches (`ruta` is the stage, «Mérida a Progreso»)
+    en_orden = {"escena": f"llegada-{ruta['escena']}", "lugar": ruta["paradas"][-1]["nombre"]} if fila.pais in orden.TRIPS else {}
     etapas = orden.load(fila.pais)["stages"] if fila.pais in orden.TRIPS else []
     if any(e["goal"] for e in etapas if e["id"] == datos_viaje.ruta_base(fila.ruta)):
         # the arrival at a goal is the big festejo and leads to the two choices (follow on / another trip), which wait on the trip page

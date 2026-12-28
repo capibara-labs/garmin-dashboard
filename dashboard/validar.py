@@ -122,7 +122,7 @@ def _llegada_vale(x, estado: str) -> bool:
     """`llegada` of a Tu viaje card (docs/historial/PLAN_LLEGADA.md): {id, ruta, ruta_id, sentido, veces, sello, href_pasaporte, premios}; no dates, no place ids."""
     base = {"id", "ruta", "ruta_id", "sentido", "veces", "sello", "href_pasaporte", "premios"}
     # an ordered trip (Baja California, B4) adds the scene of the place it reaches (`llegada-<place>`, a drawing id; never a date or a person)
-    if not isinstance(x, dict) or set(x) - {"escena", "meta", "href_viaje", "fin", "postal"} != base or estado == "invitar":
+    if not isinstance(x, dict) or set(x) - {"escena", "lugar", "meta", "href_viaje", "fin", "postal"} != base or estado == "invitar":
         return False
     if ("meta" in x) != ("href_viaje" in x) or ("meta" in x and (x["meta"] is not True or "escena" not in x
                                                                   or re.fullmatch(r"#viaje/mio|#juntos/\d+/viaje", str(x["href_viaje"])) is None)):
@@ -132,6 +132,8 @@ def _llegada_vale(x, estado: str) -> bool:
     if "postal" in x and (x["postal"] is not True or "escena" not in x):
         return False   # this arrival won a postcard (only a stage of an ordered trip has them)
     if "escena" in x and re.fullmatch(r"llegada-[a-z0-9_]+", str(x["escena"])) is None:
+        return False
+    if "lugar" in x and not (isinstance(x["lugar"], str) and 0 < len(x["lugar"]) <= 120):
         return False
     sello = x["sello"]
     return (re.fullmatch(r"(p|g\d+)-[a-z0-9_]+-(ida|regreso)-\d+", str(x["id"])) is not None and isinstance(x["ruta"], str)
@@ -178,7 +180,7 @@ def _viaje_grupo_vale(x) -> bool:
     """Una tarjeta de `ui.viajes_grupo`: dos formas exactas, sin fechas."""
     tarjeta = {"estado", "grupo_id", "grupo", "ruta_id", "ruta", "sentido", "km", "total", "lugares", "corredores"}
     formas = {"en_camino": tarjeta | {"pct", "falta"}, "llego": tarjeta}
-    if not isinstance(x, dict) or set(x) - {"paso", "zona", "km_antes", "llegada", "version", "mi_km", "mi_incluye", "mi_tarde", "mi_tope", "mi_desde", "trae", "auto", "cambio", "cambiar_semana", "es_admin", "admin_nombre", "orden", "base"} != formas.get(str(x.get("estado")), None):
+    if not isinstance(x, dict) or set(x) - {"paso", "zona", "lugar", "km_antes", "llegada", "version", "mi_km", "mi_incluye", "mi_tarde", "mi_tope", "mi_desde", "trae", "auto", "cambio", "cambiar_semana", "es_admin", "admin_nombre", "orden", "base"} != formas.get(str(x.get("estado")), None):
         return False
     if "mi_km" in x and (isinstance(x["mi_km"], bool) or not isinstance(x["mi_km"], (int, float)) or not 0 <= x["mi_km"] <= x["km"] + 0.1):
         return False
@@ -304,7 +306,7 @@ def problemas(datos: dict) -> list:
     if viaje is not None:
         tarjeta = {"estado", "ruta_id", "ruta", "sentido", "km", "total", "lugares", "foto"}
         formas = {"invitar": {"estado", "ocultar"}, "en_camino": tarjeta | {"pct", "falta"}, "llego": tarjeta}
-        if not isinstance(viaje, dict) or set(viaje) - {"reloj", "paso", "viste", "mascota", "zona", "km_antes", "llegada", "version", "desde_hoy", "trae", "auto", "cambio", "orden", "base"} != formas.get(viaje.get("estado"), None):
+        if not isinstance(viaje, dict) or set(viaje) - {"reloj", "paso", "viste", "mascota", "zona", "lugar", "km_antes", "llegada", "version", "desde_hoy", "trae", "auto", "cambio", "orden", "base"} != formas.get(viaje.get("estado"), None):
             out.append("ui.viaje no vale")
         elif "lugares" in viaje and not (
                 _lugares_valen(viaje["lugares"]) and _foto_vale(viaje["foto"])

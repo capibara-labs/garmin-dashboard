@@ -735,6 +735,18 @@ console.log(JSON.stringify([c(el(ll(1), { grupo: "Las Canché" })), c(el(ll(3), 
 
 
 @con_node
+def test_an_ordered_stage_arrival_title_names_the_place_not_the_stage():
+    r = _node(LL + """
+const c = (...llegadas) => CELEBRA_HOY.contenidoViajes([], {}, llegadas).titulo;
+const etapa = (n, extra = {}) => ll(n, { ruta: "Mérida a Progreso", lugar: "Progreso", ...extra });
+console.log(JSON.stringify([c(el(etapa(1), { grupo: "Los del parque" })), c(el(etapa(1))), c(el(etapa(1, { meta: true, href_viaje: "#viaje/mio" }), { grupo: "Los del parque" })),
+  c(el(etapa(1, { meta: true, href_viaje: "#viaje/mio" }))), c(el(etapa(3), { grupo: "Los del parque" }))]));
+""")
+    assert r == ['g_t_llegaste{"ruta":"Progreso","grupo":"Los del parque"}', 't_llegaste{"ruta":"Progreso"}', 'g_t_meta{"ruta":"Progreso","grupo":"Los del parque"}',
+                 't_meta{"ruta":"Progreso","grupo":""}', 'g_t_otra_vez{"ruta":"Mérida a Progreso","n":3,"grupo":"Los del parque"}']
+
+
+@con_node
 def test_several_things_won_show_one_at_a_time_with_a_counter():
     r = _node(LL + """
 const res = [];

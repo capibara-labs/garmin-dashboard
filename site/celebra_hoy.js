@@ -139,10 +139,11 @@ const CELEBRA_HOY = (() => {
     if (nuevas.length > 1) titulo = T("sitio.celebra.t_llegadas", { n: nuevas.length });
     else if (nuevas.length) {
       const ll = nuevas[0].llegada, grupo = nuevas[0].grupo || "", otra = ll.veces >= 2;   // a group arrival says whose it is
-      if (ll.meta && !otra) titulo = T(grupo ? "sitio.celebra.g_t_meta" : "sitio.celebra.t_meta", { ruta: ll.ruta, grupo });
+      const lugar = ll.lugar || ll.ruta;   // an ordered trip: the place reached («Progreso»), not the stage («Mérida a Progreso»)
+      if (ll.meta && !otra) titulo = T(grupo ? "sitio.celebra.g_t_meta" : "sitio.celebra.t_meta", { ruta: lugar, grupo });
       else if (grupo && otra) titulo = T("sitio.celebra.g_t_otra_vez", { ruta: ll.ruta, n: ll.veces, grupo });
-      else if (grupo) titulo = T("sitio.celebra.g_t_llegaste", { ruta: ll.ruta, grupo });
-      else titulo = otra ? T("sitio.celebra.t_otra_vez", { ruta: ll.ruta, n: ll.veces }) : T("sitio.celebra.t_llegaste", { ruta: ll.ruta });
+      else if (grupo) titulo = T("sitio.celebra.g_t_llegaste", { ruta: lugar, grupo });
+      else titulo = otra ? T("sitio.celebra.t_otra_vez", { ruta: ll.ruta, n: ll.veces }) : T("sitio.celebra.t_llegaste", { ruta: lugar });
     } else if (resumen) titulo = resumen.nombre;
     else if (lista.length === 1) titulo = T("sitio.celebra.t_cosa", { nombre: nombreDe(primera) });
     else titulo = T("sitio.celebra.t_cosas", { n: filas.length });   // the number is the rows listed below
