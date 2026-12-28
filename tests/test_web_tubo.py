@@ -79,16 +79,15 @@ def test_un_repo_no_vinculado_no_se_asigna_por_el_owner(ctx):
         assert db.get(Usuario, uid).repo_id is None
 
 
-def test_cli_vincular(ctx, capsys):
-    from web import cli
+def test_a_linked_public_repo_uploads_with_its_repo_id(ctx):
+    from web import tubo
     uid = crear_usuario(ctx, "pedro@x.com")
-    args = dict(settings=ctx.settings, motor=ctx.motor)
-    assert cli.main(["vincular", "nadie@x.com", "a/b", "5"], **args) == 1
-    assert cli.main(["vincular", "pedro@x.com", "sin-diagonal", "5"], **args) == 1
-    assert cli.main(["vincular", "pedro@x.com", "pegongorasep/garmin-dashboard", "123"], **args) == 0
+    with ctx.sesiones() as db:
+        tubo.vincular(db, db.get(Usuario, uid), "pegongorasep/garmin-dashboard", 123, None, "Repo vinculado a mano")
+        db.commit()
     with ctx.sesiones() as db:
         u = db.get(Usuario, uid)
-        assert (u.repo, u.repo_id, u.github_owner) == ("pegongorasep/garmin-dashboard", 123, "pegongorasep")
+        assert (u.repo, u.repo_id) == ("pegongorasep/garmin-dashboard", 123)
         c = db.query(Cambio).one()
         assert c.via == "sistema" and "a mano" in c.descripcion
     # su repo es público: con repo_id ya vinculado el token público sí sube

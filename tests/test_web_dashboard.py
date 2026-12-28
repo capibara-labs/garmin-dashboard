@@ -161,7 +161,7 @@ def test_guardar_paquete_es_upsert_y_no_borra(web_ctx):
         assert datos.leer_archivos(db, u.id)["details"]["a1"]["rpe"] == 5.0
 
 
-def test_cli_invitar_crear_admin_importar(web_ctx, capsys, tmp_path):
+def test_cli_invitar_crear_admin(web_ctx, capsys, tmp_path):
     args = dict(settings=web_ctx.settings, motor=web_ctx.motor)
     assert cli.main(["crear-admin", "Pedro@Example.com"], **args) == 0
     assert cli.main(["invitar", "--nota", "Adrián"], **args) == 0
@@ -170,11 +170,6 @@ def test_cli_invitar_crear_admin_importar(web_ctx, capsys, tmp_path):
     assert "Adrián" in web_ctx.cliente().get(liga.removeprefix("https://ahilallevas.test")).text
     with web_ctx.sesiones() as db:
         assert db.query(Usuario).filter_by(correo="pedro@example.com", es_admin=True).count() == 1
-    assert cli.main(["importar", "nadie@x.com", str(tmp_path)], **args) == 1
-    (tmp_path / "config.yaml").write_text((ROOT / "tests" / "fixtures" / "config.yaml").read_text())
-    assert cli.main(["importar", "pedro@example.com", str(tmp_path)], **args) == 0
-    with web_ctx.sesiones() as db:
-        assert db.query(Ajustes).count() == 1
 
 
 def test_migracion_inicial_crea_las_mismas_tablas_que_los_modelos(tmp_path):

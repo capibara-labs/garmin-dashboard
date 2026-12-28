@@ -2,14 +2,13 @@
 import argparse
 import json
 import sys
-from pathlib import Path
 
 from sqlalchemy import select
 
-from . import auth, cambios, cuentas_limpieza, importar, tubo
+from . import auth, cambios, cuentas_limpieza, tubo
 from .config import desde_entorno
 from .db import crear_motor, crear_sesiones
-from .modelos import Ajustes, CacheData, Cambio, Plan, Usuario
+from .modelos import CacheData, Cambio, Usuario
 
 
 def main(argv=None, settings=None, motor=None) -> int:
@@ -20,23 +19,8 @@ def main(argv=None, settings=None, motor=None) -> int:
     p = sub.add_parser("crear-admin", help="crea (o marca) al administrador")
     p.add_argument("correo")
     p.add_argument("--github-owner", default=None)
-    p = sub.add_parser("importar", help="carga config.yaml, plan y data/ de una carpeta a una cuenta")
-    p.add_argument("correo")
-    p.add_argument("carpeta")
-    p.add_argument("--repo-id", default="importar", help="id numérico del repo de GitHub (la sal de los ids de actividad)")
-    p = sub.add_parser("vincular", help="liga a mano la cuenta con su repo (repos públicos, como el de Pedro)")
-    p.add_argument("correo")
-    p.add_argument("repo", help="owner/nombre")
-    p.add_argument("repo_id", type=int, help="id numérico del repo (GITHUB_REPOSITORY_ID)")
-    p = sub.add_parser("deshacer-cambio", help="deshace un cambio del historial (p. ej. el que dejó cargar-plan-viejo)")
+    p = sub.add_parser("deshacer-cambio", help="deshace un cambio del historial")
     p.add_argument("cambio_id", type=int)
-    p = sub.add_parser("cargar-plan-viejo", help="reemplaza el plan de la cuenta por el plan viejo (plan.json) convertido al formato v6")
-    p.add_argument("correo")
-    p.add_argument("--archivo", default=None, help="plan viejo en un archivo local (solo en tu compu); por defecto se busca en el historial de la cuenta")
-    p.add_argument("--nivel", default="base", help="nivel v6 de la conversión (supuesto: base)")
-    p.add_argument("--carrera", default="2027-01-10", help="fecha de la carrera de 10 km (meta con fecha; no cambia las sesiones)")
-    p.add_argument("--km", type=int, default=10)
-    p.add_argument("--si", action="store_true", help="sin esto solo imprime el resumen y no escribe nada")
     p = sub.add_parser("notificar-semana", help="aviso semanal «te faltan sesiones» (idempotente por semana); imprime solo cuentas")
     p.add_argument("--ensayo", action="store_true", help="no manda ni guarda nada: solo cuenta a quién avisaría")
     p = sub.add_parser("notificar-domingo", help="aviso «Tu semana» del domingo a las 19:00 locales de cada quien (idempotente por semana); imprime solo cuentas")
@@ -69,9 +53,6 @@ def main(argv=None, settings=None, motor=None) -> int:
     p.add_argument("--correo", required=True)
     p.add_argument("--fecha", required=True, help="AAAA-MM-DD")
     p.add_argument("--si", action="store_true", help="without this it only prints what it would remove")
-    p = sub.add_parser("revisar-cuentas", help="prints both accounts' summary and what a merge would do; changes nothing")
-    p.add_argument("correo1")
-    p.add_argument("correo2")
     args = ap.parse_args(argv)
 
     settings = settings or desde_entorno()
@@ -147,15 +128,6 @@ def main(argv=None, settings=None, motor=None) -> int:
                 u.github_owner = args.github_owner
                 db.commit()
             print(f"Admin listo: {u.correo}")
-        elif args.cmd == "vincular":
-            u = auth.buscar_por_correo(db, args.correo)
-            if u is None or args.repo.count("/") != 1:
-                print("Cuenta o repo no válidos (usa owner/nombre)", file=sys.stderr)
-                return 1
-            tubo.vincular(db, u, args.repo, args.repo_id, None, f"Repo vinculado a mano: {args.repo}")
-            u.github_owner = u.github_owner or args.repo.split("/")[0]
-            db.commit()
-            print(f"Vinculado: {u.correo} -> {args.repo} ({args.repo_id})")
         elif args.cmd == "deshacer-cambio":
             c = db.get(Cambio, args.cambio_id)
             if c is None:
@@ -186,16 +158,6 @@ def main(argv=None, settings=None, motor=None) -> int:
                 print(f"No se pudo deshacer: {e.codigo}", file=sys.stderr)
                 return 1
             print(f"Unión #{f.id} deshecha")
-        elif args.cmd == "revisar-cuentas":
-            return _revisar_cuentas(db, settings, args)
-        elif args.cmd == "cargar-plan-viejo":
-            return _cargar_plan_viejo(db, args)
-        else:
-            u = auth.buscar_por_correo(db, args.correo)
-            if u is None:
-                print(f"No hay cuenta con {args.correo}", file=sys.stderr)
-                return 1
-            print(importar.importar_carpeta(db, u, args.carpeta, salt=args.repo_id))
         return 0
     finally:
         db.close()
@@ -318,86 +280,6 @@ def _recent_activities(db, user_id: int, days: int) -> list[str]:
             out.append(json.dumps({"origen": "garmin", "inicio_local": ini, "km": round((c.get("distance") or 0) / 1000, 2),
                                    "min": round((c.get("duration") or 0) / 60, 1)}, ensure_ascii=False))
     return out
-
-
-def _es_plan_viejo(p) -> bool:
-    return isinstance(p, dict) and bool(p.get("weeks")) and bool(p.get("start")) and (p.get("meta") or {}).get("motor") != "v6"
-
-
-def _buscar_plan_viejo(db, u, archivo=None):
-    """(plan viejo, de dónde salió). Con --archivo lee ese archivo; si no, busca en la base: el plan actual y luego el historial
-    de cambios (`antes`/`despues`, más nuevos primero). Así el plan personal no viaja en la imagen."""
-    if archivo:
-        return json.loads(Path(archivo).read_text()), f"archivo {archivo}"
-    fila = db.get(Plan, u.id)
-    if fila is not None and _es_plan_viejo(fila.plan):
-        return fila.plan, "el plan actual de la cuenta"
-    for c in db.scalars(select(Cambio).where(Cambio.atleta_id == u.id).order_by(Cambio.id.desc())):
-        for lado, dato in (("antes", c.antes), ("despues", c.despues)):
-            for cand in (dato, dato.get("plan") if isinstance(dato, dict) else None):
-                if _es_plan_viejo(cand):
-                    return cand, f"historial de la cuenta (cambio #{c.id}, «{lado}»)"
-    return None, ""
-
-
-def _cargar_plan_viejo(db, args) -> int:
-    from plan import convertir_viejo as cv
-    u = auth.buscar_por_correo(db, args.correo)
-    if u is None:
-        print(f"No hay cuenta con {args.correo}", file=sys.stderr)
-        return 1
-    try:
-        viejo, origen = _buscar_plan_viejo(db, u, args.archivo)
-    except (OSError, ValueError) as ex:
-        print(f"No se pudo leer el plan viejo: {ex}", file=sys.stderr)
-        return 1
-    if viejo is None:
-        print("No encuentro un plan viejo (weeks + start, sin meta v6) en el historial de la cuenta; usa --archivo", file=sys.stderr)
-        return 1
-    print(f"Plan viejo tomado de: {origen}")
-    try:
-        plan = cv.convertir(viejo, nivel=args.nivel)
-    except (ValueError, KeyError) as ex:
-        print(f"No se pudo convertir: {ex}", file=sys.stderr)
-        return 1
-    print("\n".join(cv.resumen(plan)))
-    print(f"Evento: carrera de {args.km} km el {args.carrera} (meta con fecha; las sesiones no cambian)")
-    if not args.si:
-        print("Prueba en seco: no se escribió nada. Agrega --si para reemplazar el plan.")
-        return 0
-    fila = db.get(Ajustes, u.id)
-    if fila is None:
-        print("La cuenta no tiene ajustes de entreno; no hay dónde poner la carrera", file=sys.stderr)
-        return 1
-    ajustes = cv.ajustes_con_carrera(fila.config, plan, args.carrera, args.km)
-    desc = f"Plan viejo cargado en formato v6: {len(plan['weeks'])} semanas desde {plan['start']}, carrera de {args.km} km el {args.carrera}"
-    c = cambios.aplicar_cambio(db, u, None, "sistema", desc, {"ajustes": ajustes, "plan": plan})   # el plan de hoy queda en `antes`
-    db.query(CacheData).filter(CacheData.usuario_id == u.id).delete()
-    db.commit()
-    print(f"Listo (cambio #{c.id}). El plan anterior quedó guardado en ese cambio.")
-    print(f"Para deshacer: en la web, Cambios, «Deshacer» el cambio #{c.id}; o con el Job: "
-          f"gcloud run jobs execute ahi-cli --args=\"-m,web.cli,deshacer-cambio,{c.id}\"")
-    return 0
-
-
-def _revisar_cuentas(db, settings, args) -> int:
-    """Read-only: both summaries and the outcome a merge would have (who stays, refusal if any)."""
-    from . import fusion
-    cuentas = [auth.buscar_por_correo(db, c) for c in (args.correo1, args.correo2)]
-    if None in cuentas:
-        print("Falta una de las cuentas", file=sys.stderr)
-        return 1
-    for u in cuentas:
-        r = fusion.resumen(db, u)
-        print(f"#{r['id']} {r['correo']}: {r['km']} km, {r['actividades']} actividades, plan={r['tiene_plan']}, grupos={len(r['grupos'])}, "
-              f"conectada={r['conectada']}, tiene_datos={r['tiene_datos']}, creada={r['creado']:%Y-%m-%d}")
-    queda, absorbida, ambos = fusion.decidir(db, *cuentas)
-    razon = fusion.razon_rechazo(db, queda, absorbida, settings)
-    print(f"Se quedaría #{queda.id}; #{absorbida.id} quedaría guardada sin poder entrar" + ("; las dos tienen datos: la persona escoge" if ambos else ""))
-    print("Rechazo: " + razon if razon else "Se puede unir")
-    for g in fusion._plan_grupos(db, queda, absorbida):
-        print(f"  grupo {g['grupo_id']}: {g['accion']}")
-    return 0
 
 
 if __name__ == "__main__":
