@@ -296,7 +296,7 @@ def problemas(datos: dict) -> list:
                                   and (pausa["url"] is None or re.fullmatch(r"(/a/\d+)?/plan/evento/[\w-]+/cerrar", str(pausa["url"])))):
         out.append("ui.pausa no vale")
     farewell = (datos.get("ui") or {}).get("tube_farewell")   # reminder to delete the GitHub copy: fixed shape, own route only
-    if farewell is not None and not (isinstance(farewell, dict) and set(farewell) == {"texto", "guia", "luego"}
+    if farewell is not None and not (isinstance(farewell, dict) and set(farewell) == {"texto", "guia", "borrada", "luego"}
                                      and isinstance(farewell["guia"], dict) and farewell["guia"].get("url") == "/copia-github"):
         out.append("ui.tube_farewell no vale")
     vistos = (datos.get("ui") or {}).get("vistos")   # what the person already saw: their own keys and dates

@@ -111,7 +111,7 @@ def reminder(db: Session, user: Usuario, now: datetime, language: str) -> dict |
         return None
     key = "copia.aviso_sigue" if user.tube_retry_at else "copia.aviso_nuevo"
     return {"texto": i18n.t(key, language), "guia": {"texto": i18n.t("copia.como", language), "url": GUIDE_URL},
-            "luego": i18n.t("copia.luego", language)}
+            "borrada": i18n.t("copia.listo", language), "luego": i18n.t("copia.luego", language)}
 
 
 def count_still_running(db: Session, now: datetime) -> int:
@@ -141,3 +141,16 @@ def snooze(request: Request, form=Depends(formulario), usuario=Depends(actual), 
         usuario.tube_reminder_hidden_until = _now(request) + SNOOZE
         db.commit()
     return {"ok": True}
+
+
+@router.post("/copia-github/listo")
+def deleted(request: Request, form=Depends(formulario), usuario=Depends(actual), db=Depends(get_db)):
+    """«Ya la borré»: we cannot look at their GitHub, so their word ends the reminder now instead of after two silent days. Only one's own."""
+    if usuario is None or not puede_editar(db, usuario, usuario.id):
+        return JSONResponse({"error": "sesion"}, status_code=403)
+    if usuario.tube_released_at is not None:
+        forget(db, usuario.id)
+        db.commit()
+    if "application/json" in request.headers.get("accept", ""):   # the notice in Hoy; the guide page posts a plain form
+        return {"ok": True}
+    return RedirectResponse("/", 303)
