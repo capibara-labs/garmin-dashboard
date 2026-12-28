@@ -460,19 +460,57 @@ def test_pausar_y_volver_recupera_nombre_y_color_y_suma_desde_ese_dia(m):
     assert r["otros"]["km"] == 0.0
 
 
-def test_entrar_al_grupo_cuenta_desde_hoy_menos_lo_ya_hecho_hoy(m):
+def _eli_sin_grupo(m):
     m.elegir("progreso")
     m.dia(22)
     with m.ctx.sesiones() as db:
         m.nuevo(db, "Eli", unir=False)
         db.commit()
+
+
+def test_entrar_al_grupo_cuenta_todo_lo_del_dia_de_entrada_antes_o_despues(m):
+    """The day somebody joins counts everything they did that day, uploaded before joining or after; the days before do not."""
+    _eli_sin_grupo(m)
     m.corre("Eli", 22, 6.0)   # antes de entrar, hoy
-    m.corre("Eli", 21, 50.0)
-    tok = liga(m.cl["Ana"], m.gid)
-    assert post_grupos(m.cl["Eli"], f"/grupos/unirse/{tok}").status_code == 303
-    assert por_nombre(m.ver("Ana").json())["Eli P"]["km"] == 0.0
+    m.corre("Eli", 21, 50.0)   # ayer: no cuenta
+    assert post_grupos(m.cl["Eli"], f"/grupos/unirse/{liga(m.cl['Ana'], m.gid)}").status_code == 303
+    assert por_nombre(m.ver("Ana").json())["Eli P"]["km"] == 6.0
+    m.corre("Eli", 22, 3.0)   # después de entrar, el mismo día
     m.corre("Eli", 23, 4.0)
-    assert por_nombre(m.ver("Ana").json())["Eli P"]["km"] == 4.0
+    assert por_nombre(m.ver("Ana").json())["Eli P"]["km"] == 13.0
+
+
+def test_salir_y_volver_a_entrar_el_mismo_dia_no_cuenta_dos_veces_lo_mismo(m):
+    _eli_sin_grupo(m)
+    m.corre("Eli", 22, 6.0)
+    post_grupos(m.cl["Eli"], f"/grupos/unirse/{liga(m.cl['Ana'], m.gid)}")
+    m.corre("Eli", 22, 3.0)
+    assert por_nombre(m.ver("Ana").json())["Eli P"]["km"] == 9.0
+    assert m.post("Eli", f"/grupos/{m.gid}/salir").status_code == 303
+    assert post_grupos(m.cl["Eli"], f"/grupos/unirse/{liga(m.cl['Ana'], m.gid)}").status_code == 303
+    r = m.ver("Ana").json()
+    assert por_nombre(r)["Eli P"]["km"] == 9.0   # 9 once, not 18: what was done before leaving is not counted again
+    m.corre("Eli", 22, 2.0)
+    assert por_nombre(m.ver("Ana").json())["Eli P"]["km"] == 11.0
+    with m.ctx.sesiones() as db:
+        tramos = db.scalars(sa.select(ViajeTramo).where(ViajeTramo.usuario_id == m.ids["Eli"]).order_by(ViajeTramo.id)).all()
+        assert [t.previo_km for t in tramos] == [0.0, 9.0]
+
+
+def test_una_llegada_que_se_cruza_al_entrar_se_cuenta_una_vez(m):
+    """The 6 km Eli did earlier today finish the trip the moment they join: one arrival, one stamp each, nobody counted twice."""
+    _eli_sin_grupo(m)
+    m.corre("Ana", 21, 30.0)   # 30 of 35 (the trip grows to 4 members when Eli joins: it is before the first stop, so it measures more)
+    m.corre("Eli", 22, 6.0)
+    post_grupos(m.cl["Eli"], f"/grupos/unirse/{liga(m.cl['Ana'], m.gid)}")
+    r = m.ver("Ana").json()
+    km = {p["nombre"]: p["km"] for p in r["personas"]}
+    assert r["estado"] == "llego"
+    assert km["Ana P"] == 30.0 and 0 < km["Eli P"] <= 6.0 and sum(km.values()) == 35.0   # the arrival stops at the trip's length: the extra km are not counted
+    sellos = m.sellos()
+    assert len(sellos) == len({(s[0], s[1], s[2]) for s in sellos}) and m.ids["Eli"] in {s[0] for s in sellos}   # one stamp per person and trip
+    m.ver("Ana")
+    assert m.sellos() == sellos   # looking again changes nothing
 
 
 def test_quitar_a_alguien_fija_sus_km_y_el_admin_pasa_si_sale(m):
