@@ -19,7 +19,7 @@ from dashboard.ajustes import normalizar_config
 from dashboard.fechas import ZONA_DEFAULT
 
 from . import pendientes as pendientes_hoy
-from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, sin_pulso, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
+from . import cambios, datos, diseno_grupos, hora, lecturas, logros, manual, mientras, plan_vivo, postales, premios, primer_inicio, primera_actividad, sin_pulso, tube_farewell, tubo, viaje_estado, viaje_grupo, viaje_llegada, viajes_en_orden, vistos
 from . import memoria
 from .modelos import ActividadManual, ActivityHeartRate, Ajustes, CacheData, ConexionFuente, DatoGarmin, InBody, MiembroGrupo, Noche, Plan, RestingHeartRate, Sello, Subida, Usuario, ahora
 
@@ -455,7 +455,11 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     coach = {"nombre": usuario.apodo or usuario.correo, "volver": "/coach"} if pref else None
     celebra = base.get("celebraciones") or {}   # `pasadas` is only for «Mientras no estabas»: it never leaves the server
     pasadas = celebra.get("pasadas") or []
-    salida = {**base, "celebraciones": {k: x for k, x in celebra.items() if k != "pasadas"},
+    primera = None if pref else primera_actividad.de(db, uid, hora.hoy_de(ahora_naive, cfg))   # the first activity of the account: the big festejo, ahead of the rest
+    publica = {k: x for k, x in celebra.items() if k != "pasadas"}
+    if primera is not None:
+        publica["hoy"] = [primera, *(celebra.get("hoy") or [])]
+    salida = {**base, "celebraciones": publica,
               "ui": {**base["ui"], "repo_estado": estado_repo(db, usuario, ahora_naive, base.get("idioma") or "es"),
                              "grupos": n_grupos, "coach": coach, "editar_manual": editar_manual(db, usuario, pref, editable, a_mano),
                              "actividades_url": f"{pref}/api/actividades",

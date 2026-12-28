@@ -39,7 +39,7 @@ const guardado = (cuenta = 7) => {   // what this phone keeps, grouped: training
   try { m = JSON.parse(v); } catch (e) { return null; }
   const cerrados = Object.keys(m).filter((k) => k.startsWith("c:") && m[k][1]).map((k) => k.slice(2));
   const de = (ids) => Object.fromEntries(ids.map((id) => [id, 1]));
-  const propio = (id) => /^(sesion|record|larga|carrera|semana|plan|inbody):/.test(id);
+  const propio = (id) => /^(sesion|record|larga|carrera|semana|plan|inbody|primera):/.test(id);
   const viajes = cerrados.filter((id) => !propio(id));
   return { ...(m["i:hoy"] ? { hoy: de(cerrados.filter(propio)) } : {}), ...(viajes.length ? { viajes: de(viajes) } : {}),
     ...(m["i:cuerpo"] ? { cuerpo: m["i:cuerpo"][2] || "" } : {}) };
@@ -1009,3 +1009,22 @@ console.log(JSON.stringify([durante, despues, tarjetas().length]));
     durante, despues, control = r
     assert durante[0] == 0 and "sesion:2026-11-25:1" in durante[1] and despues == 0
     assert control == 1
+
+
+@con_node
+def test_the_first_activity_festejo_titles_in_the_persons_unit_and_leads_the_queue():
+    r = _node("""
+const prim = { id: "primera:2026-11-25", tipo: "primera", fecha: "2026-11-25", km: 3.4 };
+const c = CELEBRA_HOY.contenido([prim, ses("sesion:2026-11-25:0")]);
+const sola = CELEBRA_HOY.contenido([prim]);
+sembrar(""); uiViajes = {};
+repintar(datos(prim)); avanza(3000);
+const abre = tarjetas().length, textos_ = textos(tarjetas()[0]).slice(0, 2);
+cerrar(tarjetas()[0]);
+repintar(datos(prim)); avanza(3000);
+console.log(JSON.stringify([c.escena, c.titulo, c.lineas, c.ids, sola.escena, abre, textos_, tarjetas().length, (guardado() || {}).hoy]));
+""")
+    escena, titulo, lineas, ids, sola, abre, textos_, despues, visto = r
+    assert escena == "primera" and titulo.startswith("t_primera") and '"km":"3.4"' in titulo and sola == "primera"
+    assert lineas[0] == "l_primera" and lineas[1].startswith("l_hecha") and ids == ["primera:2026-11-25", "sesion:2026-11-25:0"]
+    assert abre == 1 and textos_[0].startswith("t_primera") and despues == 0 and "primera:2026-11-25" in visto   # once per account
