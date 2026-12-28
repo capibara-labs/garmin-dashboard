@@ -176,3 +176,15 @@ def test_chat_order_follows_the_newest_message_across_groups(web_ctx):
         db.commit()
     assert cl.get("/data.json").json()["ui"]["diseno_grupos"]["chats"] == [g2, g1]
     assert sa  # (sa imported for the ordered tests above)
+
+
+def test_a_solo_trip_gets_the_same_goal_line_as_a_group_one_and_only_with_the_switch_on(web_ctx):
+    m = Mundo(web_ctx, nombres=("Ana", "Beto"))
+    cl = m.cl["Ana"]
+    r = cl.post("/api/viaje/elegir", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "pais": "yucatan", "ruta": "progreso"})
+    assert r.status_code == 200, r.text
+    personal = lambda: next(x for x in cl.get("/data.json").json()["ui"]["sencillo"]["viajes"] if x["tipo"] == "personal")
+    assert "meta" not in personal()
+    with web_ctx.sesiones() as db:
+        diseno_grupos.poner(db, m.ids["Ana"], True)
+    assert personal()["meta"].startswith("Meta: ") and personal()["meta"].endswith(" km")

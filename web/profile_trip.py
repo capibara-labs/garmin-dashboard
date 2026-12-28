@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 import viaje as datos_viaje
 from viaje import orden
 
-from . import lecturas, viaje as viaje_web, viaje_estado, viaje_grupo, viaje_largo, viajes_en_orden
+from . import lecturas, viaje as viaje_web, viaje_estado, viaje_etapas, viaje_etapas_grupo, viaje_grupo, viaje_largo, viajes_en_orden
 from .modelos import Grupo, MiembroGrupo, Usuario, Viaje, ViajeTramo
 
 MAX_STAMPS = 60
@@ -50,6 +50,27 @@ def _result(request: Request, viaje: Viaje, route: dict, km: float, group_name: 
             "grupo": group_name}
 
 
+def _of_the_piece(request: Request, viaje: Viaje, card: dict, group_name: str | None) -> dict:
+    """An ordered trip as its own screens say it: the goal is the end of the piece under way and the km are the piece's (`card` = the one of
+    `viaje_etapas._hoy`, the same that feeds the bar of Viajes), not those of the stage."""
+    pais = datos_viaje.cargar(viaje.pais, request.state.idioma)
+    return {"zona": pais["nombre"], "zona_id": viaje.pais, "rumbo": card["ruta"], "km": round(card["km"], 1), "de": round(card["total"], 1), "grupo": group_name}
+
+
+def _ordered_card(db: Session, request: Request, owner: Usuario, viaje: Viaje, grupo: Grupo | None) -> dict | None:
+    """The card of the piece of an ordered trip under way (read only: no arrival check, no notices), or None if it is not an ordered one."""
+    if not viaje_etapas.es_orden(viaje):
+        return None
+    hoy = viaje_grupo.hoy_de(request, db, owner)
+    idioma = request.state.idioma
+    if grupo is None:
+        return viaje_etapas.estado(db, owner, viaje, hoy, idioma, (viaje.pais,), avisos=False)["viajes"][0]["hoy"]
+    if not viaje_etapas_grupo.tiene(grupo):
+        return None
+    data = viaje_grupo._Datos(db, viaje, grupo.id)
+    return viaje_etapas_grupo.estado(db, viaje, data, owner, False, hoy, idioma, (viaje.pais,), avisos=False)["viajes"][0]["hoy"]
+
+
 def trips_of(db: Session, request: Request, viewer: Usuario, owner: Usuario) -> list[dict]:
     """[{zona, zona_id, rumbo, km, de, grupo}] of every trip under way of the person (their own and those of their groups), the one that moved last
     first. `grupo` (its name) only when the viewer is in that group too; of a group trip somebody outside it gets the route and the progress, nothing
@@ -64,6 +85,10 @@ def trips_of(db: Session, request: Request, viewer: Usuario, owner: Usuario) -> 
     shared = set(db.scalars(sa.select(MiembroGrupo.grupo_id).where(MiembroGrupo.usuario_id == viewer.id, MiembroGrupo.grupo_id.in_(ids)))) if ids else set()
     out = []
     for _, viaje, grupo in sorted(options, key=lambda o: o[0], reverse=True):
+        card = _ordered_card(db, request, owner, viaje, grupo)
+        if card is not None:
+            out.append(_of_the_piece(request, viaje, card, grupo.nombre if grupo is not None and grupo.id in shared else None))
+            continue
         if grupo is None:
             t = viaje_estado.tramo_abierto(db, viaje)
             route = viaje_largo.de_tramo(viaje.pais, t, False, request.state.idioma) if t is not None else None

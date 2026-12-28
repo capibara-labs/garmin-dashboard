@@ -238,7 +238,18 @@ await ir("#persona/5");
 return { numeros: numeros(), viaje: raiz().querySelector(".pf-viaje").textContent };
 """ % json.dumps(perfil()))
     assert res["guion"]["numeros"][0] == "133millas recorridas"
-    assert "11 de 37 mi" in res["guion"]["viaje"]
+    assert "11.2 de 37.3 mi" in res["guion"]["viaje"]
+
+
+def test_the_trip_card_writes_the_km_like_viajes_with_one_decimal_and_the_rest_to_go(web_ctx):
+    m, uid, bid, answers = _mundo(web_ctx)
+    res = _correr(answers, ["#viaje"], """
+perfiles["/api/juntos/persona/5"] = %s;
+await ir("#persona/5");
+return { viaje: raiz().querySelector(".pf-viaje").textContent, faltan: raiz().querySelector(".pers-faltan").textContent };
+""" % json.dumps(perfil(viaje={"zona": "Yucatán", "zona_id": "yucatan", "rumbo": "Chichén Itzá", "km": 5.4, "de": 150.0, "grupo": None})))
+    assert res["guion"]["viaje"] == "Rumbo a Chichén Itzá5.4 de 150 km", res
+    assert "Faltan 144.6 km" in res["guion"]["faltan"], res
 
 
 def test_a_group_mate_who_is_not_a_friend_sees_why_and_a_friend_does_not(web_ctx):

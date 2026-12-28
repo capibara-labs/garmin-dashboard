@@ -475,3 +475,13 @@ return { pct: txt(".sg-tarjeta .sg-l-pct"), lugar: txt(".sg-tarjeta .sg-l-lugar"
 """)
     assert out["pct"] and re.fullmatch(r"· \d+ ?%", out["pct"][0]), out
     assert out["lugar"] and out["linea"][0] == out["lugar"][0] + " " + out["pct"][0], out
+
+
+def test_tu_viaje_shows_the_goal_line_under_its_headline_like_a_group(web_ctx):
+    m, uid, cl = _montar(web_ctx)
+    assert cl.post("/api/viaje/elegir", data={"csrf": csrf_de(cl.get("/grupos/nuevo").text), "pais": "yucatan", "ruta": "izamal"}).status_code == 200
+    out = _correr(m, cl, """
+await go("#viaje/tu"); await asentar(60);
+return { meta: txt(".dg-meta"), titular: txt(".dg-titular") };
+""")
+    assert out["meta"] and out["meta"][0].startswith("Meta: "), out

@@ -433,3 +433,18 @@ def test_an_old_stamp_is_the_new_one_in_the_profile_too(web_ctx):
     m.cl["Beto"].get("/api/viaje")   # their own screen delivers the stamp of the new trip
     p = m.cl["Ana"].get(f"/api/juntos/persona/{m.ids['Beto']}").json()
     assert p["sellos_n"] == 1 and [(s["nombre"], s["dorado"]) for s in p["sellos"]] == [("Izamal", True)]
+
+
+def test_an_ordered_group_trip_in_the_profile_says_what_the_trips_bar_says(m):
+    """The profile card and the bar of Viajes share the goal (the end of the piece) and the km: the profile used to give the stage's end."""
+    from web import viaje_grupo, viajes_en_orden
+    with m.ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "grupo", m.gid, True)
+    assert m.elegir("bc_ensenada", pais="baja_california").status_code == 200
+    m.corre("Ana", 21, 4.3)
+    m.corre("Beto", 21, 1.1)
+    m.dia(21)
+    with m.ctx.sesiones() as db:
+        tarjeta = viaje_grupo.para_hoy(db, db.get(Usuario, m.ids["Ana"]), date(2026, 11, 21))[0]
+    v = perfil(m, "Beto", "Ana").json()["viaje"]
+    assert (v["rumbo"], v["km"], v["de"]) == (tarjeta["ruta"], tarjeta["km"], tarjeta["total"]), (v, tarjeta)

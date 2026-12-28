@@ -640,7 +640,10 @@ function disenoTuViaje(s) {
   const nombre = () => T("sitio.selector.tu");
   const partes = [];
   if (enCurso && llegado) partes.push(h("div", { class: "dg-cab-txt" }, tarjetaViajeHoy(titular), siguiente));
-  else if (enCurso) partes.push(h("div", { class: "dg-cab-txt" }, titularNodo(titular || v.titular, "dg-titular")));
+  else if (enCurso) {
+    const meta = personal.meta ? h("p", { class: "dg-meta" }, personal.meta) : null;   // the same goal line as a group's headline
+    partes.push(h("div", { class: "dg-cab-txt" }, titularNodo(titular || v.titular, "dg-titular"), meta));
+  }
   else partes.push(h("div", { class: "dg-cab-txt" }, titular ? titularNodo(titular, "dg-titular") : null, empezar));
   if (enCurso) {
     const pieNodo = () => (titular ? [titularNodo(titular, "dg-titular")] : []);
