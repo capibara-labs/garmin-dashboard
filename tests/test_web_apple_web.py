@@ -140,6 +140,25 @@ def test_wrong_state_error_and_nonce_rejected(web_ctx):
         assert db.query(BoletoApple).count() == 0
 
 
+def test_rejections_leave_a_line_for_the_alert(web_ctx, capsys):
+    from web import errores_js
+    errores_js._ventanas.clear()
+    def lines():
+        return [json.loads(x) for x in capsys.readouterr().out.splitlines() if x.startswith("{") and '"entrada"' in x]
+    setup(web_ctx)
+    cl = web_ctx.cliente()
+    state, nonce = start(web_ctx, cl)
+    lines()
+    post(cl, state, token(nonce), error="user_cancelled_authorize")
+    (n,) = lines()
+    assert (n["severity"], n["tubo"]["motivo"], n["tubo"]["plataforma"], n["tubo"]["metodo"]) == ("WARNING", "cancelled", "web", "apple")
+    post(cl, state, token("another"))
+    (n,) = lines()
+    assert (n["severity"], n["tubo"]["motivo"]) == ("ERROR", "AppleError")
+    post(cl, "wrong", token(nonce))
+    assert lines() == []
+
+
 def test_audience_is_separate_for_web_and_native(web_ctx):
     setup(web_ctx)
     cl = web_ctx.cliente()

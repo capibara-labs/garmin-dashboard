@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
-from . import apple, auth, fusion, oauth, onboarding, registro_nuevo
+from . import apple, auth, fusion, oauth, onboarding, registro_nuevo, sign_in_failures
 from .deps import actual, campos, get_db, idioma_de_pagina, pagina_suspendida, poner_sesion, render, settings as get_settings
 from .modelos import BoletoApple, Usuario, ahora
 
@@ -64,14 +64,20 @@ def callback(request: Request, form=Depends(campos), db=Depends(get_db), setting
     """Apple's form_post (cross-site, no CSRF token by design). Verifies and parks the claims in a one-use ticket."""
     c = _read_cookie(request)
     state = str(form.get("state") or "")
-    if not c or not state or not secrets.compare_digest(str(c["s"]), state) or form.get("error") or not form.get("id_token"):
+    if not c or not state or not secrets.compare_digest(str(c["s"]), state):
+        return _reject(request)   # not reported: bots and stale tabs
+    if error := form.get("error"):   # one try at a time: a «cancel» here is only a warning
+        sign_in_failures.rejected(request, "apple", "cancelled" if error == "user_cancelled_authorize" else "apple_error", "web", intento=1)
+        return _reject(request)
+    if not form.get("id_token"):
         return _reject(request)
     if not settings.apple_services_id:
         return _reject(request, "apple.verificar")
     try:
         claims = apple.verify_identity_token(str(form["id_token"]), apple.jwks(request.app), c["n"], audience=settings.apple_services_id)
         # (Apple's `nonce` in the token is the hash we sent; verify_identity_token compares it with hashed_nonce(raw).)
-    except (apple.AppleError, httpx.HTTPError, KeyError):
+    except (apple.AppleError, httpx.HTTPError, KeyError) as e:
+        sign_in_failures.rejected(request, "apple", type(e).__name__, "web")
         return _reject(request, "apple.verificar")
     ticket = secrets.token_urlsafe(32)
     db.add(BoletoApple(token_hash=auth.hash_token(ticket), estado_hash=auth.hash_token(state), ligar=bool(c.get("l")),
