@@ -305,8 +305,7 @@ struct ConnectView: View {
         switch model.verdict {
         case .arrived(let apps), .seen(let apps): body2(String(format: tr("connect.off.seen"), names(apps)))
         case .otherApps(let apps): body2(String(format: tr("watch.otherapps.settings"), names(apps)))
-        case .nothing: body2(tr("watch.nothing"))
-        case .reading: EmptyView()
+        case .nothing, .reading: EmptyView()   // «it connected, but…» would contradict the line above
         }
     }
 

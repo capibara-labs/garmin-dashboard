@@ -513,8 +513,7 @@ class ConnectActivity : ComponentActivity() {
             is WatchVerdict.Arrived -> Body(stringResource(R.string.fuentes_no_conectado_hay, appNames(v.apps)))
             is WatchVerdict.Seen -> Body(stringResource(R.string.fuentes_no_conectado_hay, appNames(v.apps)))
             is WatchVerdict.OtherApps -> Body(stringResource(R.string.reloj_otherapps_settings, appNames(v.apps)))
-            WatchVerdict.Nothing -> Body(stringResource(R.string.reloj_nothing))
-            WatchVerdict.Reading -> Unit
+            WatchVerdict.Nothing, WatchVerdict.Reading -> Unit   // «it connected, but…» would contradict the line above
         }
     }
 
