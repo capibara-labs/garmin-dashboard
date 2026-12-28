@@ -298,7 +298,7 @@ const CELEBRA_HOY = (() => {
     const c = contenido(nuevas(d.celebraciones.hoy || [], { ...reg.hoy, ...FESTEJO.cerradas }));
     return c && { ...c, fuente: "hoy" };
   };
-  /** True when «Mientras no estabas» is the one card of a long absence (`ui.mientras.todo`, Python decides): it says it all, so none plays. */
+  /** True when «Mientras no estabas» is the one card of a long absence (`ui.mientras.todo`): it says it all, so none plays. */
   const ausenciaLarga = () => {
     const u = typeof ui === "function" ? ui() : {};
     return !!(u && u.mientras && u.mientras.todo);
