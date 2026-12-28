@@ -38,6 +38,6 @@ def terminar(request: Request, form=Depends(formulario), usuario=Depends(actual)
         return RedirectResponse("/entrar", 303)
     usuario.bienvenida_pendiente = False
     db.commit()
-    if oauth.LIGA_GRUPO.fullmatch(request.cookies.get(oauth.COOKIE_VOLVER, "")):
+    if cierre(db, request)["tipo"] == "invita":
         return RedirectResponse("/", 303)   # Inicio hands the group invitation back and joins
     return RedirectResponse(DESTINATIONS.get(str(form.get("quiero", "")), "/"), 303)

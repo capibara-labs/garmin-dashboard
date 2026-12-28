@@ -105,6 +105,7 @@ def test_full_group_asks_the_question(web_ctx, monkeypatch):
     monkeypatch.setattr(grupos, "MAX_MIEMBROS", 1)
     html = client.get("/empezar").text
     assert "¿Qué quieres hacer primero?" in html and "Unirme" not in html
+    assert location(answer(client, quiero="amigos")) == "/grupos/nuevo"   # the answer counts: the full group is not where it leads
 
 
 def test_seeing_it_again_changes_nothing(web_ctx):
