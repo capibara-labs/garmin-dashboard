@@ -389,3 +389,26 @@ for (let i = 0; i < 6; i++) {
 return { filas };
 """)
     assert out["filas"] and all(cerrado for _, cerrado in out["filas"]), out["filas"]
+
+
+def test_starting_a_trip_marks_neither_the_trip_nor_the_version_and_wakes_the_button_when_both_are_tapped(web_ctx):
+    m = Mundo(web_ctx)
+    uid, cl = m.persona("Nada", con_datos=True)
+    with web_ctx.sesiones() as db:
+        viajes_en_orden.poner(db, "persona", uid, True)
+    res = pintar(m.capturar(cl), ["#viaje/mio"], guion=GRABA_POST + """
+const marcados = (s) => q(s + " button").filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent);
+const apagado = () => !!q("#vo-empezar")[0].disabled;
+const inicio = [marcados("#v-pais"), marcados("#vo-version"), apagado()];
+q("#vo-version button").find((b) => b.textContent === "Caminando").click(); await asentar(10);
+const soloVersion = [marcados("#v-pais"), marcados("#vo-version"), apagado()];
+const primero = q("#v-pais button")[q("#v-pais button").length - 1].textContent;
+q("#v-pais button").find((b) => b.textContent === primero).click(); await asentar(10);
+const ambos = [marcados("#v-pais"), marcados("#vo-version"), apagado()];
+return { inicio, soloVersion, ambos, primero };
+""")
+    assert res["errores"] == [], res["errores"]
+    out = res["guion"]
+    assert out["inicio"] == [[], [], True]   # nothing marked, «Empezar» asleep
+    assert out["soloVersion"][1] == ["Caminando"] and out["soloVersion"][2] is True
+    assert out["ambos"][0] == [out["primero"]] and out["ambos"][1] == ["Caminando"] and out["ambos"][2] is False

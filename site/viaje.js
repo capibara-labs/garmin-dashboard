@@ -524,10 +524,13 @@ const VIAJE = (() => {
         ...d.orden.viajes.map((x) => ({ id: x.pais, texto: x.nombre }))];
       const marcar = (b) => b.setAttribute("aria-pressed", String(b.dataset.id === trip.pais));
       const volver = () => caja.querySelectorAll("button").forEach(marcar);
+      const orden = est.orden || (est.orden = {});
+      const sinTocar = !trip.activo && !orden.eligioViaje;   // nothing under way here: no trip is marked until the person taps one
       const caja = DS.segmento({
-        id: "v-pais", etiqueta: T("sitio.viaje.pais_etq"), activo: trip.pais, clase: "ancha", modo: "grupo", opciones,
+        id: "v-pais", etiqueta: T("sitio.viaje.pais_etq"), activo: sinTocar ? null : trip.pais, clase: "ancha", modo: "grupo", opciones,
         onCambio: (id) => {
-          if (id === trip.pais) return;
+          if (!trip.activo) orden.eligioViaje = true;
+          if (id === trip.pais && !sinTocar) return;
           if (d.orden.viajes.some((x) => x.pais === id)) {
             est.zona = id;
             repintar(d);
