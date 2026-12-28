@@ -1,5 +1,11 @@
 /* The animated summary full screen (resumen_viaje.js), asked for only on opening. The picture is a dark story in both themes, 9:16, as big
    as the screen allows; everything inside measures in its own width (cqw), and every text has its own slot so nothing jumps. */
+@font-face {
+  font-family: Caveat;
+  src: url("fuentes/Caveat-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
 body.resumen-abierto { overflow: hidden; }
 .resumen-capa { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); background: var(--postal-velo);
@@ -13,7 +19,18 @@ body.resumen-abierto { overflow: hidden; }
 .resumen-cine { position: relative; width: min(100cqw, 56.25cqh, 420px); aspect-ratio: 360 / 640; container-type: size; overflow: hidden;
   border-radius: 22px; background: var(--resumen-fondo); color: var(--resumen-texto); }
 .resumen-vista { position: absolute; inset: 0 0 auto; height: 73%; overflow: hidden; background: var(--viaje-mar); }
-.resumen-vista > svg { display: block; width: 100%; height: 100%; }
+.resumen-vista.resumen-con-postal { background: var(--resumen-fondo); }
+.resumen-foto { position: absolute; inset: 0; }
+.resumen-foto > svg { display: block; width: 100%; height: 100%; }
+.resumen-cuenta text { font: 700 40px var(--font-sans); fill: var(--viaje-mono-ropa); }
+/* the postcard the picture closes into (resumen_viaje.js, `closing`): paper under the picture and its stamp on top */
+.resumen-papel { position: absolute; left: 5.6cqw; top: 35.5cqw; width: 88.8cqw; height: 91cqw; border-radius: 2.4cqw; opacity: 0;
+  background: var(--postal-papel); color: var(--postal-tinta); box-shadow: 0 3cqw 8cqw var(--resumen-velo-medio); }
+.resumen-papel p { position: absolute; left: 4.5cqw; bottom: 3cqw; width: 58cqw; height: 2.2em; margin: 0; overflow: hidden;
+  font: 600 6cqw/1.1 Caveat, "Bradley Hand", cursive; }
+.resumen-timbre { position: absolute; left: 71cqw; top: 105cqw; width: 19cqw; height: 19cqw; opacity: 0; }
+.resumen-timbre.resumen-suelto { top: 46cqw; }
+.resumen-timbre svg { display: block; width: 100%; height: 100%; }
 .resumen-rotulo { font: 700 14px var(--font-sans); fill: var(--viaje-camino); stroke: var(--viaje-mar); stroke-width: 4px;
   stroke-linejoin: round; paint-order: stroke; }
 .resumen-arriba { position: absolute; left: 0; right: 0; top: 0; padding: 3cqw 6cqw 8cqw;
@@ -40,8 +57,9 @@ body.resumen-abierto { overflow: hidden; }
 .resumen-linea i.on { background: var(--resumen-hecho); }
 .resumen-linea i.fin { width: 5.6cqw; height: 5.6cqw; margin: -2.8cqw 0 0 -2.8cqw; }
 .resumen-linea.muchas i:not(.fin) { width: 3cqw; height: 3cqw; margin: -1.5cqw 0 0 -1.5cqw; border-width: .4cqw; }
-.resumen-capa .resumen-toca { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border-radius: 22px; }
-.resumen-capa .resumen-toca:focus-visible { outline-offset: -3px; }
+.resumen-capa .resumen-toca, .resumen-capa .resumen-abrir { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0;
+  border-radius: 22px; }
+.resumen-capa .resumen-toca:focus-visible, .resumen-capa .resumen-abrir:focus-visible { outline-offset: -3px; }
 .resumen-mandos { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; width: 100%; max-width: 420px; }
 .resumen-mandos.resumen-quieto { visibility: hidden; }
 .resumen-capa .resumen-mandos button { min-width: 6em; padding: 0 14px; border-radius: 12px; background: var(--surface); color: var(--ink);

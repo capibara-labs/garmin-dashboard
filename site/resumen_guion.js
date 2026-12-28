@@ -13,15 +13,22 @@ const RESUMEN_GUION = (() => {
   const SIZE_FAR = 46, SIZE_NEAR = 76;   // height of the runners on screen, px (their drawing is 75 high)
   const NAMED = 3;   // with more people than this the title counts them instead of naming them
 
-  // Length, taps and the fixed times of each version. `cities` is for the next phase: when the city of the start and of the goal would be
-  // on (`in` the camera goes in, `go` they run from, `out` it goes back to the route; `halt` they reach the ribbon).
+  // The city of the start and of the goal is drawn on the map itself: going in is one single zoom, and the same runners stay on top.
+  const CITY_SCALE = 1.17, CITY_Y = 214;   // screen px per unit of the scene, and its height at MIDDLE: the street ends at the bottom edge
+  const CITY_ZOOM = 24;   // width of the camera inside a city, map units
+  const CITY_STREET = 372;   // where the runners stand in a scene
+  const CITY_RUNNER = 1.6 * CITY_SCALE, CITY_ROOM = 230;   // their size there, smaller when a wide pack would not fit behind the ribbon
+  const INSIDE = [-2, -1];   // the summary opens already in the city
+
+  // Length, taps and the fixed times of each version. `cities`: `in` the camera goes in, `go` they run from, `out` it goes back to the
+  // route; on arriving they come in at `enter` and stop at `halt`, past the ribbon.
   const VERSIONS = {
-    empezando: { duration: 10.6, skips: [6, 8], running: [4.6, 7.65], party: null, card: null,
-      cities: { salida: { stop: 0, in: [1.2, 3], count: true, go: 4.6, out: [6, 7.8] }, llegada: null } },
-    mitad: { duration: 11.4, skips: [2.8, 6.7, 9.8], running: null, party: null, card: null,
-      cities: { salida: { stop: 0, in: [-2, -1], go: 0.5, out: [1.2, 2.8] }, llegada: null } },
-    llegando: { duration: 16, skips: [2.8, 8.4, 13.5], running: null, party: 8.2, card: { at: [12.4, 13.6], seal: 13.9 },
-      cities: { salida: { stop: 0, in: [-2, -1], go: 0.5, out: [1.2, 2.8] }, llegada: { in: [6.9, 8.6], enter: 8.35, halt: 10.3 } } },
+    empezando: { duration: 10.6, skips: [6, 8], card: null,
+      cities: { salida: { in: [1.2, 3], count: true, go: 4.6, out: [6, 7.8] } } },
+    mitad: { duration: 11.4, skips: [2.8, 6.7, 9.8], card: null,
+      cities: { salida: { in: INSIDE, go: 0.5, out: [1.2, 2.8] } } },
+    llegando: { duration: 16, skips: [2.8, 8.4, 13.5], card: { at: [12.4, 13.6], seal: 13.9 },
+      cities: { salida: { in: INSIDE, go: 0.5, out: [1.2, 2.8] }, llegada: { in: [6.9, 8.6], enter: 8.35, halt: 10.3 } } },
   };
   const STATES = { salida: "empezando", camino: "mitad", llegada: "llegando" };
 
@@ -29,6 +36,10 @@ const RESUMEN_GUION = (() => {
   const mix = (a, b, t) => a + (b - a) * t;
   const glide = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const out = (t) => 1 - Math.pow(1 - t, 3);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const part = (time, [from, to]) => clamp((time - from) / (to - from), 0, 1);
+  /** How far inside a city the camera is, 0 to 1. */
+  const depth = (city, time) => glide(part(time, city.in)) * (city.out ? 1 - glide(part(time, city.out)) : 1);
   /** Speeds up at the start, keeps one pace, slows down at the end. */
   const steady = (t) => {
     const edge = 0.1, pace = 1 / (1 - edge);
@@ -140,11 +151,20 @@ const RESUMEN_GUION = (() => {
       };
     }
     const done = km("juntos_fin", "solo_fin", { total: d.total });
-    return {
-      top: [[0, way, who], [2.2, start, null], [7.6, say("ya_se_ve"), null],
-        [8.8, km("llegamos", "llegue", { lugar: d.meta.nombre }), "people"]],
-      low: [[0, whole, stopsLine(d)], [1.8, walked, null], [8.8, done, who]],
-    };
+    const top = [[0, way, who], [2.2, start, null], [7.6, say("ya_se_ve"), null],
+      [8.8, km("llegamos", "llegue", { lugar: d.meta.nombre }), "people"]];
+    const low = [[0, whole, stopsLine(d)], [1.8, walked, null], [8.8, done, who]];
+    if (d.postal) {
+      top.push([12.9, km("postal_nuestra", "postal_mi", { lugar: d.meta.nombre }), null]);
+      low.push([12.9, done, say("toca_postal")]);
+    }
+    return { top, low };
+  };
+
+  /** The line written on the paper of the postcard. */
+  const cardText = (d) => {
+    const key = d.caminar ? mine(d, "carta_caminamos", "carta_camine") : mine(d, "carta_corrimos", "carta_corri");
+    return { key: key.key, vars: { lugar: d.meta.nombre, total: d.total } };
   };
 
   const last = (cues, time) => cues.filter((cue) => cue[0] <= time).pop() || cues[0];
@@ -219,9 +239,25 @@ const RESUMEN_GUION = (() => {
 
   // ---------- the script ----------
 
+  // ---------- the cities ----------
+
+  /** The cities of a version, each with its place on the map, the way the runners look and where they end up in its scene. */
+  const citiesOf = (d, line, base) => Object.entries(base.cities).map(([id, city]) => {
+    const km = id === "salida" ? 0 : d.total, step = d.total * 0.005;
+    const [from, to] = id === "salida" ? [0, step] : [d.total - step, d.total];
+    const dir = pointAt(line, to).q[0] < pointAt(line, from).q[0] ? -1 : 1;
+    // arriving, the street goes by up to `goal` and they end up past the finish line, which stays behind them
+    const goal = 200 + (city.halt ? 46 : 34) * dir;
+    return { ...city, id, q: pointAt(line, km).q, dir, goal, finish: city.halt ? goal - 53 * dir : null };
+  });
+
+  /** The zooms of a version, in order: {id, from, to}. A slow phone turns the ones still to come into a plain fade. */
+  const zoomsOf = (cities) => cities.flatMap((city) => ["in", "out"].filter((way) => city[way] && city[way][1] > 0)
+    .map((way) => ({ id: `${city.id}:${way}`, from: city[way][0], to: city[way][1] })));
+
   /** The script of the answer `d` of /api/viaje/resumen. `line` = the route on the map, [[x, y, km], …] from km 0 to `d.total`;
-   *  `body` = {x0, x1} = what the runners take to each side at scale 1 (`CORREDOR.caja`). */
-  function de(d, { line, body = { x0: -30, x1: 30 } }) {
+   *  `body` = {x0, x1, nose} = what the runners take to each side at scale 1 (`CORREDOR.caja`), and how far the leading one's chest is. */
+  function de(d, { line, body = { x0: -30, x1: 30, nose: 6 } }) {
     const version = STATES[d.estado] || "mitad";
     const base = VERSIONS[version];
     const run = {
@@ -252,28 +288,78 @@ const RESUMEN_GUION = (() => {
       return { title: top[1], detail: top[2], num: fill(low[1]), sub: low[2] };
     };
 
-    const frameAt = (time) => {
+    const cities = citiesOf(d, line, base);
+    const cityRunner = Math.min(CITY_RUNNER, CITY_ROOM / (body.x1 - body.x0));
+    const card = base.card && { at: d.postal ? base.card.at : null, seal: base.card.seal, text: cardText(d) };
+
+    /** What is seen at `time`. `fade` = ids of the zooms that are only a fade (a slow phone). */
+    const frameAt = (time, fade = null) => {
       const km = kmAt(run, time);
       const moving = Math.abs(kmAt(run, time + 0.03) - km) > 0.001;
       const at = cam.findIndex((frame) => frame.time > time);
       const [from, to] = at < 0 ? [cam[cam.length - 1], cam[cam.length - 1]] : [cam[at - 1], cam[at]];
       const t = from === to ? 0 : glide((time - from.time) / (to.time - from.time));
       const here = pointAt(line, km).q;
-      const { w, cx, cy } = between(from, to, t, here);
+      const route = between(from, to, t, here);
+      const city = cities.find((one) => depth(one, time) > 0) || null;
+      const go = city ? depth(city, time) : 0;
+      const zoom = city && go < 1 ? `${city.id}:${time < city.in[1] ? "in" : "out"}` : null;
+      const plain = !!zoom && !!fade && fade.has(zoom);
+      const lens = city && !plain ? between(route, { w: CITY_ZOOM, cx: city.q[0], cy: city.q[1] }, go, here) : route;
+      const { w, cx, cy } = lens;
       const view = { x: clamp(cx - w / 2, 0, FULL - w), y: cy - w * VIEW_RATIO * MIDDLE, w, h: w * VIEW_RATIO };
       const px = w / SCREEN;   // map units per screen pixel: what is drawn on top keeps its size
-      const zoomed = closest < FULL ? clamp(Math.log(FULL / w) / Math.log(FULL / closest), 0, 1) : 0;
-      const party = base.party !== null && time >= base.party;
-      const running = moving || (!!base.running && time >= base.running[0] && time < base.running[1]);
+      const zoomed = closest < FULL ? clamp(Math.log(FULL / route.w) / Math.log(FULL / closest), 0, 1) : 0;
+      const party = !!city && !!city.halt && time >= city.halt;
+      const running = moving || (!!city && (city.halt ? time < city.halt : time >= city.go && time < city.out[1] - 0.15));
       const [ahead, back] = [pointAt(line, Math.min(d.total, km + d.total * 0.005)).q, pointAt(line, Math.max(0, km - d.total * 0.005)).q];
-      const size = mix(SIZE_FAR, SIZE_NEAR, zoomed) / 75;
-      const x = clamp((here[0] - view.x) / px, 4 - body.x0 * size, SCREEN - 4 - body.x1 * size);
-      const y = clamp((here[1] - view.y) / px - 3, 75 * size, HIGH - 4);
-      return { km, view, px, zoomed, moving, running, party, runner: { x, y, size, side: ahead[0] < back[0] ? -1 : 1 } };
+      let size = mix(SIZE_FAR, SIZE_NEAR, zoomed) / 75;
+      let x = clamp((here[0] - view.x) / px, 4 - body.x0 * size, SCREEN - 4 - body.x1 * size);
+      let y = clamp((here[1] - view.y) / px - 3, 75 * size, HIGH - 4);
+      let side = ahead[0] < back[0] ? -1 : 1;
+      let scene = null, counter = null;
+      if (city) {
+        const into = plain ? 1 : clamp((go - 0.3) / 0.7, 0, 1);
+        const scale = Math.exp(mix(Math.log(0.45), Math.log(CITY_SCALE), into));
+        const street = city.halt ? steady(part(time, [city.enter, city.halt])) : glide(part(time, [city.go, city.out[1]]));
+        const middle = city.goal - (city.halt ? 92 : 68) * city.dir * (1 - street);   // the street goes by behind them
+        const behind = city.halt ? mix(-80, 50, street) * city.dir : 0;   // they come in from the side they were running from
+        const inX = clamp(SCREEN / 2 + behind, 4 - body.x0 * cityRunner, SCREEN - 4 - body.x1 * cityRunner);
+        x = mix(x, inX, go);
+        y = mix(y, HIGH * MIDDLE + (CITY_STREET - CITY_Y) * CITY_SCALE, go);
+        size = Math.exp(mix(Math.log(size), Math.log(cityRunner), go));
+        if (go >= 0.35) side = city.dir;
+        // the ribbon breaks when the first one gets there
+        let past = -1;
+        if (city.halt && time >= city.enter) {
+          past = (middle + (x - SCREEN / 2 + city.dir * body.nose * size) / scale - city.finish) * city.dir;
+        }
+        const grow = clamp((into - 0.6) / 0.4, 0, 1);
+        scene = { id: city.id, into, scale, middle, plain, opacity: plain ? go : clamp(into * 3, 0, 1),
+          masked: into < 1, radius: mix(155, 700, grow * grow), core: mix(0.35, 0.8, grow), past,
+          open: smooth(clamp(past / 40, 0, 1)), ms: Math.max(0, city.halt ? (time - city.in[0]) * 1000 : 3950 + (time - city.go) * 1000) };
+        if (city.count && time >= city.go - 1.5 && time < city.go) {
+          const beats = (time - city.go + 1.5) / 0.5;
+          counter = { digit: 3 - Math.floor(beats), pop: 1 + 0.35 * (1 - smooth(clamp((beats % 1) * 2.5, 0, 1))) };
+        }
+      }
+      const hop = running ? Math.abs(Math.sin(time * 10)) * mix(3, 5, go) : party ? Math.abs(Math.sin((time - city.halt) * 5)) * 14 : 0;
+      return { km, view, px, zoomed, moving, running, party, zoom, city: scene, counter, runner: { x, y, size, side, hop } };
     };
 
-    return { version, duration: base.duration, skips: base.skips, run, cam, stops, names, cities: base.cities, card: base.card,
-      party: base.party, kmAt: (time) => kmAt(run, time), textAt, frameAt, cues: { top: titles, low: words.low },
+    /** When the first runner gets to the ribbon: the confetti starts there. Null with no arrival. */
+    const breakAt = (() => {
+      const arrival = cities.find((city) => city.halt);
+      if (!arrival) return null;
+      for (let time = arrival.enter; time < base.duration; time += 0.02) {
+        const scene = frameAt(time).city;
+        if (scene && scene.past > 0) return time;
+      }
+      return arrival.halt;
+    })();
+
+    return { version, duration: base.duration, skips: base.skips, run, cam, stops, names, cities, zooms: zoomsOf(cities), card, breakAt,
+      kmAt: (time) => kmAt(run, time), textAt, frameAt, cues: { top: titles, low: words.low },
       /** Where a tap jumps to: the next part; at the end, back to the start. */
       skipFrom: (time) => {
         if (time >= base.duration) return 0;
@@ -282,5 +368,5 @@ const RESUMEN_GUION = (() => {
       } };
   }
 
-  return { de, geography, kmAt, pointAt, stretch, steady, glide, out, clamp, mix, SCREEN, FULL, HIGH, VIEW_RATIO };
+  return { de, geography, kmAt, pointAt, stretch, steady, glide, out, clamp, mix, SCREEN, FULL, HIGH, VIEW_RATIO, MIDDLE, CITY_Y };
 })();

@@ -1,4 +1,4 @@
-"""The script of the animated summary (site/resumen_guion.js, docs/PLAN_POSTALES_Y_RESUMEN.md, phase 11), run in node over real pieces of the
+"""The script of the animated summary (site/resumen_guion.js, docs/PLAN_POSTALES_Y_RESUMEN.md, phases 11 and 12), run in node over real pieces of the
 trips with the same projection and curves the screen uses: the km never go down, the runners never leave the picture nor jump, the names do not
 lie on each other and the lengths and taps are those of the approved sample."""
 import json
@@ -17,7 +17,7 @@ FILES = ("vestuario.js", "corredor.js", "viaje_dibujos.js", "mapa_camara.js", "v
 LENGTHS = {"empezando": (10.6, [6, 8]), "mitad": (11.4, [2.8, 6.7, 9.8]), "llegando": (16, [2.8, 8.4, 13.5])}
 
 
-def piece(zone, ids, km=None, state="camino", before=None, group=False):
+def piece(zone, ids, km=None, state="camino", before=None, group=False, size=None, postcard=None):
     """The answer of the server for the stages `ids` of a trip, `km` of them done."""
     data = orden.load(zone)
     place = lambda p, **more: {"id": p["id"], "nombre": p["name"]["es"] if isinstance(p["name"], dict) else p["name"], "dibujo": p["drawing"],  # noqa: E731
@@ -33,8 +33,11 @@ def piece(zone, ids, km=None, state="camino", before=None, group=False):
     if group:
         shares = [{"color": i + 1, "km": round(km / 10, 2), "nombre": f"P{i}"} for i in range(10)]
         runners = [{"yo": not i, "color": i + 1, "viste": []} for i in range(3)]
+    rest = 7 if group else 0
+    if size:
+        runners, rest = [{"yo": not i, "color": i + 1, "viste": []} for i in range(size)], 0
     return viaje_resumen.armar(item, list(ids), lengths, state=state, km=km, total=total, shares=shares, runners=runners,
-                               rest=7 if group else 0, group=group, walking=False, before=before)
+                               rest=rest, group=group, walking=False, before=before, postcard=postcard)
 
 
 def cases():
@@ -51,6 +54,11 @@ def cases():
     out["barely started"] = piece("yucatan_orden", first, km=0.1, before=0)
     out["almost there"] = piece("yucatan_orden", first, km=total - 0.1, before=total - 8)
     out["no before"] = piece("yucatan_orden", first, km=total / 3)
+    for zone in orden.TRIPS:   # alone and with a crowd of six on screen, in the three versions
+        for n in (1, 6):
+            for state in ("salida", "camino", "llegada"):
+                out[f"{zone} {n} runners {state}"] = piece(zone, orden.pieces(zone)[0], state=state, size=n, group=n > 1)
+    out["with postcard"] = piece("yucatan_orden", first, state="llegada", postcard="yucatan_orden/x/p")
     return out
 
 
@@ -61,7 +69,8 @@ const CASES = {json.dumps(cases_)};
 const G = RESUMEN_GUION;
 const scripts = Object.entries(CASES).map(([name, d]) => {{
   const geo = G.geography(d), box = CORREDOR.caja(d.corredores.length, d.resto || 0, 1);
-  return [name, d, G.de(d, {{ line: geo.line, body: {{ x0: box.x0, x1: box.x1 }} }}), box, geo];
+  const nose = CORREDOR.caja(d.corredores.length, 0, 1).x1 - 16;
+  return [name, d, G.de(d, {{ line: geo.line, body: {{ x0: box.x0, x1: box.x1, nose }} }}), box, geo];
 }});
 {script}
 """
@@ -75,20 +84,35 @@ def films():
     """Every case played at 60 frames a second."""
     return node(cases(), """
 const out = {};
-for (const [name, d, s, box] of scripts) {
-  let previous = null, km = 0, jump = 0, outside = [], back = 0;
+const play = (s, box, fade) => {
+  let previous = null, km = 0, jump = 0, grow = 0, back = 0;
+  const outside = [];
   for (let t = 0; t <= s.duration + 1e-9; t += 1 / 60) {
-    const f = s.frameAt(t), r = f.runner;
+    const f = s.frameAt(t, fade), r = f.runner;
     if (f.km < km - 1e-9) back += 1;
     km = f.km;
-    if (previous) jump = Math.max(jump, Math.hypot(r.x - previous.x, r.y - previous.y));
+    if (previous) {
+      jump = Math.max(jump, Math.hypot(r.x - previous.x, r.y - previous.y));
+      grow = Math.max(grow, Math.abs(Math.log(r.size / previous.size)));
+    }
     previous = r;
-    if (r.x + box.x0 * r.size < 0 || r.x + box.x1 * r.size > 360 || r.y - 75 * r.size < -1e-6 || r.y > G.HIGH) outside.push(t.toFixed(2));
+    if (r.x + box.x0 * r.size < -1e-6 || r.x + box.x1 * r.size > 360 + 1e-6 || r.y - 75 * r.size < -1e-6 || r.y > G.HIGH) {
+      outside.push(t.toFixed(2));
+    }
     if (!f.view.w || [f.view.x, f.view.y, f.view.w].some((v) => !Number.isFinite(v))) outside.push("nan " + t.toFixed(2));
   }
+  return { jump, grow, back, outside: outside.slice(0, 5), end: km };
+};
+for (const [name, d, s, box] of scripts) {
   const cues = [s.cues.top, s.cues.low].map((list) => list.map((c) => c[0]));
-  out[name] = { version: s.version, duration: s.duration, skips: s.skips, jump, outside: outside.slice(0, 5), back, end: km, total: d.total,
-    km: d.km, cues, titles: s.cues.top.map((c) => c[1].key), taps: [0, 3, s.duration].map((t) => s.skipFrom(t)) };
+  const at = (t) => s.frameAt(t).city;
+  const arrival = s.cities.find((c) => c.halt);
+  const ribbon = arrival && { enter: at(arrival.enter).past, halt: at(arrival.halt).past, breakAt: s.breakAt, open: at(s.duration).open,
+    at: [arrival.enter, arrival.halt] };
+  out[name] = { ...play(s, box, null), slow: play(s, box, new Set(s.zooms.map((z) => z.id))), version: s.version, duration: s.duration,
+    skips: s.skips, total: d.total, km: d.km, cues, titles: s.cues.top.map((c) => c[1].key), ribbon: ribbon || null,
+    cities: s.cities.map((c) => c.id), zooms: s.zooms.map((z) => z.id), card: s.card, low: s.cues.low.map((c) => c[2] && c[2].key),
+    taps: [0, 3, s.duration].map((t) => s.skipFrom(t)) };
 }
 console.log(JSON.stringify(out));
 """)
@@ -109,9 +133,37 @@ def test_the_km_never_go_down_and_end_where_they_should(films):
 
 
 def test_the_runners_stay_in_the_picture_and_never_jump(films):
+    """Over the whole time line, between the map and the cities too, zooming or with the plain fade of a slow phone."""
     for name, film in films.items():
-        assert film["outside"] == [], name
-        assert film["jump"] <= 24, (name, film["jump"])
+        for way in (film, film["slow"]):
+            assert way["outside"] == [], name
+            assert way["jump"] <= 24, (name, way["jump"])
+            assert way["grow"] <= 0.08, (name, way["grow"])
+
+
+def test_cities_only_at_the_start_and_on_arriving(films):
+    expected = {"empezando": (["salida"], ["salida:in", "salida:out"]), "mitad": (["salida"], ["salida:out"]),
+                "llegando": (["salida", "llegada"], ["salida:out", "llegada:in"])}
+    for name, film in films.items():
+        assert (film["cities"], film["zooms"]) == expected[film["version"]], name
+
+
+def test_the_ribbon_breaks_when_the_first_one_gets_there(films):
+    for name, film in films.items():
+        ribbon = film["ribbon"]
+        assert bool(ribbon) == (film["version"] == "llegando"), name
+        if ribbon:
+            enter, halt = ribbon["at"]
+            assert ribbon["enter"] < 0 < ribbon["halt"], (name, ribbon)
+            assert enter < ribbon["breakAt"] < halt and ribbon["open"] == 1, (name, ribbon)
+
+
+def test_with_and_without_a_postcard(films):
+    with_card, without = films["with postcard"], films["yucatan_orden 6 runners llegada"]
+    assert with_card["card"]["at"] == [12.4, 13.6] and without["card"]["at"] is None and with_card["card"]["seal"] == without["card"]["seal"]
+    assert with_card["titles"][-1] == "sitio.resumen.postal_mi" and with_card["low"][-1] == "sitio.resumen.toca_postal"
+    assert without["titles"][-1] == "sitio.resumen.llegamos" and "sitio.resumen.toca_postal" not in without["low"]
+    assert films["yucatan_orden 0 camino"]["card"] is None
 
 
 def test_titles_never_come_on_top_of_each_other(films):

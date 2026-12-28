@@ -56,6 +56,7 @@ function cargarResumen() {
     .then(pide("dif-mapa-camara-js", () => typeof MAPA_CAMARA === "undefined"))
     .then(pide("dif-viaje-mapa-js", () => typeof VIAJE_MAPA === "undefined"))
     .then(pide("dif-viaje-orden-js", () => typeof VIAJE_ORDEN === "undefined"))
+    .then(pide("dif-escenas-js", () => typeof ESCENAS === "undefined"))
     .then(pide("dif-resumen-guion-js", () => typeof RESUMEN_GUION === "undefined"))
     .then(pide("dif-resumen-viaje-js", () => typeof RESUMEN === "undefined"))
     .catch((error) => {
@@ -65,6 +66,18 @@ function cargarResumen() {
   return cargandoResumen;
 }
 
+/** The file of city scenes of each ordered trip. */
+const FONDOS_DE_VIAJE = { yucatan_orden: "yucatan", holanda_orden: "holanda", camino_santiago: "camino-primitivo",
+  baja_california: "baja-california" };
+const fondosPedidos = new Set();
+/** The scenes of one trip; without them the cities of the summary are the generic ones. */
+function cargarFondos(pais) {
+  const zona = FONDOS_DE_VIAJE[pais];
+  const liga = zona && document.getElementById(`dif-escenas-${zona}-js`);
+  if (!liga || fondosPedidos.has(zona)) return Promise.resolve();
+  return pedirGuion(liga).then(() => { fondosPedidos.add(zona); }).catch(() => null);
+}
+
 /** Opens the summary that `url` answers (/api/viaje/resumen or a group's); `ops` as in RESUMEN.abrir. */
 async function abrirResumen(url, ops = {}) {
   try {
@@ -72,6 +85,7 @@ async function abrirResumen(url, ops = {}) {
     const [resp] = await Promise.all([pedido, cargarResumen()]);
     if (!resp.ok) throw new Error(String(resp.status));
     const d = await resp.json();
+    await cargarFondos(d.pais);
     return RESUMEN.abrir(d, ops);
   } catch (error) {
     avisarAccion(T("sitio.resumen.error_red"), true);

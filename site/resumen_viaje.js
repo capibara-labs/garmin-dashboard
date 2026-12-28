@@ -1,11 +1,16 @@
 // The animated summary of a trip, full screen (object `RESUMEN`, docs/PLAN_POSTALES_Y_RESUMEN.md, phase 11): the route from its start,
-// painted with each person's colour, the runners on it, the stamps that fall as they pass, a title above and the km below. What happens and
-// when is `RESUMEN_GUION` (resumen_guion.js); here it is only painted, the server's words always as text nodes. Loaded on opening
-// (`cargarResumen`) after DIBUJOS, CORREDOR, VIAJE_MAPA and VIAJE_ORDEN.
+// painted with each person's colour, the runners on it, the stamps that fall as they pass, a title above and the km below; the city of
+// the start and of the goal (the scenes of escenas.js), the ribbon, the confetti and the postcard the picture closes into. What happens
+// and when is `RESUMEN_GUION` (resumen_guion.js); here it is only painted, the server's words always as text nodes. Loaded on opening
+// (`cargarResumen`) after DIBUJOS, CORREDOR, VIAJE_MAPA, VIAJE_ORDEN and ESCENAS.
 const RESUMEN = (() => {
   const G = RESUMEN_GUION;
   const NAMES = 5;   // the names that show; the rest are counted, but every colour is on the road
   const SEAL_S = 0.45;
+  const SLOW_FRAMES = 20, SLOW_MS = 40;   // a zoom whose first frames take longer than this makes the next ones a plain fade
+  const CONFETTI = ["var(--viaje-esc-oro)", "var(--viaje-esc-rojo)", "var(--viaje-esc-caribe3)", "var(--viaje-esc-rosa2)",
+    "var(--viaje-esc-caribe4)"];
+  const CONFETTI_BITS = 64, CONFETTI_S = 4.2;
   let open = null;   // never two at once
 
   const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -79,7 +84,103 @@ const RESUMEN = (() => {
     return list;
   };
 
-  /** Draws the map once; returns paint(seconds). */
+  // ---------- the cities, the ribbon and the confetti ----------
+
+  /** The scene of a city inside the map, hidden, with the soft edge it has while it comes in. */
+  const cityOf = (d, city, stop, svg, index) => {
+    const id = `resumen-orilla-${index}`;
+    const holder = svgEl("g", { class: `resumen-ciudad resumen-${city.id}`, visibility: "hidden" }, svg);
+    const defs = svgEl("defs", {}, holder);
+    const fade = svgEl("radialGradient", { id, gradientUnits: "userSpaceOnUse", cy: G.CITY_Y }, defs);
+    const core = svgEl("stop", { "stop-color": "white" }, fade);
+    svgEl("stop", { offset: 1, "stop-color": "white", "stop-opacity": 0 }, fade);
+    const mask = svgEl("mask", { id: `${id}-m`, maskUnits: "userSpaceOnUse", x: -200, y: -300, width: 800, height: 1000 }, defs);
+    svgEl("rect", { x: -200, y: -300, width: 800, height: 1000, fill: `url(#${id})` }, mask);
+    const inside = svgEl("g", {}, holder);
+    const sky = svgEl("rect", { x: 0, y: -300, width: 400, height: 301 }, inside);   // the sky goes on above the scene
+    const [scene, generic] = city.id === "salida" ? [d.escena_salida, "salida"] : [d.escena_llegada, "llegada"];
+    const paint = ESCENAS.fondo(scene || generic, generic)(inside, { arte: DIBUJOS.dib(stop.dibujo), nombre: stop.nombre });
+    const tone = inside.querySelector("stop"), wall = inside.querySelectorAll("rect")[1];
+    set(sky, { fill: tone ? tone.getAttribute("stop-color") : (wall && wall.getAttribute("fill")) || "var(--viaje-mar)" });
+    return { ...city, holder, inside, fade, core, url: `url(#${id}-m)`, paint };
+  };
+
+  /** The finish line across the road: the far pole goes behind the runners and the near one in front, so they run between the two.
+   *  `x`: where it crosses the road. Returns move(open, time): the ribbon whole (0) or broken (1). */
+  const finishLine = (behind, front, x, dir) => {
+    const poles = [
+      { parent: behind, cls: "lejos", shift: 20, top: 262, foot: 352, knot: 298 },
+      { parent: front, cls: "cerca", shift: -20, top: 284, foot: 386, knot: 322 },
+    ];
+    const halves = poles.map(({ parent, cls, shift, top, foot, knot }) => {
+      const px = x + shift * dir;
+      const g = svgEl("g", { class: `resumen-palo resumen-${cls}` }, parent);
+      svgEl("path", { d: `M${px} ${top}V${foot}`, stroke: "var(--viaje-mono-halo)", "stroke-width": 4, "stroke-linecap": "round" }, g);
+      const strands = [["var(--viaje-esc-blanco)", 7.5], ["var(--viaje-esc-rojo)", 5.5]].map(([stroke, width]) => svgEl("path", {
+        class: "resumen-liston", fill: "none", stroke, "stroke-width": width, "stroke-linecap": "round" }, g));
+      return (open, time) => {   // whole: each half reaches the middle; broken: it hangs from its pole and waves
+        const wave = Math.sin(time * 7 + shift) * 5 * open;
+        const end = [G.mix(x, px + dir * 7 + wave, open), G.mix(310, knot + 30, open)];
+        const bend = [G.mix((px + x) / 2, px + dir * 9 - wave, open), G.mix((knot + 310) / 2 + 2, knot + 12, open)];
+        const shape = `M${px} ${knot}Q${bend.join(" ")} ${end.join(" ")}`;
+        strands.forEach((strand) => set(strand, { d: shape }));
+      };
+    });
+    return (open, time) => halves.forEach((move) => move(open, time));
+  };
+
+  /** Confetti thrown from both sides, in screen px: paint(seconds since the ribbon breaks). A fixed number of pieces, and it stops. */
+  const confetti = (parent) => {
+    const bits = Array.from({ length: CONFETTI_BITS }, (_, i) => ({
+      node: svgEl("rect", { x: -3.5, y: -5.5, width: 7, height: 11, rx: 1.5, fill: CONFETTI[i % 5], opacity: 0 }, parent),
+      side: i % 2 ? 1 : -1, late: (i % 4) * 0.12, vx: 40 + ((i * 53) % 250), vy: 330 + ((i * 71) % 230) }));
+    return (seconds) => bits.forEach((bit, i) => {
+      const t = seconds - bit.late;
+      if (t <= 0 || t > CONFETTI_S) {
+        set(bit.node, { opacity: 0 });
+        return;
+      }
+      const reach = (1 - Math.exp(-1.5 * t)) / 1.5;
+      const x = (bit.side > 0 ? 366 : -6) - bit.side * bit.vx * reach + Math.sin(t * 4 + i) * 7;
+      const y = 400 - bit.vy * 1.5 * reach + 115 * t * (1 - Math.exp(-1.2 * t));
+      const flip = (Math.cos(t * 6 + i) * 0.5 + 0.6).toFixed(2);
+      set(bit.node, { opacity: G.clamp((CONFETTI_S - t) * 2, 0, 1),
+        transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(t * 200 + i * 47).toFixed(0)}) scale(${flip} 1)` });
+    });
+  };
+
+  // ---------- the postcard ----------
+
+  /** The paper and the stamp of the arrival; returns paint(seconds): the picture closes into the card and the stamp falls on it. */
+  const closing = (d, script, view, photo) => {
+    const card = script.card;
+    if (!card) return () => {};
+    const goal = script.stops[script.stops.length - 1];
+    let paper = null;
+    if (card.at) {
+      paper = h("div", { class: "resumen-papel" }, h("p", {}, words(card.text)));
+      view.classList.add("resumen-con-postal");
+      view.append(paper, photo);   // the picture stays over the paper
+    }
+    const stamp = h("div", { class: `resumen-timbre${card.at ? "" : " resumen-suelto"}` });
+    const drawing = svgEl("svg", { viewBox: "-27 -27 54 54", "aria-hidden": "true" }, stamp);
+    drawing.innerHTML = seal(goal.dibujo);
+    view.append(stamp);
+    return (time) => {
+      if (paper) {
+        const p = G.glide(G.clamp((time - card.at[0]) / (card.at[1] - card.at[0]), 0, 1));
+        const unit = (value) => `${((value * p) / 3.6).toFixed(2)}cqw`;
+        photo.style.clipPath = p > 0 ? `inset(${unit(205)} ${unit(30)} ${unit(10)} ${unit(30)} round ${unit(6)})` : "none";
+        photo.style.transform = p > 0 ? `translateY(${unit(-66)})` : "none";
+        paper.style.opacity = String(G.clamp(p * 2 - 1, 0, 1));
+      }
+      const drop = G.clamp((time - card.seal) / 0.5, 0, 1), fall = G.out(drop);
+      stamp.style.opacity = String(G.clamp(drop * 2.5, 0, 1));
+      stamp.style.transform = `rotate(${-10 + (1 - fall) * 24}deg) scale(${2.4 - 1.4 * fall})`;
+    };
+  };
+
+  /** Draws the map once; returns paint(seconds, fade), which answers the frame painted. */
   const build = (d, script, geo, svg) => {
     const { line, coast } = geo;
     land(svg, coast);
@@ -112,11 +213,22 @@ const RESUMEN = (() => {
       }
       return { ...stop, q: G.pointAt(line, stop.km).q, g, dot, picture, stamp, label };
     });
-    // the runners are one single set from start to end; the city, the ribbon and the confetti of the next phase go around it
+    const goal = stops[stops.length - 1];
+    const cities = script.cities.map((city, i) => cityOf(d, city, city.id === "salida" ? stops[0] : goal, svg, i));
+    const arrival = cities.find((city) => city.halt);
+    // the runners are one single set from start to end; the cities, the ribbon and the confetti go around it
+    const front = svgEl("g", { class: "resumen-delante", visibility: "hidden" });
+    const ribbon = arrival ? finishLine(arrival.inside, front, arrival.finish, arrival.dir) : null;
     const team = CORREDOR.peloton(svg, lineUp(d), d.resto || 0);
+    const counter = svgEl("g", { class: "resumen-cuenta", opacity: 0 }, svg);
+    svgEl("circle", { r: 34, fill: "var(--viaje-mono-halo)" }, counter);
+    const digit = svgEl("text", { y: 14, "text-anchor": "middle" }, counter);
+    svg.append(front);
+    const party = svgEl("g", { class: "resumen-confeti" }, svg);
+    const throwConfetti = arrival ? confetti(party) : null;
 
-    return (time) => {
-      const frame = script.frameAt(time);
+    return (time, fade) => {
+      const frame = script.frameAt(time, fade);
       const { km, px, zoomed, view, runner } = frame;
       set(svg, { viewBox: [view.x, view.y, view.w, view.h].map((value) => value.toFixed(3)).join(" ") });
       set(ahead, { "stroke-width": 5 * px, "stroke-dasharray": `${px} ${11 * px}` });
@@ -145,9 +257,39 @@ const RESUMEN = (() => {
           transform: `translate(0 ${G.mix(-25, -34, zoomed)}) rotate(${-8 + (1 - fall) * 24}) scale(${big})` });
         if (stop.label) set(stop.label, { opacity: shown });
       });
-      const hop = frame.running ? Math.abs(Math.sin(time * 10)) * 3 : frame.party ? Math.abs(Math.sin((time - script.party) * 5)) * 14 : 0;
-      team.coloca(view.x + runner.x * px, view.y + (runner.y - hop) * px, runner.size * px, runner.side);
+      const scene = frame.city;
+      cities.forEach((city) => {
+        if (!scene || scene.id !== city.id || scene.into <= 0) {
+          set(city.holder, { visibility: "hidden" });
+          return;
+        }
+        const onStreet = `translate(${view.x + (G.SCREEN / 2) * px} ${view.y + G.HIGH * G.MIDDLE * px}) scale(${scene.scale * px}) `
+          + `translate(${-scene.middle} ${-G.CITY_Y})`;
+        set(city.holder, { visibility: "visible", opacity: scene.opacity, transform: onStreet });
+        set(city.fade, { cx: scene.middle, r: scene.radius });
+        set(city.core, { offset: scene.core });
+        if (scene.masked && !scene.plain) set(city.inside, { mask: city.url });
+        else city.inside.removeAttribute("mask");
+        city.paint(scene.ms);
+        if (city === arrival) set(front, { transform: onStreet });
+      });
+      const atGoal = !!scene && !!arrival && scene.id === arrival.id && scene.into > 0;
+      set(front, { visibility: atGoal ? "visible" : "hidden", opacity: atGoal ? G.clamp((scene.into - 0.5) * 4, 0, 1) : 0 });
+      if (atGoal) ribbon(scene.open, time);
+      if (frame.counter) {
+        write(digit, String(frame.counter.digit));
+        set(counter, { opacity: 1,
+          transform: `translate(${view.x + (G.SCREEN / 2) * px} ${view.y + 208 * px}) scale(${frame.counter.pop * px})` });
+      } else {
+        set(counter, { opacity: 0 });
+      }
+      if (throwConfetti) {
+        set(party, { transform: `translate(${view.x} ${view.y}) scale(${px})` });
+        throwConfetti(time - script.breakAt);
+      }
+      team.coloca(view.x + runner.x * px, view.y + (runner.y - runner.hop) * px, runner.size * px, runner.side);
       team.pose(frame.running ? "corre" : frame.party ? "festeja" : "quieto", time * 10);
+      return frame;
     };
   };
 
@@ -186,8 +328,11 @@ const RESUMEN = (() => {
     const y = window.scrollY || 0;
     const geo = G.geography(d);
     const box = CORREDOR.caja(d.corredores.length, d.resto || 0, 1);
-    const script = G.de(d, { line: geo.line, body: { x0: box.x0, x1: box.x1 } });
+    const nose = CORREDOR.caja(d.corredores.length, 0, 1).x1 - 16;   // the chest of the leading one, from the middle of the pack
+    const script = G.de(d, { line: geo.line, body: { x0: box.x0, x1: box.x1, nose } });
     const quiet = still();
+    const fade = new Set();   // zooms that are only a fade on a slow phone; nothing is kept
+    let zooming = null, frames = 0, spent = 0, postcard = false;
     let now = 0, playing = false, frame = 0, clock = 0, resume = false, closed = false;
 
     const button = (cls, text, label) => h("button", { type: "button", class: cls, ...(label ? { "aria-label": label } : {}) }, text);
@@ -201,21 +346,28 @@ const RESUMEN = (() => {
     const pauseButton = button("resumen-pausa", T("sitio.resumen.pausar"));
     const range = h("input", { type: "range", min: "0", max: "1000", "aria-label": T("sitio.resumen.avance") });
     const again = button("resumen-repetir", T("sitio.resumen.repetir"));
+    const photo = h("div", { class: "resumen-foto" }, svg);
+    const view = h("div", { class: "resumen-vista" }, photo);
+    const openCard = d.postal ? button("resumen-abrir", "", T("sitio.resumen.ver_postal")) : null;
+    if (openCard) openCard.hidden = true;
     const stage = h("div", { class: "resumen-cine" },
-      h("div", { class: "resumen-vista" }, svg),
+      view,
       h("div", { class: "resumen-arriba" }, title, detail),
       h("div", { class: "resumen-abajo" }, num, sub, bar),
-      touch);
+      touch, openCard);
     const controls = h("div", { class: "resumen-mandos" }, pauseButton, range, again);
     const layer = h("div", { class: "resumen-capa", role: "dialog", "aria-modal": "true", "aria-label": T("sitio.resumen.titulo") },
       h("div", { class: "resumen-barra" }, close), h("div", { class: "resumen-escenario" }, stage), controls);
 
     const paintMap = build(d, script, geo, svg);
     const paintBar = progress(d, script, bar);
+    const paintCard = closing(d, script, view, photo);
     let detailKey = "";
 
     const show = () => {
-      paintMap(now);
+      const painted = paintMap(now, fade);
+      paintCard(now);
+      if (openCard) openCard.hidden = !script.card || now < script.card.seal;
       const text = script.textAt(now);
       write(title, words(text.title));
       const people = text.detail === "people";
@@ -233,6 +385,23 @@ const RESUMEN = (() => {
       paintBar(script.kmAt(now));
       range.value = String(Math.round((now / script.duration) * 1000));
       write(pauseButton, T(playing ? "sitio.resumen.pausar" : now >= script.duration ? "sitio.resumen.ver" : "sitio.resumen.seguir"));
+      return painted;
+    };
+
+    /** Times the first frames of each zoom: if they drag, the zooms still to come are only a fade. */
+    const measure = (zoom, ms) => {
+      if (zoom !== zooming) {
+        zooming = zoom;
+        frames = 0;
+        spent = 0;
+        return;
+      }
+      if (!zoom || frames >= SLOW_FRAMES) return;
+      frames += 1;
+      spent += ms;
+      if (frames === SLOW_FRAMES && spent / frames > SLOW_MS) {
+        script.zooms.filter((one) => one.from > now).forEach((one) => fade.add(one.id));
+      }
     };
 
     // ---- the clock
@@ -244,10 +413,11 @@ const RESUMEN = (() => {
       frame = 0;
       if (closed || !playing) return;
       const time = performance.now();
-      now = Math.min(script.duration, now + Math.min(0.1, (time - clock) / 1000));
+      const ms = time - clock;
+      now = Math.min(script.duration, now + Math.min(0.1, ms / 1000));
       clock = time;
       if (now >= script.duration) playing = false;
-      show();
+      measure(show().zoom, ms);
       if (playing) frame = requestAnimationFrame(step);
     };
     const play = (from) => {
@@ -255,6 +425,7 @@ const RESUMEN = (() => {
       if (from !== undefined) now = from;
       playing = !quiet && now < script.duration;
       resume = false;
+      zooming = null;
       clock = performance.now();
       show();
       if (playing) frame = requestAnimationFrame(step);
@@ -279,7 +450,7 @@ const RESUMEN = (() => {
     };
 
     // ---- leaving
-    const finish = () => {
+    const finish = (ev) => {
       if (closed) return;
       closed = true;
       halt();
@@ -294,10 +465,18 @@ const RESUMEN = (() => {
       window.scrollTo(0, y);
       if (opener && opener.isConnected !== false && opener.focus) opener.focus({ preventScroll: true });
       if (ops.alCerrar) ops.alCerrar();
+      // only now, with the history entry of the summary gone, the postcard may push its own
+      if (postcard && !(ev && ev.type === "hashchange")) abrirPostal(d.postal, { volver: opener });
     };
     const leave = () => {   // one history entry per opening: ✕ goes back through it, like the Android back button does
       if (history.state && history.state.resumen) history.back();
       else finish();
+    };
+    const toPostcard = () => {
+      if (postcard) return;   // a double tap goes back only once
+      postcard = true;
+      halt();
+      leave();
     };
     const keys = (ev) => {
       if (ev.key === "Escape") {
@@ -310,7 +489,8 @@ const RESUMEN = (() => {
         jump();
       }
       if (ev.key !== "Tab") return;   // the focus stays on the layer
-      const all = quiet ? [close, touch] : [close, touch, pauseButton, range, again];
+      const picture = openCard && !openCard.hidden ? [close, touch, openCard] : [close, touch];
+      const all = quiet ? picture : [...picture, pauseButton, range, again];
       const first = all[0], final = all[all.length - 1];
       if (ev.shiftKey && document.activeElement === first) {
         ev.preventDefault();
@@ -333,11 +513,13 @@ const RESUMEN = (() => {
     document.addEventListener("visibilitychange", visibility);
     close.addEventListener("click", leave);
     touch.addEventListener("click", jump);
+    if (openCard) openCard.addEventListener("click", toPostcard);
     pauseButton.addEventListener("click", toggle);
     again.addEventListener("click", () => play(0));
     range.addEventListener("input", () => {
+      const wanted = (Number(range.value) / 1000) * script.duration;   // read first: pausing writes the bar again
       pause();
-      now = (Number(range.value) / 1000) * script.duration;
+      now = wanted;
       show();
     });
     close.focus({ preventScroll: true });
