@@ -441,9 +441,14 @@ const VIAJE_ORDEN = (() => {
     const texto = T(ops.grupo ? `${clave}_g` : clave);
     const largo = h("p", { class: "vo-detalle" }, lineaLargoDe(ops.grupo, reanuda, largoEn(primera, version)));
     if (!ops.puedeElegir) return h("div", { class: "vo-et" }, largo, quienElige(ops));
+    // what is still missing, in a line that is always there (empty when «Empezar» is ready): it never changes the height
+    const falta = !ops.estado.eligioViaje && !ops.estado.eligioVersion ? "falta_ambos" : !ops.estado.eligioViaje ? "falta_viaje"
+      : !ops.estado.eligioVersion ? "falta_version" : "";
+    const lineaFalta = h("p", { class: "vo-detalle vo-falta", "aria-live": "polite" }, falta ? T(`sitio.viaje.orden.${falta}${ops.grupo ? "_g" : ""}`) : "\u00a0");
     return h("div", { class: "vo-et" }, largo,
       h("div", { class: "vo-botones" }, DS.boton(texto, { id: "vo-empezar", deshabilitado: !listo, onclick: () => ops.empezar(version) }),
-        versionNodo(trip, ops, (foco) => ops.dibujar(foco), true)));
+        versionNodo(trip, ops, (foco) => ops.dibujar(foco), true)),
+      lineaFalta);
   }
 
   /** Pinta el viaje en orden `trip` (un elemento de `d.orden.viajes`) en `raiz`.
@@ -669,7 +674,7 @@ const VIAJE_ORDEN = (() => {
         ops.nivel ? ops.nivel() : null,
         ops.selector(),
         h("section", { class: "v-card vo-card" },
-          h("h2", { class: "vo-t" }, trip.nombre),
+          h("h2", { class: "vo-t" }, !trip.activo && !ops.estado.eligioViaje && ops.puedeElegir ? T("sitio.viaje.orden.escoge_t") : trip.nombre),
           ...metaNodos(),
           trip.aviso ? avisoNodo(trip.aviso) : null,   // the backfill's single notice
           llego,

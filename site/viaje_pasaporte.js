@@ -617,7 +617,8 @@ const EMBLEMAS = {
       h("div", { class: "p-ley-tintas" }, puntoLey("jade", "jade"), puntoLey("maya", "maya"), puntoLey("rosa", "rosa"),
         puntoLey("plata", "plata"), puntoLey("oro", "oro")),
       h("p", {}, T("sitio.viaje.pas_ley_forma")));
-    const hoja = h("div", { class: "p-hoja" }, cab(T("sitio.viaje.pas_mio"), pas.texto_total, "p-t-mio"), mias,
+    const regla = h("p", { class: "p-regla" }, T("sitio.viaje.pas_regla"));   // always there: what a stamp and a postcard are
+    const hoja = h("div", { class: "p-hoja" }, cab(T("sitio.viaje.pas_mio"), pas.texto_total, "p-t-mio"), regla, mias,
       ...pueblos.map(filaPueblos), ...porGanar, ...todos, ley);
     return h("section", { class: "v-card p-card" }, hoja);
   }

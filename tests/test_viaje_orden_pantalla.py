@@ -113,7 +113,9 @@ def test_another_trip_and_back_work_from_the_screen_and_baja_starts_from_the_sel
 const opciones = () => q("#v-pais button").map((b) => b.textContent);
 const mapas = () => q(".vo-mapa").length + q(".mg-caja").length;   // the one map (plain or layered)
 const clasico = [opciones(), mapas()];
+const sinTocar = [texto(".vo-t"), texto(".vo-falta"), q("#vo-empezar")[0].disabled];
 q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
+const tocado = [texto(".vo-t"), texto(".vo-falta")];
 const arranque = [mapas(), texto(".vo-et .vo-detalle"), q("#vo-empezar").map((b) => b.textContent), opciones()];
 const modos = [MAPA_GRANDE.ultimo.mode, q("#mg-cerca")[0].textContent];
 q("#mg-cerca")[0].click();
@@ -123,13 +125,16 @@ const otro = [mapas(), opciones()];
 q("#v-pais button").find((b) => b.textContent === "Baja California").click(); await asentar(10);
 const vuelve = [mapas(), q("#vo-empezar").length];
 q("#vo-empezar")[0].click(); await asentar(10);
-return { clasico, arranque, modos, otro, vuelve, registro };
+return { clasico, sinTocar, tocado, arranque, modos, otro, vuelve, registro };
 """)
     assert res["errores"] == [], res["errores"]
     out = res["guion"]
     assert out["clasico"][0][-4:] == ["Baja California", "Camino de Santiago", "Península de Yucatán", "Países Bajos"]   # both ordered trips, in the registry order
     assert out["clasico"][1] == 1 and len(out["clasico"][0]) == 4   # it opens on an ordered trip: the old zones are not listed any more
     assert out["arranque"][0] == 1 and out["arranque"][1] == "Primera etapa, solo: 36 km" and out["arranque"][2] == ["Empezar este viaje"]
+    assert out["sinTocar"] == ["Escoge un viaje", "Escoge un viaje y si vas a caminar o a correr", True]   # nothing tapped: the title invites, the line says what is missing
+    assert out["tocado"] == ["Baja California", "Escoge si vas a caminar o a correr"]
+    assert len(out["arranque"][3]) == 4
     assert out["otro"][0] == 1 and out["vuelve"] == [1, 1]
     assert out["modos"] == ["far", "Acercar", "near", "Ver todo"]   # a trip not started opens on the whole of it, and the same map comes closer
     assert out["registro"][0][1].endswith("&pais=baja_california&ruta=&version=correr")

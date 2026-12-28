@@ -520,8 +520,11 @@ const VIAJE = (() => {
       pintarDe(raiz, await resp.json(), { ...ops, estado: est, mensaje: "" }, "v-pais-" + id);
     };
     const selector = () => {
-      const opciones = [...(d.paises || []).map((x) => ({ id: x.id, texto: x.corto })),
-        ...d.orden.viajes.map((x) => ({ id: x.pais, texto: x.nombre }))];
+      const todas = [...(d.paises || []).map((x) => ({ id: x.id, texto: x.corto, retoma: false })),
+        ...d.orden.viajes.map((x) => ({ id: x.pais, texto: x.nombre, retoma: !!x.retoma, activo: !!x.activo }))];
+      // the one under way first, then the ones left half-way, then the rest (it does not move when another is looked at): the next chip peeks in cut off
+      const lugar = (x) => (x.activo ? 0 : x.retoma ? 1 : 2);
+      const opciones = todas.map((x, i) => ({ x, i })).sort((a, b) => lugar(a.x) - lugar(b.x) || a.i - b.i).map((p) => p.x);
       const marcar = (b) => b.setAttribute("aria-pressed", String(b.dataset.id === trip.pais));
       const volver = () => caja.querySelectorAll("button").forEach(marcar);
       const orden = est.orden || (est.orden = {});
@@ -529,7 +532,8 @@ const VIAJE = (() => {
       const caja = DS.segmento({
         id: "v-pais", etiqueta: T("sitio.viaje.pais_etq"), activo: sinTocar ? null : trip.pais, clase: "ancha", modo: "grupo", opciones,
         onCambio: (id) => {
-          if (!trip.activo) orden.eligioViaje = true;
+          const destino = d.orden.viajes.find((x) => x.pais === id);
+          if (!destino || !destino.activo) orden.eligioViaje = true;   // tapping a trip that is not under way marks it as chosen
           if (id === trip.pais && !sinTocar) return;
           if (d.orden.viajes.some((x) => x.pais === id)) {
             est.zona = id;
@@ -540,10 +544,6 @@ const VIAJE = (() => {
         },
       });
       caja.querySelectorAll("button").forEach((b) => { b.id = "v-pais-" + b.dataset.id; });
-      Promise.resolve().then(() => {   // with four chips the active one may be off the screen: bring it in view
-        const activo = caja.querySelector('[aria-pressed="true"]');
-        if (activo && activo.scrollIntoView) activo.scrollIntoView({ block: "nearest", inline: "center" });
-      });
       return caja;
     };
     const avisa = (nuevo) => {
