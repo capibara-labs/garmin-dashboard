@@ -109,6 +109,9 @@ public struct AppAPI {
     /// End of the «¿Es tu primera vez?» flow: trades the one-use `liga` of `/app/listo?c=` for the session.
     public func handoffRequest(liga: String) -> HttpRequest { post("/api/app/liga", ["liga": liga]) }
 
+    /// Tells the server that a sign-in failed (`POST /api/app/fallo`, no session, always 204).
+    public func failureRequest(_ report: SignInReport) -> HttpRequest { post("/api/app/fallo", report.fields) }
+
     /// Standard activity batch (`POST /api/app/actividades`, web/sources/standard.py); the transport carries the `sesion` cookie.
     /// With the connection key as `X-Ahi-Conexion` when there is one.
     public func activitiesRequest(body: Data, connection: String? = nil) -> HttpRequest {
@@ -261,6 +264,11 @@ public struct AppAPI {
 
     func call<T: Equatable>(_ request: HttpRequest, read: ([String: Any]) -> T?) async -> ApiResult<T> {
         do { return Self.interpret(try await transport.send(request), read: read) } catch { return Self.classify(error) }
+    }
+
+    /// Best effort: every error is ignored (offline = lost), the screen already shows the failure.
+    public func reportFailure(_ report: SignInReport) async {
+        _ = try? await transport.send(failureRequest(report))
     }
 
     public func nonce() async -> ApiResult<String> { await call(nonceRequest(), read: Self.parseNonce) }

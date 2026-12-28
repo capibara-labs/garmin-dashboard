@@ -23,6 +23,7 @@
     <string name="entrada_error_limite">Too many attempts. Wait a few minutes and try again.</string>
     <string name="entrada_error_correo">Enter a valid email.</string>
     <string name="entrada_error_google">We could not sign you in with Google. Try again or use your email.</string>
+    <string name="entrada_google_cancelado">Google sign-in was not completed. Try again or use your email.</string>
     <string name="salida_permisos_titulo">Before you head out</string>
     <string name="salida_permisos_ubicacion">We use your precise location only while you are out, to measure distance and draw your path. We never use it in the background or when no outing is in progress.</string>
     <string name="salida_permisos_notif">We also ask for notification permission to show your progress while the screen is off.</string>

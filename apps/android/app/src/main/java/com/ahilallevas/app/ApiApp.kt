@@ -119,6 +119,15 @@ class ApiApp(private val base: String, private val transporte: Transporte, priva
     fun google(idToken: String, nonce: String): Resultado<Entrada> =
         llamar("POST", "/api/app/google", JSONObject().put("id_token", idToken).put("nonce", nonce).put("nuevo_ok", true), ::entradaDe)
 
+    /** Tells the server that a sign-in failed. Best effort: no session, always 204, every error is ignored (offline = lost). */
+    fun reportFailure(report: SignInReport) {
+        try {
+            transporte.enviar("POST", base.trimEnd('/') + "/api/app/fallo", JSONObject(report.fields()).toString())
+        } catch (e: Exception) {
+            // nothing to do: the screen already shows the failure
+        }
+    }
+
     /** End of the «¿Es tu primera vez?» flow: trades the one-use `liga` of `/app/listo?c=` for the session. */
     fun liga(liga: String): Resultado<Sesion> =
         llamar("POST", "/api/app/liga", JSONObject().put("liga", liga), ::sesionDe)
