@@ -98,7 +98,7 @@ def test_joining_does_not_grow_the_stage(m, web_ctx):
         viaje_grupo.entra(db, m.gid, m.ids["Dani"], date(2026, 11, 20), nuevo=True)
         db.commit()
         assert {t.km_ruta for t in db.scalars(sa.select(ViajeTramo))} == {109.0}
-        assert db.scalar(sa.select(sa.func.count()).select_from(ChatMensaje).where(ChatMensaje.grupo_id == m.gid)) == 0   # no «crece» line
+        assert db.scalar(sa.select(sa.func.count()).select_from(ChatMensaje).where(ChatMensaje.grupo_id == m.gid, ChatMensaje.dato["tipo"].as_string() == "crece")) == 0   # no «crece» line (the start line is another thing)
 
 
 # ---- Arrivals ----
@@ -114,7 +114,7 @@ def test_arrival_stamps_only_who_put_km_opens_the_next_stage_and_writes_one_line
     assert estado["etapas"][1]["km_hechos"] == pytest.approx(11.0, abs=0.1)   # Beto's km after the cut carry into the next stage
     with m.ctx.sesiones() as db:
         lineas = [(c.tipo, c.dato.get("tipo")) for c in db.scalars(sa.select(ChatMensaje).where(ChatMensaje.grupo_id == m.gid))]
-        assert lineas == [("auto", "llegada")]   # one line, none about choosing a route
+        assert lineas == [("auto", "viaje_empezo"), ("auto", "llegada")]   # who started the trip, then ONE arrival line: nothing for the automatic next stage
         v = db.scalar(sa.select(Viaje))
         assert v.llegada == date(2026, 11, 22) and all(t.terminado for t in db.scalars(sa.select(ViajeTramo).where(ViajeTramo.ruta == "bc_ensenada")))
         nuevos = list(db.scalars(sa.select(ViajeTramo).where(ViajeTramo.ruta == "bc_san_quintin")))
@@ -131,7 +131,7 @@ def test_one_activity_crosses_two_stages_each_stamped_and_with_its_line(m):
     assert [s[1] for s in sellos(m)] == ["bc_ensenada", "bc_san_quintin"] and estado["ruta_actual"] == "bc_catavina"
     assert estado["etapas"][2]["km_hechos"] == pytest.approx(10.0, abs=0.1) and estado["llego_meta"] is False
     with m.ctx.sesiones() as db:
-        assert db.scalar(sa.select(sa.func.count()).select_from(ChatMensaje).where(ChatMensaje.tipo == "auto")) == 2
+        assert db.scalar(sa.select(sa.func.count()).select_from(ChatMensaje).where(ChatMensaje.tipo == "auto", ChatMensaje.dato["tipo"].as_string() == "llegada")) == 2
         assert {p.ruta for p in db.scalars(sa.select(PasoLugar))} == {"bc_ensenada", "bc_san_quintin"}
 
 

@@ -1301,7 +1301,7 @@ def _elegir_orden(gid: int, request: Request, usuario, db, p, es_admin: bool, pa
     if not viaje_etapas_grupo.puede_elegir(es_admin, viaje_ahora, _Datos.leer_tramos(db, viaje_ahora), hoy):
         return JSONResponse({"error": "Solo quien administra el grupo."}, status_code=403, headers=_SIN_CACHE)
     try:
-        viaje_etapas_grupo.elegir(db, gid, pais, ruta or None, hoy, version, request.app.state.reloj)
+        viaje_etapas_grupo.elegir(db, gid, pais, ruta or None, hoy, version, request.app.state.reloj, por=usuario.id)
         db.commit()
     except viaje_etapas_grupo.EtapaCerrada as cerrada:
         db.rollback()

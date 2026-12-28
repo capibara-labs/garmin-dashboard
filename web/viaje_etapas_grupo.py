@@ -174,14 +174,17 @@ def d_tramos(db: Session, viaje: Viaje | None) -> list[ViajeTramo]:
     return [] if viaje is None else list(db.scalars(select(ViajeTramo).where(ViajeTramo.viaje_id == viaje.id).order_by(ViajeTramo.id)))
 
 
-def elegir(db: Session, grupo_id: int, zona: str, ruta: str | None, hoy: date, version: str = "correr", ahora=None) -> None:
+def elegir(db: Session, grupo_id: int, zona: str, ruta: str | None, hoy: date, version: str = "correr", ahora=None, por: int | None = None) -> None:
     """Starts the group's ordered trip or changes stage by hand (who may is decided by the caller: `puede_elegir`). `ruta` = a stage id (None: the one the
     order rule gives). ValueError for an unknown stage, `EtapaCerrada` for a closed one. The stage already under way only confirms. A stage left
-    aside keeps its km and resumes; one the system started in the last days gives all its km to the new one. Never writes a «chose the route» line."""
+    aside keeps its km and resumes; one the system started in the last days gives all its km to the new one. With `por` (the person who chose by hand) the
+    chat gets ONE line when the trip or the stage changed (`_linea_de_eleccion`); the automatic next stage passes none and writes nothing."""
     from . import viaje_grupo as vg
     if zona not in orden.TRIPS or (ruta and base_de(ruta) not in orden.stage_ids(zona)):
         raise ValueError("ruta desconocida")
     viaje = vg.viaje_de(db, grupo_id, bloquear=True)
+    tenia = viaje is not None and any(base_de(t.ruta) in orden.stage_ids(zona) for t in d_tramos(db, viaje))   # the group had been on this trip before
+    previa = (None, None) if viaje is None else (viaje.pais, viaje.ruta)   # where the group was before this choice
     if viaje is None:
         viaje = Viaje(grupo_id=grupo_id, pais=zona, ruta=None, desde=hoy)
         db.add(viaje)
@@ -196,6 +199,7 @@ def elegir(db: Session, grupo_id: int, zona: str, ruta: str | None, hoy: date, v
         db.flush()
         d = vg._Datos(db, viaje, grupo_id)
     revisar(db, viaje, d, hoy)
+    antes = (previa[0], viaje.ruta if previa[0] == zona else previa[1])   # after the arrival check: a stage started by the system counts as under way
     secuencia = orden.stage_ids(zona)
     base = base_de(ruta) if ruta else entrada(db, viaje, zona)
     done = terminadas(d.tramos, zona)
@@ -238,6 +242,28 @@ def elegir(db: Session, grupo_id: int, zona: str, ruta: str | None, hoy: date, v
     viaje.ruta, viaje.sentido, viaje.abandonado = ruta_id, "ida", False
     db.flush()
     revisar(db, viaje, vg._Datos(db, viaje, grupo_id), hoy)
+    if por is not None:
+        _linea_de_eleccion(db, grupo_id, viaje, por, zona, antes, tenia)
+
+
+def _linea_de_eleccion(db: Session, grupo_id: int, viaje: Viaje, por: int, zona: str, antes: tuple, tenia: bool) -> None:
+    """The chat line of a choice made by hand: started the trip (nothing under way before), changed to another trip, went back to one the group had
+    left aside, or picked another stage of the same trip. Nothing when the stage under way is the same (a confirmation) or an arrival came first."""
+    from . import chat   # here: `chat` imports `avisos`, which imports `viaje_grupo`
+    antes_zona, antes_ruta = antes
+    if viaje.ruta is None or viaje.ruta == antes_ruta and viaje.pais == antes_zona:
+        return
+    if antes_zona == zona and antes_ruta is not None:
+        tipo, lugar = "etapa_cambio", orden.route(zona, viaje.ruta)
+        nombres = {"es": lugar["nombre"], "en": lugar["nombre_en"]} if lugar else None
+    else:
+        tipo = "viaje_volvio" if tenia and antes_zona != zona else "viaje_cambio" if antes_ruta is not None else "viaje_empezo"
+        nombre = orden.load(zona)["name"]
+        nombres = {"es": nombre["es"], "en": nombre["en"]}
+    if nombres is None:
+        return
+    ultimo = db.scalar(select(sa.func.max(ViajeTramo.id)).where(ViajeTramo.viaje_id == viaje.id))
+    chat.linea_de_eleccion(db, grupo_id, por, tipo, nombres, f"viaje:{grupo_id}:{viaje.id}:{ultimo}")
 
 
 def dejar(db: Session, grupo_id: int, pais: str) -> None:

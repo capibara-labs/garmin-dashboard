@@ -36,7 +36,8 @@ MAX_POR_MINUTO = 20
 MAX_FOTOS_DIA = 30       # fotos por persona en 24 h (cuentan aunque luego las borre)
 VISTO_CADA_S = 15        # cada cuánto el sondeo renueva `chat_leido.visto` (sin push a quien lo tuvo abierto hace < 30 s); `fuera=1` lo pone en nulo y la siguiente pregunta lo escribe de inmediato
 TIPOS_AUTO = ("corrida", "caminata", "ciudad", "llegada", "semana", "plan", "carrera", "record", "premio", "entro", "salio", "admin", "ruta", "ruta_auto",
-              "crece", "fijo", "volvio", "renombro", "salio_cuenta")   # «salio_cuenta»: an account was deleted (no author, no name)
+              "crece", "fijo", "volvio", "renombro", "salio_cuenta",
+              "viaje_empezo", "viaje_cambio", "viaje_volvio", "etapa_cambio")   # «salio_cuenta»: an account was deleted (no author, no name)
 _SIN_AUTOR = ("ciudad", "llegada", "ruta_auto")   # avisos del grupo entero: no necesitan nombre
 EDITAR_MIN = 15          # minutes after sending during which the author can edit
 MAX_ALBUM = 10           # photos per album
@@ -48,7 +49,8 @@ CITA_MAX = 120           # characters of a quoted text
 ESCRIBIENDO_S = 7        # seconds a «typing» mark lives
 ESCRIBIENDO_TOPE = 2000  # marks kept in memory at most
 ALBUM_RE = re.compile(r"[A-Za-z0-9-]{8,36}")
-MEMBRESIA = ("entro", "volvio", "renombro", "salio", "admin", "ruta", "crece", "fijo")   # «crece»/«fijo»: the trip grew with the person who joined / no longer changes. «ruta»: who chose the group route. Also who joined, left or became admin: about the group, not about activities (no sharing needed)
+CON_LUGAR = ("viaje_empezo", "viaje_cambio", "viaje_volvio", "etapa_cambio")   # who started, changed or went back to a trip / picked a stage by hand: {lugar, lugar_en}
+MEMBRESIA = ("entro", "volvio", "renombro", "salio", "admin", "ruta", "crece", "fijo", *CON_LUGAR)   # «crece»/«fijo»: the trip grew with the person who joined / no longer changes. «ruta»: who chose the group route. Also who joined, left or became admin: about the group, not about activities (no sharing needed)
 
 
 class Typing:
@@ -136,6 +138,16 @@ def linea_de_ruta(db: Session, grupo_id: int, usuario_id: int | None, ruta: dict
     db.add(ChatMensaje(grupo_id=grupo_id, autor_id=usuario_id, tipo="auto", dato=dato, clave=clave[:120]))
 
 
+def linea_de_eleccion(db: Session, grupo_id: int, usuario_id: int, tipo: str, lugar: dict, clave: str) -> None:
+    """ONE system line when a person starts, changes or goes back to a trip of the group, or picks another stage by hand
+    (`tipo` in `CON_LUGAR`; `lugar` = {es, en}). Idempotent by `clave`; the caller commits. A system line never sends a push."""
+    if tipo not in CON_LUGAR:
+        raise ValueError(tipo)
+    if db.scalar(select(ChatMensaje.id).where(ChatMensaje.grupo_id == grupo_id, ChatMensaje.clave == clave[:120])) is None:
+        db.add(ChatMensaje(grupo_id=grupo_id, autor_id=usuario_id, tipo="auto", dato={"tipo": tipo, "lugar": lugar["es"], "lugar_en": lugar["en"]},
+                           clave=clave[:120]))
+
+
 def texto_auto(dato, idioma: str, nombre: str | None = None) -> str | None:
     """Texto de un aviso automático desde su `dato` ({tipo, km?, lugar?}); None si el tipo no se conoce o falta lo necesario."""
     if not isinstance(dato, dict) or dato.get("tipo") not in TIPOS_AUTO:
@@ -165,7 +177,7 @@ def texto_auto(dato, idioma: str, nombre: str | None = None) -> str | None:
             vars["km"] = f"{float(dato.get('km')):.1f}"
         except (TypeError, ValueError):
             return None
-    if tipo in _SIN_AUTOR or tipo == "ruta":
+    if tipo in _SIN_AUTOR or tipo == "ruta" or tipo in CON_LUGAR:
         lugar = str((dato.get("lugar_en") if idioma == "en" else None) or dato.get("lugar") or "")[:80]
         if not lugar:
             return None
