@@ -197,7 +197,8 @@ const DS = (() => {
 
   /** Aviso con fondo. Recibe { clase: "warn"|"ok"|"bad"|"suave" (neutral),
    *  simbolo (insignia al inicio: el color no va solo), titulo, texto,
-   *  onEntendido (agrega el botón «Entendido»), textoEntendido (otro texto para ese botón), accion {texto, onclick} (botón al lado), accion2 (same shape, a second one) }. */
+   *  onEntendido (agrega el botón «Entendido»), textoEntendido (otro texto para ese botón), accion {texto, onclick} (botón al lado),
+   *  accion2 (same shape, a second one) }. */
   const aviso = ({ clase = "warn", simbolo, titulo, texto, extra, onEntendido, accion, accion2, textoEntendido } = {}) => {
     const titleNode = titulo ? h("div", { class: "b-t" }, titulo) : null;
     const body = simbolo ? h("div", { class: "estado" }, insignia(clase, simbolo), h("span", {}, texto)) : texto;

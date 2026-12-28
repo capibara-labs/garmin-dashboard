@@ -504,17 +504,18 @@ function avisoCopiaGithub() {
   const farewell = ui().tube_farewell, app = $("app");
   if (!farewell) return null;
   const dismiss = (url, key) => async () => {
-    const send = () => fetchRed(url, { method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ csrf: app.dataset.csrf }) });
+    const headers = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
+    const send = () => fetchRed(url, { method: "POST", headers, body: new URLSearchParams({ csrf: app.dataset.csrf }) });
     const res = await accion(null, send, { clave: key });
     if (!res.ok) return;
     delete ui().tube_farewell;
     repintarVistas();
   };
   const mine = Boolean(app.dataset.csrf);
+  const deleted = { texto: farewell.borrada, onclick: dismiss("/copia-github/listo", "copia-github-listo") };
   return DS.aviso({ clase: "warn", simbolo: "!", extra: "ancha", texto: farewell.texto,
     accion: { texto: farewell.guia.texto, onclick: () => { location.href = farewell.guia.url; } },
-    accion2: mine && farewell.borrada ? { texto: farewell.borrada, onclick: dismiss("/copia-github/listo", "copia-github-listo") } : undefined,
+    accion2: mine && farewell.borrada ? deleted : undefined,
     onEntendido: mine ? dismiss("/avisos/copia-github/luego", "copia-github-luego") : undefined, textoEntendido: farewell.luego });
 }
 
