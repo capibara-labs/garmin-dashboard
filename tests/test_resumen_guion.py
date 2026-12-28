@@ -194,6 +194,24 @@ console.log(JSON.stringify(out));
                 assert not (a[1] < b[2] and a[2] > b[1] and a[3] < b[4] and a[4] > b[3]), (name, a[0], b[0])
 
 
+def test_no_name_stands_under_the_runners_where_the_film_ends(films):
+    hits = node(cases(), """
+const out = {};
+for (const [name, d, s, box, geo] of scripts) {
+  const f = s.frameAt(s.duration), r = f.runner;
+  const pack = [r.x + box.x0 * r.size, r.x + box.x1 * r.size, r.y - 75 * r.size, r.y];
+  const under = Object.entries(s.names).filter(([index, spot]) => {
+    const stop = s.stops[index], q = G.pointAt(geo.line, stop.km).q, half = stop.nombre.length * 4 + 4;
+    const x = (q[0] - f.view.x) / f.px + spot.dx, y = (q[1] - f.view.y) / f.px + spot.dy;
+    return !f.city && x - half < pack[1] && x + half > pack[0] && y - 12 < pack[3] && y + 4 > pack[2];
+  }).map(([index]) => s.stops[index].nombre);
+  if (under.length) out[name] = under;
+}
+console.log(JSON.stringify(out));
+""")
+    assert hits == {}, hits
+
+
 def test_what_it_says(films):
     keys = lambda name: [k.removeprefix("sitio.resumen.") for k in films[name]["titles"]]  # noqa: E731
     assert keys("yucatan_orden 0 salida") == ["de_a", "lugar", "arrancamos", "primera_parada"]

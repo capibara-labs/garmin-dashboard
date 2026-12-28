@@ -206,8 +206,9 @@ const RESUMEN_GUION = (() => {
 
   const overlaps = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
   /** Where the name of each named stop goes, from its dot, in screen px: {index: {dx, dy}}. No name lies on another one; a stop with no
-   *  free spot keeps no name. Decided on the whole route: closer in, the places only get farther apart. */
-  const placeNames = (stops, screen) => {
+   *  free spot keeps no name. Decided on the whole route: closer in, the places only get farther apart.
+   *  `rest(stop)` = where the runners stand when the film ends, from that stop's dot (or null): a name goes elsewhere if it can. */
+  const placeNames = (stops, screen, rest = () => null) => {
     const drawings = stops.filter((stop) => stop.always).map((stop) => {
       const [x, y] = screen[stop.index];
       return { x0: x - 18, x1: x + 18, y0: y - 34, y1: y + 6 };
@@ -221,7 +222,12 @@ const RESUMEN_GUION = (() => {
         .map(([dx, dy]) => ({ dx: clamp(x + dx, half + 4, SCREEN - half - 4) - x, dy }));
       const box = ({ dx, dy }) => ({ x0: x + dx - half, x1: x + dx + half, y0: y + dy - 12, y1: y + dy + 4 });
       const free = (spot, list) => !list.some((other) => overlaps(box(spot), other));
-      const spot = tries.find((one) => free(one, taken) && free(one, drawings)) || tries.find((one) => free(one, taken));
+      const pack = rest(stop);
+      const local = ({ dx, dy }) => ({ x0: dx - half, x1: dx + half, y0: dy - 12, y1: dy + 4 });
+      const clearOfPack = (one) => !pack || !overlaps(local(one), pack);
+      const spot = tries.find((one) => free(one, taken) && free(one, drawings) && clearOfPack(one))
+        || tries.find((one) => free(one, taken) && clearOfPack(one))
+        || tries.find((one) => free(one, taken) && free(one, drawings)) || tries.find((one) => free(one, taken));
       if (!spot) return;
       taken.push(box(spot));
       spots[stop.index] = spot;
@@ -276,10 +282,6 @@ const RESUMEN_GUION = (() => {
     const closest = Math.min(...cam.map((frame) => frame.w));
     const whole = frameOf(line, "full");
     const wholeView = { x: 0, y: whole.cy - FULL * VIEW_RATIO * MIDDLE };
-    const names = placeNames(stops, stops.map((stop) => {
-      const q = pointAt(line, stop.km).q;
-      return [((q[0] - wholeView.x) * SCREEN) / FULL, ((q[1] - wholeView.y) * SCREEN) / FULL];
-    }));
 
     const textAt = (time) => {
       const top = last(titles, time), low = last(words.low, time);
@@ -346,6 +348,18 @@ const RESUMEN_GUION = (() => {
       const hop = running ? Math.abs(Math.sin(time * 10)) * mix(3, 5, go) : party ? Math.abs(Math.sin((time - city.halt) * 5)) * 14 : 0;
       return { km, view, px, zoomed, moving, running, party, zoom, city: scene, counter, runner: { x, y, size, side, hop } };
     };
+
+    // the names last: they keep clear of where the runners stand when the film ends (its last frame, if it is on the map and not in a city)
+    const end = frameAt(base.duration);
+    const rest = end.city ? () => null : (stop) => {
+      const { x, y, size } = end.runner, q = pointAt(line, stop.km).q;
+      const [dotX, dotY] = [(q[0] - end.view.x) / end.px, (q[1] - end.view.y) / end.px];
+      return { x0: x + body.x0 * size - dotX, x1: x + body.x1 * size - dotX, y0: y - 75 * size - dotY, y1: y - dotY };
+    };
+    const names = placeNames(stops, stops.map((stop) => {
+      const q = pointAt(line, stop.km).q;
+      return [((q[0] - wholeView.x) * SCREEN) / FULL, ((q[1] - wholeView.y) * SCREEN) / FULL];
+    }), rest);
 
     /** When the first runner gets to the ribbon: the confetti starts there. Null with no arrival. */
     const breakAt = (() => {
