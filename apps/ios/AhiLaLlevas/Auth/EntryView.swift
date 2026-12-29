@@ -230,7 +230,7 @@ struct EntryView: View {
                     let pending = PendingAppleNames()
                     let name = pending.nameToSend(c.name, user: c.user)
                     let r = await api.apple(identityToken: c.token, nonce: nonce, name: name, termsAccepted: state.termsAccepted)
-                    if case .ok = r { pending.delivered(user: c.user) }
+                    pending.answered(r, user: c.user)
                     send(state.track(.apple, step: .server, r, app: AppConfig.version))
                     handle(state.signedIn(r, bad: .apple))
                 case .ended(let problem):

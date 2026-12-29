@@ -73,9 +73,18 @@ final class PendingAppleNamesTests: XCTestCase {
         XCTAssertEqual(names.nameToSend(AppleName(), user: "u1"), ana)   // Apple gives nothing the second time
         XCTAssertTrue(names.nameToSend(AppleName(), user: "u2").isEmpty)
     }
-    func testDeliveredNameIsForgotten() {
+    func testASessionForgetsTheName() {
         _ = names.nameToSend(AppleName(given: "Ana"), user: "u1")
-        names.delivered(user: "u1")
+        names.answered(.ok(.session(Session(value: "s", isNew: false))), user: "u1")
         XCTAssertTrue(names.nameToSend(AppleName(), user: "u1").isEmpty)
+    }
+    func testTheQuestionPageAndFailuresKeepTheName() {
+        let ana = AppleName(given: "Ana")
+        _ = names.nameToSend(ana, user: "u1")
+        let cookie = RegistrationCookie(name: "registro_nuevo", value: "v", maxAge: 60, secure: true)
+        for result: ApiResult<EntryOutcome> in [.ok(.newAccount(path: "/cuenta/nueva/a", cookie: cookie)), .offline, .invalid, .server] {
+            names.answered(result, user: "u1")
+            XCTAssertEqual(names.nameToSend(AppleName(), user: "u1"), ana, "\(result)")
+        }
     }
 }

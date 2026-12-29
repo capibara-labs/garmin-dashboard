@@ -18,13 +18,13 @@ public struct AppleName: Equatable {
     }
 }
 
-/// Apple gives the name only on the FIRST authorization: it waits on the phone, per Apple user, until the server answers OK.
+/// Apple gives the name only on the FIRST authorization: it waits on the phone, per Apple user, until there is a real session.
 public struct PendingAppleNames {
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    /// The name to send now: what Apple just gave (kept for later), else what an earlier failed try left.
+    /// The name to send now: what Apple just gave (kept for later), else what an earlier try without a session left.
     public func nameToSend(_ fresh: AppleName, user: String) -> AppleName {
         if !fresh.isEmpty {
             defaults.set(["given": fresh.given ?? "", "family": fresh.family ?? ""], forKey: key(user))
@@ -34,8 +34,11 @@ public struct PendingAppleNames {
         return AppleName(given: stored?["given"], family: stored?["family"])
     }
 
-    /// Call once the server answered OK.
-    public func delivered(user: String) { defaults.removeObject(forKey: key(user)) }
+    /// Forgets the name only when the server's answer is a session. «¿Es tu primera vez?» keeps it: backing out of that
+    /// page creates nothing, and Apple will not give the name again (the server fills only empty names, resending is harmless).
+    public func answered(_ result: ApiResult<EntryOutcome>, user: String) {
+        if case .ok(.session) = result { defaults.removeObject(forKey: key(user)) }
+    }
 
     private func key(_ user: String) -> String { "apple.pendingName." + user }
 }
