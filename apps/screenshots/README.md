@@ -23,6 +23,10 @@ Antes de cualquier inicio de sesión las pruebas marcan la casilla de las reglas
 `ios/EntryChecks.swift` no es parte de las capturas: comprueba que sin la casilla no arranca Apple, Google ni correo (servidor desechable en el
 puerto 8001 y app sin sesión): `xcodebuild test ... -only-testing:AhiLaLlevasUITests/EntryChecks`.
 
+`ios/ReviewWalk.swift` ensaya la grabación que pide App Review (reglas, casilla, cuenta revisora, reportar y bloquear en el chat) contra
+`.venv/bin/python -m apps.screenshots.review_server` (puerto 8001, base desechable): `-only-testing:AhiLaLlevasUITests/ReviewWalk` en un
+simulador nuevo en es-MX.
+
 ## Tema y orden
 
 Las capturas salen en el tema claro «Arena»: los carriles fuerzan el modo claro del simulador / emulador y lo restauran al terminar (`AHI_APPEARANCE=dark` en el carril de iOS saca la serie oscura). El orden va de viajes a entreno: Tu viaje (mapa), Viajes (`#viaje/tu`), grupo, Hoy y Plan. En el primer inicio de sesión las pruebas contestan «No tengo» a «¿Tienes un reloj inteligente?».
