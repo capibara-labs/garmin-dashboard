@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 KEEP_SECONDS = 45 * 60   # longer than a sign-in may take (`app_nativa.NONCE_SEGUNDOS`)
 MAX_STEPS = 8
+INSTANT_SECONDS = 2   # nobody can read, type or close anything in less
 EXPIRED_REPORT_SECONDS = 60   # the app reports the refusal right after getting it
 MAX_SENDERS = 2000
 MAX_FRAMES = 6
@@ -96,7 +97,14 @@ def where(error: BaseException | None) -> str:
     return f"{names} · " + " > ".join(f"{Path(f.filename).name}:{f.lineno} {f.name}" for f in frames)
 
 
-def _meaning(f: dict, error: BaseException | None) -> tuple[str, str, str]:
+def seconds_to_fail(sender: str) -> float | None:
+    """Seconds between the tap and the failure just noted; None when they are not one right after the other."""
+    with _lock:
+        steps = _steps.get(sender, ())[-2:]
+    return steps[1][0] - steps[0][0] if [s[1] for s in steps] == ["asked", "failed"] else None
+
+
+def _meaning(f: dict, error: BaseException | None, seconds: float | None = None) -> tuple[str, str, str]:
     """(title, what happened, what to do) of one cleaned failure."""
     method, reason, code = METHODS[f["metodo"]], f["motivo"], f.get("codigo")
     place = PLACES[f["plataforma"]]
@@ -111,11 +119,26 @@ def _meaning(f: dict, error: BaseException | None) -> tuple[str, str, str]:
         return (f"cerró la ventana de {method}{times}",
                 f"La persona cerró la ventana de {method} sin terminar{times}. {method} avisó que fue una cancelación: no es una falla de la app.",
                 "Nada, salvo que la persona diga que no la cerró.")
+    instant = seconds is not None and seconds < INSTANT_SECONDS
+    test_device = ("Si acabamos de subir o de mandar a revisión una build, lo más probable es que sea la revisión automática de Apple y no una persona: "
+                   "no hagas nada. Si no, ")
     if f["metodo"] == "apple" and reason == "unknown":
+        sure = ("falló en menos de 2 segundos, sin que nadie alcanzara a escribir o cerrar nada" if instant
+                else "el iPhone no pudo completar la entrada con Apple")
         return ("el iPhone no pudo abrir Entrar con Apple (error 1000)",
-                "El iPhone contestó «error desconocido» (1000) antes de llegar a nuestro servidor. Lo más común: ese iPhone no tiene una cuenta "
-                "de Apple con sesión iniciada, o le falta la verificación en dos pasos. También pasa en iPhones de prueba.",
-                "Pregúntale si tiene su cuenta de Apple en Configuración. Si sí la tiene, revisa el permiso «Sign in with Apple» de esa build.")
+                f"Seguro: {sure}, y nuestro servidor no rechazó nada. Apple solo contesta «error desconocido» (1000), sin la causa. Probable: ese iPhone "
+                "no tiene una cuenta de Apple con sesión iniciada, o le falta la verificación en dos pasos.",
+                test_device + "pregúntale si tiene su cuenta de Apple en Configuración; mientras, puede entrar con su correo y un código.")
+    if f["metodo"] == "google" and f["plataforma"] == "ios" and reason == "google_error" and code == 1:   # kGIDSignInErrorCodeUnknown = -1
+        if instant:   # AppAuth's «Unable to open Safari»: the only way to fail before the sheet shows
+            return ("el iPhone no abrió la ventana de Google (código 1)",
+                    "Seguro: falló en menos de 2 segundos, sin que nadie alcanzara a escribir o cerrar nada, y nuestro servidor no rechazó nada. Probable: "
+                    "el iPhone no dejó abrir la ventana de Google. Pasa, por ejemplo, cuando está bloqueado en una sola app (Acceso guiado), como los de prueba.",
+                    test_device + "pregúntale si tiene activado Acceso guiado; mientras, puede entrar con su correo y un código.")
+        return ("Google falló sin decir por qué (código 1)",
+                "Seguro: la entrada con Google terminó con error y no fue porque la persona cerrara la ventana. Google solo contesta «error desconocido» "
+                "(código 1), sin la causa. Probable: Google contestó algo que su librería no esperaba.",
+                "Si le pasa a varias personas, pásale este correo a Claude. Mientras, la persona puede entrar con su correo y un código.")
     known = {
         "timeout": ("tardó demasiado", "La app esperó y nuestro servidor no contestó a tiempo.", "Revisa si el servidor estaba lento o arrancando a esa hora."),
         "server": ("nuestro servidor contestó con error", "La app llegó a nuestro servidor y recibió un error.",
@@ -146,7 +169,7 @@ def _meaning(f: dict, error: BaseException | None) -> tuple[str, str, str]:
 
 
 def story(fields: dict, sender: str, error: BaseException | None = None) -> dict:
-    title, what, following = _meaning(fields, error)
+    title, what, following = _meaning(fields, error, seconds_to_fail(sender))
     phone = PLACES[fields["plataforma"]]
     if fields.get("os"):
         phone += f" (sistema {fields['os']})"

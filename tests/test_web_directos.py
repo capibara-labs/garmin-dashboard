@@ -228,7 +228,7 @@ def test_a_container_is_never_listed_or_counted_as_a_group(m):
         assert [g.id for g in grupos.grupos_de(db, m.ids["Dani"])] == []
         assert all(c != g[0] for g in admin.viajes_de(db, m.ctx.settings)["grupos"]) and c not in [g["id"] for g in admin.viajes_de(db, m.ctx.settings)["con"] if g["tipo"] == "grupo"]
         assert viaje_grupo.reporte(db).splitlines()[0] == "grupos: 1"
-        sumas = {x["key"]: x["people"] for x in admin_panel_health.feature_use(db, ahora().date(), {ana, m.ids["Dani"]})}
+        sumas = {x["key"]: x["people"] for x in admin_panel_health.feature_use(db, ahora().date(), {ana, m.ids["Dani"]}, 30)}
         assert sumas["groups"] == 0
     assert m.cl["Dani"].get(f"/api/grupos/{c}/viaje").status_code == 404
 

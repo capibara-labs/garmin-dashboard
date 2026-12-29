@@ -44,10 +44,15 @@ def _sembrar(web_ctx):
     return a, b, c, d, cl
 
 
-def _resumen(db, dias=30):
+def usage_summary(db, day, days):
+    """`uso.resumen` with the accounts the admin dashboard counts (also used by other test files)."""
     from web import admin_panel
-    personas = admin_panel._accounts(db)
-    return uso.resumen(db, DIA, dias, personas, uso.aperturas(db, DIA, set(personas)))
+    accounts = admin_panel._accounts(db)
+    return uso.resumen(db, day, days, accounts, uso.aperturas(db, day, set(accounts)))
+
+
+def _resumen(db, dias=30):
+    return usage_summary(db, DIA, dias)
 
 
 def test_old_address_goes_to_the_dashboard(web_ctx):

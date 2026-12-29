@@ -6,7 +6,8 @@ import pytest
 import sqlalchemy as sa
 
 from ayudas import HOY, csrf_de, liga, listo, post_grupos
-from web import auth, demo_mundo, reglas_uso, uso
+from test_web_admin_uso import usage_summary
+from web import auth, demo_mundo, reglas_uso
 from web.modelos import (ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, Plan, Premio, UsoDiario, Usuario, Viaje, ahora)
 
 CORREO = "revisor@revisor.test"
@@ -132,7 +133,7 @@ def test_aislamiento_de_la_gente_real(mundo):
     with mundo.sesiones() as db:
         assert db.scalar(sa.select(sa.func.count()).select_from(MiembroGrupo).where(MiembroGrupo.usuario_id == real_id)) == 0
         # stats: the demo accounts are not counted
-        r = uso.resumen(db, HOY.date(), 30)
+        r = usage_summary(db, HOY.date(), 30)
         assert r["cifras"]["cuentas"] == 1 and r["cifras"]["d30"] == 0   # only the real one exists as a counted account
     # no email, no push: nothing was sent to anyone
     assert [e for e in mundo.enviados if e[0].endswith(".test")] == []

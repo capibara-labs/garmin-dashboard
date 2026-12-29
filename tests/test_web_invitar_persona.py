@@ -7,6 +7,7 @@ from datetime import timedelta
 import sqlalchemy as sa
 
 from ayudas import csrf_de
+from test_web_admin_uso import usage_summary
 from test_web_avisos_grupo import suscribir
 from test_web_viaje_grupo import Mundo
 from web import fusion, grupos, push, uso
@@ -334,7 +335,7 @@ def test_merge_cancels_pending_of_the_absorbed_account(web_ctx):
     assert "invitaciones_persona" in fusion.CLASIFICACION
 
 
-def test_admin_usage_counts_sent_and_accepted_per_day(web_ctx):
+def test_admin_usage_counts_sent_and_accepted(web_ctx):
     m = mundo(web_ctx)
     _, d = persona(m, "Dani")
     _, e = persona(m, "Elena")
@@ -342,8 +343,8 @@ def test_admin_usage_counts_sent_and_accepted_per_day(web_ctx):
     invitar(m, "Ana", e)
     responder(m, "Dani", filas(m)[0].id)
     with m.ctx.sesiones() as db:
-        r = uso.resumen(db, ahora().date(), 7)
-    assert r["invitaciones"] == [{"dia": ahora().date().isoformat(), "enviadas": 2, "aceptadas": 1}]
+        r = usage_summary(db, ahora().date(), 7)
+    assert r["invitaciones"] == {"enviadas": 2, "aceptadas": 1, "creadas": 0, "usadas": 0}
 
 def test_a_pending_invitation_counts_in_the_chats_number_of_data_json(web_ctx):
     m = mundo(web_ctx)

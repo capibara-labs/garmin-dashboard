@@ -254,3 +254,20 @@ def test_any_other_refusal_is_still_mailed(web_ctx, capsys):
     _send(web_ctx.cliente(), {"plataforma": "ios", "metodo": "apple", "paso": "servidor", "causa": "invalid", "intento": 1, "app": "1.1.0"})
     (n,) = _lines(capsys)
     assert (n["severity"], n["tubo"]["motivo"]) == ("ERROR", "invalid")
+
+
+@pytest.mark.parametrize("method,cause,code,word", [("google", "google_error", 1, "Acceso guiado"), ("apple", "unknown", 1000, "sesión iniciada")])
+def test_an_instant_failure_tells_what_is_sure_and_what_is_likely(web_ctx, capsys, method, cause, code, word):
+    c = web_ctx.cliente()
+    c.get("/api/app/nonce", headers=UA)
+    _send(c, {"plataforma": "ios", "metodo": method, "paso": "proveedor", "causa": cause, "codigo": code, "intento": 1, "app": "1.1.0"})
+    (n,) = _lines(capsys)
+    what, following = n["report"]["what"], n["report"]["next"]
+    assert n["severity"] == "ERROR" and what.startswith("Seguro: falló en menos de 2 segundos")
+    assert word in what.split("Probable:")[1] and "revisión automática de Apple" in following
+
+
+def test_a_slow_google_error_does_not_blame_the_window(web_ctx, capsys):
+    _send(web_ctx.cliente(), {"plataforma": "ios", "metodo": "google", "paso": "proveedor", "causa": "google_error", "codigo": 1, "intento": 1})
+    (n,) = _lines(capsys)
+    assert "Acceso guiado" not in n["report"]["what"] and "Todavía no tenemos" not in n["report"]["what"]
