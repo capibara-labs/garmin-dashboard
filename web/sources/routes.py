@@ -73,6 +73,18 @@ def revocar_conexion(request: Request, db=Depends(get_db)):
     return {"ok": True}
 
 
+@router.post("/api/app/conexion/probar")
+def check_connection(request: Request, db=Depends(get_db)):
+    """The «Test my connection» button: would an upload of this phone be accepted? Writes nothing."""
+    u = _dueno(request, db)
+    if u is None:
+        return _sin_sesion()
+    c = _conexion(db, request.headers.get(HEADER))
+    if c is None or c.usuario_id != u.id:
+        return JSONResponse({"error": "otra_cuenta"}, status_code=409)
+    return {"ok": True}
+
+
 @router.post("/api/app/reloj-visto")
 def watch_seen(request: Request, db=Depends(get_db)):
     """The app's test read found workouts of the person's watch on the phone (nothing is uploaded). Idempotent."""

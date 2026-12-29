@@ -264,6 +264,18 @@ def linked_only(ctx):
     return uid, cl
 
 
+def test_the_connection_test_answers_whether_an_upload_would_be_accepted(ctx):
+    uid, cl = linked_only(ctx)
+    url = "/api/app/conexion/probar"
+    key = {"X-Ahi-Conexion": cl.post("/api/app/conexion").json()["conexion"]}
+    assert cl.post(url, headers=key).json() == {"ok": True}
+    assert cl.post(url).status_code == cl.post(url, headers={"X-Ahi-Conexion": "other"}).status_code == 409
+    assert step(cl) is None                                         # it only answers: the watch still counts as not seen
+    cl.post("/api/app/conexion/revocar", headers=key)
+    assert cl.post(url, headers=key).status_code == 409
+    assert ctx.cliente().post(url, headers=key).status_code == 401
+
+
 def test_the_whole_way_out_connect_disconnect_delete(ctx):
     uid, cl = linked_only(ctx)
     assert step(cl) == "conectar"
