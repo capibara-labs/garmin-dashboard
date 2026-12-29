@@ -34,9 +34,6 @@ a:focus-visible, summary:focus-visible, .tabla-scroll:focus-visible, .zbar div:f
 .badge.ok { background: var(--ok); color: var(--on-ok); }
 .badge.warn { background: var(--warn); color: var(--on-warn); }
 .badge.bad { background: var(--bad); color: var(--on-bad); }
-.dialogo.dialogo-version { width: min(92%, 360px); max-height: none; overflow: visible; }
-.dv-cuerpo { margin: var(--space-8) 0 0; font-size: var(--text-m); line-height: 20px; color: var(--muted); }
-.dv-botones { display: flex; justify-content: flex-end; gap: var(--space-8); margin-top: var(--space-14); }
 .aviso-fondo { border-radius: var(--radius-inner); padding: 10px 12px; font-size: var(--text-s); }
 .aviso-fondo.una-linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-8); row-gap: var(--space-2); }
 .una-linea .aviso-acc { margin-top: 0; }

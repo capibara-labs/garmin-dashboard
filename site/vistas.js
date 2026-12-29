@@ -188,7 +188,6 @@ const ICONO_MENU = {
   "/salir": "salida",
   "/admin": "personas",
   "/admin/panel": "progreso",
-  "/admin/uso": "progreso",
   "/diseno": "hoy",
   "/perfil": "persona",
   "/notificaciones": "campana",
@@ -633,6 +632,7 @@ async function iniciar() {
     setInterval(actualizarEncabezado, 60000);
     pintarTabs();
     repintarVistas();
+    volverALaAltura();
     precargarGrupo();
     if (amigosHay() && disenoGrupos()) amigosChatsPedir();   // the direct messages' unread number, with the groups'
     seguirZonaDelTelefono();
@@ -640,6 +640,15 @@ async function iniciar() {
   } finally {
     document.body.classList.remove("cargando-app");   // cualquier excepción inesperada también deja ver la página
   }
+}
+
+/** After moving to a new version (actualizar.js) the page stays at the height where it was. */
+function volverALaAltura() {
+  try {
+    const y = Number(sessionStorage.getItem("afterUpdate"));
+    sessionStorage.removeItem("afterUpdate");
+    if (y > 0) window.scrollTo(0, y);
+  } catch (e) { /* no storage: it starts at the top */ }
 }
 
 /** La zona sigue al teléfono: si la del dispositivo difiere de `ui.zona` (la decide Python), la web la cambia y avisa una sola vez.
@@ -775,8 +784,17 @@ window.AhiDatos = { refrescar: () => recargarDatos() };
 document.addEventListener("click", (ev) => {   // light tap on the bottom tabs (apps only)
   if (ev.target && ev.target.closest && ev.target.closest(".tabs a")) vibrarApp("toque");
 });
-/** Pull-to-refresh for the apps: `AhiDatos.actualizar({ aviso: true })` -> Promise<boolean> (see `actualizarPagina`). */
-window.AhiDatos.actualizar = (opciones) => actualizarPagina(opciones);
+/** Pull-to-refresh for the apps: `AhiDatos.actualizar({ aviso: true })` -> Promise<boolean> (see `actualizarPagina`). With a new version
+ *  waiting it moves to it instead (actualizar.js reloads the page, which brings the data too). */
+window.AhiDatos.actualizar = (opciones) => {
+  const version = window.AhiVersion;
+  const refresh = () => {
+    const running = actualizarPagina(opciones);
+    if (version) running.then(() => version.look());
+    return running;
+  };
+  return version && version.ready() ? version.apply().then((ok) => ok || refresh()) : refresh();
+};
 window.addEventListener("franja:mes", () => {   // llegó otro mes del historial: «Llevamos N de 12 meses» de Hoy se pone al día
   const barras = (((datos || {}).ui || {}).primer_inicio || {}).barras;
   if (barras && barras.vista === "historial") recargarDatos();

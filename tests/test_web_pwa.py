@@ -27,32 +27,26 @@ def test_sw_y_paginas(web_ctx):
     assert 'rel="manifest"' in (Path(__file__).parent.parent / "site" / "index.html").read_text()
 
 
-def test_sw_espera_y_la_pagina_avisa(web_ctx):
-    """La versión nueva no se activa sola: espera SKIP_WAITING; la página avisa y recarga una sola vez."""
+def test_sw_espera_a_la_pagina(web_ctx):
+    """La versión nueva no se activa sola: espera SKIP_WAITING, que manda la página (tests/test_silent_update.py)."""
     cl = web_ctx.cliente()
     sw = cl.get("/sw.js").text
     assert "SKIP_WAITING" in sw and "self.skipWaiting()" in sw and sw.count("skipWaiting()") == 1   # solo dentro del mensaje
     assert "actualizar.js" in sw
     js = cl.get("/actualizar.js")
     assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
-    for clave in ("updatefound", "visibilitychange", "controllerchange", "SKIP_WAITING", "reg.update()"):
+    for clave in ("updatefound", "visibilitychange", "controllerchange", "SKIP_WAITING", "registration.update()"):
         assert clave in js.text, clave
-    assert 'data-texto="Hay una versión nueva"' in cl.get("/entrar").text
-    h = cl.get("/entrar").text
-    assert 'data-cuerpo="Actualiza para ver los cambios."' in h and 'data-luego="Ahora no"' in h
-    for clave in ("showModal", "dialogo-version", "descartados"):
-        assert clave in js.text, clave
+    page = cl.get("/entrar").text
+    assert 'data-al-dia="Estás al día"' in page and "data-texto" not in page
 
 
 def test_refrescar_trae_lo_ultimo_sin_aviso(web_ctx):
-    """El código va primero a la red; la versión que llega al abrir o refrescar se activa en silencio y solo se ofrece al regresar."""
+    """El código va primero a la red; la versión que llega al abrir o refrescar se activa en silencio."""
     cl = web_ctx.cliente()
-    sw, js = cl.get("/sw.js").text, cl.get("/actualizar.js").text
+    sw = cl.get("/sw.js").text
     assert "const FIJOS = /^\\/(fuentes\\/|icono-)/;" in sw
     assert sw.count("hit || fetch(r)") == 1   # copia primero solo en lo fijo
-    assert "if (volvio) return ofrecer(worker);" in js and "volvio = true" in js
-    assert js.count("llego(") == 3   # todo lo que llega solo pasa por llego(); ofrecer( se llama además desde el número del pie (a mano)
-    assert js.count("ofrecer(") == 4 and "[data-version-app]" in js
 
 
 def test_sw_no_guarda_las_respuestas_de_grupos():

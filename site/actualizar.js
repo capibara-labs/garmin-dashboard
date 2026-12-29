@@ -1,4 +1,5 @@
-// Registra el service worker y, si sale una versión nueva con la app ya abierta, la ofrece (sin recargar solo). Lo cargan las páginas de la web y el sitio.
+// Registers the service worker and moves an app that stayed open to the new version without asking: when the person pulls to refresh, or
+// when they come back after `AWAY_MS` or more. Until then the new version waits. Loaded by the pages of the web and by the site.
 (function () {
   // Selector de idioma del pie: al cambiar envía el mismo formulario (sin JS queda el botón del <noscript>).
   document.addEventListener("change", (e) => {
@@ -22,114 +23,117 @@
     try { if (window.AhiApp && window.AhiApp.sesionCerrada) window.AhiApp.sesionCerrada(); } catch (_) {}   // dentro de la app nativa: vuelve a su pantalla de entrada
   }
   if (!("serviceWorker" in navigator)) return;
-  const texto = yo && yo.dataset.texto, accion = yo && yo.dataset.accion;
-  let pidio = false, recargando = false, linea = null;
+  const AWAY_MS = 15 * 60 * 1000;   // away for less than this: the person is in the middle of something
+  const FRESH_MS = 30 * 1000;       // a page this new already has the latest code (it goes to the network first)
+  const PROBE_MS = 2500;            // the check for a connection may not take longer: by then the person is using the app
+  const SITE = () => !!document.getElementById("app");   // the other pages may answer a form, which must not be sent again
+  const labels = (yo && yo.dataset) || {};
+  let registration = null;
+  let missed = false;       // another tab moved to the new version: this page still runs the old code
+  let quiet = false;        // this page is new and lets the worker take over: nothing to reload
+  let applying = false;
+  let reloading = false;
+  let returned = false;
+  let hiddenAt = 0;
+  let touches = 0;
+  const typed = new Set();
+  const hadController = !!navigator.serviceWorker.controller;   // without one this is the first install: nothing is new
 
-  const cuerpo = yo && yo.dataset.cuerpo, luego = yo && yo.dataset.luego, haciendo = yo && yo.dataset.actualizando;
-  let registro = null;   // el registro del service worker: su .waiting es siempre el worker vigente
-  const descartados = new WeakSet();   // «Ahora no»: no se vuelve a mostrar en esta sesión de la página para ese mismo worker
+  const ready = () => missed || !!(registration && registration.waiting);
 
-  const cuerpoV = yo && yo.dataset.cuerpoV, accionV = yo && yo.dataset.accionV, buscando = yo && yo.dataset.buscando, alDia = yo && yo.dataset.alDia;
-  const marca = () => document.querySelector("[data-version-app]");   // el número del pie: la versión de esta página
-  const actual = () => { const m = marca(); return m ? (m.dataset.actual || (m.dataset.actual = m.textContent.trim())) : ""; };
-  const llenar = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] || "");
-  // A qué versión se pasaría: se lo pregunta al worker nuevo (responde su VERSION); sin respuesta en 1 s, el cuadro sale sin números.
-  function versionDe(worker) {
-    return new Promise((ok) => {
-      const fin = setTimeout(() => ok(""), 1000);
-      try {
-        const canal = new MessageChannel();
-        canal.port1.onmessage = (e) => { clearTimeout(fin); ok(typeof e.data === "string" ? e.data : ""); };
-        worker.postMessage("VERSION", [canal.port2]);
-      } catch (_) { clearTimeout(fin); ok(""); }
+  /** Something half-done that a reload would lose. */
+  function busy() {
+    if (document.querySelector("dialog[open]")) return true;
+    return [...typed].some((el) => el.isConnected && (el.type === "checkbox" || el.type === "radio" ? el.checked !== el.defaultChecked
+      : !!String(el.value || "").trim() && el.value !== el.defaultValue));
+  }
+
+  function reload() {
+    if (!applying || reloading) return;
+    reloading = true;
+    try { sessionStorage.setItem("afterUpdate", String(Math.round(window.scrollY || 0))); } catch (_) {}   // vistas.js goes back to the same height
+    location.reload();
+  }
+
+  /** True when the server answers now: a reload without a connection would leave an error page. */
+  function online() {
+    if (!registration || navigator.onLine === false) return Promise.resolve(false);
+    return Promise.race([registration.update().then(() => true, () => false), new Promise((ok) => setTimeout(() => ok(false), PROBE_MS))]);
+  }
+
+  /** Moves to the version that is waiting. Resolves false when there is none, or no connection: the page stays as it is. */
+  function apply(stillFine = () => true) {
+    if (applying) return Promise.resolve(true);
+    if (!ready()) return Promise.resolve(false);
+    return online().then((ok) => {
+      if (!ok || !stillFine()) return false;
+      applying = true;
+      setTimeout(() => {   // the answer reaches the native app first (it hides its pull-to-refresh spinner)
+        const worker = registration.waiting;
+        if (!worker) { reload(); return; }
+        try { worker.postMessage("SKIP_WAITING"); } catch (_) {}
+        setTimeout(reload, 3000);   // in case the change of controller never comes
+      }, 150);
+      return true;
     });
   }
-  let preguntando = false;
-  function ofrecer(worker) {
-    if (linea || preguntando || !texto || descartados.has(worker)) return;
-    preguntando = true;
-    versionDe(worker).then((nueva) => { preguntando = false; mostrar(worker, nueva); });
-  }
-  /** Removes the closed dialog once its leave transition ends (instant when nothing is running). */
-  function retirar(d) {
-    const corriendo = typeof d.getAnimations === "function" ? d.getAnimations() : [];
-    if (!corriendo.length) { d.remove(); return; }
-    Promise.allSettled(corriendo.map((a) => a.finished)).then(() => d.remove());
-  }
-  function mostrar(worker, nueva) {
-    if (linea || descartados.has(worker)) return;
-    const a = actual(), con = !!(a && nueva && a !== nueva && cuerpoV && accionV);
-    const d = document.createElement("dialog");
-    d.className = "dialogo dialogo-version";
-    d.setAttribute("aria-labelledby", "dv-titulo"); d.setAttribute("aria-describedby", "dv-cuerpo");
-    const t = document.createElement("h3"); t.className = "dl-t"; t.id = "dv-titulo"; t.textContent = texto;
-    const p = document.createElement("p"); p.id = "dv-cuerpo"; p.className = "dv-cuerpo"; p.textContent = con ? llenar(cuerpoV, { a, b: nueva }) : (cuerpo || "");
-    const si = document.createElement("button"); si.type = "button"; si.className = "boton"; si.textContent = con ? llenar(accionV, { a, b: nueva }) : accion;
-    const no = document.createElement("button"); no.type = "button"; no.className = "boton texto"; no.textContent = luego || "";
-    const fila = document.createElement("div"); fila.className = "dv-botones"; fila.append(no, si);
-    d.append(t, p, fila);
-    si.addEventListener("click", () => {
-      pidio = true; si.disabled = true; no.disabled = true;
-      if (haciendo) si.textContent = haciendo;
-      // Al worker que espera AHORA (el capturado pudo quedar redundante si salió otra versión); si no hay, al capturado.
-      const vigente = (registro && registro.waiting) || worker;
-      try { vigente.postMessage("SKIP_WAITING"); } catch (_) {}
-      // Si el cambio de controlador no llega en 3 s, recarga igual (una sola vez).
-      setTimeout(recargar, 3000);
-    });
-    // «Ahora no», Esc (evento close) o tocar afuera: cierra y no vuelve a salir para este worker en esta página.
-    const soltar = () => { if (!pidio) descartados.add(worker); if (linea === d) linea = null; retirar(d); };   // idempotente
-    no.addEventListener("click", () => { d.close(); soltar(); });
-    d.addEventListener("click", (e) => { if (e.target === d) { d.close(); soltar(); } });
-    d.addEventListener("close", soltar);
-    linea = d;
-    document.body.appendChild(d);
-    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
-    si.focus();   // showModal ya atrapa el foco dentro del diálogo
-  }
+  /** `ready`, `apply`: pull to refresh (vistas.js). `look`: ask the server for a new version, to have it ready for later. */
+  window.AhiVersion = { ready, apply: () => apply(), look: () => { if (registration) registration.update().catch(() => {}); } };
 
-  // Recién abierta o refrescada, la página ya trae lo último (el service worker pide primero a la red): la versión nueva se
-  // activa en silencio. Solo a la app que ya estaba abierta y a la que se regresa se le ofrece actualizar.
-  let volvio = false;
-  function llego(worker) {
-    if (volvio) return ofrecer(worker);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (applying) reload();
+    else if (hadController && !quiet) missed = true;
+    quiet = false;
+  });
+
+  /** A new worker finished installing: a page just opened already has the latest code; any other keeps it waiting. */
+  function arrived(worker) {
+    if (returned || performance.now() > FRESH_MS) return;
+    quiet = true;
     try { worker.postMessage("SKIP_WAITING"); } catch (_) {}
   }
 
-  // Solo recarga si la persona pidió actualizar (así la primera instalación, que también "toma el control", no recarga) y una sola vez.
-  function recargar() {
-    if (!pidio || recargando) return;
-    recargando = true;
-    location.reload();
-  }
-  navigator.serviceWorker.addEventListener("controllerchange", recargar);
+  document.addEventListener("input", (e) => { if (e.target && "defaultValue" in e.target && e.target.type !== "search") typed.add(e.target); });
+  document.addEventListener("pointerdown", () => { touches++; }, true);
 
-  // El número del pie: al tocarlo busca una versión nueva; si la hay la ofrece, si no dice «Estás al día».
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    returned = true;
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    const before = touches;
+    if (away >= AWAY_MS && ready() && SITE() && !busy()) apply(() => touches === before && !busy() && !document.hidden);
+    else window.AhiVersion.look();   // iOS hardly ever looks on its own
+  });
+
+  // The number in the footer: a tap looks for a new version and moves to it; without one it says «Estás al día».
   document.addEventListener("click", (e) => {
     const b = e.target && e.target.closest && e.target.closest("[data-version-app]");
-    if (!b || !registro) return;
-    const v = actual();
-    volvio = true;   // pedido a mano: se ofrece el cuadro, no se activa en silencio
-    b.textContent = buscando || v;
-    const volver = (ms) => setTimeout(() => { b.textContent = v; }, ms);
-    if (registro.waiting) { descartados.delete(registro.waiting); b.textContent = v; return ofrecer(registro.waiting); }
-    registro.update().catch(() => {}).then(() => setTimeout(() => {
-      if (registro.waiting) { b.textContent = v; return ofrecer(registro.waiting); }
-      if (registro.installing) { b.textContent = v; return; }   // al terminar de instalar, el aviso sale solo
-      b.textContent = alDia || v; volver(2500);
-    }, 400));
+    if (!b || !registration || b.dataset.looking) return;
+    const version = b.textContent;
+    const say = (text, ms) => {
+      b.textContent = text || version;
+      if (ms) setTimeout(() => { b.textContent = version; delete b.dataset.looking; }, ms);
+    };
+    b.dataset.looking = "1";
+    returned = true;
+    say(labels.buscando);
+    const installed = (worker) => new Promise((ok) => {
+      if (!worker || worker.state === "installed") { ok(); return; }
+      worker.addEventListener("statechange", () => ok());
+      setTimeout(ok, 8000);
+    });
+    registration.update().catch(() => {}).then(() => new Promise((ok) => setTimeout(ok, 400))).then(() => installed(registration.installing))
+      .then(() => apply()).then((ok) => { if (ok) say(labels.actualizando); else say(ready() ? version : labels.alDia, 2500); });
   });
 
   navigator.serviceWorker.register("/sw.js").then((reg) => {
-    registro = reg;
-    const hayPrevio = () => !!navigator.serviceWorker.controller;   // sin controlador previo = primera instalación: no se avisa nada
-    if (reg.waiting && hayPrevio()) llego(reg.waiting);
+    registration = reg;
+    if (reg.waiting && hadController) arrived(reg.waiting);
     reg.addEventListener("updatefound", () => {
-      const nuevo = reg.installing;
-      if (!nuevo) return;
-      nuevo.addEventListener("statechange", () => { if (nuevo.state === "installed" && hayPrevio()) llego(nuevo); });
+      const worker = reg.installing;
+      if (!worker) return;
+      worker.addEventListener("statechange", () => { if (worker.state === "installed" && navigator.serviceWorker.controller) arrived(worker); });
     });
-    // iOS casi nunca revisa solo: al volver a la app, preguntar.
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) { volvio = true; reg.update().catch(() => {}); } });
   }).catch(() => {});
 })();

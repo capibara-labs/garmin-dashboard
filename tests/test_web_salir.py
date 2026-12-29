@@ -153,7 +153,7 @@ frenoPut = null; await pedir("/data.json"); out.nueva = copias();
 
 def _pagina(olvidar=True, con_cache=True, con_sw=True):
     return _node("""
-const mensajes = [];
+const mensajes = []; globalThis.window = globalThis;
 globalThis.document = { currentScript: { dataset: %s }, addEventListener() {} };
 Object.defineProperty(globalThis, "navigator", { value: %s, configurable: true });
 if (!%s) delete globalThis.caches;
@@ -181,7 +181,7 @@ def test_menu_salir_abre_dialogo_y_la_pagina_sigue_de_respaldo():
     assert 'i.url === "/salir"' in js and "confirmarSalir" in js and 'fetchRed("/salir"' in js
     assert (raiz / "web" / "plantillas" / "salir.html").exists()
     css = (raiz / "site" / "componentes.css").read_text(encoding="utf-8")
-    assert ".dialogo.dialogo-version" in css and "max-height: 85vh" not in css   # the update dialog must not size itself with vh
+    assert "max-height: 85vh" not in css   # dialogs never size themselves with vh
 
 
 def test_signing_out_inside_the_app_says_the_watch_disconnects(ctx):

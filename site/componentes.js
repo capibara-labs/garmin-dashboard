@@ -214,25 +214,6 @@ const DS = (() => {
     return h("div", { class: `aviso-fondo ${clase}${extra ? ` ${extra}` : ""}`, role: "status" }, titleNode, body, buttons);
   };
 
-  /** Diálogo «Hay una versión nueva» (el real lo arma actualizar.js con el mismo marcado). Devuelve el <dialog>; se abre con
-   *  .showModal(). */
-  const dialogoVersion = ({ alActualizar = () => {}, alCerrar = () => {} } = {}) => {
-    const onLater = () => {
-      dialog.close();
-      alCerrar();
-    };
-    const onUpdate = () => {
-      dialog.close();
-      alActualizar();
-    };
-    const dialog = h("dialog", { class: "dialogo dialogo-version", "aria-labelledby": "dv-demo-t" },
-      h("h3", { class: "dl-t", id: "dv-demo-t" }, T("sitio.version_nueva")),
-      h("p", { class: "dv-cuerpo" }, T("sitio.version_cuerpo")),
-      h("div", { class: "dv-botones" },
-        h("button", { type: "button", class: "boton texto", onclick: onLater }, T("sitio.version_luego")),
-        h("button", { type: "button", class: "boton", onclick: onUpdate }, T("sitio.version_actualizar"))));
-    return dialog;
-  };
   /** Aviso del coach (cuando ves a otra persona). Recibe el nombre. */
   const avisoCoach = ({ nombre, volver = "/coach" } = {}) => h("div", { class: "barra-coach", role: "status" },
     h("span", {}, T("sitio.coach.barra", { nombre })), h("a", { href: volver }, T("sitio.coach.volver")));
@@ -434,7 +415,7 @@ const DS = (() => {
 
   return {
     sellosPasos, listaPasos, primerosPasos, cuentaRegresiva, ico, logo, marca, avatar, tarjeta, pie, cargando, errorCarga,
-    estadoVacio, actualizando, aviso, dialogoVersion, avisoCoach, confirmacion, bannerCambio, filaHistorial, boton, flotante, botonIco,
+    estadoVacio, actualizando, aviso, avisoCoach, confirmacion, bannerCambio, filaHistorial, boton, flotante, botonIco,
     dialogo, filaMuestra, burbuja, campo, opciones, chip, copiar, formulario, filaCampos, insignia, estado,
   };
 })();

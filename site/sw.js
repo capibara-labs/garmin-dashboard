@@ -1,8 +1,8 @@
 /* Service worker mínimo: datos, textos y código primero de la red y, sin red, la última copia; fuentes e íconos, primero la copia.
    La copia de data.json se borra al salir, al borrar la cuenta, al entrar y cuando la sesión ya no vale (`olvidar`).
    Nunca responde un POST (los de entrar y salir solo los mira), ni toca archivos con `?v=`
-   (los guarda el navegador) ni /api, /oauth, /mcp, /admin, ni las páginas (llevan datos de la sesión). Sube VERSION con cada cambio del sitio: así la app que ya estaba abierta ofrece actualizar. */
-const VERSION = "v452";
+   (los guarda el navegador) ni /api, /oauth, /mcp, /admin, ni las páginas (llevan datos de la sesión). Sube VERSION con cada cambio del sitio: así la app que ya estaba abierta se actualiza (actualizar.js). */
+const VERSION = "v453";
 const ESTATICOS = ["/dibujo-github.svg", "/i18n/es.json", "/i18n/en.json", "/fuentes/Lexend-latin.woff2", "/icono-192.png", "/icono-512.png", "/icono-aviso.png", "/logo.svg", "/logo-carga.svg", "/logo-suelto.svg", "/logo-carga-suelto.svg"];   // solo lo que no lleva versión
 const PROHIBIDO = /^\/(api|oauth|mcp|admin)(\/|$)/;
 const FIJOS = /^\/(fuentes\/|icono-)/;
@@ -24,11 +24,11 @@ function marcada(hit) {
 }
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => Promise.allSettled(ESTATICOS.map((u) => c.add(u)))).then(() => { /* sin skipWaiting aquí: la versión nueva espera el aviso de la página (actualizar.js) */ }));
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.allSettled(ESTATICOS.map((u) => c.add(u)))).then(() => { /* sin skipWaiting aquí: la versión nueva espera a que la página la pida (actualizar.js) */ }));
 });
 self.addEventListener("message", (e) => {
   if (e.data === "SKIP_WAITING") self.skipWaiting();
-  if (e.data === "VERSION" && e.ports && e.ports[0]) e.ports[0].postMessage(VERSION);   // la página pregunta a qué versión se pasaría (actualizar.js)
+  if (e.data === "VERSION" && e.ports && e.ports[0]) e.ports[0].postMessage(VERSION);   // una página anterior a la v453 pregunta a qué versión se pasaría
   if (e.data === "OLVIDAR") e.waitUntil(olvidar().catch(() => {}));   // lo manda una página sin sesión (actualizar.js)
 });
 self.addEventListener("activate", (e) => {
