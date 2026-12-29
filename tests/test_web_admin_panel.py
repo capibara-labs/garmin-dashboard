@@ -55,11 +55,11 @@ def test_figures_sources_and_people(web_ctx):
     ids, client, _ = _seed(web_ctx)
     with web_ctx.sesiones() as db:
         r = admin_panel.overview(db, DAY, datetime.combine(DAY, datetime.min.time()) + timedelta(hours=18))
-    assert r["figures"]["accounts"] == 4   # the .test account does not count
-    assert (r["figures"]["today"], r["figures"]["d7"], r["figures"]["d30"]) == (1, 1, 2)
+    assert r["figures"]["cuentas"] == 4   # the .test account does not count
+    assert (r["figures"]["hoy"], r["figures"]["d7"], r["figures"]["d30"]) == (1, 1, 2)
     assert r["sources"] == {"apple": 1, "hc": 1, "tube": 1, "manual_only": 0}
     assert [p["id"] for p in r["stopped"]] == [ids["beto"]]
-    assert len(r["bars"]) == 90 and r["bars"][-1]["n"] == 1
+    assert len(r["usage"]["barras"]) == 30 and r["usage"]["barras"][-1]["personas"] == 1
     rows = {p["id"]: p for p in r["people"]}
     ana, carla = rows[ids["ana"]], rows[ids["carla"]]
     assert ana["name"] == "Ana Prueba" and ana["version"] == "1.0.7" and ana["plan"] and ana["last_night"] == DAY.isoformat()
@@ -102,7 +102,7 @@ def test_main_page_query_count_does_not_grow_with_people(web_ctx):
             db.add(Noche(usuario_id=uid, fecha=date(2026, 11, 1), fuente="hc"))
             db.commit()
     assert queries() == before
-    assert before <= 35
+    assert before <= 55
 
 
 def test_retention_counts_only_finished_weeks():

@@ -12,7 +12,6 @@ from . import tubo
 from .modelos import (ActividadManual, Cambio, ChatMensaje, Grupo, InBody, Sincronizacion, Subida, TokenOAuth, Viaje)
 
 COHORT_WEEKS = 9   # signup weeks shown, and weeks of life per cohort (0..8)
-WINDOW_DAYS = 30
 
 
 def retention(rows: list[dict], actives: dict[date, set[int]], today: date) -> list[dict]:
@@ -43,9 +42,9 @@ def retention(rows: list[dict], actives: dict[date, set[int]], today: date) -> l
     return out
 
 
-def feature_use(db: Session, today: date, ids: set[int]) -> list[dict]:
-    """Entries and people of the last 30 days, per feature."""
-    since = today - timedelta(days=WINDOW_DAYS - 1)
+def feature_use(db: Session, today: date, ids: set[int], days: int) -> list[dict]:
+    """Entries and people of the last `days` days, per feature; the most used first."""
+    since = today - timedelta(days=days - 1)
     since_dt = datetime.combine(since, datetime.min.time())
     sources = (
         ("plans", Cambio.atleta_id, (Cambio.fecha >= since_dt, Cambio.descripcion.like("Plan nuevo%"))),
@@ -64,11 +63,14 @@ def feature_use(db: Session, today: date, ids: set[int]) -> list[dict]:
         per_person = db.execute(sa.select(owner, sa.func.count()).where(*where).group_by(owner)).all()
         live = [n for uid, n in per_person if uid in ids]
         out.append({"key": key, "entries": sum(live), "people": len(live)})
-    return out
+    top = max(f["entries"] for f in out)
+    for f in out:
+        f["pct"] = round(100 * f["entries"] / top) if top else 0
+    return sorted(out, key=lambda f: -f["entries"])
 
 
-def health(db: Session, rows: list[dict], today: date, now: datetime) -> dict:
-    since = datetime.combine(today - timedelta(days=WINDOW_DAYS - 1), datetime.min.time())
+def health(db: Session, rows: list[dict], today: date, now: datetime, days: int) -> dict:
+    since = datetime.combine(today - timedelta(days=days - 1), datetime.min.time())
     ids = {r["id"] for r in rows}
     uploads = db.execute(sa.select(Subida.usuario_id, sa.func.count()).where(Subida.ok.is_(False), Subida.fecha >= since)
                          .group_by(Subida.usuario_id)).all()

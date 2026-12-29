@@ -6,7 +6,7 @@
 {% include "_nav.html" %}
 <h1 class="pag-t">{{ t("mod.adm.titulo") }}</h1>
 <p class="pag-s">{{ t("mod.adm.explica") }}</p>
-<div class="acciones">{{ boton(t("adm.uso.volver"), "texto", chico=True, href="/admin") }}</div>
+<div class="acciones">{{ boton(t("adm.panel.to_admin"), "texto", chico=True, href="/admin") }}</div>
 
 {% for r in reportes %}
 {% call tarjeta(t("mod.adm.tipo." ~ r.tipo) ~ " · " ~ t("mod.motivo." ~ r.motivo)) %}

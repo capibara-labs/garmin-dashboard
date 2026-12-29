@@ -3,4 +3,9 @@
 {%- for key in ("apple", "hc", "tube", "manual_only") if p[key] -%}{%- set _ = names.append(t("adm.panel.src." ~ key)) -%}{%- endfor -%}
 {{ names|join(", ") or "—" }}
 {%- endmacro %}
-{% macro or_dash(value) %}{{ value or "—" }}{% endmacro %}
+{% macro or_dash(value) %}{{ "—" if value is none or value == "" else value }}{% endmacro %}
+{% macro day(value, fdate) %}{{ fdate(value) if value else "—" }}{% endmacro %}
+{% macro platform(p, t) %}{% if p.platform or p.device %}{{ t("adm.panel.plat." ~ (p.platform or ("apple" if p.device.startswith("ios") else "hc"))) }} {{ p.version }}{% else %}—{% endif %}{% endmacro %}
+{# One horizontal bar per row: label, bar in % of the largest one, figure. #}
+{% macro bar_row(label, pct, text) %}<li class="panel-bar"><span>{{ label }}</span><span class="panel-bar-n">{{ text }}</span><i style="--w: {{ pct }}%"></i></li>{% endmacro %}
+{% macro pair(label, value, mark="") %}<div><dt>{{ label }}</dt><dd{% if mark %} data-health="{{ mark }}"{% endif %}>{{ value }}</dd></div>{% endmacro %}

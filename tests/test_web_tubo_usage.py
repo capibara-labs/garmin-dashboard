@@ -1,4 +1,4 @@
-"""How many people still use the Garmin tube: the count that says when it can be deleted (/admin/uso and `tubo-reporte`)."""
+"""How many people still use the Garmin tube: the count that says when it can be deleted (/admin/panel and `tubo-reporte`)."""
 from datetime import timedelta
 
 from ayudas import HOY, listo
@@ -50,9 +50,10 @@ def test_cli_prints_only_counts(web_ctx, capsys):
 
 def test_admin_page_says_when_it_can_be_deleted(web_ctx):
     _, admin = listo(web_ctx, "pedro@example.com")
-    assert "se puede borrar." in admin.get("/admin/uso").text and "Ya nadie lo usa" in admin.get("/admin/uso").text
+    assert "Hoy nadie la usa." in admin.get("/admin/panel").text
     person(web_ctx, "solo@x.com", days_ago=1)
-    assert "Todavía lo usan: 1" in admin.get("/admin/uso").text
+    page = admin.get("/admin/panel").text
+    assert 'data-health="tube_using">1<' in page and "Hoy nadie la usa." not in page
 
 
 def test_anyone_connected_can_disconnect_and_stops_counting(web_ctx):

@@ -1,93 +1,169 @@
 {% extends "base.html" %}
 {% from "componentes.html" import boton, tarjeta %}
-{% from "_admin_panel.html" import flags, or_dash %}
+{% from "_admin_panel.html" import flags, or_dash, day, platform, bar_row, pair %}
+{% macro person(p) %}<a href="/admin/panel/{{ p.id }}">{{ p.name or p.email }}</a>{% endmacro %}
 {% block titulo %}{{ t("adm.panel.titulo_pagina") }}{% endblock %}
 {% block clase %}ancha panel{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{{ '/estaticos/admin_panel.css'|est }}">{% endblock %}
 {% block scripts %}<script src="{{ '/estaticos/admin_panel.js'|est }}"></script>{% endblock %}
 {% block contenido %}
 {% include "_nav.html" %}
-<h1 class="pag-t">{{ t("adm.panel.titulo") }}</h1>
-<div class="acciones">{{ boton(t("adm.uso.volver"), "texto", chico=True, href="/admin") }}{{ boton(t("adm.uso.abrir"), "texto", chico=True, href="/admin/uso") }}</div>
+{% set f, u, h = r.figures, r.usage, r.health %}
+<header class="panel-head">
+  <h1 class="pag-t">{{ t("adm.panel.titulo") }}</h1>
+  <nav class="panel-periods" aria-label="{{ t('adm.panel.period') }}">
+    {% for n in periods %}<a href="/admin/panel?dias={{ n }}"{% if n == r.days %} aria-current="true"{% endif %}>{{ t("adm.panel.days_n", n=n) }}</a>{% endfor %}
+  </nav>
+  {{ boton(t("adm.panel.to_admin"), "texto", chico=True, href="/admin") }}
+</header>
 
+{% macro figure(key, note) %}<div class="panel-figure"><span>{{ t("adm.panel.f." ~ key) }}</span><b data-figure="{{ key }}">{{ caller() }}</b><small>{{ note }}</small></div>{% endmacro %}
 <div class="panel-figures">
-{% for key in ("accounts", "today", "d7", "d30", "new_week") %}<div class="panel-figure"><b data-figure="{{ key }}">{{ r.figures[key] }}</b><span>{{ t("adm.panel.f." ~ key) }}</span></div>{% endfor %}
+  {% call figure("today", t("adm.panel.f.today_note", n=f.aperturas_hoy)) %}{{ f.hoy }}{% endcall %}
+  {% call figure("d7", t("adm.panel.f.d7_note", n=f.d7_antes)) %}{{ f.d7 }}{% endcall %}
+  {% call figure("d30", t("adm.panel.f.d30_note", n=(100 * f.d30 / f.cuentas)|round|int if f.cuentas else 0)) %}{{ f.d30 }}{% endcall %}
+  {% call figure("opens", t("adm.panel.f.opens_note")) %}{{ or_dash(f.promedio7) }}{% endcall %}
+  {% call figure("accounts", t("adm.panel.f.accounts_note", n=u.sin_entrar, d=r.days)) %}{{ f.cuentas }}{% endcall %}
+  {% call figure("new_week", t("adm.panel.f.new_week_note")) %}{{ f.new_week }}{% endcall %}
 </div>
 
 <div class="panel-grid">
-{% call tarjeta(t("adm.panel.chart_t")) %}
-<svg class="panel-chart" viewBox="0 0 {{ r.bars|length * 10 }} {{ chart_height }}" preserveAspectRatio="none" role="img" aria-label="{{ t('adm.panel.chart_t') }}">
-{% for b in r.bars %}<rect x="{{ loop.index0 * 10 + 1 }}" y="{{ chart_height - b.height }}" width="8" height="{{ b.height }}"><title>{{ b.day }}: {{ b.n }}</title></rect>{% endfor %}
-</svg>
-<p class="panel-axis"><span>{{ r.bars[0].day }}</span><span>{{ t("adm.panel.chart_max", n=r.top) }}</span><span>{{ r.bars[-1].day }}</span></p>
+{% call tarjeta(t("adm.panel.chart_t", n=r.days), "panel-wide") %}
+{% set last = u.barras[-1] %}
+<p class="panel-readout" data-readout aria-live="polite">{{ t("adm.panel.chart_day", dia=fdate(last.dia), personas=last.personas, aperturas=last.aperturas) }}</p>
+<div class="panel-chart" data-chart>
+  <span class="panel-top">{{ u.tope }}</span>
+  {% for b in u.barras %}<span class="panel-col" data-text="{{ t('adm.panel.chart_day', dia=fdate(b.dia), personas=b.personas, aperturas=b.aperturas) }}"><i style="height: {{ b.pct }}%"></i></span>{% endfor %}
+</div>
+<p class="panel-axis"><span>{{ fdate(u.barras[0].dia) }}</span><span>{{ fdate(last.dia) }}</span></p>
+<details class="panel-more"><summary>{{ t("adm.panel.chart_table") }}</summary>
+<div class="sim-scroll panel-tall"><table class="sim-matriz panel-table">
+  <thead><tr><th>{{ t("adm.panel.col.day") }}</th><th>{{ t("adm.panel.col.people") }}</th><th>{{ t("adm.panel.col.opens") }}</th></tr></thead>
+  <tbody>{% for b in u.barras|reverse %}<tr><th scope="row">{{ fdate(b.dia) }}</th><td>{{ b.personas }}</td><td>{{ b.aperturas }}</td></tr>{% endfor %}</tbody>
+</table></div></details>
 {% endcall %}
 
-{% call tarjeta(t("adm.panel.src_t")) %}
+{% call tarjeta(t("adm.panel.review_t")) %}
+<h4>{{ t("adm.panel.stopped_t", n=r.stopped|length) }}</h4>
+<ul class="panel-list">{% for p in r.stopped %}<li>{{ person(p) }}<span>{{ day(p.last_sync, fdate) }}</span></li>{% else %}<li>{{ t("adm.panel.nobody") }}</li>{% endfor %}</ul>
+<h4>{{ t("adm.panel.h.phone_t", n=h.phone_errors|length) }}</h4>
+<ul class="panel-list">{% for p in h.phone_errors %}<li>{{ person(p) }}<span>{{ p.error }}</span></li>{% else %}<li>{{ t("adm.panel.nobody") }}</li>{% endfor %}</ul>
 <dl class="panel-pairs">
-{% for key in ("apple", "hc", "tube", "manual_only") %}<dt>{{ t("adm.panel.src." ~ key) }}</dt><dd data-source="{{ key }}">{{ r.sources[key] }}</dd>{% endfor %}
+  {{ pair(t("adm.panel.h.uploads", p=h.failed_upload_people, n=r.days), h.failed_uploads, "failed_uploads") }}
+  {% for code, n in h.failed_syncs %}{{ pair(t("adm.panel.h.sync", code=code), n) }}{% endfor %}
 </dl>
-<p class="pag-s">{{ t("adm.panel.src_nota") }}</p>
-<h3>{{ t("adm.panel.stopped_t", n=r.stopped|length) }}</h3>
-<ul class="panel-stopped">
-{% for p in r.stopped %}<li><a href="/admin/panel/{{ p.id }}">{{ p.name or p.email }}</a></li>{% else %}<li>{{ t("adm.uso.nadie") }}</li>{% endfor %}
-</ul>
 {% endcall %}
 </div>
 
-{% call tarjeta(t("adm.panel.people_t")) %}
+<h2 class="panel-h">{{ t("adm.panel.people_t") }}</h2>
+{% call tarjeta() %}
 <input type="search" class="panel-search" data-search placeholder="{{ t('adm.panel.search') }}" aria-label="{{ t('adm.panel.search') }}" autocomplete="off">
-<div class="sim-scroll"><table class="sim-matriz panel-table">
-  <thead><tr>
-    <th>{{ t("adm.panel.col.person") }}</th><th>{{ t("adm.panel.col.signup") }}</th>
-    <th aria-sort="descending"><button type="button" class="panel-sort" data-sort>{{ t("adm.panel.col.seen") }}</button></th>
-    <th>{{ t("adm.panel.col.source") }}</th><th>{{ t("adm.panel.col.workout") }}</th><th>{{ t("adm.panel.col.night") }}</th>
-    <th>{{ t("adm.panel.col.app") }}</th><th>{{ t("adm.panel.col.plan") }}</th>
-  </tr></thead>
-  <tbody data-rows>
-  {% for p in r.people %}<tr data-text="{{ (p.name ~ ' ' ~ p.email ~ ' @' ~ p.handle)|lower }}" data-seen="{{ p.seen or '' }}">
-    <th scope="row"><a href="/admin/panel/{{ p.id }}">{{ p.name or p.email }}</a><small>{{ p.email }}{% if p.handle %} · @{{ p.handle }}{% endif %}</small></th>
-    <td>{{ p.signup }}</td><td>{{ or_dash(p.seen) }}</td><td>{{ flags(p, t) }}</td><td>{{ or_dash(p.last_workout) }}</td><td>{{ or_dash(p.last_night) }}</td>
-    <td>{% if p.platform or p.device %}{{ t("adm.panel.plat." ~ (p.platform or ("apple" if p.device.startswith("ios") else "hc"))) }} {{ p.version }}{% else %}—{% endif %}</td>
-    <td>{{ t("adm.panel.yes" if p.plan else "adm.panel.no") }}</td>
+{% macro head(key) %}<th{% if key == "seen" %} aria-sort="descending"{% endif %}><button type="button" class="panel-sort" data-sort>{{ t("adm.panel.col." ~ key) }}</button></th>{% endmacro %}
+{% macro cell(key, sort, main=False) %}<td data-label="{{ t('adm.panel.col.' ~ key) }}" data-v="{{ sort }}"{% if main %} class="main"{% endif %}>{{ caller() }}</td>{% endmacro %}
+<div class="sim-scroll"><table class="sim-matriz panel-table panel-people">
+  <thead><tr>{% for key in ("person", "seen", "active", "source", "sync", "app", "workout", "night", "per_day", "messages", "weeks", "plan", "signup") %}{{ head(key) }}{% endfor %}</tr></thead>
+  <tbody data-rows data-top="{{ top_rows }}">
+  {% for p in r.people %}<tr data-text="{{ (p.name ~ ' ' ~ p.email ~ ' @' ~ p.handle)|lower }}"{% if loop.index > top_rows %} hidden{% endif %}>
+    <th scope="row" data-v="{{ (p.name or p.email)|lower }}">{{ person(p) }}<small>{{ p.email }}{% if p.handle %} · @{{ p.handle }}{% endif %}</small></th>
+    {% call cell("seen", p.seen or "", True) %}{{ day(p.seen, fdate) }}{% endcall %}
+    {% call cell("active", p.usage.dias_activos, True) %}{{ p.usage.dias_activos }} / {{ r.days }}{% endcall %}
+    {% call cell("source", flags(p, t), True) %}{{ flags(p, t) }}{% endcall %}
+    {% call cell("sync", p.last_sync or "", True) %}{{ day(p.last_sync, fdate) }}{% endcall %}
+    {% call cell("app", platform(p, t)) %}{{ platform(p, t) }}{% endcall %}
+    {% call cell("workout", p.last_workout or "") %}{{ day(p.last_workout, fdate) }}{% endcall %}
+    {% call cell("night", p.last_night or "") %}{{ day(p.last_night, fdate) }}{% endcall %}
+    {% call cell("per_day", p.usage.por_dia or 0) %}{{ or_dash(p.usage.por_dia) }}{% endcall %}
+    {% call cell("messages", p.usage.chat) %}{{ p.usage.chat }}{% endcall %}
+    {% call cell("weeks", p.usage.semanas) %}{{ p.usage.semanas }}{% endcall %}
+    {% call cell("plan", p.plan|int) %}{{ t("adm.panel.yes" if p.plan else "adm.panel.no") }}{% endcall %}
+    {% call cell("signup", p.signup) %}{{ day(p.signup, fdate) }}{% endcall %}
   </tr>{% endfor %}
   </tbody>
 </table></div>
+{% if r.people|length > top_rows %}<div><button type="button" class="boton sec chico" data-all>{{ t("adm.panel.see_all", n=r.people|length) }}</button></div>{% endif %}
 {% endcall %}
 
-{% call tarjeta(t("adm.panel.ret_t")) %}
-<p class="pag-s">{{ t("adm.panel.ret_nota") }}</p>
-<div class="sim-scroll"><table class="sim-matriz">
-  <thead><tr><th>{{ t("adm.uso.ret_semana") }}</th><th>{{ t("adm.uso.ret_creadas") }}</th>{% for n in range(9) %}<th>{{ t("adm.panel.ret_n", n=n) }}</th>{% endfor %}</tr></thead>
-  <tbody>{% for c in r.retention %}<tr><th scope="row">{{ c.week }}</th><td>{{ c.created }}</td>
-    {% for cell in c.cells %}<td>{% if cell %}{{ cell.came }} / {{ cell.of }}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
-</table></div>
-{% endcall %}
-
+<h2 class="panel-h">{{ t("adm.panel.use_t", n=r.days) }}</h2>
 <div class="panel-grid">
-{% call tarjeta(t("adm.panel.use_t")) %}
+{% call tarjeta(t("adm.panel.screens_t")) %}
+<ul class="panel-bars">{% for p in u.pantallas %}{{ bar_row(t("adm.panel.scr." ~ p.pantalla), p.pct, t("adm.panel.times_people", n=p.veces, p=p.personas)) }}{% else %}<li>{{ t("adm.panel.none") }}</li>{% endfor %}</ul>
+{% endcall %}
+
+{% call tarjeta(t("adm.panel.features_t")) %}
+<ul class="panel-bars">{% for x in r.features %}{{ bar_row(t("adm.panel.use." ~ x.key), x.pct, t("adm.panel.times_people", n=x.entries, p=x.people)) }}{% endfor %}</ul>
+{% endcall %}
+
+{% call tarjeta(t("adm.panel.push_t")) %}
 <div class="sim-scroll"><table class="sim-matriz panel-table">
-  <thead><tr><th>{{ t("adm.panel.use.feature") }}</th><th>{{ t("adm.panel.use.entries") }}</th><th>{{ t("adm.panel.use.people") }}</th></tr></thead>
-  <tbody>{% for f in r.features %}<tr data-feature="{{ f.key }}"><th scope="row">{{ t("adm.panel.use." ~ f.key) }}</th><td>{{ f.entries }}</td><td>{{ f.people }}</td></tr>{% endfor %}</tbody>
+  <thead><tr><th>{{ t("adm.panel.col.kind") }}</th><th>{{ t("adm.panel.col.sent") }}</th><th>{{ t("adm.panel.col.tapped") }}</th></tr></thead>
+  <tbody>{% for n in u.notificaciones %}<tr><th scope="row">{{ t("adm.panel.push." ~ n.tipo) }}</th><td>{{ or_dash(n.enviadas) }}</td><td>{{ n.tocadas }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="pag-s">{{ t("adm.panel.push_note") }}</p>
+{% endcall %}
+</div>
+
+<h2 class="panel-h">{{ t("adm.panel.stay_t") }}</h2>
+<div class="panel-grid">
+{% call tarjeta(t("adm.panel.ret_t"), "panel-wide") %}
+<p class="pag-s">{{ t("adm.panel.ret_nota") }}</p>
+<div class="sim-scroll"><table class="sim-matriz panel-table panel-heat">
+  <thead><tr><th>{{ t("adm.panel.col.week") }}</th><th>{{ t("adm.panel.col.accounts") }}</th>{% for n in range(9) %}<th>{{ t("adm.panel.ret_n", n=n) }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for c in r.retention %}<tr><th scope="row">{{ fdate(c.week) }}</th><td>{{ c.created }}</td>
+    {% for x in c.cells %}{% if x %}<td class="heat" style="--p: {{ (100 * x.came / x.of)|round|int }}%">{{ x.came }} / {{ x.of }}</td>{% else %}<td>—</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
 </table></div>
 {% endcall %}
 
-{% call tarjeta(t("adm.panel.health_t")) %}
-{% set h = r.health %}
+{% call tarjeta(t("adm.panel.start_t")) %}
+<ul class="panel-bars">{% for e in u.embudo %}{{ bar_row(t("adm.panel.step." ~ e.paso), e.pct, "%s · %s%%"|format(e.n, e.pct)) }}{% endfor %}</ul>
 <dl class="panel-pairs">
-  <dt>{{ t("adm.panel.h.tube_using") }}</dt><dd>{{ h.tube.using }}</dd>
-  <dt>{{ t("adm.panel.h.still_running") }}</dt><dd data-health="still_running">{{ h.tube.still_running }}</dd>
-  <dt>{{ t("adm.panel.h.uploads", p=h.failed_upload_people) }}</dt><dd data-health="failed_uploads">{{ h.failed_uploads }}</dd>
-  {% for code, n in h.failed_syncs %}<dt>{{ t("adm.panel.h.sync", code=code) }}</dt><dd>{{ n }}</dd>{% endfor %}
+  {{ pair(t("adm.panel.inv.links"), t("adm.panel.n_of", n=u.invitaciones.usadas, c=u.invitaciones.creadas)) }}
+  {{ pair(t("adm.panel.inv.groups", n=r.days), t("adm.panel.n_of", n=u.invitaciones.aceptadas, c=u.invitaciones.enviadas)) }}
 </dl>
-<h3>{{ t("adm.panel.h.phone_t", n=h.phone_errors|length) }}</h3>
-<ul class="panel-stopped">
-{% for p in h.phone_errors %}<li><a href="/admin/panel/{{ p.id }}">{{ p.name or p.email }}</a>: {{ p.error }}</li>{% else %}<li>{{ t("adm.panel.none") }}</li>{% endfor %}
-</ul>
-<h3>{{ t("adm.panel.h.versions_t") }}</h3>
+{% endcall %}
+</div>
+
+<h2 class="panel-h">{{ t("adm.panel.health_t") }}</h2>
+<div class="panel-grid">
+{% call tarjeta(t("adm.panel.good_t", n=r.days)) %}
 <dl class="panel-pairs">
-{% for v in h.versions %}<dt>{{ t("adm.panel.plat." ~ v.platform) }} {{ v.version }}</dt><dd>{{ v.people }}</dd>{% else %}<dt>{{ t("adm.panel.none") }}</dt><dd></dd>{% endfor %}
+  {{ pair(t("adm.panel.good.weeks"), u.sirve.semanas_completas) }}
+  {{ pair(t("adm.panel.good.weeks_people"), u.sirve.personas_con_semana) }}
+  {{ pair(t("adm.panel.good.trip"), t("adm.panel.n_of", n=u.sirve.viaje, c=f.cuentas)) }}
+  {{ pair(t("adm.panel.good.group_trip"), t("adm.panel.n_of", n=u.sirve.viaje_grupo, c=f.cuentas)) }}
 </dl>
-<p class="pag-s">{{ t("adm.panel.h.nota") }}</p>
+<h4>{{ t("adm.panel.good.runs_t") }}</h4>
+<dl class="panel-pairs">{% for key in ("celular", "app", "garmin", "mano") %}{{ pair(t("adm.panel.run." ~ key), u.sirve.corridas[key]) }}{% endfor %}</dl>
+{% endcall %}
+
+{% call tarjeta(t("adm.panel.src_t")) %}
+<dl class="panel-pairs">{% for key in ("apple", "hc", "tube", "manual_only") %}<div><dt>{{ t("adm.panel.src." ~ key) }}</dt><dd data-source="{{ key }}">{{ r.sources[key] }}</dd></div>{% endfor %}</dl>
+<p class="pag-s">{{ t("adm.panel.src_nota") }}</p>
+<h4>{{ t("adm.panel.h.versions_t") }}</h4>
+<dl class="panel-pairs">{% for v in h.versions %}{{ pair(t("adm.panel.plat." ~ v.platform) ~ " " ~ v.version, v.people) }}{% else %}{{ pair(t("adm.panel.none"), "") }}{% endfor %}</dl>
+{% endcall %}
+
+{% call tarjeta(t("adm.panel.settings_t")) %}
+<dl class="panel-pairs">
+  {{ pair(t("adm.panel.set.push_on"), u.ajustes.suscritas) }}
+  {{ pair(t("adm.panel.set.push_off"), u.ajustes.cuenta_apagada) }}
+  {% for tipo, n in u.ajustes.apagadas %}{{ pair(t("adm.panel.set.kind_off", tipo=t("adm.panel.push." ~ tipo)), n) }}{% endfor %}
+  {{ pair(t("adm.panel.set.installed"), t("adm.panel.n_of", n=u.ajustes.instalada, c=u.ajustes.abren)) }}
+  {{ pair(t("adm.panel.set.es"), u.ajustes.es) }}
+  {{ pair(t("adm.panel.set.en"), u.ajustes.en) }}
+  {{ pair(t("adm.panel.set.none"), u.ajustes.sin_idioma) }}
+</dl>
+{% endcall %}
+
+{% call tarjeta(t("adm.panel.git_t")) %}
+<dl class="panel-pairs">
+  {{ pair(t("adm.panel.git.linked"), h.tube.linked) }}
+  {{ pair(t("adm.panel.git.using"), h.tube.using, "tube_using") }}
+  {{ pair(t("adm.panel.git.phone"), h.tube.with_phone) }}
+  {{ pair(t("adm.panel.git.only"), h.tube.only_tube) }}
+  {{ pair(t("adm.panel.git.only_opens"), h.tube.only_tube_opens) }}
+  {{ pair(t("adm.panel.git.running"), h.tube.still_running, "still_running") }}
+</dl>
+<p class="pag-s">{{ t("adm.panel.git.done" if h.tube.using == 0 else "adm.panel.git.wait") }}</p>
 {% endcall %}
 </div>
 {% endblock %}

@@ -1,15 +1,17 @@
 """/admin/panel: activity and people, for the admin only (anyone else gets a 404). Read-only and server-rendered.
 
-Unlike /admin/uso it shows names and e-mails (the owner asked for them), so nothing here may reach data.json or any other person.
+The only admin dashboard: usage (web/uso.py), people and system health in one page; `?dias=` (7, 30 or 90) moves whatever depends on a period.
+It shows names and e-mails (the owner asked for them), so nothing here may reach data.json or any other person.
 Every figure comes from aggregate queries: the number of queries does not grow with the number of accounts.
 """
 from datetime import date, datetime, timedelta, timezone
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from . import admin_panel_health, auth, hora
+from . import admin_panel_health, auth, hora, uso
 from .admin import admin_de
 from .atleta import crudo_de
 from .deps import actual, get_db, render, settings as get_settings
@@ -20,14 +22,14 @@ from .sources.standard import SOURCES
 from .tube_farewell import ALIVE_WINDOW
 
 router = APIRouter()
-CHART_DAYS = 90
 STOPPED_DAYS = 7   # had phone data and sent nothing for this long
 CARD_ACTIVITIES = 10
-CHART_HEIGHT = 100
+TOP_ROWS = 10   # people shown before «see all»
+PERSON_DAYS = 30
 
 
 def _accounts(db: Session, only: int | None = None) -> dict[int, Usuario]:
-    """Live accounts, without deleted, merged or `.test` ones (the same people /admin/uso counts)."""
+    """Live accounts, without deleted, merged or `.test` ones (everybody the dashboard counts)."""
     query = sa.select(Usuario).where(Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None))
     if only is not None:
         query = query.where(Usuario.id == only)
@@ -45,9 +47,8 @@ def _day(value) -> str | None:
     return str(value)[:10] if value else None
 
 
-def people(db: Session, now: datetime, only: int | None = None) -> list[dict]:
+def people(db: Session, now: datetime, accounts: dict[int, Usuario], only: int | None = None) -> list[dict]:
     """One row per account. `now` is naive UTC."""
-    accounts = _accounts(db, only)
     seen = _grouped(db, UsoDiario.usuario_id, sa.func.max(UsoDiario.dia), UsoDiario.evento == "abrir", only=only)
 
     # activity rows by origin: last workout and, for phone origins, which platform
@@ -101,6 +102,7 @@ def people(db: Session, now: datetime, only: int | None = None) -> list[dict]:
             "id": uid, "name": " ".join(filter(None, (u.nombre, u.apellido))) or u.apodo or "", "email": u.correo,
             "handle": u.usuario or "", "signup": u.creado.date().isoformat(), "seen": _day(seen.get(uid)),
             "apple": "apple" in sources, "hc": "hc" in sources, "tube": tube, "manual_only": manual_only,
+            "last_sync": _day(max((s for s in (phone_last, last_tube) if s), default=None)),
             "stopped": bool(sources and phone_last and phone_last < now - timedelta(days=STOPPED_DAYS)),
             "last_workout": max((d for d in days if d), default=None), "last_night": max((d for d in sleep_days if d), default=None),
             "nights": sum(n for _, _, _, n in slept), "platform": platform, "device": devices.get(uid), "version": version,
@@ -109,36 +111,24 @@ def people(db: Session, now: datetime, only: int | None = None) -> list[dict]:
     return rows
 
 
-def daily_actives(db: Session, today: date, ids: set[int]) -> dict[date, set[int]]:
-    """Who opened the app each day of the chart window."""
-    days: dict[date, set[int]] = {}
-    for uid, day in db.execute(sa.select(UsoDiario.usuario_id, UsoDiario.dia).where(
-            UsoDiario.evento == "abrir", UsoDiario.dia >= today - timedelta(days=CHART_DAYS - 1), UsoDiario.dia <= today)):
-        if uid in ids:
-            days.setdefault(day, set()).add(uid)
-    return days
-
-
-def overview(db: Session, today: date, now: datetime) -> dict:
-    rows = people(db, now)
-    actives = daily_actives(db, today, {r["id"] for r in rows})
-
-    def active(window: int) -> int:
-        return len(set().union(*(actives.get(today - timedelta(days=k), set()) for k in range(window))))
-
+def overview(db: Session, today: date, now: datetime, days: int = PERSON_DAYS) -> dict:
+    accounts = _accounts(db)
+    ids = set(accounts)
+    rows = people(db, now, accounts)
+    opens = uso.aperturas(db, today, ids)
+    usage = uso.resumen(db, today, days, accounts, opens)
+    for row in rows:
+        row["usage"] = usage["personas"][row["id"]]
+    actives: dict[date, set[int]] = {}
+    for uid, by_day in opens.items():
+        for day in by_day:
+            actives.setdefault(day, set()).add(uid)
     monday = (today - timedelta(days=today.weekday())).isoformat()
-    counts = [len(actives.get(today - timedelta(days=k), ())) for k in reversed(range(CHART_DAYS))]
-    top = max(counts, default=0)
-    bars = [{"day": (today - timedelta(days=CHART_DAYS - 1 - i)).isoformat(), "n": n,
-             "height": round(CHART_HEIGHT * n / top, 1) if top else 0} for i, n in enumerate(counts)]
-    ids = {r["id"] for r in rows}
     return {
+        "days": days, "usage": usage, "figures": {**usage["cifras"], "new_week": sum(r["signup"] >= monday for r in rows)},
         "retention": admin_panel_health.retention(rows, actives, today),
-        "features": admin_panel_health.feature_use(db, today, ids),
-        "health": admin_panel_health.health(db, rows, today, now),
-        "figures": {"accounts": len(rows), "today": active(1), "d7": active(7), "d30": active(30),
-                    "new_week": sum(r["signup"] >= monday for r in rows)},
-        "bars": bars, "top": top,
+        "features": admin_panel_health.feature_use(db, today, ids, days),
+        "health": admin_panel_health.health(db, rows, today, now, days),
         "sources": {k: sum(r[k] for r in rows) for k in ("apple", "hc", "tube", "manual_only")},
         "stopped": [r for r in rows if r["stopped"]], "people": rows,
     }
@@ -167,19 +157,30 @@ def _clock(request: Request, db: Session, admin: Usuario) -> tuple[date, datetim
     return hora.hoy_de(request.app.state.reloj, crudo_de(db, admin)), now
 
 
+@router.get("/admin/uso")
+def old_usage_page(request: Request, usuario=Depends(actual), settings=Depends(get_settings)):
+    """The usage page joined the dashboard: old links and bookmarks still work."""
+    admin_de(usuario, settings)
+    return RedirectResponse(f"/admin/panel?dias={uso.dias_de(request.query_params.get('dias'))}", 303)
+
+
 @router.get("/admin/panel")
 def panel_page(request: Request, usuario=Depends(actual), db: Session = Depends(get_db), settings=Depends(get_settings)):
     admin = admin_de(usuario, settings)
     today, now = _clock(request, db, admin)
-    return render(request, "admin_panel.html", atleta=admin, pref="", r=overview(db, today, now), chart_height=CHART_HEIGHT)
+    days = uso.dias_de(request.query_params.get("dias"))
+    return render(request, "admin_panel.html", atleta=admin, pref="", r=overview(db, today, now, days), periods=uso.DIAS_VISTA, top_rows=TOP_ROWS)
 
 
 @router.get("/admin/panel/{ident}")
 def person_page(ident: int, request: Request, usuario=Depends(actual), db: Session = Depends(get_db), settings=Depends(get_settings)):
     admin = admin_de(usuario, settings)
-    _, now = _clock(request, db, admin)
-    rows = people(db, now, only=ident)
-    if not rows:
+    today, now = _clock(request, db, admin)
+    accounts = _accounts(db, ident)
+    if not accounts:
         raise HTTPException(404)
-    return render(request, "admin_person.html", atleta=admin, pref="", p=rows[0], diagnostics=store.diagnostic_lines(db, ident),
-                  activities=recent_activities(db, ident))
+    ids = {ident}
+    usage = uso.por_persona(db, today, PERSON_DAYS, ids, uso.aperturas(db, today, ids),
+                            uso.eventos(db, today - timedelta(days=PERSON_DAYS - 1), ids))[ident]
+    return render(request, "admin_person.html", atleta=admin, pref="", p=people(db, now, accounts, only=ident)[0], usage=usage, days=PERSON_DAYS,
+                  diagnostics=store.diagnostic_lines(db, ident), activities=recent_activities(db, ident))

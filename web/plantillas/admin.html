@@ -195,9 +195,9 @@
 {% else %}<p>{{ t("admin.diseno_g_nadie") }}</p>{% endfor %}
 {% endcall %}
 
-{% call tarjeta(t("adm.uso.abrir")) %}
-<p>{{ t("adm.uso.abrir_nota") }}</p>
-<div class="acciones">{{ boton(t("adm.panel.abrir"), "texto", chico=True, href="/admin/panel") }}{{ boton(t("adm.uso.abrir"), "texto", chico=True, href="/admin/uso") }}</div>
+{% call tarjeta(t("adm.panel.titulo")) %}
+<p>{{ t("adm.panel.open_note") }}</p>
+<div class="acciones">{{ boton(t("adm.panel.open"), "texto", chico=True, href="/admin/panel") }}</div>
 {% endcall %}
 
 {% call tarjeta(t("mod.adm.titulo")) %}

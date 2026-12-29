@@ -8,7 +8,7 @@ when the reviewer signs in with data older than `DIAS_MAX`.
 The reviewer signs in with ONE fixed code whose sha256 is `Settings.revisor_codigo_hash` (empty = disabled). `gastar_codigo` is the
 only place that accepts it, and only for that account. The code is never logged or stored; the hash compare is constant time.
 
-Isolation comes from the existing rules: `.test` accounts get no email, no push and no `/admin/uso` or prize-report rows, nobody
+Isolation comes from the existing rules: `.test` accounts get no email, no push and no `/admin/panel` or prize-report rows, nobody
 real shares a group with them, and `grupos.es_demo` closes the group to real accounts even with an invite link."""
 import hmac
 import io

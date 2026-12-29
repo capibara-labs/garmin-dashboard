@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "componentes.html" import boton, tarjeta %}
-{% from "_admin_panel.html" import flags, or_dash %}
+{% from "_admin_panel.html" import flags, or_dash, day, pair, bar_row %}
 {% block titulo %}{{ t("adm.panel.titulo_pagina") }}{% endblock %}
 {% block clase %}ancha panel{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{{ '/estaticos/admin_panel.css'|est }}">{% endblock %}
@@ -13,21 +13,34 @@
 <div class="panel-grid">
 {% call tarjeta(t("adm.panel.summary_t")) %}
 <dl class="panel-pairs">
-  <dt>{{ t("adm.panel.col.signup") }}</dt><dd>{{ p.signup }}</dd>
-  <dt>{{ t("adm.panel.col.seen") }}</dt><dd>{{ or_dash(p.seen) }}</dd>
-  <dt>{{ t("adm.panel.col.source") }}</dt><dd>{{ flags(p, t) }}</dd>
-  <dt>{{ t("adm.panel.col.workout") }}</dt><dd>{{ or_dash(p.last_workout) }}</dd>
-  <dt>{{ t("adm.panel.col.night") }}</dt><dd>{{ or_dash(p.last_night) }}</dd>
-  <dt>{{ t("adm.panel.nights") }}</dt><dd data-nights>{{ p.nights }}</dd>
-  <dt>{{ t("adm.panel.col.app") }}</dt><dd>{{ or_dash(p.version) }}</dd>
-  <dt>{{ t("adm.panel.col.plan") }}</dt><dd>{{ t("adm.panel.yes" if p.plan else "adm.panel.no") }}</dd>
+  {{ pair(t("adm.panel.col.signup"), day(p.signup, fdate)) }}
+  {{ pair(t("adm.panel.col.seen"), day(p.seen, fdate)) }}
+  {{ pair(t("adm.panel.col.source"), flags(p, t)) }}
+  {{ pair(t("adm.panel.col.sync"), day(p.last_sync, fdate)) }}
+  {{ pair(t("adm.panel.col.workout"), day(p.last_workout, fdate)) }}
+  {{ pair(t("adm.panel.col.night"), day(p.last_night, fdate)) }}
+  <div><dt>{{ t("adm.panel.nights") }}</dt><dd data-nights>{{ p.nights }}</dd></div>
+  {{ pair(t("adm.panel.col.app"), or_dash(p.version)) }}
+  {{ pair(t("adm.panel.col.plan"), t("adm.panel.yes" if p.plan else "adm.panel.no")) }}
 </dl>
 {% endcall %}
 
+{% call tarjeta(t("adm.panel.use_t", n=days)) %}
+<dl class="panel-pairs">
+  {{ pair(t("adm.panel.col.active"), usage.dias_activos) }}
+  {{ pair(t("adm.panel.col.per_day"), or_dash(usage.por_dia)) }}
+  {{ pair(t("adm.panel.col.messages"), usage.chat) }}
+  {{ pair(t("adm.panel.col.weeks"), usage.semanas) }}
+  {{ pair(t("adm.panel.tapped"), usage.tocadas) }}
+</dl>
+<h4>{{ t("adm.panel.screens_t") }}</h4>
+<ul class="panel-bars">{% for name, n in usage.pantallas %}{{ bar_row(t("adm.panel.scr." ~ name), (100 * n / usage.pantallas[0][1])|round|int, n) }}{% else %}<li>{{ t("adm.panel.none") }}</li>{% endfor %}</ul>
+{% endcall %}
+
 {% call tarjeta(t("adm.panel.acts_t")) %}
-{% if activities %}<div class="sim-scroll"><table class="sim-matriz">
+{% if activities %}<div class="sim-scroll"><table class="sim-matriz panel-table">
   <thead><tr><th>{{ t("adm.panel.col.origin") }}</th><th>{{ t("adm.panel.col.date") }}</th><th>{{ t("adm.panel.col.kind") }}</th></tr></thead>
-  <tbody>{% for a in activities %}<tr><th scope="row">{{ a.origin }}</th><td>{{ a.day }}</td><td>{{ a.kind }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for a in activities %}<tr><th scope="row">{{ a.origin }}</th><td>{{ day(a.day, fdate) }}</td><td>{{ a.kind }}</td></tr>{% endfor %}</tbody>
 </table></div>{% else %}<p>{{ t("adm.panel.none") }}</p>{% endif %}
 {% endcall %}
 </div>
