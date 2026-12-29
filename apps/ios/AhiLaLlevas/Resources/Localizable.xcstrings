@@ -878,6 +878,23 @@
         }
       }
     },
+    "entry.error.apple_unknown" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple didn't respond. Check in Settings that you're signed in to your Apple Account, or use Google or your email."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple no respondió. Revisa en Ajustes que tengas iniciada tu cuenta de Apple, o entra con Google o con tu correo."
+          }
+        }
+      }
+    },
     "entry.error.code" : {
       "extractionState" : "stale",
       "localizations" : {

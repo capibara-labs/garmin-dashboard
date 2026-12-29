@@ -33,12 +33,14 @@ public struct InnerError: Equatable {
 /// Why Google or Apple ended without a token on the phone.
 public struct SignInProblem: Equatable {
     public static let cancelledCause = "cancelled"
+    public static let unknownCause = "unknown"
 
     public let cause: String
     public let code: Int?
     /// The error Apple or Google wrapped inside theirs: only its domain and number.
     public var inner: InnerError?
     public var cancelled: Bool { cause == Self.cancelledCause }
+    public var unknown: Bool { cause == Self.unknownCause }
 
     public init(cause: String, code: Int? = nil, inner: InnerError? = nil) {
         self.cause = cause
@@ -68,7 +70,7 @@ public struct SignInProblem: Equatable {
         } else {
             switch code {
             case 1001: cause = cancelledCause
-            case 1000: cause = "unknown"
+            case 1000: cause = unknownCause
             case 1002: cause = "invalid_response"
             case 1003: cause = "not_handled"
             case 1004: cause = "failed"

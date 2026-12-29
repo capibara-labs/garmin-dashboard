@@ -2,7 +2,7 @@ import Foundation
 
 public enum EntryStep: Equatable { case start, email, code }
 
-public enum EntryFailure: Equatable { case offline, timeout, server, code, limit, email, google, apple, googleCancelled, appleCancelled }
+public enum EntryFailure: Equatable { case offline, timeout, server, code, limit, email, google, apple, googleCancelled, appleCancelled, appleUnknown }
 
 /// Pure state of the native entry screen (port of the Android `Entrada` state: INICIO -> CORREO -> CODIGO).
 public struct EntryState: Equatable {
@@ -96,9 +96,10 @@ public struct EntryState: Equatable {
     }
 
     /// Apple ended without a token: a cancel is not silent either (it can hide a real failure), with its own calm message.
-    public mutating func appleEnded(cancelled: Bool) {
+    /// `unknown` (error 1000) usually means the iPhone has no Apple Account signed in, so it says where to look.
+    public mutating func appleEnded(cancelled: Bool, unknown: Bool = false) {
         busy = false
-        failure = cancelled ? .appleCancelled : .apple
+        failure = cancelled ? .appleCancelled : (unknown ? .appleUnknown : .apple)
     }
 
     /// A step before the real call failed (e.g. the nonce): stop busy and show why.
@@ -123,7 +124,7 @@ public struct EntryState: Equatable {
 
     /// Google or Apple ended without a token: shows the message and returns what to report.
     public mutating func providerEnded(_ method: SignInMethod, _ problem: SignInProblem, app: String?) -> SignInReport {
-        if method == .apple { appleEnded(cancelled: problem.cancelled) } else { googleEnded(cancelled: problem.cancelled) }
+        if method == .apple { appleEnded(cancelled: problem.cancelled, unknown: problem.unknown) } else { googleEnded(cancelled: problem.cancelled) }
         return report(method, step: .provider, cause: problem.cause, code: problem.code, app: app, inner: problem.inner)
     }
 

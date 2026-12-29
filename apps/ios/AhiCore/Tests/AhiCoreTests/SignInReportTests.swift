@@ -36,6 +36,14 @@ final class SignInReportTests: XCTestCase {
         XCTAssertNil(SignInProblem(cause: "failed").wrapping(deep).inner)
     }
 
+    func testOnlyApplesUnknownErrorAsksToCheckTheAppleAccount() {
+        for (code, shown) in [(1000, EntryFailure.appleUnknown), (1001, .appleCancelled), (1002, .apple), (1004, .apple)] {
+            var s = EntryState.accepted(); _ = s.begin()
+            _ = s.providerEnded(.apple, .apple(domain: "com.apple.AuthenticationServices.AuthorizationError", code: code), app: nil)
+            XCTAssertEqual(s.failure, shown, "\(code)")
+        }
+    }
+
     func testCancelledShowsItsMessageAndIsReported() {
         var s = EntryState.accepted(); _ = s.begin()
         let r = s.providerEnded(.apple, SignInProblem(cause: "cancelled", code: 1001), app: "1.1.0")

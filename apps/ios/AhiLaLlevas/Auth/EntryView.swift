@@ -273,6 +273,7 @@ struct EntryView: View {
         case .google: return tr("entry.error.google")
         case .apple: return tr("entry.error.apple")
         case .googleCancelled: return tr("entry.error.google_cancelled")
+        case .appleUnknown: return tr("entry.error.apple_unknown")
         case .appleCancelled: return tr("entry.error.apple_cancelled")
         }
     }
