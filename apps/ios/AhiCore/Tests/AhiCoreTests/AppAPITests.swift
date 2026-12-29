@@ -106,7 +106,7 @@ final class AppAPITests: XCTestCase {
 
 final class EntryFlowTests: XCTestCase {
     func testHappyPathEmailToCode() {
-        var s = EntryState()
+        var s = EntryState.accepted()
         s.showEmail(); XCTAssertEqual(s.step, .email)
         s.setEmail(" a@b.com ")
         XCTAssertTrue(s.emailIsAskable()); XCTAssertEqual(s.trimmedEmail, "a@b.com")
@@ -115,19 +115,19 @@ final class EntryFlowTests: XCTestCase {
         XCTAssertEqual(s.step, .code); XCTAssertFalse(s.busy); XCTAssertEqual(s.code, "")
     }
     func testInvalidEmailAndShortCode() {
-        var s = EntryState(); s.setEmail("nope")
+        var s = EntryState.accepted(); s.setEmail("nope")
         XCTAssertFalse(s.emailIsAskable()); XCTAssertEqual(s.failure, .email)
         s.setCode("12a34"); XCTAssertEqual(s.code, "1234"); XCTAssertNil(s.failure)
         XCTAssertFalse(s.codeIsComplete()); XCTAssertEqual(s.failure, .code)
         s.setCode("1234567"); XCTAssertEqual(s.code, "123456"); XCTAssertTrue(s.codeIsComplete())
     }
     func testResendStaysOnCodeStep() {
-        var s = EntryState(); s.step = .code; s.code = "12"
+        var s = EntryState.accepted(); s.step = .code; s.code = "12"
         _ = s.begin(); s.codeRequested(.ok(true), fromCodeStep: true)
         XCTAssertEqual(s.step, .code); XCTAssertTrue(s.resent); XCTAssertEqual(s.code, "12")
     }
     func testFailures() {
-        var s = EntryState(); _ = s.begin()
+        var s = EntryState.accepted(); _ = s.begin()
         s.codeRequested(.limit, fromCodeStep: false); XCTAssertEqual(s.failure, .limit); XCTAssertFalse(s.busy)
         _ = s.begin(); s.codeRequested(.network, fromCodeStep: false); XCTAssertEqual(s.failure, .server)
         _ = s.begin(); XCTAssertNil(s.signedIn(.invalid, bad: .code)); XCTAssertEqual(s.failure, .code)
@@ -136,13 +136,13 @@ final class EntryFlowTests: XCTestCase {
         _ = s.begin(); XCTAssertEqual(s.signedIn(.ok(.session(Session(value: "v", isNew: false))), bad: .code), .session(Session(value: "v", isNew: false)))
     }
     func testGoogleCancelAndFailureShowTheirMessages() {
-        var s = EntryState(); _ = s.begin(); s.googleEnded(cancelled: true)
+        var s = EntryState.accepted(); _ = s.begin(); s.googleEnded(cancelled: true)
         XCTAssertEqual(s.failure, .googleCancelled); XCTAssertFalse(s.busy)
         XCTAssertTrue(s.begin()); XCTAssertNil(s.failure); s.busy = false
         _ = s.begin(); s.googleEnded(cancelled: false); XCTAssertEqual(s.failure, .google)
     }
     func testBackAndChangeEmailClearFailure() {
-        var s = EntryState(); s.step = .code; s.failure = .code
+        var s = EntryState.accepted(); s.step = .code; s.failure = .code
         s.changeEmail(); XCTAssertEqual(s.step, .email); XCTAssertNil(s.failure)
         s.failure = .email; s.back(); XCTAssertEqual(s.step, .start); XCTAssertNil(s.failure)
     }
@@ -154,7 +154,7 @@ final class EntryFailureMappingTests: XCTestCase {
             (.offline, .offline), (.timeout, .timeout), (.server, .server), (.network, .server),
             (.invalid, .server), (.limit, .limit), (.ok(false), .server)]
         for (result, want) in cases {
-            var s = EntryState(); s.showEmail(); s.setEmail("a@b.com")
+            var s = EntryState.accepted(); s.showEmail(); s.setEmail("a@b.com")
             XCTAssertTrue(s.begin()); XCTAssertTrue(s.busy)
             s.codeRequested(result, fromCodeStep: false)
             XCTAssertEqual(s.step, .email, "\(result)"); XCTAssertEqual(s.failure, want); XCTAssertFalse(s.busy)
@@ -162,7 +162,7 @@ final class EntryFailureMappingTests: XCTestCase {
         }
     }
     func testResendFailureKeepsCodeStepButDoesNotSayResent() {
-        var s = EntryState(); s.step = .code
+        var s = EntryState.accepted(); s.step = .code
         _ = s.begin(); s.codeRequested(.offline, fromCodeStep: true)
         XCTAssertEqual(s.step, .code); XCTAssertFalse(s.resent); XCTAssertEqual(s.failure, .offline)
     }
@@ -170,19 +170,19 @@ final class EntryFailureMappingTests: XCTestCase {
         let cases: [(ApiResult<EntryOutcome>, EntryFailure)] = [
             (.offline, .offline), (.timeout, .timeout), (.server, .server), (.network, .server), (.invalid, .code), (.limit, .limit)]
         for (result, want) in cases {
-            var s = EntryState(); _ = s.begin()
+            var s = EntryState.accepted(); _ = s.begin()
             XCTAssertNil(s.signedIn(result, bad: .code)); XCTAssertEqual(s.failure, want); XCTAssertFalse(s.busy)
         }
     }
     func testAppleCancelAndFailureShowTheirMessages() {
-        var s = EntryState(); _ = s.begin(); s.appleEnded(cancelled: true)
+        var s = EntryState.accepted(); _ = s.begin(); s.appleEnded(cancelled: true)
         XCTAssertEqual(s.failure, .appleCancelled); XCTAssertFalse(s.busy)
         XCTAssertTrue(s.begin()); XCTAssertNil(s.failure); s.busy = false
         _ = s.begin(); s.appleEnded(cancelled: false); XCTAssertEqual(s.failure, .apple)
         _ = s.begin(); XCTAssertNil(s.signedIn(.invalid, bad: .apple)); XCTAssertEqual(s.failure, .apple)
     }
     func testNonceFailureStopsBusy() {
-        var s = EntryState(); _ = s.begin()
+        var s = EntryState.accepted(); _ = s.begin()
         s.failed(ApiResult<String>.offline, bad: .google)
         XCTAssertEqual(s.failure, .offline); XCTAssertFalse(s.busy)
     }

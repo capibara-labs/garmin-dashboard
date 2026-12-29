@@ -57,6 +57,7 @@ final class PolishChecks: XCTestCase {
     @MainActor private func signIn(_ app: XCUIApplication) throws {
         let emailButton = app.buttons["entry.email"]
         XCTAssertTrue(emailButton.waitForExistence(timeout: 20), "the entry screen never showed")
+        app.acceptTerms()
         emailButton.tap()
         let field = app.textFields["entry.email.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))

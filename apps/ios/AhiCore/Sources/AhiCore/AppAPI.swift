@@ -89,8 +89,13 @@ public struct AppAPI {
         post("/api/app/codigo", marked(["correo": email, "idioma": language, "nuevo_ok": true]))
     }
 
-    public func enterRequest(email: String, code: String) -> HttpRequest {
-        post("/api/app/entrar", marked(["correo": email, "codigo": code, "nuevo_ok": true]))
+    public func enterRequest(email: String, code: String, termsAccepted: Bool = false) -> HttpRequest {
+        post("/api/app/entrar", marked(withTerms(["correo": email, "codigo": code, "nuevo_ok": true], termsAccepted)))
+    }
+
+    /// `reglas: true` = the person ticked the terms checkbox of the entry screen.
+    private func withTerms(_ body: [String: Any], _ accepted: Bool) -> [String: Any] {
+        accepted ? body.merging(["reglas": true]) { old, _ in old } : body
     }
 
     private func marked(_ body: [String: Any]) -> [String: Any] {
@@ -98,12 +103,16 @@ public struct AppAPI {
         return body.merging(["navegador": mark]) { old, _ in old }
     }
 
-    public func googleRequest(idToken: String, nonce: String) -> HttpRequest {
-        post("/api/app/google", ["id_token": idToken, "nonce": nonce, "nuevo_ok": true])
+    public func googleRequest(idToken: String, nonce: String, termsAccepted: Bool = false) -> HttpRequest {
+        post("/api/app/google", withTerms(["id_token": idToken, "nonce": nonce, "nuevo_ok": true], termsAccepted))
     }
 
-    public func appleRequest(identityToken: String, nonce: String) -> HttpRequest {
-        post("/api/app/apple", ["identity_token": identityToken, "nonce": nonce, "nuevo_ok": true])
+    public func appleRequest(identityToken: String, nonce: String, name: AppleName = AppleName(),
+                             termsAccepted: Bool = false) -> HttpRequest {
+        var body: [String: Any] = ["identity_token": identityToken, "nonce": nonce, "nuevo_ok": true]
+        if let given = name.given { body["nombre"] = given }
+        if let family = name.family { body["apellido"] = family }
+        return post("/api/app/apple", withTerms(body, termsAccepted))
     }
 
     /// End of the «¿Es tu primera vez?» flow: trades the one-use `liga` of `/app/listo?c=` for the session.
@@ -300,8 +309,8 @@ public struct AppAPI {
         await call(codeRequest(email: email, language: language)) { ($0["ok"] as? Bool) == true ? true : nil }
     }
 
-    public func enter(email: String, code: String) async -> ApiResult<EntryOutcome> {
-        await call(enterRequest(email: email, code: code), read: Self.parseEntry)
+    public func enter(email: String, code: String, termsAccepted: Bool = false) async -> ApiResult<EntryOutcome> {
+        await call(enterRequest(email: email, code: code, termsAccepted: termsAccepted), read: Self.parseEntry)
     }
 
     public func handoff(liga: String) async -> ApiResult<Session> {
@@ -309,11 +318,13 @@ public struct AppAPI {
     }
 
     /// `nonce` is the raw one from `nonce()`; Apple got `AppAPI.sha256Hex(nonce)`.
-    public func apple(identityToken: String, nonce: String) async -> ApiResult<EntryOutcome> {
-        await call(appleRequest(identityToken: identityToken, nonce: nonce), read: Self.parseEntry)
+    public func apple(identityToken: String, nonce: String, name: AppleName = AppleName(),
+                      termsAccepted: Bool = false) async -> ApiResult<EntryOutcome> {
+        await call(appleRequest(identityToken: identityToken, nonce: nonce, name: name, termsAccepted: termsAccepted),
+                   read: Self.parseEntry)
     }
 
-    public func google(idToken: String, nonce: String) async -> ApiResult<EntryOutcome> {
-        await call(googleRequest(idToken: idToken, nonce: nonce), read: Self.parseEntry)
+    public func google(idToken: String, nonce: String, termsAccepted: Bool = false) async -> ApiResult<EntryOutcome> {
+        await call(googleRequest(idToken: idToken, nonce: nonce, termsAccepted: termsAccepted), read: Self.parseEntry)
     }
 }

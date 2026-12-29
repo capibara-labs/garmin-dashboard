@@ -1,5 +1,6 @@
 import SwiftUI
 import OSLog
+import SafariServices
 import AhiCore
 
 private let entryLog = Logger(subsystem: "com.ahilallevas.app", category: "check")
@@ -12,6 +13,7 @@ struct EntryView: View {
     /// The sign-in would create an account: the site's «¿Es tu primera vez?» page, shown over this screen until it ends.
     @State private var questionURL: URL?
     @State private var questionCookie: RegistrationCookie?
+    @State private var legalPage: LegalPage?
     @FocusState private var focus: Bool
     @Environment(\.colorScheme) private var colorScheme
     private let api = AppAPI(base: AppConfig.baseURL, transport: URLSessionTransport(
@@ -53,13 +55,25 @@ struct EntryView: View {
                 NewAccountView(url: url, cookie: questionCookie, api: api, palette: p, backTitle: tr("entry.back")) { questionURL = nil }
             }
         }
+        .sheet(item: $legalPage) { SafariPage(url: $0.url).ignoresSafeArea() }
         .onChange(of: state) { log($0) }
+        .onChange(of: state.termsMissing) { missing in
+            if missing { UIAccessibility.post(notification: .announcement, argument: tr("entry.terms.missing")) }
+        }
         .onAppear { log(state); autoDriveForSelfCheck() }
     }
 
     // MARK: steps
 
     @ViewBuilder private var start: some View {
+        terms
+        Spacer().frame(height: 8)
+        // Always laid out (only its opacity changes), so asking for the tick never moves anything.
+        Text(tr("entry.terms.missing")).font(.footnote).foregroundStyle(p.error).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .opacity(state.termsMissing ? 1 : 0).accessibilityHidden(!state.termsMissing)
+            .accessibilityIdentifier("entry.terms.missing")
+        Spacer().frame(height: 8)
         // Apple is always shown, first, with the same size as the other options (App Store guideline 4.8).
         AppleButton(dark: colorScheme == .dark, enabled: !state.busy) { signInWithApple() }
             .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
@@ -72,6 +86,53 @@ struct EntryView: View {
         } else {
             filled("entry.email", id: "entry.email") { state.showEmail() }
         }
+    }
+
+    /// The terms (App Store guideline 1.2): the box, the two public pages and the zero-tolerance line.
+    private var terms: some View {
+        VStack(spacing: 4) {
+            Button { state.toggleTerms() } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: state.termsAccepted ? "checkmark.square.fill" : "square")
+                        .font(.title2).foregroundStyle(state.termsAccepted ? p.accent : p.ink2)
+                    Text(tr("entry.terms.accept")).font(.subheadline).foregroundStyle(p.ink)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(state.busy)
+            .accessibilityLabel(tr("entry.terms.accept"))
+            .accessibilityValue(tr(state.termsAccepted ? "entry.terms.ticked" : "entry.terms.unticked"))
+            .accessibilityAddTraits(state.termsAccepted ? [.isButton, .isSelected] : .isButton)
+            .accessibilityIdentifier("entry.terms")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 24) { legalLinks }
+                VStack(spacing: 0) { legalLinks }
+            }
+            Text(tr("entry.terms.zero_tolerance")).font(.footnote).foregroundStyle(p.ink2)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var legalLinks: some View {
+        legalLink("entry.terms.rules", path: "/reglas")
+        legalLink("entry.terms.privacy", path: "/privacidad")
+    }
+
+    /// The key of the text is also the accessibility identifier.
+    private func legalLink(_ key: String, path: String) -> some View {
+        Button {
+            let base = AppConfig.baseURL.hasSuffix("/") ? String(AppConfig.baseURL.dropLast()) : AppConfig.baseURL
+            legalPage = URL(string: base + path).map(LegalPage.init)
+        } label: {
+            Text(tr(key)).font(.subheadline).underline().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }
+        .foregroundStyle(p.accent)
+        .accessibilityAddTraits(.isLink)
+        .accessibilityIdentifier(key)
     }
 
     @ViewBuilder private var emailStep: some View {
@@ -133,7 +194,7 @@ struct EntryView: View {
         guard state.codeIsComplete(), state.begin() else { return }
         let (email, code) = (state.trimmedEmail, state.code)
         Task {
-            let r = await api.enter(email: email, code: code)
+            let r = await api.enter(email: email, code: code, termsAccepted: state.termsAccepted)
             send(state.trackEmail(r, app: AppConfig.version))
             handle(state.signedIn(r, bad: .code))
         }
@@ -146,7 +207,7 @@ struct EntryView: View {
             case .ok(let nonce):
                 switch await GoogleLogin.requestToken(nonce: nonce) {
                 case .token(let t):
-                    let r = await api.google(idToken: t, nonce: nonce)
+                    let r = await api.google(idToken: t, nonce: nonce, termsAccepted: state.termsAccepted)
                     send(state.track(.google, step: .server, r, app: AppConfig.version))
                     handle(state.signedIn(r, bad: .google))
                 case .ended(let problem):
@@ -165,8 +226,11 @@ struct EntryView: View {
             switch await api.nonce() {
             case .ok(let nonce):
                 switch await AppleLogin.requestToken(hashedNonce: AppAPI.sha256Hex(nonce)) {
-                case .token(let t):
-                    let r = await api.apple(identityToken: t, nonce: nonce)
+                case .credential(let c):
+                    let pending = PendingAppleNames()
+                    let name = pending.nameToSend(c.name, user: c.user)
+                    let r = await api.apple(identityToken: c.token, nonce: nonce, name: name, termsAccepted: state.termsAccepted)
+                    if case .ok = r { pending.delivered(user: c.user) }
                     send(state.track(.apple, step: .server, r, app: AppConfig.version))
                     handle(state.signedIn(r, bad: .apple))
                 case .ended(let problem):
@@ -224,7 +288,7 @@ struct EntryView: View {
         #if DEBUG
         let args = CommandLine.arguments
         guard AppConfig.selfCheck, let i = args.firstIndex(of: "-AHI_AUTO_EMAIL"), i + 1 < args.count, state.step == .start else { return }
-        state.showEmail(); state.setEmail(args[i + 1]); askCode(resend: false)
+        state.toggleTerms(); state.showEmail(); state.setEmail(args[i + 1]); askCode(resend: false)
         #endif
     }
 
@@ -279,6 +343,18 @@ struct EntryView: View {
             .accessibilityLabel(tr(label))
             .accessibilityIdentifier(id)
     }
+}
+
+private struct LegalPage: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+/// A public page of the site in the in-app Safari sheet.
+private struct SafariPage: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
 /// The brand mark: the loose monito (`BrandMark`, scripts/iconos_pwa.py) straight on the page colour; its navy outline reads

@@ -24,14 +24,14 @@ final class SignInReportTests: XCTestCase {
     }
 
     func testCancelledShowsItsMessageAndIsReported() {
-        var s = EntryState(); _ = s.begin()
+        var s = EntryState.accepted(); _ = s.begin()
         let r = s.providerEnded(.apple, SignInProblem(cause: "cancelled", code: 1001), app: "1.1.0")
         XCTAssertEqual(s.failure, .appleCancelled); XCTAssertFalse(s.busy)
         XCTAssertEqual(r, SignInReport(method: .apple, step: .provider, cause: "cancelled", code: 1001, attempt: 1, app: "1.1.0"))
     }
 
     func testCountsInARowPerMethodAndResetsOnSuccess() {
-        var s = EntryState()
+        var s = EntryState.accepted()
         let timeout = ApiResult<Bool>.timeout
         XCTAssertEqual(s.track(.google, step: .nonce, timeout, app: nil)?.attempt, 1)
         XCTAssertEqual(s.track(.google, step: .server, timeout, app: nil)?.attempt, 2)
@@ -43,7 +43,7 @@ final class SignInReportTests: XCTestCase {
     }
 
     func testEmailReportsOnlyTimeoutsAndServerFailures() {
-        var s = EntryState()
+        var s = EntryState.accepted()
         for r in [ApiResult<Bool>.invalid, .limit, .offline, .ok(true)] { XCTAssertNil(s.trackEmail(r, app: nil), "\(r)") }
         XCTAssertEqual(s.trackEmail(ApiResult<Bool>.server, app: nil)?.cause, "server")
         XCTAssertEqual(s.trackEmail(ApiResult<Bool>.network, app: nil)?.cause, "server")

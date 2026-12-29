@@ -42,10 +42,11 @@ final class ScreenshotTests: XCTestCase {
         return ns.substring(with: m.range(at: 1))
     }
 
-    private func signInIfNeeded(_ app: XCUIApplication) throws {
+    @MainActor private func signInIfNeeded(_ app: XCUIApplication) throws {
         let emailButton = app.buttons["entry.email"]
         guard emailButton.waitForExistence(timeout: 8) else { return }
         let logPath = try XCTUnwrap(argument("-AHI_CAPTURE_LOG", in: app))
+        app.acceptTerms()
         emailButton.tap()
         let field = app.textFields["entry.email.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))

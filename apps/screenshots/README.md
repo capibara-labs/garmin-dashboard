@@ -19,6 +19,10 @@ El comando genera las series es-MX y en-US. Abre `apps/ios/screenshots/screensho
 
 El emulador Android puede reutilizar los datos con `.venv/bin/python -m apps.screenshots.server` desde la raíz y un build Debug con `assembleDebug -PbaseUrl=http://10.0.2.2:8001`. El servidor muestra el código de entrada en la consola y se detiene con Ctrl-C. La captura automática está configurada para iOS.
 
+Antes de cualquier inicio de sesión las pruebas marcan la casilla de las reglas de uso (`acceptTerms()`, [EntryTerms.swift](ios/EntryTerms.swift)).
+`ios/EntryChecks.swift` no es parte de las capturas: comprueba que sin la casilla no arranca Apple, Google ni correo (servidor desechable en el
+puerto 8001 y app sin sesión): `xcodebuild test ... -only-testing:AhiLaLlevasUITests/EntryChecks`.
+
 ## Tema y orden
 
 Las capturas salen en el tema claro «Arena»: los carriles fuerzan el modo claro del simulador / emulador y lo restauran al terminar (`AHI_APPEARANCE=dark` en el carril de iOS saca la serie oscura). El orden va de viajes a entreno: Tu viaje (mapa), Viajes (`#viaje/tu`), grupo, Hoy y Plan. En el primer inicio de sesión las pruebas contestan «No tengo» a «¿Tienes un reloj inteligente?».

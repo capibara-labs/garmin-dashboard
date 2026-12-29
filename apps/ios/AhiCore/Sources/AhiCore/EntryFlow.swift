@@ -13,20 +13,38 @@ public struct EntryState: Equatable {
     public var busy = false
     public var resent = false
     public var attempts = SignInAttempts()
+    /// The terms checkbox of the first step (App Store guideline 1.2): nothing can sign in until it is ticked.
+    public private(set) var termsAccepted = false
+    /// A sign-in was tapped without the tick: the screen shows the short message.
+    public private(set) var termsMissing = false
 
     public init() {}
 
     public var trimmedEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    public mutating func showEmail() { step = .email; failure = nil }
+    public mutating func toggleTerms() {
+        termsAccepted.toggle()
+        termsMissing = false
+    }
+
+    /// False, asking for the tick, while the terms are not accepted.
+    private mutating func requireTerms() -> Bool {
+        termsMissing = !termsAccepted
+        return termsAccepted
+    }
+
+    public mutating func showEmail() {
+        guard requireTerms() else { return }
+        step = .email; failure = nil
+    }
     public mutating func back() { step = .start; failure = nil }
     public mutating func changeEmail() { step = .email; failure = nil }
     public mutating func setEmail(_ text: String) { email = text; failure = nil }
     public mutating func setCode(_ text: String) { code = Startup.codeOnly(text); failure = nil }
 
-    /// Starts a request; false (and nothing changes) while another one runs.
+    /// Starts a request; false (and nothing changes) while another one runs, or (asking for the tick) without the terms.
     public mutating func begin() -> Bool {
-        if busy { return false }
+        if busy || !requireTerms() { return false }
         busy = true; failure = nil
         return true
     }

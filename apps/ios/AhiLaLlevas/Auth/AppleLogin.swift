@@ -3,7 +3,10 @@ import UIKit
 import AuthenticationServices
 import AhiCore
 
-enum AppleOutcome { case token(String), ended(SignInProblem) }
+/// What Apple answered: the identity token, the Apple user and the name (only there on the first authorization). Never log it.
+struct AppleCredential { let token: String; let user: String; let name: AppleName }
+
+enum AppleOutcome { case credential(AppleCredential), ended(SignInProblem) }
 
 /// Sign in with Apple. The caller passes the SHA-256 (hex) of the server's nonce; Apple copies it into the identity
 /// token and the server compares it (`AppAPI.sha256Hex`, web/apple.py).
@@ -25,7 +28,7 @@ final class AppleLogin: NSObject, ASAuthorizationControllerDelegate, ASAuthoriza
         await withCheckedContinuation { (c: CheckedContinuation<AppleOutcome, Never>) in
             continuation = c
             let request = ASAuthorizationAppleIDProvider().createRequest()
-            request.requestedScopes = [.email]
+            request.requestedScopes = [.fullName, .email]
             request.nonce = hashedNonce
             let controller = ASAuthorizationController(authorizationRequests: [request])
             controller.delegate = self
@@ -44,7 +47,8 @@ final class AppleLogin: NSObject, ASAuthorizationControllerDelegate, ASAuthoriza
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         if let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
            let data = credential.identityToken, let token = String(data: data, encoding: .utf8), !token.isEmpty {
-            finish(.token(token))
+            let name = AppleName(given: credential.fullName?.givenName, family: credential.fullName?.familyName)
+            finish(.credential(AppleCredential(token: token, user: credential.user, name: name)))
         } else {
             finish(.ended(SignInProblem(cause: "no_token")))
         }
