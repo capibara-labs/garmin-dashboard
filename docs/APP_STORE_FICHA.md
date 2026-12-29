@@ -130,7 +130,7 @@ Resultado esperado: 12+ o 17+ según cómo Apple cuente el chat; acéptalo.
 - Notas (en inglés; **revisa en tu iPhone que los nombres de menú coincidan** antes de pegar):
 ```
 Sign in: on the sign-in screen choose "Continue with email", enter revisor@revisor.test, tap "Send code", then type the fixed code given in the password field instead of an emailed one. The account is pre-filled with a demo group ("Demo Runners"), chat with photos, a training plan, runs and a virtual journey. No real people's data.
-GPS: tap "Salir"/"Go out" to record a walk or run; location is used only during an outing, with the Live Activity / blue indicator visible.
+GPS: tap the round play button in the middle of the bottom bar ("Empezar"/"Start") to record a walk or run; location is used only during an outing, with the Live Activity / blue indicator visible.
 Apple Health: optional, read-only (workouts and heart rate); the app offers to connect it when you choose your watch or phone as the data source.
 Account deletion: available inside the app from the menu (Settings), and at https://ahilallevas.com/borrar-cuenta.
 Sign in with Apple: name and email come only from Apple; the app never asks for them afterwards. A new account only accepts the privacy notice.
@@ -173,7 +173,7 @@ The attached screen recording, captured on a physical iPhone, shows the terms be
 
 Guideline 2.1 - Widgets
 1. The app does not include any widgets that can be added to the Home Screen or Lock Screen.
-2. The WidgetKit extension in the app only provides a Live Activity. To see it: sign in, tap "Salir" ("Go out"), start an outing and lock the device. It appears by itself on the Lock Screen and in the Dynamic Island, and it ends with the outing.
+2. The WidgetKit extension in the app only provides a Live Activity. To see it: sign in, tap the round play button in the middle of the bottom bar, tap "Start", allow location and lock the device. It appears by itself on the Lock Screen and in the Dynamic Island, and it ends with the outing.
 This is also stated in the Review Notes.
 
 Best regards,
