@@ -23,6 +23,10 @@ El emulador Android puede reutilizar los datos con `.venv/bin/python -m apps.scr
 
 Las capturas salen en el tema claro «Arena»: los carriles fuerzan el modo claro del simulador / emulador y lo restauran al terminar (`AHI_APPEARANCE=dark` en el carril de iOS saca la serie oscura). El orden va de viajes a entreno: Tu viaje (mapa), Viajes (`#viaje/tu`), grupo, Hoy y Plan. En el primer inicio de sesión las pruebas contestan «No tengo» a «¿Tienes un reloj inteligente?».
 
+Las pantallas con `"quiet": true` en `screens.json` (Hoy y Plan) se toman al final, con las tarjetas de premio y postal ya cerradas: si no,
+tapan Hoy y repiten la captura de Viajes. En Android lo hace solo `capture.py`. En iOS con `capture_simctl.sh` van dos pasadas: primero
+`AHI_QUIET=0`; se cierran las tarjetas (en la app, o con la serie de Android: es la misma cuenta) y luego `AHI_QUIET=1`.
+
 ## Revisiones de pulido (iOS)
 
 `ios/PolishChecks.swift` no es parte de las capturas: comprueba en el simulador lo que solo se ve en la app real (arranque sin destello,

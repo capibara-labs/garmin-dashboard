@@ -160,6 +160,44 @@ def wait_anchor(anchor: str, timeout=40):
     raise RuntimeError(f"Anchor not found: {anchor!r}")
 
 
+def close_cards():
+    """Close the prize and postcard cards of Hoy. The server remembers it for the account, so it also clears them on the iPhone."""
+    cdp("location.hash = 'hoy'; true")
+    time.sleep(4)
+    for _ in range(10):
+        clicked = cdp("(() => { const b = [...document.querySelectorAll('.ph-quitar, button[aria-label]')].find(e => e.offsetParent && "
+                      "(e.matches('.ph-quitar') || ['Cerrar la celebración', 'Close the celebration'].includes(e.getAttribute('aria-label')))); "
+                      "if (b) b.click(); return !!b; })()")
+        if not clicked:
+            return
+        time.sleep(2)
+    raise RuntimeError("The cards of Hoy did not close")
+
+
+def take(out: Path, locale: str, key: str, screens: list):
+    """The screenshots of `screens` in one language."""
+    shell("cmd", "locale", "set-app-locales", PACKAGE, "--locales", locale)
+    launch()  # a fresh process picks the new locale up
+    time.sleep(4)
+    wait_web()
+    (out / locale).mkdir(parents=True, exist_ok=True)
+    for screen in screens:
+        deadline = time.time() + 40
+        while True:
+            try:
+                cdp(f"location.hash = {json.dumps(screen['path'].split('#', 1)[1])}; true")
+                wait_anchor(screen["anchors"][key], 8)
+                break
+            except Exception:
+                if time.time() > deadline:
+                    raise
+        time.sleep(2)
+        cdp("document.querySelectorAll('dialog[open]').forEach(d => d.close()); true")  # arrival scenes
+        time.sleep(1.5)  # animations settle
+        (out / locale / f"{screen['name']}.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True))
+        print(f"{locale}/{screen['name']}")
+
+
 def main():
     log, out = Path(sys.argv[1]), Path(sys.argv[2])
     screens = json.loads((ROOT / "apps/screenshots/ios/screens.json").read_text())
@@ -173,27 +211,12 @@ def main():
         launch()
         time.sleep(4)
         sign_in(log)
-        for locale, key in LOCALES.items():
-            shell("cmd", "locale", "set-app-locales", PACKAGE, "--locales", locale)
-            launch()  # a fresh process picks the new locale up
-            time.sleep(4)
-            wait_web()
-            (out / locale).mkdir(parents=True, exist_ok=True)
-            for screen in screens:
-                deadline = time.time() + 40
-                while True:
-                    try:
-                        cdp(f"location.hash = {json.dumps(screen['path'].split('#', 1)[1])}; true")
-                        wait_anchor(screen["anchors"][key], 8)
-                        break
-                    except Exception:
-                        if time.time() > deadline:
-                            raise
-                time.sleep(2)
-                cdp("document.querySelectorAll('dialog[open]').forEach(d => d.close()); true")  # arrival scenes
-                time.sleep(1.5)  # animations settle
-                (out / locale / f"{screen['name']}.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True))
-                print(f"{locale}/{screen['name']}")
+        # The prize and postcard cards look good on the trip screens but cover Hoy: take those first, close the cards, then the «quiet» ones.
+        for quiet in (False, True):
+            if quiet:
+                close_cards()
+            for locale, key in LOCALES.items():
+                take(out, locale, key, [s for s in screens if bool(s.get("quiet")) is quiet])
     finally:
         demo_mode(False)
         shell("cmd", "uimode", "night", night if night in ("yes", "no", "auto") else "auto")

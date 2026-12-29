@@ -8,11 +8,12 @@ from tempfile import TemporaryDirectory
 import uvicorn
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import text
 
 from web.app import crear_app  # isort: skip  (first: importing demo_mundo on its own hits a circular import)
 from web import demo_mundo, hora, viaje_estado
 from web.config import Settings
-from web.modelos import ConexionFuente, Usuario, ahora
+from web.modelos import AvisoOculto, ConexionFuente, Usuario, ahora
 
 ROOT = Path(__file__).resolve().parents[2]
 PORT = 8001
@@ -66,6 +67,11 @@ def main() -> None:
                 runner.idioma = None  # The app's locale chooses the web language.
                 _old_way_routes(app, runner.id)
                 viaje_estado.empezar(db, runner, "yucatan", "izamal", hora.hoy_de(now, None) - timedelta(days=7))
+                # The demo trips start on an old route that moves to the long one on first read: drop the one-day notice of that move.
+                table = AvisoOculto.__tablename__
+                db.execute(text(f"CREATE TRIGGER no_move_notice AFTER INSERT ON {table} WHEN NEW.aviso_id LIKE 'mv:%' "
+                                f"BEGIN DELETE FROM {table} WHERE usuario_id = NEW.usuario_id AND aviso_id = NEW.aviso_id; END"))
+                db.commit()
             uvicorn.run(app, host="127.0.0.1", port=PORT)
         finally:
             engine.dispose()

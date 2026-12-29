@@ -3,6 +3,7 @@
 # take `simctl io screenshot`. Used when the accessibility tree of the web view is not exposed (iOS 18.1 simulator) so the
 # fastlane anchors cannot be matched. Needs the app installed and signed in against the disposable server on :8001
 # (run PolishChecks/testSetupSignIn once), a booted simulator and AHI_UDID. Output: <out>/<locale>/iPhone 16 Pro Max-<name>.png
+# AHI_QUIET=0 takes only the trip screens and AHI_QUIET=1 only the «quiet» ones (after closing the prize cards); unset = all.
 # Usage: AHI_UDID=<udid> capture_simctl.sh <out dir>
 set -e
 OUT="$1"; UDID="$AHI_UDID"; APP=com.ahilallevas.app
@@ -12,10 +13,16 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMo
   --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 for pair in es-MX:es_MX en-US:en_US; do
   loc="${pair%%:*}"; lc="${pair##*:}"; mkdir -p "$OUT/$loc"
+  # Warm-up: the first page after a language change still shows the tabs in the previous one.
+  xcrun simctl terminate "$UDID" "$APP" 2>/dev/null || true
+  xcrun simctl launch "$UDID" "$APP" -AHI_BASE_URL http://localhost:8001 -AppleLanguages "($loc)" -AppleLocale "$lc" > /dev/null
+  sleep 8
   python3 - "$HERE/screens.json" <<'PY' | while IFS='	' read -r name path; do
-import json, sys
+import json, os, sys
+only = os.environ.get("AHI_QUIET", "")
 for s in json.load(open(sys.argv[1])):
-    print(s["name"] + "\t" + s["path"])
+    if only in ("", str(int(bool(s.get("quiet"))))):
+        print(s["name"] + "\t" + s["path"])
 PY
     xcrun simctl terminate "$UDID" "$APP" 2>/dev/null || true
     xcrun simctl launch "$UDID" "$APP" -AHI_BASE_URL http://localhost:8001 -AHI_START_PATH "$path" \
