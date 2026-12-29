@@ -45,11 +45,13 @@ final class ReviewWalk: XCTestCase {
         if noWatch.waitForExistence(timeout: 8) { note("watch-offer", app); noWatch.tap() }
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 20))
-        Thread.sleep(forTimeInterval: 6)
-        note("first-web-screen", app)
-
+        let shown = Date()
         let chats = web.links.matching(NSPredicate(format: "label BEGINSWITH 'Chats'")).firstMatch
-        XCTAssertTrue(chats.waitForExistence(timeout: 10), "no Chats tab")
+        let drawn = chats.waitForExistence(timeout: 60)   // a simulator that was just created draws the first page slowly
+        print("FIRST PAGE after \(Date().timeIntervalSince(shown)) s")
+        note("first-web-screen", app)
+        XCTAssertTrue(drawn, "no Chats tab")
+        Thread.sleep(forTimeInterval: 3)
         chats.tap()
         Thread.sleep(forTimeInterval: 3)
         note("chats", app)
