@@ -21,7 +21,7 @@ from .modelos import BoletoApple, Usuario, ahora
 AUTHORIZE = "https://appleid.apple.com/auth/authorize"
 COOKIE = "apple_estado"
 PATH = "/entrar/apple"
-SECONDS = 600
+SECONDS = 1800   # same as `app_nativa.NONCE_SEGUNDOS`
 TICKET_MINUTES = 2
 
 router = APIRouter()

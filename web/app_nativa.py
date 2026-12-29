@@ -21,7 +21,7 @@ router = APIRouter()
 
 MARCA_UA = "AhiLaLlevasApp/"
 COOKIE_APP = "ahi_app"   # "android/<version>" or "ios/<version>": the Android WebView sends its default UA from the service worker
-NONCE_SEGUNDOS = 600
+NONCE_SEGUNDOS = 1800   # people leave the sheet for a password or a code and come back
 MAX_NONCES = 5000
 _candado = threading.Lock()
 _nonces: dict[str, float] = {}   # nonce -> expira (monotónico); una sola instancia, así que la memoria basta
@@ -46,10 +46,15 @@ def _nuevo_nonce() -> str:
     return n
 
 
-def _gastar_nonce(n: str) -> bool:
+def _gastar_nonce(request: Request, n: str) -> bool:
     with _candado:
         vence = _nonces.pop(n, None)
-    return vence is not None and vence >= time.monotonic()
+    if vence is None:
+        return False
+    if vence < time.monotonic():
+        sign_in_failures.expired(request)
+        return False
+    return True
 
 
 def _json(request: Request) -> dict:
@@ -189,7 +194,7 @@ def entrar_google(request: Request, db=Depends(get_db)):
     d = _json(request)
     token, n = str(d.get("id_token", "")), str(d.get("nonce", ""))
     settings = request.app.state.settings
-    if not token or not settings.google_client_id or not _gastar_nonce(n):
+    if not token or not settings.google_client_id or not _gastar_nonce(request, n):
         return _error()
     try:
         claims = google.verificar_id_token(token, settings, google.jwks(request.app), n)
@@ -213,7 +218,7 @@ def entrar_apple(request: Request, db=Depends(get_db)):
         return _error(429)
     d = _json(request)
     token, n = str(d.get("identity_token", "")), str(d.get("nonce", ""))
-    if not token or not _gastar_nonce(n):
+    if not token or not _gastar_nonce(request, n):
         return _error()
     try:
         claims = apple.verify_identity_token(token, apple.jwks(request.app), n)

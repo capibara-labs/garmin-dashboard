@@ -1,6 +1,6 @@
 """What a sign-in failure means, in plain Spanish, for the e-mail Pedro gets (`web/sign_in_failures.py` logs it, a log alert mails it).
 
-- `note` / `trail`: the last sign-in steps from the same connection, in memory only (one server copy) and for 15 minutes.
+- `note` / `trail`: the last sign-in steps from the same connection, in memory only (one server copy) and for 45 minutes.
 - `where`: the code lines an exception went through. Never its message: only the ones written in our own code get through.
 - `story`: the four texts of the e-mail (title, what, next, trail) plus `where`.
 Nothing here holds e-mails, tokens, names or addresses; the texts are ours and every variable part is a closed word or a number.
@@ -12,14 +12,16 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-KEEP_SECONDS = 15 * 60
+KEEP_SECONDS = 45 * 60   # longer than a sign-in may take (`app_nativa.NONCE_SEGUNDOS`)
 MAX_STEPS = 8
+EXPIRED_REPORT_SECONDS = 60   # the app reports the refusal right after getting it
 MAX_SENDERS = 2000
 MAX_FRAMES = 6
 ZONE = ZoneInfo("America/Mexico_City")   # the reader's clock
 STEPS = {
     "asked": "tocó entrar con Apple o Google",
     "failed": "falló",
+    "expired": "terminó, pero el intento ya había caducado",
     "cancelled": "se cerró la ventana sin terminar",
     "signed_in": "entró bien",
     "first_time": "Apple o Google sí respondió; le preguntamos si es su primera vez",
@@ -58,8 +60,15 @@ def failures_before(sender: str, clock=time.time) -> int:
         for at, step in reversed(_steps.get(sender, ())):
             if step in ("signed_in", "first_time") or at <= clock() - KEEP_SECONDS:
                 break
-            count += step in ("failed", "cancelled")
+            count += step in ("failed", "cancelled", "expired")
     return count
+
+
+def just_expired(sender: str, clock=time.time) -> bool:
+    """Was this sender's last step, moments ago, a try that came back too late?"""
+    with _lock:
+        steps = _steps.get(sender)
+        return bool(steps) and steps[-1][1] == "expired" and steps[-1][0] > clock() - EXPIRED_REPORT_SECONDS
 
 
 def trail(sender: str, clock=time.time) -> str:
@@ -111,8 +120,10 @@ def _meaning(f: dict, error: BaseException | None) -> tuple[str, str, str]:
         "timeout": ("tardó demasiado", "La app esperó y nuestro servidor no contestó a tiempo.", "Revisa si el servidor estaba lento o arrancando a esa hora."),
         "server": ("nuestro servidor contestó con error", "La app llegó a nuestro servidor y recibió un error.",
                    "Busca el error 500 de esa misma hora en los registros."),
-        "invalid": ("nuestro servidor no aceptó la entrada", f"{method} sí respondió, pero nuestro servidor no aceptó la entrada. También pasa si la "
-                    "persona tardó tanto que el intento caducó.", "Si hay otro renglón «servidor» de la misma hora, ahí viene la causa exacta."),
+        "invalid": ("nuestro servidor no aceptó la entrada", f"{method} sí respondió, pero nuestro servidor no aceptó la entrada.",
+                    "Si hay otro renglón «servidor» de la misma hora, ahí viene la causa exacta."),
+        "expired": ("el intento caducó", f"La persona terminó con {method} después del límite. No es una falla: al volver a tocar el botón entra.",
+                    "Nada."),
         "no_token": (f"{method} respondió sin su comprobante", f"{method} dijo que sí, pero no mandó el comprobante (token) que necesitamos.",
                      f"Si se repite, revisa la configuración de {method}."),
         "no_presenter": ("la app no pudo abrir la ventana", f"La app no tenía dónde mostrar la ventana de {method}.", "Es un error de la app: hay que arreglarlo."),

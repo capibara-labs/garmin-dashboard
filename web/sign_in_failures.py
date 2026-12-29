@@ -23,8 +23,8 @@ _APP_UA = re.compile(r"AhiLaLlevasApp/([0-9.]{1,11})(?: \((android|ios)\))?")
 
 def severity(motivo: str, intento, plataforma: str = "") -> str:
     """Closing the sheet is the person's choice: never an e-mail, however many times. Only Android's second one in a row is, because
-    Android also says «cancelled» when Google refuses the app. Offline and over the limit are expected; everything else is mailed."""
-    if motivo in ("offline", "limit") or (motivo == "cancelled" and (plataforma != "android" or intento == 1)):
+    Android also says «cancelled» when Google refuses the app. Offline, over the limit and coming back too late are expected; everything else is mailed."""
+    if motivo in ("offline", "limit", "expired") or (motivo == "cancelled" and (plataforma != "android" or intento == 1)):
         return "WARNING"
     return "ERROR"
 
@@ -37,7 +37,10 @@ def report(request: Request, fields: dict, error: BaseException | None = None) -
         if not {"plataforma", "metodo", "etapa", "motivo"} <= clean.keys() or not dentro_del_tope("f:" + auth.ip_de(request)):
             return
         sender = auth.ip_de(request)
-        sign_in_story.note(sender, "cancelled" if clean["motivo"] == "cancelled" else "failed")
+        if clean["etapa"] == "servidor" and clean["motivo"] == "invalid" and sign_in_story.just_expired(sender):
+            clean["motivo"] = "expired"   # the app only knows we said no; `expired` already noted the step
+        else:
+            sign_in_story.note(sender, "cancelled" if clean["motivo"] == "cancelled" else "failed")
         registro.renglon(severity(clean["motivo"], clean.get("intento"), clean["plataforma"]), "entrada: a sign-in failed", None, clean,
                          {"event_name": "entrada"}, sign_in_story.story(clean, sender, error))
     except Exception:   # noqa: BLE001  logging never breaks a sign-in
@@ -53,6 +56,14 @@ def step(request: Request, name: str) -> None:
         if failures:
             registro.renglon("INFO", "entrada: it worked after failing", None, None, {"event_name": "entrada_despues"},
                              {"failures": failures, "trail": sign_in_story.trail(sender)})
+    except Exception:   # noqa: BLE001  logging never breaks a sign-in
+        pass
+
+
+def expired(request: Request) -> None:
+    """The person finished with Apple or Google after the limit. Only noted: the app's own report of it gets logged. Never raises."""
+    try:
+        sign_in_story.note(auth.ip_de(request), "expired")
     except Exception:   # noqa: BLE001  logging never breaks a sign-in
         pass
 

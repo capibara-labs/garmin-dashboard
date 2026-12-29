@@ -21,7 +21,7 @@ TOKEN = "https://oauth2.googleapis.com/token"
 CERTS = "https://www.googleapis.com/oauth2/v3/certs"
 EMISORES = ("https://accounts.google.com", "accounts.google.com")
 COOKIE = "google_estado"
-SEGUNDOS = 600
+SEGUNDOS = 1800   # same as `app_nativa.NONCE_SEGUNDOS`
 JWKS_SEGUNDOS = 3600
 
 

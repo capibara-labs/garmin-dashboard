@@ -10,7 +10,7 @@ from tests.test_web_apple import post as post_apple
 from tests.test_web_apple import sign
 from tests.test_web_app_nativa import firmar
 from tests.test_web_google import activar, empezar, vuelta
-from web import errores_js, sign_in_failures, sign_in_story
+from web import app_nativa, errores_js, sign_in_failures, sign_in_story
 
 GOOD = {"plataforma": "android", "metodo": "google", "paso": "proveedor", "causa": "GetCredentialCancellationException",
         "codigo": 16, "intento": 2, "app": "1.2.3"}
@@ -205,8 +205,8 @@ def test_a_proven_identity_without_a_usable_account_is_reported(web_ctx, capsys,
 
 def test_every_known_reason_has_its_own_words_and_an_unknown_one_says_so():
     texts = {_report(motivo=m, codigo=1000)["what"] for m in
-             ("cancelled", "unknown", "timeout", "server", "invalid", "no_token", "no_presenter", "no_account", "NoCredentialException")}
-    assert len(texts) == 9
+             ("cancelled", "unknown", "timeout", "server", "invalid", "expired", "no_token", "no_presenter", "no_account", "NoCredentialException")}
+    assert len(texts) == 10
     odd = _report(plataforma="android", metodo="google", motivo="SomethingNew", codigo=7)
     assert "SomethingNew (código 7)" in odd["title"] and "Claude" in odd["next"]
     assert "Android también" in _report(plataforma="android", metodo="google")["what"]
@@ -226,3 +226,31 @@ def test_the_alert_reads_fields_that_exist():
     doc = policy["documentation"]
     assert set(re.findall(r"extracted_label\.(\w+)", doc["content"] + doc["subject"])) == set(labels)
     assert {v.removeprefix("EXTRACT(jsonPayload.report.").rstrip(")") for v in labels.values()} == set(_report())
+
+
+def _late_apple(ctx, c, minutes):
+    """Ask for a nonce, stay `minutes` in Apple's sheet and come back; when refused, the app reports it as `invalid`."""
+    nonce = c.get("/api/app/nonce", headers=UA).json()["nonce"]
+    app_nativa._nonces[nonce] -= minutes * 60
+    r = post_apple(ctx, c, sign(nonce), nonce)
+    if r.status_code == 400:
+        _send(c, {"plataforma": "ios", "metodo": "apple", "paso": "servidor", "causa": "invalid", "intento": 1, "app": "1.1.0"})
+    return r.status_code
+
+
+def test_coming_back_within_half_an_hour_still_signs_in(web_ctx, capsys):
+    assert _late_apple(web_ctx, web_ctx.cliente(), 29) == 200
+    assert _lines(capsys) == []
+
+
+def test_coming_back_too_late_is_never_mailed(web_ctx, capsys):
+    assert _late_apple(web_ctx, web_ctx.cliente(), 31) == 400
+    (n,) = _lines(capsys)
+    assert (n["severity"], n["tubo"]["motivo"]) == ("WARNING", "expired")
+    assert "caducado" in n["report"]["trail"]
+
+
+def test_any_other_refusal_is_still_mailed(web_ctx, capsys):
+    _send(web_ctx.cliente(), {"plataforma": "ios", "metodo": "apple", "paso": "servidor", "causa": "invalid", "intento": 1, "app": "1.1.0"})
+    (n,) = _lines(capsys)
+    assert (n["severity"], n["tubo"]["motivo"]) == ("ERROR", "invalid")
