@@ -594,9 +594,10 @@ class ConnectActivity : ComponentActivity() {
             CheckStep.CONNECTED -> stringResource(if (ok) R.string.prueba_connected_ok else R.string.prueba_connected_missing)
             CheckStep.WATCH -> {
                 val v = r.verdict
-                if (r.lastApp != null && r.lastDate != null) {
+                if (r.lastWithoutDistance) stringResource(R.string.prueba_watch_nodistance)
+                else if (r.lastApp != null && r.lastDate != null) {
                     val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(r.lastDate.atZone(ZoneId.systemDefault()))
-                    stringResource(if (r.lastWithoutDistance) R.string.prueba_watch_nodistance else R.string.prueba_watch_ok, appNames(listOf(r.lastApp)), date)
+                    stringResource(R.string.prueba_watch_ok, appNames(listOf(r.lastApp)), date)
                 } else if (v is WatchVerdict.OtherApps) stringResource(R.string.reloj_otherapps_settings, appNames(v.apps))
                 else stringResource(R.string.prueba_watch_missing)
             }

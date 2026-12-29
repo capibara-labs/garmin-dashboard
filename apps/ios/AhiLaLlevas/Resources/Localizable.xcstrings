@@ -3477,13 +3477,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The latest (%1$@, %2$@) has no distance, so it does not count. Allow “Distance” for your watch’s app in Apple Health."
+            "value" : "The latest has no distance, so it does not count. In Apple Health, allow “Distance” for your watch’s app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El último (%1$@, %2$@) llegó sin distancia y no cuenta. Permite «Distancia» a la app de tu reloj en Apple Salud."
+            "value" : "El último llegó sin distancia, así que no cuenta. En Apple Salud, permite «Distancia» a la app de tu reloj."
           }
         }
       }

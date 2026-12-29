@@ -262,5 +262,5 @@
     <string name="prueba_arrived">Your workouts reach your account</string>
     <string name="prueba_arrived_ok">They already arrived from %1$s</string>
     <string name="prueba_arrived_waiting">None yet. Only the ones you save after connecting arrive, within a few minutes.</string>
-    <string name="prueba_watch_nodistance">The latest (%1$s, %2$s) has no distance, so it does not count. Allow “Distance” for your watch’s app in Health Connect.</string>
+    <string name="prueba_watch_nodistance">The latest has no distance, so it does not count. In Health Connect, allow “Distance” for your watch’s app.</string>
 </resources>

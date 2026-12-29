@@ -381,8 +381,9 @@ struct ConnectView: View {
         switch step {
         case .connected: return tr(mark == .ok ? "check.connected.ok" : "check.connected.missing")
         case .watch:
+            if result.lastWithoutDistance { return tr("check.watch.nodistance") }
             if let app = result.lastApp, let date = result.lastDate {
-                return String(format: tr(result.lastWithoutDistance ? "check.watch.nodistance" : "check.watch.ok"), names([app]), date.formatted(date: .abbreviated, time: .shortened))
+                return String(format: tr("check.watch.ok"), names([app]), date.formatted(date: .abbreviated, time: .shortened))
             }
             if case .otherApps(let apps) = result.verdict { return String(format: tr("watch.otherapps.settings"), names(apps)) }
             return tr("check.watch.missing")

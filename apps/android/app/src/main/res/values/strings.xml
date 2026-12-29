@@ -263,5 +263,5 @@
     <string name="prueba_arrived">Tus entrenos llegan a tu cuenta</string>
     <string name="prueba_arrived_ok">Ya llegaron de %1$s</string>
     <string name="prueba_arrived_waiting">Todavía ninguno. Solo llegan los que guardes después de conectar, en unos minutos.</string>
-    <string name="prueba_watch_nodistance">El último (%1$s, %2$s) llegó sin distancia y no cuenta. Permite «Distancia» a la app de tu reloj en Health Connect.</string>
+    <string name="prueba_watch_nodistance">El último llegó sin distancia, así que no cuenta. En Health Connect, permite «Distancia» a la app de tu reloj.</string>
 </resources>
