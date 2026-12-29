@@ -133,7 +133,10 @@ Sign in: on the sign-in screen choose "Continue with email", enter revisor@revis
 GPS: tap "Salir"/"Go out" to record a walk or run; location is used only during an outing, with the Live Activity / blue indicator visible.
 Apple Health: optional, read-only (workouts and heart rate); the app offers to connect it when you choose your watch or phone as the data source.
 Account deletion: available inside the app from the menu (Settings), and at https://ahilallevas.com/borrar-cuenta.
-User-generated content: report and block are in every chat message and profile; reports reach the admin, who acts within 24 hours.
+Sign in with Apple: name and email come only from Apple; the app never asks for them afterwards. A new account only accepts the privacy notice.
+User-generated content: the terms (zero tolerance) must be accepted on the first screen, before any sign-in. Offensive text is filtered before it is posted. To report or block: open the group chat, touch and hold another person's message, then "Reportar"/"Report" or "Bloquear"/"Block"; also in a person's profile, "..." menu. Blocking hides that person at once and notifies us. We review reports within 24 hours, remove the content and suspend the offending account.
+Widgets: the app has no Home Screen or Lock Screen widgets to add. The WidgetKit extension only provides a Live Activity: it appears by itself on the Lock Screen and in the Dynamic Island when an outing starts, and goes away when it ends.
+Screen recording (physical iPhone): <LINK OR ATTACHMENT>
 ```
 - Contacto: tu nombre, teléfono y correo.
 
@@ -146,3 +149,33 @@ User-generated content: report and block are in every chat message and profile; 
 4. En la versión, elige el build y «Lanzar manualmente» (así tú decides cuándo sale tras la aprobación).
 5. Cuando Apple la apruebe y la lances, si quieres obligar a los de TestFlight/versiones viejas a actualizar, dile a Claude
    «iOS obligatoria» (corre `scripts/version_app.py` y despliega la web).
+
+## 6. Rechazo del 2026-12-29 (1.0, build 8) y respuesta
+
+La respuesta se manda en App Store Connect **solo con el visto bueno de Pedro**, con el video adjunto y la versión nueva (1.1.0,
+build 24 o posterior) ya elegida. No uses «Remove All» en Media Manager: también borra el video de la tienda.
+
+```
+Hello,
+
+Thank you for the review. We have submitted a new build, 1.1.0 (24), that addresses each point.
+
+Guideline 4 - Sign in with Apple
+The app no longer asks for a name or an email address after Sign in with Apple. It uses the name and email provided by the Authentication Services framework. If no name is provided, the person simply appears with a username. The only step left for a new account is accepting our privacy notice.
+
+Guideline 1.2 - User-generated content
+- Terms: the first screen requires accepting the terms of use, which state zero tolerance for objectionable content and abusive users, before registering or signing in by any method.
+- Filter: messages, comments, names, usernames, profile taglines and group names with hate speech, threats or explicit sexual content are rejected before they are posted.
+- Report: touch and hold a chat message and choose "Report"; people can also be reported from their profile, and comments from the comment itself.
+- Block: touch and hold a chat message and choose "Block", or use the person's profile. Their content disappears at once from the user's view, and we are notified together with the message it came from.
+- Action: we review reports within 24 hours, remove the objectionable content and suspend the account that posted it.
+The attached screen recording, captured on a physical iPhone, shows the terms before signing in, reporting content and blocking a user.
+
+Guideline 2.1 - Widgets
+1. The app does not include any widgets that can be added to the Home Screen or Lock Screen.
+2. The WidgetKit extension in the app only provides a Live Activity. To see it: sign in, tap "Salir" ("Go out"), start an outing and lock the device. It appears by itself on the Lock Screen and in the Dynamic Island, and it ends with the outing.
+This is also stated in the Review Notes.
+
+Best regards,
+Ahí la Llevas
+```
