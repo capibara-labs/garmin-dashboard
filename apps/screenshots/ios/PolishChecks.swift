@@ -44,6 +44,8 @@ final class PolishChecks: XCTestCase {
         let app = launch()
         if app.buttons["entry.email"].waitForExistence(timeout: 8) {
             try signIn(app)
+            let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
+            if alert.waitForExistence(timeout: 6) { alert.tap() }   // it would swallow the next tap
             let noWatch = app.buttons["connect.no"]
             if noWatch.waitForExistence(timeout: 10) { noWatch.tap() }
         }
@@ -119,7 +121,10 @@ final class PolishChecks: XCTestCase {
     /// «Test my connection», link by link: not connected, connected without workouts, and a walk saved by a stand-in watch app
     /// (apps/screenshots/fake_watch, installed in the simulator before this test).
     @MainActor func testConnectionTestGoesLinkByLink() throws {
-        try signInIfNeeded()
+        let first = try freshSignIn()
+        XCTAssertTrue(first.buttons["connect.no"].waitForExistence(timeout: 15))
+        first.buttons["connect.no"].tap()
+        first.terminate()
         let app = launch(path: "/ajustes/inicio")
         let row = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'diagnosis'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20))
@@ -144,6 +149,22 @@ final class PolishChecks: XCTestCase {
         attach("check-4-below")
     }
 
+    /// Signs out whatever session the simulator kept, signs in and answers the system alert.
+    @MainActor private func freshSignIn() throws -> XCUIApplication {
+        let out = launch(path: "/salir")
+        if out.buttons["connect.no"].waitForExistence(timeout: 3) { out.buttons["connect.no"].tap() }   // a session kept from another install
+        let leave = out.webViews.buttons.matching(NSPredicate(format: "label == 'Sign out'")).firstMatch
+        if leave.waitForExistence(timeout: 10) { Thread.sleep(forTimeInterval: 1); leave.tap() }
+        if !out.buttons["entry.email"].waitForExistence(timeout: 8), leave.exists { leave.tap() }   // a tap while it was still loading is lost
+        XCTAssertTrue(out.buttons["entry.email"].waitForExistence(timeout: 20))
+        out.terminate()
+        let app = launch()
+        try signIn(app)
+        let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
+        if deny.waitForExistence(timeout: 6) { deny.tap() }
+        return app
+    }
+
     private func demo(_ path: String) throws {
         let answer = try String(contentsOf: XCTUnwrap(URL(string: base + path)), encoding: .utf8)
         XCTAssertTrue(answer.contains("ok"), answer)
@@ -153,16 +174,7 @@ final class PolishChecks: XCTestCase {
     /// dialog disconnects the old way.
     @MainActor func testOldWayPersonConnectsTheWatchAndLeavesGitHub() throws {
         try demo("/_demo/old-way")
-        let out = launch(path: "/salir")
-        let leave = out.webViews.buttons.matching(NSPredicate(format: "label == 'Sign out'")).firstMatch
-        if leave.waitForExistence(timeout: 10) { Thread.sleep(forTimeInterval: 1); leave.tap() }
-        if !out.buttons["entry.email"].waitForExistence(timeout: 8), leave.exists { leave.tap() }   // a tap while it was still loading is lost
-        XCTAssertTrue(out.buttons["entry.email"].waitForExistence(timeout: 20))
-        out.terminate()
-        var app = launch()
-        try signIn(app)
-        let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
-        if deny.waitForExistence(timeout: 6) { deny.tap() }
+        var app = try freshSignIn()
         XCTAssertTrue(app.buttons["connect.yes"].waitForExistence(timeout: 15), "no watch offer after signing in")
         app.buttons["connect.yes"].tap()
         XCTAssertTrue(app.buttons["watch.garmin"].waitForExistence(timeout: 5))
