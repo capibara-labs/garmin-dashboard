@@ -29,7 +29,8 @@ def _seed(web_ctx):
         db.add(ConexionFuente(usuario_id=beto, key_hash="k", last_used_at=now - timedelta(days=30)))
         db.add(ActividadManual(usuario_id=beto, fecha=DAY - timedelta(days=30), tipo="caminar", duracion_s=900, origen="hc",
                                source_id="b", creada=now - timedelta(days=30)))
-        db.add(Subida(usuario_id=carla, motor="x", fecha=now - timedelta(days=1)))
+        db.add(Subida(usuario_id=carla, motor="x", fecha=now - timedelta(hours=8)))
+        db.add(Subida(usuario_id=beto, motor="x", fecha=now - timedelta(hours=25)))   # silent for a day: no longer on GitHub
         db.add(DatoGarmin(usuario_id=carla, tipo="actividad", clave="9", contenido={
             "startTimeLocal": "2026-11-20 07:00:00", "activityType": {"typeKey": "running"}, "activityName": "nombre-privado"}))
         db.add(DatoGarmin(usuario_id=carla, tipo="sueno", clave="2026-11-19", contenido={"sleepTimeSeconds": 20000}))

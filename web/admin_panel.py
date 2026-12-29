@@ -17,7 +17,7 @@ from .modelos import (ActividadManual, ConexionFuente, DatoGarmin, Dispositivo, 
                       Usuario)
 from .sources import store
 from .sources.standard import SOURCES
-from .tubo import USE_DAYS
+from .tube_farewell import ALIVE_WINDOW
 
 router = APIRouter()
 CHART_DAYS = 90
@@ -91,7 +91,7 @@ def people(db: Session, now: datetime, only: int | None = None) -> list[dict]:
         stamps += [connection.get(uid), diagnostic.creado if diagnostic else None]
         phone_last = max((s for s in stamps if s), default=None)
         last_tube = tube_upload.get(uid)
-        tube = bool(last_tube and last_tube >= now - timedelta(days=USE_DAYS))
+        tube = bool(last_tube and last_tube >= now - ALIVE_WINDOW)
         manual_only = not sources and not last_tube and any(origin not in SOURCES for origin, _, _ in acts)
         days = [_day(d) for _, d, _ in acts] + [_day(garmin_workout.get(uid))]
         sleep_days = [_day(d) for _, d, _, _ in slept] + [_day(garmin_night.get(uid))]

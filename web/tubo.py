@@ -124,22 +124,22 @@ def ultima_subida(db: Session, usuario_id: int):
                      .order_by(Subida.fecha.desc()).limit(1))
 
 
-USE_DAYS = 14   # a tube counts as «in use» when it uploaded in this window
+PHONE_DAYS = 14   # a phone may go days without anything new to send, unlike the tube (tube_farewell.ALIVE_WINDOW)
 
 
 def usage(db: Session, now: datetime) -> dict:
     """How many people still depend on the tube (counts only): the signal to delete it is `using` == 0. Test, deleted and merged accounts do not count."""
     if now.tzinfo is not None:
         now = now.astimezone(timezone.utc).replace(tzinfo=None)   # the tables keep naive UTC
-    since = now - timedelta(days=USE_DAYS)
+    since = now - timedelta(days=PHONE_DAYS)
     linked = {u.id for u in db.scalars(select(Usuario).where(Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None), Usuario.repo_id.is_not(None)))
               if not u.correo.lower().partition("@")[2].endswith(".test")}
     last = {u: f for u, f in db.execute(select(Subida.usuario_id, func.max(Subida.fecha)).where(Subida.ok.is_(True)).group_by(Subida.usuario_id)) if u in linked}
-    using = {u for u, f in last.items() if f >= since}
+    using = {u for u, f in last.items() if f >= now - tube_farewell.ALIVE_WINDOW}
     phone = set(db.scalars(select(ConexionFuente.usuario_id).where(ConexionFuente.revoked_at.is_(None), ConexionFuente.last_used_at >= since)))
     phone |= set(db.scalars(select(ActividadManual.usuario_id).where(ActividadManual.origen.in_(SOURCES), ActividadManual.creada >= since)))
     opens = set(db.scalars(select(UsoDiario.usuario_id).where(UsoDiario.evento == "abrir", UsoDiario.dia >= since.date())))
-    return {"days": USE_DAYS, "linked": len(linked), "using": len(using), "with_phone": len(using & phone),
+    return {"linked": len(linked), "using": len(using), "with_phone": len(using & phone),
             "only_tube": len(using - phone), "only_tube_opens": len((using - phone) & opens),
             "still_running": tube_farewell.count_still_running(db, now)}
 
@@ -147,7 +147,7 @@ def usage(db: Session, now: datetime) -> dict:
 def report(db: Session, now: datetime) -> str:
     """The same counts as text, for `web.cli tubo-reporte`."""
     r = usage(db, now)
-    return "\n".join([f"tubo conectado: {r['linked']}", f"subieron algo en {r['days']} días: {r['using']}", f"  ya tienen también el celular: {r['with_phone']}",
+    return "\n".join([f"tubo conectado: {r['linked']}", f"subieron algo en las últimas 24 horas: {r['using']}", f"  ya tienen también el celular: {r['with_phone']}",
                       f"  dependen solo del tubo: {r['only_tube']} (abren la app: {r['only_tube_opens']})",
                       f"desconectados cuya copia sigue corriendo: {r['still_running']}",
                       "se puede borrar: " + ("sí" if r["using"] == 0 else "no")])

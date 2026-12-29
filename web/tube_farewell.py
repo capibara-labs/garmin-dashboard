@@ -16,8 +16,8 @@ from .permisos import puede_editar
 
 log = logging.getLogger("web.tube_farewell")
 
-# Their copy runs three times a day: two days of silence means it was deleted or disabled.
-ALIVE_WINDOW = timedelta(hours=48)
+# Their copy runs three times a day: one day of silence means it was deleted or disabled.
+ALIVE_WINDOW = timedelta(hours=24)
 SNOOZE = timedelta(days=3)
 DESCRIPTION = "Garmin desconectado: tus datos ya llegan por el celular"
 GUIDE_URL = "/copia-github"
@@ -179,7 +179,7 @@ def disconnect(request: Request, form=Depends(formulario), usuario=Depends(actua
 
 @router.post("/copia-github/listo")
 def deleted(request: Request, form=Depends(formulario), usuario=Depends(actual), db=Depends(get_db)):
-    """«Ya la borré»: we cannot look at their GitHub, so their word ends the reminder now instead of after two silent days. Only one's own."""
+    """«Ya la borré»: we cannot look at their GitHub, so their word ends the reminder now instead of after a silent day. Only one's own."""
     if usuario is None or not puede_editar(db, usuario, usuario.id):
         return JSONResponse({"error": "sesion"}, status_code=403)
     if usuario.tube_released_at is not None:

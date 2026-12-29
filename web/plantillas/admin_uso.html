@@ -86,7 +86,7 @@
 {% endcall %}
 
 {% call tarjeta(t("adm.uso.tubo_t")) %}
-<p><strong>{{ t("adm.uso.tubo.usan", n=tube.using, d=tube.days, c=tube.linked) }}</strong></p>
+<p><strong>{{ t("adm.uso.tubo.usan", n=tube.using, c=tube.linked) }}</strong></p>
 <p>{{ t("adm.uso.tubo.celular", n=tube.with_phone) }}</p>
 <p>{{ t("adm.uso.tubo.solo", n=tube.only_tube, a=tube.only_tube_opens) }}</p>
 <p>{{ t("adm.uso.tubo.siguen", n=tube.still_running) }}</p>

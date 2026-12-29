@@ -74,7 +74,7 @@
 {% call tarjeta(t("adm.panel.health_t")) %}
 {% set h = r.health %}
 <dl class="panel-pairs">
-  <dt>{{ t("adm.panel.h.tube_using", d=h.tube.days) }}</dt><dd>{{ h.tube.using }}</dd>
+  <dt>{{ t("adm.panel.h.tube_using") }}</dt><dd>{{ h.tube.using }}</dd>
   <dt>{{ t("adm.panel.h.still_running") }}</dt><dd data-health="still_running">{{ h.tube.still_running }}</dd>
   <dt>{{ t("adm.panel.h.uploads", p=h.failed_upload_people) }}</dt><dd data-health="failed_uploads">{{ h.failed_uploads }}</dd>
   {% for code, n in h.failed_syncs %}<dt>{{ t("adm.panel.h.sync", code=code) }}</dt><dd>{{ n }}</dd>{% endfor %}

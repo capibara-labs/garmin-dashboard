@@ -22,13 +22,13 @@ def person(ctx, email, *, days_ago=None, linked=True):
 
 def seed(ctx):
     person(ctx, "solo@x.com", days_ago=1)
-    key, _ = person(ctx, "llave@x.com", days_ago=2)
-    run, _ = person(ctx, "corre@x.com", days_ago=3)
-    person(ctx, "viejo@x.com", days_ago=40)               # connected but idle
+    key, _ = person(ctx, "llave@x.com", days_ago=0.5)
+    run, _ = person(ctx, "corre@x.com", days_ago=0.9)
+    person(ctx, "viejo@x.com", days_ago=1.1)              # connected, but silent for more than a day
     person(ctx, "suelto@x.com", days_ago=1, linked=False)   # already disconnected
     person(ctx, "robot@x.test", days_ago=1)
     with ctx.sesiones() as db:
-        db.add(ConexionFuente(usuario_id=key, key_hash="k" * 64, last_used_at=NOW))
+        db.add(ConexionFuente(usuario_id=key, key_hash="k" * 64, last_used_at=NOW - timedelta(days=5)))   # a quiet phone is still a phone
         db.add(ActividadManual(usuario_id=run, fecha=HOY.date(), tipo="correr", duracion_s=60, origen="apple", source_id="a", creada=NOW))
         db.add(UsoDiario(usuario_id=run, dia=HOY.date(), evento="abrir", veces=1))
         db.commit()
@@ -38,7 +38,7 @@ def test_counts(web_ctx):
     seed(web_ctx)
     with web_ctx.sesiones() as db:
         r = tubo.usage(db, HOY)
-    assert r == {"days": 14, "linked": 4, "using": 3, "with_phone": 2, "only_tube": 1, "only_tube_opens": 0, "still_running": 0}
+    assert r == {"linked": 4, "using": 3, "with_phone": 2, "only_tube": 1, "only_tube_opens": 0, "still_running": 0}
 
 
 def test_cli_prints_only_counts(web_ctx, capsys):

@@ -129,26 +129,26 @@ def test_old_repo_is_still_rejected_and_stores_nothing(ctx):
 def test_attempts_keep_the_reminder_and_silence_clears_it(ctx):
     uid, cl, key = connected(ctx)
     phone(cl, key)
-    clock(ctx, hours=40)
+    clock(ctx, hours=20)
     assert knock(ctx, repository_id="999").status_code == 403    # a random repo stamps nobody
     assert row(ctx, uid).tube_retry_at is None
     assert knock(ctx).status_code == 403
-    assert row(ctx, uid).tube_retry_at == NOW + timedelta(hours=40)
-    clock(ctx, hours=80)                                         # 40 h after the last attempt
+    assert row(ctx, uid).tube_retry_at == NOW + timedelta(hours=20)
+    clock(ctx, hours=40)                                         # 20 h after the last attempt
     assert reminder(cl)["texto"].startswith("Tu copia de GitHub sigue corriendo")
     with ctx.sesiones() as db:
         assert tubo.usage(db, ctx.app.state.reloj())["still_running"] == 1
         assert "sigue corriendo: 1" in tubo.report(db, ctx.app.state.reloj())
-    clock(ctx, hours=89)
+    clock(ctx, hours=45)
     assert reminder(cl) is None and row(ctx, uid) is None
 
 
-def test_never_seen_copy_is_forgotten_after_two_days(ctx):
+def test_never_seen_copy_is_forgotten_after_one_day(ctx):
     uid, cl, key = connected(ctx)
     phone(cl, key)
-    clock(ctx, hours=47)
+    clock(ctx, hours=23)
     assert reminder(cl)
-    clock(ctx, hours=49)
+    clock(ctx, hours=25)
     assert reminder(cl) is None and row(ctx, uid) is None
 
 
@@ -159,7 +159,7 @@ def test_not_now_hides_it_for_three_days(ctx):
     assert cl.post("/avisos/copia-github/luego", data={"csrf": "bad"}).status_code == 403
     assert cl.post("/avisos/copia-github/luego", data={"csrf": csrf}).status_code == 200
     assert reminder(cl) is None
-    for hours in (30, 60):                                        # the copy keeps running meanwhile
+    for hours in (20, 40, 60):                                        # the copy keeps running meanwhile
         clock(ctx, hours=hours)
         knock(ctx)
         assert reminder(cl) is None
