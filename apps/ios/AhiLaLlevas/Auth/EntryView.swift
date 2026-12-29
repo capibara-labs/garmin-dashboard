@@ -245,9 +245,10 @@ struct EntryView: View {
 
     /// Fire and forget: never blocks or changes the screen.
     private func send(_ report: SignInReport?) {
-        guard let report else { return }
+        guard var report else { return }
+        report.system = UIDevice.current.systemVersion
         let api = api
-        Task { await api.reportFailure(report) }
+        Task { [report] in await api.reportFailure(report) }
     }
 
     /// A session signs in; «would create an account» opens the question page (nothing is created before the person answers).

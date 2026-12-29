@@ -62,6 +62,8 @@ CAMPOS = {   # campo -> regla; un valor que no la cumple se descarta
     "plataforma": _de("android", "ios", "web"), "metodo": _de("google", "apple", "correo"),
     "etapa": _de("nonce", "proveedor", "servidor"), "motivo": _patron(r"[A-Za-z_][A-Za-z0-9_]{0,39}", 40),
     "codigo": _entero(0, 99999), "intento": _entero(1, 20), "app": _patron(r"\d{1,3}(\.\d{1,3}){1,2}", 11),
+    "os": _patron(r"\d{1,3}(\.\d{1,3}){0,2}", 11),                      # version of the phone's system
+    "inner_domain": _patron(r"[A-Za-z][A-Za-z0-9_.]{0,79}", 80), "inner_code": _entero(-99999, 99999),   # NSError under Apple's or Google's
 }
 EVENTO = _patron(r"[a-z_]{1,30}", 30)   # `event_name` del token de GitHub Actions
 
@@ -73,8 +75,9 @@ def limpiar(crudo, permitidos=None) -> dict:
     return {k: v for k, v in crudo.items() if k in CAMPOS and (permitidos is None or k in permitidos) and CAMPOS[k](v)}
 
 
-def renglon(severity: str, mensaje: str, usuario, campos: dict | None = None, claims: dict | None = None) -> None:
-    """Escribe UN renglón JSON. `mensaje` lo pone el código (nunca texto de fuera). Nunca lanza."""
+def renglon(severity: str, mensaje: str, usuario, campos: dict | None = None, claims: dict | None = None,
+            report: dict | None = None) -> None:
+    """Escribe UN renglón JSON. `mensaje` y `report` los pone el código (nunca texto de fuera). Nunca lanza."""
     try:
         tubo = {"usuario": usuario if isinstance(usuario, int) and not isinstance(usuario, bool) else None}
         if claims:
@@ -87,7 +90,8 @@ def renglon(severity: str, mensaje: str, usuario, campos: dict | None = None, cl
             if EVENTO(evento):
                 tubo["evento"] = evento
         tubo.update(limpiar(campos))
-        print(json.dumps({"severity": severity if severity in SEVERIDADES else "INFO", "message": mensaje, "tubo": tubo},
+        extra = {"report": report} if report else {}
+        print(json.dumps({"severity": severity if severity in SEVERIDADES else "INFO", "message": mensaje, "tubo": tubo, **extra},
                          separators=(",", ":")), flush=True)
     except Exception:   # noqa: BLE001  anotar nunca tumba nada
         pass

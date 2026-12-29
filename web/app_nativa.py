@@ -98,10 +98,22 @@ def _sesion(db, u: Usuario, reglas: bool = False) -> dict | JSONResponse:
     return {"sesion": auth.crear_sesion(db, u), "nuevo": not onboarding.completo(db, u)}
 
 
+def _finish(request: Request, db, u: Usuario | None, d: dict, method: str) -> dict | JSONResponse:
+    """End of a Google or Apple sign-in whose identity is proven: the session, or a reported refusal when there is no usable account."""
+    if u is None:
+        sign_in_failures.rejected(request, method, "no_account")
+        return _error()
+    answer = _sesion(db, u, d.get("reglas") is True)
+    if isinstance(answer, dict):
+        sign_in_failures.step(request, "signed_in")
+    return answer
+
+
 @router.get("/api/app/nonce")
 def nonce(request: Request):
     if not _permite(request):
         return _error(429)
+    sign_in_failures.step(request, "asked")
     return {"nonce": _nuevo_nonce()}
 
 
@@ -182,7 +194,7 @@ def entrar_google(request: Request, db=Depends(get_db)):
     try:
         claims = google.verificar_id_token(token, settings, google.jwks(request.app), n)
     except (google.GoogleError, httpx.HTTPError) as e:
-        sign_in_failures.rejected(request, "google", type(e).__name__)
+        sign_in_failures.rejected(request, "google", type(e).__name__, error=e)
         return _error()
     sub, correo = str(claims["sub"]), auth.normalizar_correo(claims["email"])
     existente = db.scalar(select(Usuario).where(Usuario.google_sub == sub, Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None)))
@@ -190,8 +202,9 @@ def entrar_google(request: Request, db=Depends(get_db)):
     ask = d.get("nuevo_ok") is True and registro_nuevo.preguntar(correo)
     u, clave = google.usuario_de_google(db, sub, correo, existente, crear=not ask)
     if clave == google.NUEVO:
+        sign_in_failures.step(request, "first_time")
         return _nuevo_url(request, registro_nuevo.abrir(db, "google", correo, sub, desde_app=True, reglas=d.get("reglas") is True))
-    return _error() if u is None else _sesion(db, u, d.get("reglas") is True)
+    return _finish(request, db, u, d, "google")
 
 
 @router.post("/api/app/apple")
@@ -205,16 +218,17 @@ def entrar_apple(request: Request, db=Depends(get_db)):
     try:
         claims = apple.verify_identity_token(token, apple.jwks(request.app), n)
     except (apple.AppleError, httpx.HTTPError) as e:
-        sign_in_failures.rejected(request, "apple", type(e).__name__)
+        sign_in_failures.rejected(request, "apple", type(e).__name__, error=e)
         return _error()
     from . import registro_nuevo
     email = auth.normalizar_correo(str(claims.get("email", "")))
     nombre, apellido = apple.clean_name(d.get("nombre")), apple.clean_name(d.get("apellido"))
     u = apple.user_from_apple(db, claims, create=not (d.get("nuevo_ok") is True and registro_nuevo.preguntar(email)), nombre=nombre, apellido=apellido)
     if u == apple.WOULD_CREATE:
+        sign_in_failures.step(request, "first_time")
         return _nuevo_url(request, registro_nuevo.abrir(db, "apple", email, str(claims["sub"]), desde_app=True, reglas=d.get("reglas") is True,
                                                         nombre=nombre, apellido=apellido))
-    return _error() if u is None else _sesion(db, u, d.get("reglas") is True)
+    return _finish(request, db, u, d, "apple")
 
 
 # --- salidas con GPS (N4) ---

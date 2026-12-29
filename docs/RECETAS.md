@@ -104,7 +104,9 @@ Planes
 - CI: el repo es público (decidido el 2026-12-28), así que los minutos de Actions son gratis y las pruebas corren ahí, no en la Mac. `pruebas.yml` corre la suite completa en Linux repartida entre las máquinas de `matrix.parte` (`--parte i/n` de `tests/conftest.py`; cada prueba debe pasar sola): dentro de cada deploy, a mano en cualquier rama (`gh workflow run pruebas.yml --ref <rama>`) y una vez al día si cambió `main`. `web.yml` corre a la vez la revisión (`pip-audit`, `ruff check .`), esas pruebas y la imagen, y publica solo si todo pasa. Si sale el aviso «Conviene otra máquina de pruebas» seguido, agrega un número a la lista (tope: 20 trabajos a la vez en la cuenta gratis, y `web.yml` usa dos más). Los deploys se juntan por tanda.
 
 ## Fallos al iniciar sesión
-`gcloud logging read 'jsonPayload.tubo.evento="entrada"'` (app y servidor, `web/sign_in_failures.py`; `severity=ERROR` manda correo).
+`gcloud logging read 'jsonPayload.tubo.evento=~"^entrada"'` (app y servidor, `web/sign_in_failures.py`; `severity=ERROR` manda correo).
+`jsonPayload.report` trae lo mismo que el correo: qué pasó, qué hacer, los pasos previos y el lugar del código (`web/sign_in_story.py`).
+`entrada_despues` = la persona sí entró después de fallar. La alerta está en `infra/sign_in_alert.json`; se aplica con un PATCH a la API de Monitoring.
 
 ## Restaurar un respaldo de producción
 

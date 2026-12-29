@@ -7,17 +7,48 @@ public enum SignInMethod: String, Equatable { case google, apple, email = "corre
 
 public enum SignInStep: String, Equatable { case nonce, provider = "proveedor", server = "servidor" }
 
+/// The deepest error under another one, e.g. `AKAuthenticationError -7026`. Never its message.
+public struct InnerError: Equatable {
+    public let domain: String
+    public let code: Int
+
+    public init(domain: String, code: Int) {
+        self.domain = domain
+        self.code = code
+    }
+
+    public init?(under error: NSError) {
+        var deepest: NSError?
+        var next = error.userInfo[NSUnderlyingErrorKey] as? NSError
+        for _ in 0..<5 {
+            guard let found = next else { break }
+            deepest = found
+            next = found.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        guard let deepest else { return nil }
+        self.init(domain: deepest.domain, code: deepest.code)
+    }
+}
+
 /// Why Google or Apple ended without a token on the phone.
 public struct SignInProblem: Equatable {
     public static let cancelledCause = "cancelled"
 
     public let cause: String
     public let code: Int?
+    /// The error Apple or Google wrapped inside theirs: only its domain and number.
+    public var inner: InnerError?
     public var cancelled: Bool { cause == Self.cancelledCause }
 
-    public init(cause: String, code: Int? = nil) {
+    public init(cause: String, code: Int? = nil, inner: InnerError? = nil) {
         self.cause = cause
         self.code = code
+        self.inner = inner
+    }
+
+    /// The same problem with what `error` wraps, if anything.
+    public func wrapping(_ error: NSError) -> SignInProblem {
+        SignInProblem(cause: cause, code: code, inner: InnerError(under: error))
     }
 
     /// NSError code as the server accepts it: absolute value, 0..99999.
@@ -55,10 +86,14 @@ public struct SignInReport: Equatable {
     public let code: Int?
     public let attempt: Int
     public let app: String?
+    public let inner: InnerError?
+    /// Version of iOS, e.g. `27.3.1`.
+    public var system: String?
 
-    public init(method: SignInMethod, step: SignInStep, cause: String, code: Int? = nil, attempt: Int, app: String? = nil) {
+    public init(method: SignInMethod, step: SignInStep, cause: String, code: Int? = nil, attempt: Int, app: String? = nil,
+                inner: InnerError? = nil) {
         self.method = method; self.step = step; self.cause = cause
-        self.code = code; self.attempt = attempt; self.app = app
+        self.code = code; self.attempt = attempt; self.app = app; self.inner = inner
     }
 
     public var fields: [String: Any] {
@@ -66,6 +101,8 @@ public struct SignInReport: Equatable {
                                 "causa": cause, "intento": min(max(attempt, 1), 20)]
         if let code, (0...99_999).contains(code) { f["codigo"] = code }
         if let app, app.range(of: #"^[0-9]{1,3}(\.[0-9]{1,3}){1,2}$"#, options: .regularExpression) != nil { f["app"] = app }
+        if let system { f["os"] = system }
+        if let inner { f["inner_domain"] = inner.domain; f["inner_code"] = inner.code }
         return f
     }
 

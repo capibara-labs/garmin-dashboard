@@ -116,14 +116,15 @@ public struct EntryState: Equatable {
     // MARK: reports
 
     /// The report of one more failure in a row of `method`.
-    public mutating func report(_ method: SignInMethod, step: SignInStep, cause: String, code: Int? = nil, app: String?) -> SignInReport {
-        SignInReport(method: method, step: step, cause: cause, code: code, attempt: attempts.fail(method), app: app)
+    public mutating func report(_ method: SignInMethod, step: SignInStep, cause: String, code: Int? = nil, app: String?,
+                                inner: InnerError? = nil) -> SignInReport {
+        SignInReport(method: method, step: step, cause: cause, code: code, attempt: attempts.fail(method), app: app, inner: inner)
     }
 
     /// Google or Apple ended without a token: shows the message and returns what to report.
     public mutating func providerEnded(_ method: SignInMethod, _ problem: SignInProblem, app: String?) -> SignInReport {
         if method == .apple { appleEnded(cancelled: problem.cancelled) } else { googleEnded(cancelled: problem.cancelled) }
-        return report(method, step: .provider, cause: problem.cause, code: problem.code, app: app)
+        return report(method, step: .provider, cause: problem.cause, code: problem.code, app: app, inner: problem.inner)
     }
 
     /// Outcome of a Google or Apple call to our server (`step` = nonce or server): a success ends the streak.

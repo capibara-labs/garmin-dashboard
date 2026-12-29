@@ -23,6 +23,19 @@ final class SignInReportTests: XCTestCase {
         XCTAssertNil(SignInProblem.code(of: Int.min))
     }
 
+    func testTheDeepestWrappedErrorAndTheSystemTravelInTheReport() {
+        let deep = NSError(domain: "AKAuthenticationError", code: -7026)
+        let middle = NSError(domain: "Middle", code: 1, userInfo: [NSUnderlyingErrorKey: deep])
+        let outer = NSError(domain: "com.apple.AuthenticationServices.AuthorizationError", code: 1000, userInfo: [NSUnderlyingErrorKey: middle])
+        var s = EntryState.accepted(); _ = s.begin()
+        var r = s.providerEnded(.apple, SignInProblem.apple(domain: outer.domain, code: outer.code).wrapping(outer), app: "1.1.0")
+        r.system = "27.3.1"
+        XCTAssertEqual(r.fields["inner_domain"] as? String, "AKAuthenticationError")
+        XCTAssertEqual(r.fields["inner_code"] as? Int, -7026)
+        XCTAssertEqual(r.fields["os"] as? String, "27.3.1")
+        XCTAssertNil(SignInProblem(cause: "failed").wrapping(deep).inner)
+    }
+
     func testCancelledShowsItsMessageAndIsReported() {
         var s = EntryState.accepted(); _ = s.begin()
         let r = s.providerEnded(.apple, SignInProblem(cause: "cancelled", code: 1001), app: "1.1.0")

@@ -148,7 +148,7 @@ def vuelta(request: Request, state: str = "", code: str = "", error: str = "",
         canje = getattr(request.app.state, "google_canje", None) or canje_http
         claims = verificar_id_token(canje(settings, code, c["v"]), settings, jwks(request.app), c["n"])
     except (GoogleError, httpx.HTTPError, KeyError) as e:
-        sign_in_failures.rejected(request, "google", type(e).__name__, "web")
+        sign_in_failures.rejected(request, "google", type(e).__name__, "web", error=e)
         return rechazo(request, "google.verificar")
     sub, correo = str(claims["sub"]), auth.normalizar_correo(claims["email"])
     existente = db.scalar(select(Usuario).where(Usuario.google_sub == sub, Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None)))

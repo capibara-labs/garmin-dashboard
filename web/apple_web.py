@@ -86,7 +86,7 @@ def callback(request: Request, form=Depends(campos), db=Depends(get_db), setting
         claims = apple.verify_identity_token(str(form["id_token"]), apple.jwks(request.app), c["n"], audience=settings.apple_services_id)
         # (Apple's `nonce` in the token is the hash we sent; verify_identity_token compares it with hashed_nonce(raw).)
     except (apple.AppleError, httpx.HTTPError, KeyError) as e:
-        sign_in_failures.rejected(request, "apple", type(e).__name__, "web")
+        sign_in_failures.rejected(request, "apple", type(e).__name__, "web", error=e)
         return _reject(request, "apple.verificar")
     ticket = secrets.token_urlsafe(32)
     nombre, apellido = _name_of(form.get("user"))

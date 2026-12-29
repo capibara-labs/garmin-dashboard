@@ -1,5 +1,7 @@
 """Sign-in failures -> one `entrada` log line (`web/sign_in_failures.py`), from the apps and from the server's own rejections."""
 import json
+import re
+from pathlib import Path
 
 import httpx
 import pytest
@@ -8,7 +10,7 @@ from tests.test_web_apple import post as post_apple
 from tests.test_web_apple import sign
 from tests.test_web_app_nativa import firmar
 from tests.test_web_google import activar, empezar, vuelta
-from web import errores_js, sign_in_failures
+from web import errores_js, sign_in_failures, sign_in_story
 
 GOOD = {"plataforma": "android", "metodo": "google", "paso": "proveedor", "causa": "GetCredentialCancellationException",
         "codigo": 16, "intento": 2, "app": "1.2.3"}
@@ -18,8 +20,10 @@ UA = {"user-agent": "AhiLaLlevasApp/1.4 (ios)"}
 @pytest.fixture(autouse=True)
 def _clean():
     errores_js._ventanas.clear()
+    sign_in_story._steps.clear()
     yield
     errores_js._ventanas.clear()
+    sign_in_story._steps.clear()
 
 
 def _lines(capsys):
@@ -139,3 +143,80 @@ def test_app_requests_without_token_or_nonce_log_nothing(web_ctx, capsys):
         for body in ("", "garbage", "{}", json.dumps({"id_token": "x", "identity_token": "x", "nonce": "made-up"})):
             assert c.post(path, content=body).status_code == 400
     assert _lines(capsys) == []
+
+
+# --- what the e-mail says (`web/sign_in_story.py`) ---
+
+def _report(plataforma="ios", metodo="apple", motivo="cancelled", etapa="proveedor", **extra):
+    return sign_in_story.story({"plataforma": plataforma, "metodo": metodo, "motivo": motivo, "etapa": etapa, **extra}, "nobody")
+
+
+def test_closing_apple_twice_and_then_getting_in_tells_the_whole_story(web_ctx, capsys):
+    c = web_ctx.cliente()
+    closed = {"plataforma": "ios", "metodo": "apple", "paso": "proveedor", "causa": "cancelled", "codigo": 1001, "app": "1.1.0", "os": "27.3.1"}
+    for n in (1, 2):
+        c.get("/api/app/nonce")
+        _send(c, {**closed, "intento": n})
+    first, second = _lines(capsys)
+    assert (first["severity"], second["severity"]) == ("WARNING", "ERROR")
+    r = second["report"]
+    assert r["title"] == "cerró la ventana de Apple, 2 veces seguidas" and "no es una falla" in r["what"]
+    assert r["phone"] == "iPhone (sistema 27.3.1), app 1.1.0"
+    assert r["trail"].count("tocó entrar") == 2 and r["trail"].count("se cerró la ventana") == 2 and "s después" in r["trail"]
+    n = c.get("/api/app/nonce").json()["nonce"]
+    assert post_apple(web_ctx, c, sign(n), n).status_code == 200
+    (after,) = [x for x in map(json.loads, (y for y in capsys.readouterr().out.splitlines() if y.startswith("{")))
+                if x["tubo"].get("evento") == "entrada_despues"]
+    assert after["severity"] == "INFO" and after["report"]["failures"] == 2
+
+
+def test_a_server_rejection_says_where_in_the_code_and_never_the_exception_message(web_ctx, capsys):
+    activar(web_ctx)
+    c = web_ctx.cliente()
+    n = c.get("/api/app/nonce").json()["nonce"]
+    assert post_apple(web_ctx, c, sign("other"), n).status_code == 400
+    (line,) = _lines(capsys)
+    assert "nonce distinto" in line["report"]["what"]
+    assert "apple.py:" in line["report"]["where"] and "verify_identity_token" in line["report"]["where"]
+    try:
+        try:
+            raise ValueError("ana@example.com")
+        except ValueError as e:
+            raise RuntimeError("ana@example.com " + str(e))
+    except RuntimeError as e:
+        text = json.dumps(sign_in_story.story({"plataforma": "ios", "metodo": "apple", "motivo": "RuntimeError", "etapa": "servidor"}, "nobody", e))
+    assert "RuntimeError" in text and "ValueError" in text and "@" not in text
+
+
+def test_a_proven_identity_without_a_usable_account_is_reported(web_ctx, capsys, monkeypatch):
+    monkeypatch.setattr("web.apple.user_from_apple", lambda *a, **k: None)
+    c = web_ctx.cliente()
+    n = c.get("/api/app/nonce").json()["nonce"]
+    assert post_apple(web_ctx, c, sign(n), n).status_code == 400
+    (line,) = _lines(capsys)
+    assert line["severity"] == "ERROR" and line["tubo"]["motivo"] == "no_account" and "otra cuenta" in line["report"]["what"]
+
+
+def test_every_known_reason_has_its_own_words_and_an_unknown_one_says_so():
+    texts = {_report(motivo=m, codigo=1000)["what"] for m in
+             ("cancelled", "unknown", "timeout", "server", "invalid", "no_token", "no_presenter", "no_account", "NoCredentialException")}
+    assert len(texts) == 9
+    odd = _report(plataforma="android", metodo="google", motivo="SomethingNew", codigo=7)
+    assert "SomethingNew (código 7)" in odd["title"] and "Claude" in odd["next"]
+    assert "Android también" in _report(plataforma="android", metodo="google")["what"]
+    assert _report(motivo="unknown", inner_domain="AKAuthenticationError", inner_code=-7026)["where"] == "AKAuthenticationError -7026"
+
+
+def test_trail_forgets_after_a_while_and_stays_short():
+    for i in range(40):
+        sign_in_story.note("phone", "asked", lambda i=i: 1000.0 + i)
+    assert sign_in_story.trail("phone", lambda: 1040.0).count("tocó") == sign_in_story.MAX_STEPS
+    assert sign_in_story.trail("phone", lambda: 1040.0 + sign_in_story.KEEP_SECONDS) == ""
+
+
+def test_the_alert_reads_fields_that_exist():
+    policy = json.loads((Path(__file__).resolve().parents[1] / "infra" / "sign_in_alert.json").read_text())
+    labels = policy["conditions"][0]["conditionMatchedLog"]["labelExtractors"]
+    doc = policy["documentation"]
+    assert set(re.findall(r"extracted_label\.(\w+)", doc["content"] + doc["subject"])) == set(labels)
+    assert {v.removeprefix("EXTRACT(jsonPayload.report.").rstrip(")") for v in labels.values()} == set(_report())

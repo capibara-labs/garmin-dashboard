@@ -1,0 +1,25 @@
+{
+  "displayName": "Alguien no pudo entrar a la app",
+  "severity": "ERROR",
+  "documentation": {
+    "subject": "No pudo entrar: ${log.extracted_label.title}",
+    "content": "**Qué pasó:** ${log.extracted_label.what}\n\n**Qué hacer:** ${log.extracted_label.next}\n\n**Teléfono:** ${log.extracted_label.phone}\n\n**Paso a paso (misma conexión, hora del centro):** ${log.extracted_label.trail}\n\n**Dónde falló:** ${log.extracted_label.where}\n\nEste correo sale en el momento de la falla: si la persona entró después, sale en los registros como `entrada_despues`. Llega máximo un correo por hora; para verlas todas:\n\n`gcloud logging read 'jsonPayload.tubo.evento=~\"^entrada\"' --project=ahilallevas --freshness=1d`",
+    "mimeType": "text/markdown"
+  },
+  "conditions": [
+    {
+      "displayName": "Falla al iniciar sesión",
+      "conditionMatchedLog": {
+        "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"ahi-la-llevas\" AND severity=ERROR AND jsonPayload.tubo.evento=\"entrada\"",
+        "labelExtractors": {
+          "title": "EXTRACT(jsonPayload.report.title)",
+          "what": "EXTRACT(jsonPayload.report.what)",
+          "next": "EXTRACT(jsonPayload.report.next)",
+          "phone": "EXTRACT(jsonPayload.report.phone)",
+          "trail": "EXTRACT(jsonPayload.report.trail)",
+          "where": "EXTRACT(jsonPayload.report.where)"
+        }
+      }
+    }
+  ]
+}

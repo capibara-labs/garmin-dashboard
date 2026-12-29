@@ -26,7 +26,8 @@ enum GoogleLogin {
             if let token = result.user.idToken?.tokenString { return .token(token) }
             return .ended(SignInProblem(cause: "no_token"))
         } catch let error as NSError {
-            return .ended(.google(code: error.code, cancelled: error.code == GIDSignInError.canceled.rawValue))
+            let cancelled = error.code == GIDSignInError.canceled.rawValue
+            return .ended(.google(code: error.code, cancelled: cancelled).wrapping(error))
         }
     }
 

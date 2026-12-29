@@ -56,7 +56,7 @@ final class AppleLogin: NSObject, ASAuthorizationControllerDelegate, ASAuthoriza
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         let e = error as NSError
-        finish(.ended(.apple(domain: e.domain, code: e.code)))
+        finish(.ended(.apple(domain: e.domain, code: e.code).wrapping(e)))
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
