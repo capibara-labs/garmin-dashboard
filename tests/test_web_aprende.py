@@ -681,7 +681,7 @@ def test_la_guia_para_conectar_el_reloj_usa_los_textos_de_la_app(idioma):
     ruta = aprende.ROOT / "apps" / "ios" / "AhiLaLlevas" / "Resources" / "Localizable.xcstrings"
     textos_app = json.loads(ruta.read_text(encoding="utf-8"))["strings"]
     guia = " ".join(str(v) for _, v in _hojas(_crudo(idioma, "conectar-reloj")))
-    for clave in ("connect.title", "connect.all", "connect.apps"):
+    for clave in ("connect.title", "connect.all", "check.run"):
         valor = textos_app[clave]["localizations"][idioma]["stringUnit"]["value"]
         assert valor.replace(": %@", "") in guia, clave
 

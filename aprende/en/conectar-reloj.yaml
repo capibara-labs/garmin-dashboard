@@ -30,7 +30,7 @@ secciones:
       - "If workouts from your watch were already saved, the app says so right there and you're done."
       - "If not, record a walk of 5 to 10 minutes and save it."
       - "Open your watch's app and keep it open until it shows up."
-      - "Go back to “Connect your watch”. If your watch's app is listed after “Apps that already sent workouts”, you're set."
+      - "Go back to “Connect your watch” and tap “Test my connection”. If it says “Everything works!”, you're set."
   - titulo: "If it doesn't arrive"
     lista:
       - "It isn't in your watch's app: the watch still has to sync with the phone."

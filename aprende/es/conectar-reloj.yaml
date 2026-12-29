@@ -35,7 +35,7 @@ secciones:
       - "Si ya había entrenos de tu reloj guardados, la app lo dice ahí mismo y terminaste."
       - "Si no, graba una caminata de 5 a 10 minutos y guárdala."
       - "Abre la app de tu reloj y déjala abierta hasta que aparezca."
-      - "Vuelve a «Conecta tu reloj». Si después de «Apps que ya mandaron entrenos» sale la app de tu reloj, quedó."
+      - "Vuelve a «Conecta tu reloj» y toca «Probar mi conexión». Si dice «¡Todo funciona!», quedó."
   - titulo: "Si no llega"
     lista:
       - "No está en la app de tu reloj: falta sincronizarlo con el teléfono."
