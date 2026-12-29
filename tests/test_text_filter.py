@@ -7,7 +7,7 @@ from web.moderation.text_filter import blocked
 @pytest.mark.parametrize("text", [
     "eres un maricón", "MARICONES", "pinche joto", "negro de mierda", "you nigger", "n1gg3r", "niiiiggerrr", "f a g g o t", "f.a.g.g.o.t",
     "ret\u200bard", "@faggot99", "sl u t".replace(" ", ""), "you cunt", "mátate, suicídate", "suicidate ya", "muérete", "te voy a matar",
-    "Te voy a violar", "go kill yourself", "kill yourself", "kys", "I'll kill you", "hope you die", "send nudes", "manda el pack",
+    "Te voy a violar", "go kill yourself", "kill yourself", "kys", "I'll kill you", "hope you die", "send nudes", "manda el pack", "pasa el pack", "manda tu pack porfa", "pasa tu pack 🔥",
     "chúpame la verga", "quiero cogerte", "porn", "p0rn", "p o r n", "dick pic", "suck my dick",
 ])
 def test_refused(text):
@@ -25,6 +25,9 @@ def test_refused(text):
     # places and surnames, both languages
     "Niger", "Nigeria", "Kike Negro", "Dick Hancock", "Maria Cuntis", "Scunthorpe", "Chinkultic", "Pornic", "Dzibilchaltún", "Sissons",
     "Marica Jovanovic", "Jotaro", "Fagundes", "Cockburn", "Montenegro", "Peniche", "Verga del Lago", "Spic and span",
+    # a real pack: what it is follows
+    "manda el pack de geles", "pasa el pack del kit de carrera", "manda tu pack con las fotos de la carrera",
+    "pasa tu pack para el domingo", "Manda el pack de fotos del medio maratón",
     "", None, "🏃‍♀️🔥", "@{12} buenísimo",
 ])
 def test_allowed(text):

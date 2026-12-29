@@ -26,7 +26,7 @@ _PHRASES = (
     "i will rape you", "ill rape you", "hope you die",
     # explicit sexual
     "chupame la verga", "mamame la verga", "chupa mi verga", "te voy a coger", "quiero cogerte", "manda nudes", "mandame nudes",
-    "enviame nudes", "manda el pack", "manda tu pack", "pasa el pack", "pasa tu pack", "ensename las tetas", "foto de tu verga",
+    "enviame nudes", "ensename las tetas", "foto de tu verga",
     "sexo oral", "sexo anal", "oral sex", "anal sex", "send nudes", "send me nudes", "dick pic", "dick pics", "blow job",
     "suck my dick", "suck my cock", "eat my pussy", "want to fuck you", "wanna fuck you",
 )
@@ -35,6 +35,7 @@ _PHRASES = (
 _GUARDED = (
     r"\bte+ voy a matar+\b(?! de (?:risa|envidia|hambre|gusto))",
     r"\bmuerete+\b(?! de\b| que\b)",
+    r"\b(?:ma+nda+|pa+sa+) (?:e+l+|tu+) pa+c+k+\b(?! (?:de|del|con|para)\b)",   # «manda el pack de geles» is a real pack
     r"(?<!dont )(?<!not )(?<!to )\bkil{2,} yourself\b(?! (?:on|in|out|with|trying|over)\b)",
 )
 
