@@ -196,6 +196,14 @@ final class PolishChecks: XCTestCase {
         yes.tap()
         XCTAssertTrue(app.webViews.staticTexts["How to delete your GitHub copy"].waitForExistence(timeout: 20))
         attach("old-way-4-delete")
+        app.terminate()
+
+        // The next launch opens «GitHub is disconnected» over the page: snooze it, or it covers what the following checks read.
+        app = launch()
+        XCTAssertTrue(app.webViews.staticTexts["GitHub is disconnected"].waitForExistence(timeout: 20))
+        app.webViews.buttons["Not now"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
     }
 
     private func probeElement(_ app: XCUIApplication) -> XCUIElement {
@@ -292,6 +300,7 @@ final class PolishChecks: XCTestCase {
 
     @MainActor func testPullToRefreshKeepsThePage() throws {
         XCUIDevice.shared.appearance = .light
+        try signInIfNeeded()
         let spy = """
         if (!window.__espia) { window.__espia = []; const o = window.avisarAccion; window.avisarAccion = (t, m) => { window.__espia.push((m ? 'MAL:' : 'OK:') + t); return o(t, m); }; }
         return 'marker|' + window.__espia.join(',');
@@ -330,6 +339,7 @@ final class PolishChecks: XCTestCase {
 
     @MainActor func testDetailsRowOpensAndCloses() throws {
         XCUIDevice.shared.appearance = .light
+        try signInIfNeeded()
         let script = """
         const d = document.querySelector('#vista-hoy details.fila-ses') || document.querySelector('#vista-plan details.fila-ses');
         if (!d) return 'none';
@@ -376,11 +386,15 @@ final class PolishChecks: XCTestCase {
 
     @MainActor private func themeRoundTrip(system: XCUIDevice.Appearance, expect: String) throws {
         XCUIDevice.shared.appearance = system
+        try signInIfNeeded()
         let probe = "return document.documentElement.getAttribute('data-theme') + '|' + localStorage.getItem('tema')"
         var app = launch(path: "/#hoy", probe: probe)
         let before = try probeValue(app)
         print("POLISH theme system=\(system == .dark ? "dark" : "light") first launch: \(before)")
         func tapSun() throws {
+            let menu = app.webViews.buttons["Menu"]   // the theme row is the first line of the header menu
+            XCTAssertTrue(menu.waitForExistence(timeout: 10), "no menu button")
+            menu.tap()
             let button = app.webViews.firstMatch.descendants(matching: .any)
                 .matching(NSPredicate(format: "label BEGINSWITH 'Switch to' OR label BEGINSWITH 'Cambiar a tema'")).firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 10), "no theme button")
@@ -413,6 +427,7 @@ final class PolishChecks: XCTestCase {
 
     @MainActor func testHapticsBridgeCallsWork() throws {
         XCUIDevice.shared.appearance = .light
+        try signInIfNeeded()
         let script = """
         if (!window.AhiApp || typeof window.AhiApp.vibra !== 'function') return 'no-bridge';
         for (const k of ['toque', 'listo', 'festejo', 'otra']) window.AhiApp.vibra(k);
