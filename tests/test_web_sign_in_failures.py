@@ -66,8 +66,14 @@ def test_garbage_is_204_without_a_line(web_ctx, capsys, body):
     assert _lines(capsys) == []
 
 
+@pytest.mark.parametrize("plataforma,intento,expected", [("ios", 1, "WARNING"), ("ios", 2, "WARNING"), ("ios", 20, "WARNING"), ("ios", None, "WARNING"),
+                                                         ("web", 1, "WARNING"), ("android", 1, "WARNING"), ("android", 2, "ERROR")])
+def test_closing_the_sheet_is_never_mailed_except_a_repeated_one_on_android(plataforma, intento, expected):
+    assert sign_in_failures.severity("cancelled", intento, plataforma) == expected
+
+
 @pytest.mark.parametrize("motivo,intento,expected", [
-    ("cancelled", 1, "WARNING"), ("cancelled", 2, "ERROR"), ("cancelled", None, "ERROR"), ("offline", 5, "WARNING"),
+    ("offline", 5, "WARNING"),
     ("limit", None, "WARNING"), ("timeout", 1, "ERROR"), ("server", 1, "ERROR"), ("invalid", 1, "ERROR"), ("IOException", 1, "ERROR")])
 def test_severity(motivo, intento, expected):
     assert sign_in_failures.severity(motivo, intento) == expected
@@ -158,7 +164,7 @@ def test_closing_apple_twice_and_then_getting_in_tells_the_whole_story(web_ctx, 
         c.get("/api/app/nonce")
         _send(c, {**closed, "intento": n})
     first, second = _lines(capsys)
-    assert (first["severity"], second["severity"]) == ("WARNING", "ERROR")
+    assert (first["severity"], second["severity"]) == ("WARNING", "WARNING")
     r = second["report"]
     assert r["title"] == "cerró la ventana de Apple, 2 veces seguidas" and "no es una falla" in r["what"]
     assert r["phone"] == "iPhone (sistema 27.3.1), app 1.1.0"
