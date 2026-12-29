@@ -6,7 +6,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session
 
 from .. import chat, fotos_chat, grupos, menciones
@@ -19,6 +19,11 @@ router = APIRouter()
 NOMBRE_GRUPOS_MAX = 5
 
 
+def about_message(mid: int):
+    """Filter: the reports about this chat message, blocks made from it included."""
+    return or_(and_(Reporte.tipo.in_(CHAT_TYPES), Reporte.objetivo_id == mid), and_(Reporte.tipo == "bloqueo", Reporte.mensaje_id == mid))
+
+
 def _persona(db: Session, uid: int | None) -> dict | None:
     u = db.get(Usuario, uid) if uid is not None else None
     if u is None:
@@ -26,10 +31,20 @@ def _persona(db: Session, uid: int | None) -> dict | None:
     return {"id": u.id, "nombre": grupos.nombre_de(u), "correo": u.correo, "suspendido": u.suspendido is not None, "borrado": u.borrado is not None}
 
 
+CHAT_TYPES = ("chat_mensaje", "chat_foto")
+
+
+def _message_id(r: Reporte) -> int | None:
+    """The chat message a report is about: its target, or the one a block was made from."""
+    if r.tipo in CHAT_TYPES:
+        return r.objetivo_id
+    return r.mensaje_id if r.tipo == "bloqueo" else None
+
+
 def _contenido(db: Session, r: Reporte, idioma: str) -> dict:
     """What the report points at, as text for the admin: {texto, foto (message id), borrado}."""
-    if r.tipo in ("chat_mensaje", "chat_foto"):
-        m = db.get(ChatMensaje, r.objetivo_id)
+    if _message_id(r) is not None:
+        m = db.get(ChatMensaje, _message_id(r))
         if m is None or m.borrado:
             return {"texto": None, "foto": None, "borrado": True}
         return {"texto": menciones.legible(db, m.grupo_id, m.texto, idioma), "foto": m.id if m.foto_clave else None, "borrado": False}
@@ -61,7 +76,7 @@ def filas(db: Session, idioma: str) -> list[dict]:
     for r in db.scalars(select(Reporte).where(Reporte.estado == "abierto").order_by(Reporte.id)):
         out.append({"id": r.id, "tipo": r.tipo, "motivo": r.motivo, "nota": r.nota, "creado": r.creado.strftime("%Y-%m-%d %H:%M"),
                     "reportante": _persona(db, r.reportante_id), "reportado": _persona(db, r.reportado_id),
-                    "contenido": _contenido(db, r, idioma), "grupos": _grupos_de(db, r), "directo": _es_directo(db, r)})
+                    "contenido": _contenido(db, r, idioma), "con_contenido": r.tipo == "comentario" or _message_id(r) is not None, "grupos": _grupos_de(db, r), "directo": _es_directo(db, r)})
     return out
 
 
@@ -91,7 +106,8 @@ def foto(rid: int, usuario=Depends(actual), db: Session = Depends(get_db), setti
     """The reported photo, for the admin only (the admin is not a member of the group)."""
     admin_de(usuario, settings)
     r = db.get(Reporte, rid)
-    m = db.get(ChatMensaje, r.objetivo_id) if r is not None and r.tipo in ("chat_mensaje", "chat_foto") else None
+    mid = _message_id(r) if r is not None else None
+    m = db.get(ChatMensaje, mid) if mid is not None else None
     clave, gid = (m.foto_clave, m.grupo_id) if m is not None and not m.borrado else (None, None)
     db.commit()   # release the connection before the network
     datos = fotos_chat.leer(settings, gid, clave) if clave else None
@@ -105,16 +121,17 @@ def borrar(rid: int, form=Depends(formulario), usuario=Depends(actual), db: Sess
     """Deletes the reported message/photo/comment (the same code as the author's own delete)."""
     admin = admin_de(usuario, settings)
     r = _reporte(db, rid)
-    if r.tipo == "persona":
-        raise HTTPException(404)
     if r.tipo == "comentario":
         db.execute(delete(Comentario).where(Comentario.id == r.objetivo_id))
+        _cerrar(db, admin.id, "atendido", Reporte.tipo == r.tipo, Reporte.objetivo_id == r.objetivo_id)
     else:
-        m = db.get(ChatMensaje, r.objetivo_id)
+        mid = _message_id(r)
+        if mid is None:
+            raise HTTPException(404)
+        m = db.get(ChatMensaje, mid)
         if m is not None and not m.borrado:
             chat.borrar_mensaje(db, m)
-    _cerrar(db, admin.id, "atendido", Reporte.tipo == r.tipo if r.tipo == "comentario" else Reporte.tipo.in_(("chat_mensaje", "chat_foto")),
-            Reporte.objetivo_id == r.objetivo_id)
+        _cerrar(db, admin.id, "atendido", about_message(mid))
     db.commit()
     return RedirectResponse("/admin/reportes", 303)
 

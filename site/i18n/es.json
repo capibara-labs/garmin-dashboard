@@ -857,7 +857,7 @@
 "sitio.mod.bloq_listo_x": "Ya no verás nada de {nombre}. Puedes desbloquearla en Ajustes.",
 "sitio.mod.bloq_si": "Bloquear",
 "sitio.mod.bloq_t": "¿Bloquear a {nombre}?",
-"sitio.mod.bloq_x": "No verás nada de esta persona (mensajes, fotos, actividades ni su monito) y ella no verá nada tuyo. No se le avisa. Puedes desbloquearla en Ajustes.",
+"sitio.mod.bloq_x": "No verás nada de esta persona (mensajes, fotos, actividades ni su monito) y ella no verá nada tuyo. A esa persona no se le avisa; nosotros sí nos enteramos para revisarlo. Puedes desbloquearla en Ajustes.",
 "sitio.mod.bloquear": "Bloquear",
 "sitio.mod.bloquear_persona": "Bloquear a esta persona",
 "sitio.mod.enviar": "Reportar",

@@ -23,7 +23,8 @@ router = APIRouter()
 log = logging.getLogger(__name__)
 
 MOTIVOS = ("ofensivo", "spam", "otro")
-TIPOS = ("chat_mensaje", "chat_foto", "comentario", "persona")
+TIPOS = ("chat_mensaje", "chat_foto", "comentario", "persona")   # what POST /api/reportes takes
+BLOCK = "bloqueo"   # filed only by blocking (`blocks.py`); it hides nothing and does not count toward the hourly limit
 MAX_NOTA = 500
 MAX_POR_HORA = 10   # reports per reporter per hour
 
@@ -71,6 +72,34 @@ def avisar_admins(db: Session, settings, reporte_id: int, mandar=None) -> None:
         log.warning("moderation: no se pudo avisar al admin", exc_info=True)
 
 
+def blocked_message(db: Session, usuario: Usuario, mid: str, author_id: int) -> ChatMensaje | None:
+    """The chat message a person blocked from, only if they can see it and the blocked person wrote it (else None)."""
+    if not (mid.isascii() and mid.isdigit() and len(mid) <= 12):
+        return None
+    m = db.get(ChatMensaje, int(mid))
+    if m is None or m.tipo != "persona" or m.borrado or m.autor_id != author_id or chat._entrada(db, usuario, m.grupo_id)[0] is not None:
+        return None
+    return m
+
+
+def file_block(db: Session, settings, blocker_id: int, blocked_id: int, message_id: int | None, group_id: int | None, mandar=None) -> None:
+    """Puts a block in the admin's queue and tells the admins. Blocking again reopens the same row. Never raises: the block stands."""
+    try:
+        r = db.scalar(select(Reporte).where(Reporte.reportante_id == blocker_id, Reporte.tipo == BLOCK, Reporte.objetivo_id == blocked_id))
+        if r is None:
+            r = Reporte(reportante_id=blocker_id, tipo=BLOCK, objetivo_id=blocked_id, reportado_id=blocked_id, motivo=BLOCK)
+            db.add(r)
+        elif r.estado == "abierto":   # still waiting for the admin: nothing new to announce
+            return
+        r.estado, r.resuelto_por, r.resuelto_en, r.creado = "abierto", None, None, ahora()
+        r.mensaje_id, r.grupo_id = message_id, group_id
+        db.commit()
+        avisar_admins(db, settings, r.id, mandar)
+    except Exception:   # noqa: BLE001
+        db.rollback()
+        log.warning("moderation: could not file the block", exc_info=True)
+
+
 @router.post("/api/reportes")
 def api_reportar(request: Request, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db),
                  settings=Depends(get_settings)):
@@ -95,7 +124,7 @@ def api_reportar(request: Request, form=Depends(formulario), usuario=Depends(act
     if previo is not None:   # idempotent
         return {"ok": True, "repetido": True}
     recientes = db.scalar(select(sa.func.count()).select_from(Reporte).where(
-        Reporte.reportante_id == usuario.id, Reporte.creado > ahora() - timedelta(hours=1)))
+        Reporte.reportante_id == usuario.id, Reporte.tipo != BLOCK, Reporte.creado > ahora() - timedelta(hours=1)))
     if recientes >= MAX_POR_HORA:
         return _err(request, "tope", 429)
     r = Reporte(reportante_id=usuario.id, tipo=tipo, objetivo_id=objetivo, reportado_id=quien[0], grupo_id=quien[1], motivo=motivo,

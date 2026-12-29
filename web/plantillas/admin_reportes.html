@@ -14,7 +14,7 @@
 {% if r.nota %}<p>{{ t("mod.adm.nota") }}: {{ r.nota }}</p>{% endif %}
 {% if r.directo %}<p><i>{{ t("mod.adm.directo") }}</i></p>{% endif %}
 {% if r.reportado %}<p>{{ t("mod.adm.sobre", quien=r.reportado.nombre, correo=r.reportado.correo) }}{% if r.reportado.suspendido %} · <b>{{ t("mod.adm.suspendida") }}</b>{% endif %}</p>{% endif %}
-{% if r.tipo != "persona" %}
+{% if r.con_contenido %}
   {% if r.contenido.borrado %}<p><i>{{ t("mod.adm.ya_borrado") }}</i></p>
   {% else %}
     {% if r.contenido.texto %}<blockquote>{{ r.contenido.texto }}</blockquote>{% endif %}
@@ -22,7 +22,7 @@
   {% endif %}
 {% endif %}
 <div class="acciones">
-  {% if r.tipo != "persona" and not r.contenido.borrado %}
+  {% if r.con_contenido and not r.contenido.borrado %}
   <form method="post" action="/admin/reportes/{{ r.id }}/borrar"><input type="hidden" name="csrf" value="{{ csrf }}">{{ boton(t("mod.adm.borrar"), "sec", chico=True, tipo="submit") }}</form>
   {% endif %}
   {% for g in r.grupos %}

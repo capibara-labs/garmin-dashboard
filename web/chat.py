@@ -824,8 +824,9 @@ def api_reaccion(gid: int, mid: int, request: Request, form=Depends(formulario),
 
 def _abierto_reportado(db: Session, mid: int) -> bool:
     """True if someone has an open report on this message: a report keeps no copy of the text, so it must not change."""
-    return db.scalar(select(Reporte.id).where(Reporte.tipo.in_(("chat_mensaje", "chat_foto")), Reporte.objetivo_id == mid,
-                                              Reporte.estado == "abierto").limit(1)) is not None
+    about = sa.or_(sa.and_(Reporte.tipo.in_(("chat_mensaje", "chat_foto")), Reporte.objetivo_id == mid),
+                   sa.and_(Reporte.tipo == "bloqueo", Reporte.mensaje_id == mid))
+    return db.scalar(select(Reporte.id).where(about, Reporte.estado == "abierto").limit(1)) is not None
 
 
 @router.post("/api/grupos/{gid}/chat/{mid}/editar")

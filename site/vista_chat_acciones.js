@@ -208,7 +208,7 @@ function chatMenu(S, m, ancla) {
   if (m.puede_borrar) add(T(m.yo ? "sitio.chat.borrar_mio" : "sitio.chat.borrar"), () => chatConfirmarBorrar(S, m), true);
   if (!m.yo) add(T("sitio.mod.reportar"), () => modReportar(m.foto ? "chat_foto" : "chat_mensaje", m.id, () => chatQuitar(S, m)), true);
   if (!m.yo && m.autor && m.autor.id) {
-    add(T("sitio.mod.bloquear"), () => modBloquear(m.autor.id, m.autor.nombre, () => chatQuitarDe(S, m.autor.id)), true);
+    add(T("sitio.mod.bloquear"), () => modBloquear(m.autor.id, m.autor.nombre, () => chatQuitarDe(S, m.autor.id), m.id), true);
   }
   if (!opciones.length) return;
   const mine = (m.reacciones || []).find((r) => r.mia);

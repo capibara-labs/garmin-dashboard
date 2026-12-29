@@ -451,14 +451,17 @@ function modReportar(tipo, id, alTerminar) {
 }
 
 /** Block dialog (chat message menu, a person's profile): says what happens, then asks. After blocking the server hides that person both ways
- *  (they are not told); `alTerminar` runs when the thanks dialog closes (the caller removes them from view). */
-function modBloquear(id, nombre, alTerminar) {
+ *  (they are not told); `alTerminar` runs when the thanks dialog closes (the caller removes them from view). `mensaje`: the chat
+ *  message they were blocked from, so we can review it. */
+function modBloquear(id, nombre, alTerminar, mensaje = null) {
   const error = h("p", { class: "coments-error", role: "alert" });
   const si = DS.boton(T("sitio.mod.bloq_si"), { onclick: async () => {
     si.disabled = true;
     error.textContent = "";
     try {
-      await chatPost("/api/bloqueos", { id: String(id) });
+      const datos = { id: String(id) };
+      if (mensaje) datos.mensaje = String(mensaje);
+      await chatPost("/api/bloqueos", datos);
       d.close();
       const g = grupoDialogo(T("sitio.mod.bloq_listo_t"), [h("p", {}, T("sitio.mod.bloq_listo_x", { nombre })), h("div", { class: "botones" }, DS.boton(T("sitio.mod.listo"), { onclick: () => g.close() }))]);
       g.addEventListener("close", () => { if (alTerminar) alTerminar(); });

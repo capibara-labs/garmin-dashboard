@@ -789,16 +789,18 @@ class Bloqueo(Base):
 
 
 class Reporte(Base):
-    """Moderation: one person reporting a piece of content or another person. One report per (reporter, kind, target)."""
+    """Moderation: one person reporting a piece of content or another person. One report per (reporter, kind, target).
+    Blocking someone also files one, of kind `bloqueo`, so the admin hears about it (it hides nothing: `moderation.hidden`)."""
     __tablename__ = "reportes"
     __table_args__ = (sa.UniqueConstraint("reportante_id", "tipo", "objetivo_id", name="uq_reporte_unico"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     reportante_id: Mapped[int] = mapped_column(sa.ForeignKey("usuarios.id"), index=True)
-    tipo: Mapped[str] = mapped_column(sa.String(16))        # chat_mensaje | chat_foto | comentario | persona
-    objetivo_id: Mapped[int] = mapped_column()              # message id, comment id or user id (persona)
+    tipo: Mapped[str] = mapped_column(sa.String(16))        # chat_mensaje | chat_foto | comentario | persona | bloqueo
+    objetivo_id: Mapped[int] = mapped_column()              # message id, comment id or user id (persona, bloqueo)
     reportado_id: Mapped[int | None] = mapped_column(sa.ForeignKey("usuarios.id"), index=True)   # author of the content (or the person)
     grupo_id: Mapped[int | None] = mapped_column()          # group of the chat message, when there is one
-    motivo: Mapped[str] = mapped_column(sa.String(10))      # ofensivo | spam | otro
+    mensaje_id: Mapped[int | None] = mapped_column()        # bloqueo only: the chat message the person blocked from
+    motivo: Mapped[str] = mapped_column(sa.String(10))      # ofensivo | spam | otro | bloqueo
     nota: Mapped[str | None] = mapped_column(sa.String(500))
     creado: Mapped[datetime] = mapped_column(default=ahora, index=True)
     estado: Mapped[str] = mapped_column(sa.String(10), default="abierto", index=True)   # abierto | descartado | atendido
