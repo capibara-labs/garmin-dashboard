@@ -21,6 +21,7 @@ from dashboard.construir import actividades as actividades_json
 
 from . import avisos, calculo, grupos, grupos_resumen, permisos, push
 from .moderation.hidden import hidden_for
+from .moderation import text_filter
 from .deps import actual, formulario, get_db, settings as get_settings
 from .modelos import Comentario, MiembroGrupo, ReaccionActividad, Usuario, ahora
 
@@ -344,6 +345,8 @@ def api_comentar(request: Request, form=Depends(formulario), usuario=Depends(act
         return JSONResponse({"error": "Escribe algo."}, status_code=400)
     if len(texto) > MAX_COMENTARIO:
         return JSONResponse({"error": "Máximo 280 caracteres."}, status_code=400)
+    if text_filter.blocked(texto):
+        return JSONResponse({"error": i18n.t("mod.err.filtro_envio", request.state.idioma)}, status_code=400)
     recientes = db.scalar(select(sa.func.count()).select_from(Comentario).where(
         Comentario.autor_id == usuario.id, Comentario.creado > ahora() - VENTANA_COMENTARIOS))
     if recientes >= MAX_COMENTARIOS_VENTANA:

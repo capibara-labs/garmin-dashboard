@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from . import auth, lecturas, oauth, onboarding, permisos, photo_limits, usuario_nombre, usuario_web
 from .clean_text import one_line
 from .deps import actual, formulario, get_db, render
+from .moderation import text_filter
 from .modelos import Ajustes, Consentimiento, FotoPerfil, ahora
 from .privacidad import VERSION_AVISO
 
@@ -151,6 +152,8 @@ def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actu
     # A handle guessed from the email is never handed back as if the person had typed it.
     valores = {"nombre": nombre, "apellido": apellido, "usuario": pedido or ("" if provisional else usuario.usuario or "")}
     t = request.state.t
+    if any(text_filter.blocked(value) for value in (nombre, apellido, f"{nombre} {apellido}", pedido)):
+        return pantalla(request, usuario, db, 400, t("mod.err.filtro_guardar"), valores)
     if not con_apple and (not nombre or not apellido):
         return pantalla(request, usuario, db, 400, t("perfil.err_nombre"), valores)
     falta_aviso = not onboarding.tiene_aviso(db, usuario)

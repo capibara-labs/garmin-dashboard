@@ -22,6 +22,7 @@ from dashboard import premios as premios_motor
 from . import amigos, avisos, fotos_chat, grupos, hora, menciones, premios
 from .atleta import crudo_de
 from .moderation.hidden import Hidden, hidden_for
+from .moderation import text_filter
 from .db import deshacer
 from .deps import actual, formulario, get_db, settings as get_settings
 from .feed import EMOJIS
@@ -665,6 +666,8 @@ def api_enviar(gid: int, request: Request, form=Depends(formulario), usuario=Dep
         return _err(request, "vacio", 400)
     if len(texto) > MAX_TEXTO:
         return _err(request, "largo", 400)
+    if text_filter.blocked(texto):
+        return _err(request, "filtro", 400)
     ocultos = hidden_for(db, usuario.id)
     texto, mencionados = menciones.validar(db, gid, texto, excluir=ocultos.blocked)   # nobody blocked (either way) can be mentioned
     respuesta_a = None
@@ -850,6 +853,8 @@ def api_editar(gid: int, mid: int, request: Request, form=Depends(formulario), u
         return _err(request, "vacio", 400)
     if len(texto) > MAX_TEXTO:
         return _err(request, "largo", 400)
+    if text_filter.blocked(texto):
+        return _err(request, "filtro", 400)
     texto, _ = menciones.validar(db, gid, texto, excluir=ocultos.blocked)
     if (texto or None) != m.texto:
         m.texto = texto or None

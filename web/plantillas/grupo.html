@@ -58,7 +58,7 @@
 <h2 class="pag-h">{{ t("grupos.cambiar_nombre") }}</h2>
 <form class="pila" method="post" action="/grupos/{{ grupo.id }}/nombre">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  {{ campo(t("grupos.nombre"), "nombre", valor=grupo.nombre, requerido=True, extra={"maxlength": 60}) }}
+  {{ campo(t("grupos.nombre"), "nombre", valor=typed_name or grupo.nombre, requerido=True, extra={"maxlength": 60}) }}
   <div class="acciones">{{ boton(t("grupos.guardar_nombre"), "sec", tipo="submit") }}{% if guardado %}<span class="pag-s" role="status">{{ t("grupos.nombre_guardado") }}</span>{% endif %}</div>
 </form>
 {% endif %}

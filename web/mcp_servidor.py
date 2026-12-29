@@ -20,6 +20,7 @@ from dashboard.metricas import semana as mt_semana
 
 from .atleta import crudo_de, plan_guardado
 from . import avisos, calculo, cambios, cuerpo_forma, hora, oauth, plan_vivo
+from .moderation import text_filter
 from .modelos import Cambio, Coach, Usuario
 from .permisos import puede_editar, puede_ver
 from .plan_web import _fecha
@@ -219,6 +220,8 @@ def editar_sesion(db, actor, ahora, atleta, *, semana: int, sesion_id: str, fila
     """Reemplaza los pasos de una sesión Z2, larga o variada. Cada fila: {tipo: trote|caminata, min, zona: Z1..Z5, grupo: 0-4,
     nota, opcional}. Las filas con el mismo `grupo` (1-4) se repiten `veces[grupo]` veces."""
     a, crudo, plan, _ = _editable(db, actor, atleta)
+    if any(text_filter.blocked(str(f.get("nota") or "")) for f in filas if isinstance(f, dict)):   # groups see the plan
+        raise Rechazo("No se guardó: una nota tiene contenido que no se permite (odio, amenazas o sexual explícito).")
     try:
         if not plan:
             raise ConfigError("Esa persona aún no tiene plan.")

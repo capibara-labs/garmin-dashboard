@@ -340,3 +340,20 @@ const dias = nodos.filter((n) => n.className === "cb-dia").map((n) => n.textCont
 return { dias, total: nodos.length };
 """)
     assert out["dias"] == ["Ayer", "Hoy"] and out["total"] == 6   # two separators, four lines: no second «Hoy»
+
+
+def test_a_message_the_filter_refuses_goes_back_to_the_box_with_the_reason(web_ctx):
+    out = _correr(web_ctx, lambda m: f"#juntos/{m.gid}/chat", """
+const out = {};
+const antes = grande().length;
+const campo = await escribe("#grupo-chat", "texto rechazado");
+const cuerpo = { error: "No se envió: no se permite.", codigo: "filtro" };
+cola.shift().ok({ ok: false, status: 400, headers: { get: () => "application/json" }, json: async () => cuerpo });
+await asentar(20);
+out.campo = campo.value;
+out.error = document.querySelector("#grupo-chat .cc-error").textContent;
+out.suma = grande().length - antes;
+out.pendientes = chatS.pend.length;
+return out;
+""")
+    assert out == {"campo": "texto rechazado", "error": "No se envió: no se permite.", "suma": 0, "pendientes": 0}

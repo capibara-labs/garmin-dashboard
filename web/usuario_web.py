@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from . import auth, usuario_nombre
 from .deps import actual, get_db
 from .modelos import Usuario
+from .moderation import text_filter
 
 router = APIRouter()
 CHEQUEOS_POR_MINUTO = 60
@@ -15,7 +16,7 @@ CHEQUEOS_POR_MINUTO = 60
 def estado(db: Session, u: Usuario, crudo: str) -> str:
     """`ok` (free), `igual` (already yours), `tomado` or `invalido`."""
     valor = usuario_nombre.normalizar(crudo)
-    if not usuario_nombre.valido(valor):
+    if not usuario_nombre.valido(valor) or text_filter.blocked(valor):
         return "invalido"
     if valor == u.usuario:
         return "igual"
@@ -54,6 +55,6 @@ def sugerir(request: Request, n: str = "", a: str = "", usuario=Depends(actual),
     limite = request.app.state.__dict__.setdefault("limite_usuario_disponible", auth.LimitePorIp(tope=CHEQUEOS_POR_MINUTO, ventana=60))
     if not limite.permite(f"u{usuario.id}"):
         return JSONResponse({"error": "Demasiadas consultas."}, status_code=429)
-    if not usuario_nombre.base_de_nombre(n[:60], a[:60]):
+    if not usuario_nombre.base_de_nombre(n[:60], a[:60]) or text_filter.blocked(f"{n[:60]} {a[:60]}"):
         return {"usuario": ""}
     return {"usuario": usuario_nombre.generar(n[:60], a[:60], None, lambda c: not usuario_nombre.libre(db, c, usuario.id))}

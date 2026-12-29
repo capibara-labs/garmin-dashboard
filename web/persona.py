@@ -16,10 +16,11 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from dashboard import semanal
+from dashboard import i18n, semanal
 
 from . import amigos, auth, calculo, clean_text, feed, grupos, invitaciones_persona, km_vida, logros, oauth, permisos, profile_trip, semana_plan, usuario_nombre
 from .moderation.hidden import hidden_for
+from .moderation import text_filter
 from .deps import actual, formulario, get_db, settings as get_settings
 from .modelos import Grupo, MiembroGrupo, Plan, Usuario
 
@@ -253,11 +254,13 @@ def abrir_perfil(handle: str, request: Request, usuario=Depends(actual)):
 
 
 @router.post("/api/perfil")
-def api_perfil(form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
+def api_perfil(request: Request, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
     """The tagline (`frase`, one clean line of at most 80 characters) and the two switches: each field optional, absent = unchanged. Only oneself."""
     if usuario is None:
         return JSONResponse({"error": "Entra primero."}, status_code=401)
     if "frase" in form:
+        if text_filter.blocked(clean_text.one_line(form.get("frase"), FRASE_MAX)):
+            return JSONResponse({"error": i18n.t("mod.err.filtro_guardar", request.state.idioma)}, status_code=400)
         usuario.frase = clean_text.one_line(form.get("frase"), FRASE_MAX) or None
     for campo in ("compartir_actividades", "compartir_plan"):
         if campo in form:

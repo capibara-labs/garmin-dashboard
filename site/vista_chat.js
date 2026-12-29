@@ -302,7 +302,7 @@ function chatRepintarPend(S, abajo = false) {
 /** What the server said when a send failed: the known reasons show next to «No se envió» (`tope` = wait a moment);
  *  the ones that would fail again with the same message (too long, bad photo, photo limit of the day) have no retry, only «Quitar». */
 // code: can be retried (`respuesta`: the quoted message is gone, the retry goes without the quote)
-const CHAT_MOTIVOS = { tope: true, largo: false, foto_dia: false, foto_formato: false, foto_grande: false, respuesta: true };
+const CHAT_MOTIVOS = { filtro: false, tope: true, largo: false, foto_dia: false, foto_formato: false, foto_grande: false, respuesta: true };
 function chatMotivo(e, p) {
   const codigo = e && e.status && e.tipo === "mensaje" ? e.codigo : "";
   if (!(codigo in CHAT_MOTIVOS)) return;
@@ -312,6 +312,17 @@ function chatMotivo(e, p) {
     p.respuestaA = null;
     p.cita = null;
   }
+}
+/** The content filter refused a text message: it goes back to the box (if the box is still empty) with the reason, so it can be
+ *  fixed. With a photo, or with something new already typed, it stays in the list as not sent. */
+function chatDevolverTexto(S, p, e) {
+  if (e.codigo !== "filtro" || p.blob || !S.caja || S.caja.valor()) return false;
+  const back = chatTextoParaCaja(S, p.texto);
+  chatPendienteQuitar(S, p);
+  chatRepintarPend(S);
+  S.caja.poner(back.texto, back.mapa);
+  S.caja.error(e.message);
+  return true;
 }
 /** Sends one message in flight (in order, one at a time per chat); on success the server's copy replaces it, on failure it is marked
  *  «No se envió · Reintentar» and keeps its text (and photo). A message is `cola` (waiting its turn), `enviando` or `fallo`; it only
@@ -336,6 +347,7 @@ function chatPendienteEnviar(S, p) {
       if (!S.pend.includes(p)) return;
       p.estado = "fallo";
       chatMotivo(e, p);
+      if (chatDevolverTexto(S, p, e)) return;
       chatRepintarPend(S);
     }
   };

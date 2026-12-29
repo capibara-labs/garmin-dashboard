@@ -21,6 +21,7 @@ from . import auth, invita_contexto, lecturas, oauth, fotos_chat, grupos_resumen
 from .clean_text import one_line
 from .deps import actual, formulario, get_db, render, settings as get_settings
 from .moderation.hidden import hidden_for
+from .moderation import text_filter
 from .modelos import ChatLeido, ChatMensaje, ChatReaccion, Grupo, InvitacionGrupo, MiembroGrupo, Comentario, ReaccionActividad, SalidaGrupo, Usuario, ahora
 
 log = logging.getLogger(__name__)
@@ -260,14 +261,14 @@ def _por_agregar(db: Session, usuario: Usuario, miembros) -> list[tuple[Usuario,
     return [(u, relacion[u.id]) for u in otros if relacion[u.id] != amigos.AMIGO][:MAX_POR_AGREGAR]
 
 
-def pagina(request, usuario, db, grupo, settings, status=200, liga=None, error=None):
+def pagina(request, usuario, db, grupo, settings, status=200, liga=None, error=None, typed_name=None):
     miembros = miembros_de(db, grupo.id)
     yo = next((m for m, u in miembros if u.id == usuario.id), None)
     res = grupos_resumen.resumen(db, miembros, _ahora_utc(request))
     fotos = con_foto(db, [u.id for _, u in miembros])
     return render(request, "grupo.html", status=status, atleta=usuario, pref="", grupo=grupo, miembros=miembros, rumbo=_rumbo(request, usuario, db, grupo),
                   yo=yo, fotos=fotos, por_id={u.id: u for _, u in miembros}, tarjetas=res["tarjetas"], total=res["total"], insignias=res["insignias"], novedades=res["novedades"], liga=(f"{settings.base_url.rstrip('/')}/grupos/unirse/{liga}" if liga else None),
-                  error=error, lleno=len(miembros) >= MAX_MIEMBROS, max_miembros=MAX_MIEMBROS, entro=request.query_params.get("entro") == "1", guardado=request.query_params.get("guardado") == "1",
+                  error=error, typed_name=typed_name, lleno=len(miembros) >= MAX_MIEMBROS, max_miembros=MAX_MIEMBROS, entro=request.query_params.get("entro") == "1", guardado=request.query_params.get("guardado") == "1",
                   soy_admin=admin_de(grupo, yo), acciones=acciones_de(grupo, yo, miembros),
                   por_agregar=_por_agregar(db, usuario, miembros))
 
@@ -399,6 +400,8 @@ def nuevo_post(request: Request, form=Depends(formulario), usuario=Depends(actua
     t = request.state.t
     if not nombre:
         return render(request, "grupo_nuevo.html", status=400, atleta=usuario, pref="", error=t("grupos.err_nombre"), valor="")
+    if text_filter.blocked(nombre):
+        return render(request, "grupo_nuevo.html", status=400, atleta=usuario, pref="", error=t("mod.err.filtro_guardar"), valor=nombre)
     if len(grupos_de(db, usuario.id)) >= MAX_GRUPOS:
         return render(request, "grupo_nuevo.html", status=400, atleta=usuario, pref="",
                       error=t("grupos.err_muchos", n=MAX_GRUPOS), valor=nombre)
@@ -575,6 +578,8 @@ def renombrar(gid: int, request: Request, form=Depends(formulario), usuario=Depe
     nombre = one_line(form.get("nombre"))
     if not nombre:
         return pagina(request, usuario, db, p[0], settings, status=400, error=request.state.t("grupos.err_nombre"))
+    if text_filter.blocked(nombre):
+        return pagina(request, usuario, db, p[0], settings, status=400, error=request.state.t("mod.err.filtro_guardar"), typed_name=nombre)
     if nombre != p[0].nombre:
         from . import chat   # inside: chat -> grupos
         chat.linea_de_membresia(db, gid, usuario.id, "renombro", {"nombre": nombre})

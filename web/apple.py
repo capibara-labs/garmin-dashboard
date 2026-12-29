@@ -11,6 +11,7 @@ from sqlalchemy import select
 from . import auth, usuario_nombre
 from .clean_text import one_line
 from .modelos import Usuario
+from .moderation import text_filter
 
 KEYS_URL = "https://appleid.apple.com/auth/keys"
 ISSUER = "https://appleid.apple.com"
@@ -63,8 +64,10 @@ WOULD_CREATE = "would_create"   # returned by `user_from_apple(create=False)` wh
 
 
 def clean_name(value) -> str:
-    """A name Apple handed to the client (unsigned, so it is just text somebody sent): one clean line, or ""."""
-    return one_line(value) if isinstance(value, str) else ""
+    """A name Apple handed to the client (unsigned, so it is just text somebody sent): one clean line, or "". One the content
+    filter refuses is dropped: it never stops a sign-in."""
+    name = one_line(value) if isinstance(value, str) else ""
+    return "" if text_filter.blocked(name) else name
 
 
 def fill_name(u: Usuario, nombre: str | None, apellido: str | None) -> None:

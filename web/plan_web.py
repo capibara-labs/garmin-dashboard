@@ -19,6 +19,7 @@ from .errores import ErrorT, texto
 from .admin import es_admin
 from .deps import actual, doble, formulario, get_db, render
 from . import calculo, cambios, plan_vivo
+from .moderation import text_filter
 from .modelos import Usuario
 from .permisos import puede_ver
 
@@ -302,6 +303,8 @@ def sesion_post(request: Request, n: int, sid: str, atleta_id: int | None = None
             veces[g] = int(form.get(f"veces_{g}") or 0)
         except ValueError:
             veces[g] = 0
+    if any(text_filter.blocked(f["nota"]) for f in filas):   # step notes are part of the plan the groups see
+        return editor(request, usuario, db, atleta_id, n, sid, status=400, filas=filas, veces=veces, error=request.state.t("mod.err.filtro_guardar"))
     try:
         nuevo_plan = plan_vivo.editar_sesion(plan, n, sid, plan_vivo.pasos_de_filas(filas, veces))
     except (ConfigError, ValueError) as ex:
