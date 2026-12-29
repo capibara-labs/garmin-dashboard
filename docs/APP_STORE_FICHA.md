@@ -125,11 +125,11 @@ Resultado esperado: 12+ o 17+ según cómo Apple cuente el chat; acéptalo.
 
 - **Se requiere iniciar sesión: Sí.**
 - Usuario: `revisor@revisor.test`
-- Contraseña: el **código fijo del revisor** (lo guardaste en tu gestor de contraseñas; también está en Secret Manager como
-  `REVISOR_CODIGO`). Antes de mandar a revisión, pruébalo tú en la app (pasos en `docs/historial/PLAN_TIENDAS.md`, R1).
+- Contraseña: el **código fijo del revisor** (el vigente está en ese mismo campo de App Store Connect; el secreto
+  `REVISOR_CODIGO` de Secret Manager es uno anterior y no sirve). Antes de mandar a revisión, pruébalo tú en la app (pasos en `docs/historial/PLAN_TIENDAS.md`, R1).
 - Notas (en inglés; **revisa en tu iPhone que los nombres de menú coincidan** antes de pegar):
 ```
-Sign in: on the sign-in screen choose "Continue with email", enter revisor@revisor.test, tap "Send code", then type the fixed code given in the password field instead of an emailed one. The account is pre-filled with a demo group ("Demo Runners"), chat with photos, a training plan, runs and a virtual journey. No real people's data.
+Sign in: on the sign-in screen choose "Continue with email", enter revisor@revisor.test, tap "Send me the code", then type the fixed code given in the password field instead of an emailed one. The account is pre-filled with a demo group ("Demo Runners"), chat with photos, a training plan, runs and a virtual journey. No real people's data.
 GPS: tap the round play button in the middle of the bottom bar ("Empezar"/"Start") to record a walk or run; location is used only during an outing, with the Live Activity / blue indicator visible.
 Apple Health: optional, read-only (workouts and heart rate); the app offers to connect it when you choose your watch or phone as the data source.
 Account deletion: available inside the app from the menu (Settings), and at https://ahilallevas.com/borrar-cuenta.
