@@ -17,6 +17,7 @@ from dashboard import i18n, unidades as unidades_mod
 
 from . import diseno_grupos, viaje_km
 from .modelos import ActividadManual, ChatMensaje, DatoGarmin, Grupo, MiembroGrupo, Usuario, Viaje
+from .moderation.hidden import hidden_for
 
 log = logging.getLogger("ahi.sencillo")
 NUNCA = date.min
@@ -51,13 +52,15 @@ def _conteos_semana(db: Session, grupo_ids: list[int], hoy: date) -> dict[int, i
     return actividad_grupos(miembros, actividades, mensajes)
 
 
-def _nombres_de_admin(db: Session, grupo_ids: list[int]) -> dict[int, str]:
-    """{group id: first name of its oldest admin} for the groups a non-admin looks at without a route (`titular` names who has not picked)."""
+def _nombres_de_admin(db: Session, grupo_ids: list[int], viewer: int) -> dict[int, str]:
+    """{group id: first name of its oldest admin} for the groups a non-admin looks at without a route (`titular` names who has not picked).
+    An admin the viewer blocked or reported is never named."""
     if not grupo_ids:
         return {}
     try:
         filas = db.execute(select(MiembroGrupo.grupo_id, Usuario.nombre, Usuario.usuario).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
-                           .where(MiembroGrupo.grupo_id.in_(grupo_ids), MiembroGrupo.rol == "admin", Usuario.borrado.is_(None))
+                           .where(MiembroGrupo.grupo_id.in_(grupo_ids), MiembroGrupo.rol == "admin", Usuario.borrado.is_(None),
+                                  Usuario.id.not_in(hidden_for(db, viewer).people))
                            .order_by(MiembroGrupo.unido, MiembroGrupo.id)).all()
     except Exception:   # noqa: BLE001 - the screen does not depend on this
         db.rollback()
@@ -107,7 +110,7 @@ def armar(db: Session, usuario, hoy: date, viaje: dict | None, de_grupo: list[di
     def reciente(uids, desde):
         return max((f for u in uids for f, _ in km.get(u, []) if f >= desde), default=NUNCA)
 
-    admins = _nombres_de_admin(db, [f[0] for f in filas if f[1] != "admin" and estados.get(f[0], "sin_ruta") != "en_camino"])
+    admins = _nombres_de_admin(db, [f[0] for f in filas if f[1] != "admin" and estados.get(f[0], "sin_ruta") != "en_camino"], usuario.id)
     items = []   # (-actividad 7 días, -fecha, nombre, entrada)
     for gid, rol, nombre, desde, pausado in filas:
         if pausado:   # only the name and «en pausa»: nothing of the group's trip (the others see nothing of the person either)

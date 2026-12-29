@@ -15,7 +15,7 @@ from dashboard import i18n
 from .atleta import crudo_de
 from .db import deshacer
 from . import grupos, hora, menciones, permisos, premios, push
-from .moderation.hidden import blocked_with
+from .moderation.hidden import hidden_for, shunned_by
 from .modelos import Amistad, Cambio, ChatLeido, ChatMensaje, ChatReaccion, Comentario, Grupo, MiembroGrupo, NotificacionEnviada, PasoLugar, Sello, Usuario, Visto, ahora
 
 log = logging.getLogger("web.avisos")
@@ -45,7 +45,7 @@ def reaccion(db, settings, reactor: Usuario, dueno_id: int, clave: str, mandar=N
         if dueno_id == reactor.id:
             return 0
         dueno = db.get(Usuario, dueno_id)
-        if dueno is None or reactor.id in blocked_with(db, dueno_id):   # a blocked person's reaction never reaches the blocker
+        if dueno is None or dueno_id in shunned_by(db, reactor.id):   # a blocked person's reaction never reaches the blocker
             return 0
         texto = lambda idioma: (i18n.t("notif.prueba_t", idioma), i18n.t("notif.reaccion_x", idioma, nombre=_nombre(db, dueno, reactor, idioma)))   # noqa: E731
         return push.notificar(db, settings, dueno, "social", texto, URL_JUNTOS, f"reac:{clave}"[:60], clave=f"reac:{reactor.id}:{clave}", mandar=mandar)
@@ -64,7 +64,7 @@ def comentario(db, settings, autor: Usuario, dueno_id: int, clave: str, mandar=N
         avisos = []
         for uid in sorted(ids):
             u = db.get(Usuario, uid)
-            if u is None or u.borrado is not None or feed.dueno_visible(db, u, dueno_id) is None or autor.id in blocked_with(db, uid):
+            if u is None or u.borrado is not None or feed.dueno_visible(db, u, dueno_id) is None or uid in shunned_by(db, autor.id):
                 continue
             k = "notif.comentario_x" if uid == dueno_id else "notif.comentario_tambien_x"
             texto = lambda idioma, u=u, k=k: (i18n.t("notif.prueba_t", idioma), i18n.t(k, idioma, nombre=_nombre(db, u, autor, idioma)))   # noqa: E731
@@ -93,13 +93,14 @@ def chat_mensaje(db, settings, autor: Usuario, grupo_id: int, texto: str, *, con
             return _chat_directo(db, settings, autor, grupo_id, texto, con_foto, mandar, marca, presente)
         noms = menciones.nombres(db, grupo_id, menciones.ids_de(texto))
         quieren = set(mencionados or ())
-        cortos: dict[str, str] = {}
+        cortos: dict[tuple, str] = {}
 
-        def corto_en(idioma: str) -> str:
-            if idioma not in cortos:
-                c = " ".join((menciones.armar(texto, noms, idioma)[0] or "").split())
-                cortos[idioma] = c if len(c) <= CHAT_TEXTO else c[:CHAT_TEXTO - 1].rstrip() + "…"
-            return cortos[idioma]
+        def corto_en(idioma: str, sin: frozenset = frozenset()) -> str:
+            if (idioma, sin) not in cortos:
+                visibles = {k: v for k, v in noms.items() if k not in sin}
+                c = " ".join((menciones.armar(texto, visibles, idioma)[0] or "").split())
+                cortos[idioma, sin] = c if len(c) <= CHAT_TEXTO else c[:CHAT_TEXTO - 1].rstrip() + "…"
+            return cortos[idioma, sin]
         filas = db.execute(
             select(Usuario, ChatLeido.visto).select_from(MiembroGrupo).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
             .outerjoin(ChatLeido, (ChatLeido.grupo_id == MiembroGrupo.grupo_id) & (ChatLeido.usuario_id == MiembroGrupo.usuario_id))
@@ -107,18 +108,19 @@ def chat_mensaje(db, settings, autor: Usuario, grupo_id: int, texto: str, *, con
         silenciados = set(db.scalars(select(MiembroGrupo.usuario_id).where(
             MiembroGrupo.grupo_id == grupo_id, MiembroGrupo.chat_silenciado.is_(True))))
         avisos = []
-        bloqueados = blocked_with(db, autor.id)   # nobody blocked in either direction gets a push about this message
+        bloqueados = shunned_by(db, autor.id)   # nobody who blocked or reported the author (or was blocked) gets a push about this message
         for u, visto in filas:
             if u.borrado is not None or u.id in bloqueados or (visto is not None and visto >= presente):
                 continue
             quien = _de_pila(autor, push.idioma_de(u))
+            sin = frozenset(hidden_for(db, u.id).people & set(noms)) if noms else frozenset()
             if u.id in quieren and push._quiere(db, u, "mencion"):   # «Menciones» apagado: cae al aviso normal del chat
-                t = lambda idioma, quien=quien: (i18n.t("notif.prueba_t", idioma), i18n.t("notif.mencion_x", idioma, nombre=quien, grupo=g.nombre, texto=(_texto_foto(idioma, corto_en(idioma)) if con_foto else corto_en(idioma))))   # noqa: E731
+                t = lambda idioma, quien=quien, sin=sin: (i18n.t("notif.prueba_t", idioma), i18n.t("notif.mencion_x", idioma, nombre=quien, grupo=g.nombre, texto=(_texto_foto(idioma, corto_en(idioma, sin)) if con_foto else corto_en(idioma, sin))))   # noqa: E731
                 avisos.append(push.Aviso(u, "mencion", t, _url_grupo(u, grupo_id, "/chat"), f"mencion-{grupo_id}-{marca}", f"mencion:{grupo_id}:{marca}", urgente=True))
                 continue
             if u.id in silenciados:
                 continue
-            t = lambda idioma, quien=quien: (i18n.t("notif.prueba_t", idioma), i18n.t("notif.chat_x", idioma, nombre=quien, grupo=g.nombre, texto=(_texto_foto(idioma, corto_en(idioma)) if con_foto else corto_en(idioma))))   # noqa: E731
+            t = lambda idioma, quien=quien, sin=sin: (i18n.t("notif.prueba_t", idioma), i18n.t("notif.chat_x", idioma, nombre=quien, grupo=g.nombre, texto=(_texto_foto(idioma, corto_en(idioma, sin)) if con_foto else corto_en(idioma, sin))))   # noqa: E731
             avisos.append(push.Aviso(u, "chat", t, _url_grupo(u, grupo_id, "/chat"), f"chat-{grupo_id}", f"chat:{grupo_id}:{marca}", urgente=True))
         return push.notificar_varios(db, settings, avisos, mandar) if avisos else 0
     except Exception as e:   # noqa: BLE001
@@ -134,7 +136,7 @@ def _chat_directo(db, settings, autor: Usuario, chat_id: int, texto: str, con_fo
     if fila is None or autor.id not in fila:
         return 0
     u = db.get(Usuario, fila[1] if fila[0] == autor.id else fila[0])
-    if u is None or u.borrado is not None or u.fusionada_en is not None or u.suspendido is not None or u.id in blocked_with(db, autor.id):
+    if u is None or u.borrado is not None or u.fusionada_en is not None or u.suspendido is not None or u.id in shunned_by(db, autor.id):
         return 0
     leido = db.scalar(select(ChatLeido).where(ChatLeido.grupo_id == chat_id, ChatLeido.usuario_id == u.id))
     if leido is not None and (leido.silenciado or (leido.visto is not None and leido.visto >= presente)):
@@ -155,7 +157,7 @@ def _chat_directo(db, settings, autor: Usuario, chat_id: int, texto: str, con_fo
 def _amigo(db, settings, para: Usuario, de: Usuario, clave_i18n: str, marca: str, mandar=None) -> int:
     """Push of type `amigos` (a request arrived, a request was accepted) to `para`. Once per request (clave). Never raises."""
     try:
-        if para.id in blocked_with(db, de.id):
+        if para.id in shunned_by(db, de.id):
             return 0
         t = lambda idioma: (i18n.t("notif.prueba_t", idioma), i18n.t(clave_i18n, idioma, nombre=_de_pila(de, idioma)))   # noqa: E731
         return push.notificar(db, settings, para, "amigos", t, URL_AMIGOS, f"amigos-{de.id}", f"amigo:{marca}:{de.id}:{para.id}", mandar)
@@ -179,7 +181,7 @@ def invitacion_grupo(db, settings, invitado: Usuario, quien: Usuario, grupo: Gru
     """Push to someone invited to a group by search: «{nombre} te invita a {grupo}». Type `invitacion_grupo` (own toggle in /notificaciones);
     tapping opens the Grupos tab where the invitation card waits. Once per invitation (clave). Never raises."""
     try:
-        if invitado.id in blocked_with(db, quien.id):
+        if invitado.id in shunned_by(db, quien.id):
             return 0
         t = lambda idioma: (i18n.t("notif.prueba_t", idioma), i18n.t("notif.invitacion_x", idioma, nombre=_de_pila(quien, idioma), grupo=grupo.nombre))   # noqa: E731
         return push.notificar(db, settings, invitado, "invitacion_grupo", t, "/#viaje", f"invitacion-{invitacion_id}", f"invitacion:{invitacion_id}", mandar)
@@ -439,7 +441,7 @@ def _grupos_activos(db, u: Usuario) -> list:
 def _texto_del_dia(db, miembros, hoy: date, recibe_id: int, idioma: str) -> str:
     """Lo que hizo el grupo hoy, armado desde la base (quienes comparten y no pausaron; sin quien recibe)."""
     from . import viaje_km
-    ocultos = blocked_with(db, recibe_id)   # the receiver never reads the name of someone they blocked (or who blocked them)
+    ocultos = hidden_for(db, recibe_id).people   # the receiver never reads the name of someone they blocked or reported
     quienes = {u.id: u for m, u in miembros if not m.pausado and u.compartir_actividades and u.id != recibe_id and u.id not in ocultos}
     por = viaje_km.con_clase(db, list(quienes), hoy)
     gente = []
@@ -471,7 +473,7 @@ def actividad_grupo(db, settings, usuario: Usuario, acts: list, hoy: date, manda
             return 0
         huella = hashlib.sha256("|".join(sorted(a["clave"] for a in acts)).encode()).hexdigest()[:20]
         avisos = []
-        bloqueados = blocked_with(db, usuario.id)
+        bloqueados = shunned_by(db, usuario.id)
         for g, miembros in _grupos_activos(db, usuario):
             for m, u in miembros:
                 if m.pausado or u.id == usuario.id or u.id in bloqueados:
@@ -491,7 +493,7 @@ def entrada_grupo(db, settings, nuevo: Usuario, grupo: Grupo, mandar=None) -> in
     try:
         if not settings.cookie_segura or nuevo.borrado is not None or not nuevo.compartir_actividades:
             return 0
-        bloqueados = blocked_with(db, nuevo.id)
+        bloqueados = shunned_by(db, nuevo.id)
         avisos = []
         for m, u in grupos.miembros_de(db, grupo.id):
             if m.pausado or u.id == nuevo.id or u.id in bloqueados:

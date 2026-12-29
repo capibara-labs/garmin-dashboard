@@ -266,10 +266,17 @@ def pagina(request, usuario, db, grupo, settings, status=200, liga=None, error=N
     yo = next((m for m, u in miembros if u.id == usuario.id), None)
     res = grupos_resumen.resumen(db, miembros, _ahora_utc(request))
     fotos = con_foto(db, [u.id for _, u in miembros])
-    return render(request, "grupo.html", status=status, atleta=usuario, pref="", grupo=grupo, miembros=miembros, rumbo=_rumbo(request, usuario, db, grupo),
-                  yo=yo, fotos=fotos, por_id={u.id: u for _, u in miembros}, tarjetas=res["tarjetas"], total=res["total"], insignias=res["insignias"], novedades=res["novedades"], liga=(f"{settings.base_url.rstrip('/')}/grupos/unirse/{liga}" if liga else None),
+    # Blocked or reported people do not show; an admin keeps a bare row (name and «remove», nothing else) for the ones they can remove.
+    hidden = hidden_for(db, usuario.id).people
+    actions = acciones_de(grupo, yo, miembros)
+    shown = [(m, u) for m, u in miembros if u.id not in hidden]
+    removable = [u for _, u in miembros if u.id in hidden and u.id in actions and actions[u.id]["quitar"]]
+    news = [n for n in res["novedades"] if n.get("usuario_id") not in hidden]
+    badges = [{**i, "usuario_ids": [x for x in i["usuario_ids"] if x not in hidden]} for i in res["insignias"]]
+    return render(request, "grupo.html", status=status, atleta=usuario, pref="", grupo=grupo, miembros=shown, removable=removable, member_count=len(miembros), rumbo=_rumbo(request, usuario, db, grupo),
+                  yo=yo, fotos=fotos, por_id={u.id: u for _, u in shown}, tarjetas=res["tarjetas"], total=res["total"], insignias=[i for i in badges if i["usuario_ids"]], novedades=news, liga=(f"{settings.base_url.rstrip('/')}/grupos/unirse/{liga}" if liga else None),
                   error=error, typed_name=typed_name, lleno=len(miembros) >= MAX_MIEMBROS, max_miembros=MAX_MIEMBROS, entro=request.query_params.get("entro") == "1", guardado=request.query_params.get("guardado") == "1",
-                  soy_admin=admin_de(grupo, yo), acciones=acciones_de(grupo, yo, miembros),
+                  soy_admin=admin_de(grupo, yo), acciones=actions,
                   por_agregar=_por_agregar(db, usuario, miembros))
 
 def propio(request, usuario, db, gid):

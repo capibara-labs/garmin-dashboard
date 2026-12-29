@@ -31,6 +31,13 @@ def blocked_with(db: Session, user_id: int) -> set[int]:
     return out
 
 
+def shunned_by(db: Session, person_id: int) -> set[int]:
+    """The other way round: ids of the people who must get nothing that names `person_id` (a block either way, or they reported them).
+    Same answer as `person_id in hidden_for(db, x).people`, for all x at once."""
+    reporters = select(Reporte.reportante_id).where(Reporte.tipo == "persona", Reporte.objetivo_id == person_id)
+    return blocked_with(db, person_id) | set(db.scalars(reporters))
+
+
 def hidden_for(db: Session, user_id: int) -> Hidden:
     """What this person reported or blocked. Read once per request (the answer is shared: callers only read it)."""
     from .. import lecturas

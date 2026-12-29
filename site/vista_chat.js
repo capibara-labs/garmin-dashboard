@@ -425,6 +425,36 @@ function chatQuitarDe(S, uid) {
   if (S.repintar) S.repintar(); else chatPintar(S);
 }
 
+/** After blocking or reporting a person: the open chat is replaced by what the server answers now (header, mention picker, messages,
+ *  quotes, reactions, pinned line), and the lists with their unread numbers are asked for again. Nothing waits for a reload. */
+function chatAfterModeration() {
+  chatRefrescarLista();
+  amigosChatsPedir();
+  if (chatS) chatReload(chatS);
+}
+
+async function chatReload(S) {
+  if (!S.listo || !chatVivo(S)) return;
+  let answer;
+  try {
+    answer = await grupoGet(`/api/grupos/${encodeURIComponent(S.id)}/chat`);
+  } catch (e) {
+    return;   // no network, or a direct chat that is no longer allowed: the next poll says so
+  }
+  if (!chatVivo(S)) return;
+  const atBottom = chatCerca(S);
+  S.miembros = answer.miembros || [];
+  S.fijado = answer.fijado || null;
+  S.hayAnteriores = !!answer.anteriores;
+  S.reloj = answer.reloj || null;
+  S.msgs = [];
+  S.raya = null;
+  chatSumar(S, answer.mensajes || []);
+  S.cursor = S.ultimo;
+  chatSubtituloPintar(S);
+  chatPintar(S, { abajo: atBottom });
+}
+
 async function chatBorrar(S, m) {
   try {
     await chatPost(`/api/grupos/${encodeURIComponent(S.id)}/chat/${m.id}/borrar`, {});
@@ -454,6 +484,7 @@ function modReportar(tipo, id, alTerminar) {
       d.close();
       const g = grupoDialogo(T("sitio.mod.gracias_t"), [h("p", {}, T("sitio.mod.gracias_x")), h("div", { class: "botones" }, DS.boton(T("sitio.mod.listo"), { onclick: () => g.close() }))]);
       g.addEventListener("close", () => { if (alTerminar) alTerminar(); });
+      chatAfterModeration();
     } catch (e) { error.textContent = chatTextoError(e, "sitio.mod.err"); enviar.disabled = false; }
   } });
   const motivos = DS.segmento({ etiqueta: T("sitio.mod.titulo"), modo: "grupo", activo: motivo,
@@ -477,6 +508,7 @@ function modBloquear(id, nombre, alTerminar, mensaje = null) {
       d.close();
       const g = grupoDialogo(T("sitio.mod.bloq_listo_t"), [h("p", {}, T("sitio.mod.bloq_listo_x", { nombre })), h("div", { class: "botones" }, DS.boton(T("sitio.mod.listo"), { onclick: () => g.close() }))]);
       g.addEventListener("close", () => { if (alTerminar) alTerminar(); });
+      chatAfterModeration();
     } catch (e) { error.textContent = chatTextoError(e, "sitio.mod.bloq_err"); si.disabled = false; }
   } });
   const d = grupoDialogo(T("sitio.mod.bloq_t", { nombre }), [h("p", {}, T("sitio.mod.bloq_x")), error,

@@ -622,7 +622,7 @@ def api_chat(gid: int, request: Request, despues: int | None = None, antes: int 
     db.commit()
     directo = isinstance(miembro, Directo)
     otros = [] if directo else db.scalars(select(Usuario).join(MiembroGrupo, MiembroGrupo.usuario_id == Usuario.id).where(
-        MiembroGrupo.grupo_id == gid, Usuario.id != usuario.id, Usuario.borrado.is_(None), Usuario.id.not_in(ocultos.blocked)).order_by(Usuario.id)).all()   # the mention picker never offers a blocked person (a direct chat has no mentions)
+        MiembroGrupo.grupo_id == gid, Usuario.id != usuario.id, Usuario.borrado.is_(None), Usuario.id.not_in(ocultos.people)).order_by(Usuario.id)).all()   # header and mention picker: never a blocked or reported person (a direct chat has no mentions)
     con_foto = grupos.con_foto(db, [u.id for u in otros]) if otros else {}
     miembros = [{"id": u.id, "nombre": _pila(u), "foto": grupos.url_foto(u.id, con_foto[u.id]) if u.id in con_foto else None} for u in otros]
     escriben = [u for u in _typing(request).quienes(gid) if u != usuario.id and u not in ocultos.people]
