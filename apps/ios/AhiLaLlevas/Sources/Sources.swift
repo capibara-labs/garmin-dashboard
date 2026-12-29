@@ -117,6 +117,13 @@ enum Sources {
         _ = await api(session: session).revokeConnection(key: key)
     }
 
+    /// «Test my connection»: would the server take an upload of this phone right now? Nil = not connected.
+    static func checkServer() async -> ServerAnswer? {
+        guard store.connected else { return nil }
+        guard let session = SessionStore.read(), let key = store.connectionKey else { return .rejected }
+        return await api(session: session).checkConnection(key: key)
+    }
+
     /// The watch's workouts can be read here: the server then offers to disconnect the old GitHub way, and the open page re-fetches
     /// its data to show it. False = not told (offline, signed out): the next read tries again.
     static func reportWatchSeen() async -> Bool {

@@ -80,6 +80,15 @@ object Sources {
         try { api(c)?.revocarConexion(key) } catch (e: Exception) { /* best effort */ }
     }
 
+    /** «Test my connection»: would the server take an upload of this phone right now? Null = not connected. Blocking: call from IO. */
+    fun checkServer(context: Context): ServerAnswer? {
+        val c = context.applicationContext
+        val store = PrefsSyncStore(c)
+        if (!store.connected) return null
+        val key = store.connectionKey ?: return ServerAnswer.REJECTED
+        return api(c)?.probarConexion(key) ?: ServerAnswer.REJECTED
+    }
+
     /** The watch's workouts can be read here: the server then offers to disconnect the old GitHub way. False = not told. Blocking: call from IO. */
     fun reportWatchSeen(context: Context): Boolean {
         val c = context.applicationContext

@@ -74,7 +74,7 @@ public enum StandardConverter {
     public static let maxDistanceM = 1_000_000.0
     public static let maxApp = 100
     public static let maxId = 128
-    private static let needsDistance: Set<String> = ["correr", "caminar"]
+    static let needsDistance: Set<String> = ["correr", "caminar"]
 
     /// Nil = the workout cannot be sent (no distance for a run/walk, absurd length, future...).
     public static func activity(_ s: HkSession, distanceM: Double?, samples: [HrSample], zone: TimeZone, now: Date,

@@ -27,6 +27,8 @@ final class ConnectViewModel: ObservableObject {
     /// «Check now» is running, and it already ran once (the line then says it was just checked).
     @Published var checking = false
     @Published var checked = false
+    /// What the last «Test my connection» found, link by link (nil = not run in this visit).
+    @Published var result: ConnectionCheck?
     /// First-start offer: the person said «yes, connect it» (false = the question is showing).
     @Published var wantsConnect = false
     /// The last connect attempt did not go through (denied, offline or signed out).
@@ -71,6 +73,7 @@ final class ConnectViewModel: ObservableObject {
             if !rows.subtracting(asked).isEmpty { read = nil }
             if !(await Sources.grant(rows)) { connectFailed = true }   // offline or signed out
             busy = false
+            result = nil   // tested before this change
             refresh()
             testRead()
         }
@@ -86,7 +89,11 @@ final class ConnectViewModel: ObservableObject {
             refresh()
             let rows = await Sources.askedRows()
             asked = rows
-            read = await Sources.testRead(rows)
+            let found = await Sources.testRead(rows)
+            read = found
+            let server = await Sources.checkServer()
+            refresh()
+            result = ConnectionCheck(connected: connected, brand: brand, read: rows.contains(.workouts) ? found : nil, server: server, origins: origins)
             checking = false
             checked = true
             await reportSeen()
@@ -104,6 +111,7 @@ final class ConnectViewModel: ObservableObject {
 
     func disconnect() {
         Sources.disconnect()
+        result = nil
         refresh()
     }
 }
@@ -294,27 +302,16 @@ struct ConnectView: View {
             if let at = model.connectedAt {
                 body2(String(format: tr("connect.since"), at.formatted(date: .abbreviated, time: .omitted)))
             }
-            if model.connected { arrivals } else { notConnected }
-            checkButton
+            if model.connected { lastSync } else { warning(tr("connect.off")) }
+            connectionTest
         }
     }
 
-    /// Nothing is connected: say so, and what the phone already has.
-    @ViewBuilder private var notConnected: some View {
-        warning(tr("connect.off"))
-        switch model.verdict {
-        case .arrived(let apps), .seen(let apps): body2(String(format: tr("connect.off.seen"), names(apps)))
-        case .otherApps(let apps): body2(String(format: tr("watch.otherapps.settings"), names(apps)))
-        case .nothing, .reading: EmptyView()   // «it connected, but…» would contradict the line above
-        }
-    }
-
-    @ViewBuilder private var arrivals: some View {
+    @ViewBuilder private var lastSync: some View {
         body2(model.lastSuccess.map { String(format: tr("connect.last"), agoText(ConnectModel.ago(now: Date(), then: $0))) } ?? tr("connect.last.never"))
         if let kind = ConnectModel.errorKind(model.lastError) {
             Text(String(format: tr("connect.error"), errorText(kind))).font(.system(size: 15)).foregroundStyle(p.error)
         }
-        verdictLine
     }
 
     @ViewBuilder private var disconnectBlock: some View {
@@ -325,22 +322,79 @@ struct ConnectView: View {
         Text(tr("connect.disconnect.note")).font(.system(size: 13)).foregroundStyle(p.ink2)
     }
 
-    /// What arrives, or the link of the chain that is missing.
-    @ViewBuilder private var verdictLine: some View {
-        switch model.verdict {
-        case .arrived(let apps): body2(String(format: tr("connect.apps"), names(apps)))
-        case .seen(let apps): body2(String(format: tr("watch.seen.text"), names(apps)))
-        case .otherApps(let apps): warning(String(format: tr("watch.otherapps.settings"), names(apps)))
-        case .nothing: warning(tr("watch.nothing"))
-        case .reading: body2(tr("connect.apps.none"))
-        }
-    }
-
     private var checkButton: some View {
         Button { model.check() } label: {
             Text(tr(model.checking ? "connect.result.reading" : "watch.check")).font(.system(size: 16, weight: .semibold)).foregroundStyle(p.accent)
                 .frame(maxWidth: .infinity, minHeight: 48).overlay(RoundedRectangle(cornerRadius: 12).stroke(p.accent, lineWidth: 1))
         }.disabled(model.checking).accessibilityIdentifier("watch.check")
+    }
+
+    /// «Test my connection»: the four links are always on screen, with the same height before, during and after the test.
+    @ViewBuilder private var connectionTest: some View {
+        Text(tr(model.checking ? "check.running.text" : model.result.map { "check.\($0.outcome)" } ?? "check.intro"))
+            .font(.system(size: 16, weight: .semibold)).foregroundStyle(p.ink).lineLimit(3, reservesSpace: true).minimumScaleFactor(0.85)
+            .accessibilityIdentifier("check.outcome")
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(CheckStep.allCases, id: \.self) { step in
+                Rectangle().fill(p.ink2.opacity(0.2)).frame(height: 1)
+                checkRow(step)
+            }
+        }
+        Button { model.check() } label: {
+            Text(tr(model.checking ? "check.running" : model.result == nil ? "check.run" : "check.again"))
+                .font(.system(size: 16, weight: .semibold)).foregroundStyle(p.onAccent)
+                .frame(maxWidth: .infinity, minHeight: 52).background(p.accent, in: RoundedRectangle(cornerRadius: 12))
+        }.disabled(model.checking).accessibilityIdentifier("check.run")
+    }
+
+    private func checkRow(_ step: CheckStep) -> some View {
+        let mark = model.checking ? nil : model.result?.marks[step]
+        return HStack(alignment: .top, spacing: 10) {
+            ZStack {
+                if mark == .ok {
+                    Circle().fill(p.accent)
+                    Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(p.onAccent)
+                } else if mark == .missing {
+                    Circle().fill(p.error)
+                    Text("!").font(.system(size: 17, weight: .bold)).foregroundStyle(p.surface)
+                } else {
+                    Circle().stroke(p.ink2, lineWidth: 2)
+                    if mark == .waiting { Text("…").font(.system(size: 15, weight: .bold)).foregroundStyle(p.ink2).offset(y: -3) }
+                }
+            }
+            .frame(width: 28, height: 28).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tr("check.\(step.rawValue)")).font(.system(size: 16, weight: .semibold)).foregroundStyle(p.ink)
+                Text(checkDetail(step, mark)).font(.system(size: 13)).foregroundStyle(mark == .ok ? p.accent : mark == .missing ? p.error : p.ink2)
+                    .lineLimit(3, reservesSpace: true).minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("check.\(step.rawValue)")
+    }
+
+    private func checkDetail(_ step: CheckStep, _ mark: CheckMark?) -> String {
+        guard let result = model.result, let mark else { return tr(model.checking ? "check.running" : "check.untested") }
+        if mark == .blocked { return tr("check.blocked") }
+        switch step {
+        case .connected: return tr(mark == .ok ? "check.connected.ok" : "check.connected.missing")
+        case .watch:
+            if let app = result.lastApp, let date = result.lastDate {
+                return String(format: tr(result.lastWithoutDistance ? "check.watch.nodistance" : "check.watch.ok"), names([app]), date.formatted(date: .abbreviated, time: .shortened))
+            }
+            if case .otherApps(let apps) = result.verdict { return String(format: tr("watch.otherapps.settings"), names(apps)) }
+            return tr("check.watch.missing")
+        case .server:
+            switch result.server {
+            case .ok: return tr("check.server.ok")
+            case .offline: return tr("check.server.offline")
+            case .rejected: return tr("check.server.rejected")
+            case .down, nil: return tr("check.server.down")
+            }
+        case .arrived: return mark == .ok ? String(format: tr("check.arrived.ok"), names(result.arrivedApps)) : tr("check.arrived.waiting")
+        }
     }
 
     private func names(_ apps: [String]) -> String {

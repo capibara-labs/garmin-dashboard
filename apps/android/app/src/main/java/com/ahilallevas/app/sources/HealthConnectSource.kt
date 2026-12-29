@@ -54,7 +54,14 @@ class HealthConnectSource(private val context: Context) : HcGateway {
     override suspend fun distanceM(s: HcSession): Double? =
         client.aggregate(
             AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), TimeRangeFilter.between(s.start, s.end), setOf(DataOrigin(s.origin))),
-        )[DistanceRecord.DISTANCE_TOTAL]?.inMeters
+        )[DistanceRecord.DISTANCE_TOTAL]?.inMeters?.takeIf { it > 0 }
+            // Health Connect only adds up the apps of its priority list: a watch app that is not there has records and no total,
+            // and a run or walk without distance is dropped. Its own records tell the distance.
+            ?: DistancePieces.total(
+                readAll(DistanceRecord::class, TimeRangeFilter.between(s.start, s.end), setOf(DataOrigin(s.origin)))
+                    .map { DistancePiece(it.startTime, it.endTime, it.distance.inMeters) },
+                s.start, s.end,
+            )
 
     override suspend fun heartSamples(s: HcSession): List<HrSample> =
         readAll(HeartRateRecord::class, TimeRangeFilter.between(s.start, s.end), setOf(DataOrigin(s.origin)))

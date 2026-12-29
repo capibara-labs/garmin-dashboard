@@ -63,7 +63,7 @@ object StandardConverter {
     const val MAX_DISTANCE_M = 1_000_000.0
     const val MAX_APP = 100
     const val MAX_ID = 128
-    private val NEEDS_DISTANCE = setOf("correr", "caminar")
+    internal val NEEDS_DISTANCE = setOf("correr", "caminar")
 
     /** Null = the session cannot be sent (no distance for a run/walk, absurd length, future...). */
     fun activity(

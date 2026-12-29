@@ -13,6 +13,10 @@ data class TestRead(
     val hrvNights: Int = 0,
     /** The apps that saved those workouts (data origins, first seen first): they tell whether the watch's own app writes here. */
     val apps: List<String> = emptyList(),
+    /** The end of the newest workout of each of those apps. */
+    val latest: Map<String, Instant> = emptyMap(),
+    /** The apps whose newest workout is a run or walk without distance: it is not counted ([StandardConverter]). */
+    val withoutDistance: Set<String> = emptySet(),
 ) {
     companion object {
         const val DAYS = 30L
@@ -33,6 +37,18 @@ data class TestRead(
             // Every session of the last 30 days: the same read the rescan uses, with no «modified since».
             val sessions = read(Kind.SESSION) { hc.sessionsModifiedSince(Instant.EPOCH, now) }
             val withHeart = sessions.count { s -> read(Kind.HEART_RATE) { hc.heartSamples(s) }.isNotEmpty() }
+            val lasts = sessions.groupBy { it.origin }.values.map { own -> own.maxBy { it.end } }
+                .filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
+            val without = lasts.filter { s ->
+                if (Kind.DISTANCE.permission !in granted) return@filter true
+                try {
+                    (hc.distanceM(s) ?: 0.0) <= 0
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    false   // a read that fails says nothing
+                }
+            }.map { it.origin }.toSet()
             val resting = read(Kind.RESTING) { hc.restingSince(from, now) }
             return TestRead(
                 workouts = sessions.size,
@@ -41,6 +57,8 @@ data class TestRead(
                 nights = nights(read(Kind.SLEEP) { hc.sleepSessions(from, now) }, zone),
                 hrvNights = hrvNights(read(Kind.HRV) { hc.hrvSamples(from, now) }, zone),
                 apps = sessions.map { it.origin }.distinct(),
+                latest = sessions.groupBy { it.origin }.mapValues { (_, own) -> own.maxOf { it.end } },
+                withoutDistance = without,
             )
         }
 

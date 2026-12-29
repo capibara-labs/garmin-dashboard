@@ -267,6 +267,18 @@ public struct AppAPI {
         await call(revokeConnectionRequest(key: key)) { _ in true }
     }
 
+    /// Would an upload with this key be accepted? Nothing is written («Test my connection»).
+    public func checkConnection(key: String) async -> ServerAnswer {
+        let request = HttpRequest(method: "POST", url: base + "/api/app/conexion/probar", body: Data("{}".utf8), headers: [Self.connectionHeader: key])
+        let answer: ApiResult<Bool> = await call(request) { _ in true }
+        switch answer {
+        case .ok: return .ok
+        case .invalid: return .rejected
+        case .offline, .timeout, .network: return .offline
+        case .limit, .server: return .down
+        }
+    }
+
     public func watchSeen(key: String) async -> ApiResult<Bool> {
         await call(watchSeenRequest(key: key)) { _ in true }
     }

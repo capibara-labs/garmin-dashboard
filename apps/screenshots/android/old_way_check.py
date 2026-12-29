@@ -1,7 +1,8 @@
 """Walk the emulator through the watch connection of someone who still uses the old GitHub way.
 
-Usage: old_way_check.py <server_log> <output_dir>   (same server, APK and emulator as capture.py)
-Signs in, gets the steps of the watch, really connects to Health Connect, disconnects GitHub from the dialog, then signs out and
+Usage: old_way_check.py <server_log> <output_dir> <watch.apk>   (same server, APK and emulator as capture.py;
+watch.apk comes from fake_watch/build.sh)
+Signs in, gets the steps of the watch, really connects to Health Connect, is told to delete the GitHub copy, then signs out and
 in again: the watch is asked for again and the diagnosis is always there.
 """
 
@@ -19,6 +20,26 @@ HEALTH = ("READ_EXERCISE", "READ_HEART_RATE", "READ_DISTANCE", "READ_RESTING_HEA
 
 def demo(path: str) -> None:
     assert b"ok" in urllib.request.urlopen(f"http://127.0.0.1:8001/_demo/{path}", timeout=10).read()
+
+
+WATCH = "com.garmin.android.apps.connectmobile"
+
+
+def watch(*extra: str) -> None:
+    """The stand-in watch app saves a walk in Health Connect (or clears its own)."""
+    c.shell("logcat", "-c")
+    c.shell("am", "start", "-n", f"{WATCH}/t.Main", *extra)
+    done = "cleared" if "clear" in extra else "saved"
+    for _ in range(20):
+        time.sleep(1)
+        if done in c.shell("logcat", "-d", "-s", "FAKEWATCH"):
+            return
+    raise AssertionError(c.shell("logcat", "-d", "-s", "FAKEWATCH"))
+
+
+def test_connection(outcome: str) -> None:
+    c.tap(c.wait_node(text("Test my connection", "Test again")))
+    c.wait_node(text(outcome), 40)
 
 
 def text(*wanted):
@@ -61,6 +82,10 @@ def main() -> None:
         (out / f"android-{name}.png").write_bytes(c.adb("exec-out", "screencap", "-p", binary=True))
         print("ok", name, flush=True)
 
+    c.adb("install", "-r", sys.argv[3])
+    for permission in ("WRITE_EXERCISE", "WRITE_DISTANCE"):
+        c.shell("pm", "grant", WATCH, f"android.permission.health.{permission}")
+    watch("--ez", "clear", "true")
     c.shell("pm", "clear", c.PACKAGE)
     c.shell("cmd", "locale", "set-app-locales", c.PACKAGE, "--locales", "en-US")
     demo("old-way")
@@ -83,20 +108,33 @@ def main() -> None:
         c.shell("pm", "grant", c.PACKAGE, f"android.permission.health.{permission}")
     click("Connect my watch")
     c.wait_node(text("Diagnosis", "Status"))
+    test_connection("It is not working yet. Check what is marked with “!”.")
     shot("3-diagnosis")
     c.tap(c.wait_node(lambda n: n.get("text", "") in ("Connect", "Give all permissions")))
-    time.sleep(5)
-    shot("4-connected")
+    c.wait_node(lambda n: n.get("text", "").startswith("Connected to Health Connect, since"))
+    test_connection("It is not working yet. Check what is marked with “!”.")   # connected, and the watch saved nothing yet
+    c.wait_node(lambda n: n.get("text", "").startswith("We see no workouts"))
+    shot("4a-no-workouts")
+    watch()
+    time.sleep(3)
+    test_connection("Everything works! Your workouts arrive on their own.")
+    c.wait_node(lambda n: n.get("text", "").startswith("The latest: Garmin Connect"))
+    c.wait_node(lambda n: n.get("text", "").startswith("They already arrived from Garmin Connect"))
+    shot("4b-works")
+    watch("--ez", "no_distance", "true", "--ei", "minutes_ago", "30")
+    time.sleep(3)
+    test_connection("It is not working yet. Check what is marked with “!”.")
+    c.wait_node(lambda n: "has no distance" in n.get("text", ""))
+    shot("4c-no-distance")
     c.shell("input", "keyevent", "KEYCODE_BACK")
 
-    # The app sees the watch: the dialog, and out of GitHub.
-    demo("watch-seen")
+    # A workout arrived from the phone, so GitHub is already disconnected: only deleting the copy is left.
     c.launch()
     time.sleep(4)
     c.wait_web()
-    c.wait_anchor("Your watch is connected!")
+    c.wait_anchor("GitHub is disconnected")
     shot("5-dialog")
-    click("Yes, disconnect GitHub")
+    click("See how to delete it")
     c.wait_anchor("How to delete your GitHub copy")
     shot("6-delete")
 

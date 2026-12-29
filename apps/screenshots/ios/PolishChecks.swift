@@ -94,9 +94,54 @@ final class PolishChecks: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 20), "no watch row on the first settings screen")
         attach("settings-row")
         row.tap()
-        XCTAssertTrue(app.buttons["watch.check"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["check.run"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Your watch is not connected: your workouts are not arriving."].exists)
         attach("diagnosis-not-connected")
+    }
+
+    /// Answers the system's Health sheet of `app`: everything on, allow.
+    @MainActor private func allowHealth(_ app: XCUIApplication) {
+        let all = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Turn On All'")).firstMatch
+        guard all.waitForExistence(timeout: 15) else { return }   // already answered in an earlier run
+        all.tap()
+        app.buttons["Allow"].firstMatch.tap()
+    }
+
+    @MainActor private func testConnection(_ app: XCUIApplication, expect outcome: String) {
+        let button = app.buttons["check.run"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !button.isHittable { app.swipeDown() }
+        button.tap()
+        let line = app.staticTexts.matching(NSPredicate(format: "label == %@", outcome)).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 30), "expected «\(outcome)»")
+    }
+
+    /// «Test my connection», link by link: not connected, connected without workouts, and a walk saved by a stand-in watch app
+    /// (apps/screenshots/fake_watch, installed in the simulator before this test).
+    @MainActor func testConnectionTestGoesLinkByLink() throws {
+        try signInIfNeeded()
+        let app = launch(path: "/ajustes/inicio")
+        let row = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'diagnosis'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.tap()
+        testConnection(app, expect: "It is not working yet. Check what is marked with “!”.")
+        attach("check-1-not-connected")
+        app.swipeUp()
+        app.buttons["connect.all"].tap()
+        allowHealth(app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Connected to Apple Health'")).firstMatch.waitForExistence(timeout: 20))
+        testConnection(app, expect: "It is not working yet. Check what is marked with “!”.")
+        attach("check-2-no-workouts")
+        let watch = XCUIApplication(bundleIdentifier: "com.garmin.connect.mobile")
+        watch.launch()
+        allowHealth(watch)
+        XCTAssertTrue(watch.staticTexts["saved"].waitForExistence(timeout: 20), "the stand-in watch saved nothing")
+        app.activate()
+        Thread.sleep(forTimeInterval: 2)
+        testConnection(app, expect: "Everything works! Your workouts arrive on their own.")
+        attach("check-3-works")
+        app.swipeUp(velocity: .fast)
+        attach("check-4-below")
     }
 
     private func demo(_ path: String) throws {

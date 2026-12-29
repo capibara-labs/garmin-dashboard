@@ -126,6 +126,8 @@ class ConnectActivity : ComponentActivity() {
     /** «Check now» is running, and it already ran once (the line then says it was just checked). */
     private var checking by mutableStateOf(false)
     private var checked by mutableStateOf(false)
+    /** What the last «Test my connection» found, link by link (null = not run since the last change). */
+    private var result by mutableStateOf<ConnectionCheck?>(null)
 
     private val requestPermissions =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { result -> onPermissions(result) }
@@ -185,6 +187,7 @@ class ConnectActivity : ComponentActivity() {
 
     private fun ask(missing: Set<String>, all: Boolean = false) {
         testRead = null   // what is about to be granted has not been read yet
+        result = null
         asked = missing
         askedAll = all
         connectFailed = false
@@ -217,6 +220,7 @@ class ConnectActivity : ComponentActivity() {
     private fun connect() {
         connecting = true
         connectFailed = false
+        result = null
         if (offer) reviewing = true
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) { Sources.connectWithKey(applicationContext) }
@@ -256,12 +260,19 @@ class ConnectActivity : ComponentActivity() {
     private fun check() {
         if (checking) return
         checking = true
+        val started = Instant.now()
         if (connected) Sources.onAppOpen(this)
         refresh()
         lifecycleScope.launch {
             readJob?.join()
-            delay(2_000)   // the sync runs apart: give its upload a moment before reading what arrived
+            // The sync runs apart: wait until it finishes (at most 8 s), so the result is about now and not about the run before.
+            val store = PrefsSyncStore(applicationContext)
+            var waits = 0
+            while (store.connected && waits++ < 16 && store.lastSuccess?.isBefore(started) != false) delay(500)
+            val server = withContext(Dispatchers.IO) { Sources.checkServer(applicationContext) }
+            connected = Sources.isConnected(this@ConnectActivity)
             snapshot = ConnectSnapshot.of(PrefsSyncStore(applicationContext))
+            result = ConnectionCheck.of(connected, brand, testRead.takeIf { Kind.SESSION.permission in granted }, server, snapshot.origins)
             checking = false
             checked = true
         }
@@ -287,6 +298,7 @@ class ConnectActivity : ComponentActivity() {
     private fun disconnect() {
         val key = Sources.currentKey(this)
         Sources.disconnect(this)
+        result = null
         refresh()
         val c = applicationContext
         lifecycleScope.launch { withContext(Dispatchers.IO) { Sources.revokeKey(c, key) } }   // best effort
@@ -500,34 +512,103 @@ class ConnectActivity : ComponentActivity() {
         val s = snapshot
         Card {
             Text(stringResource(R.string.fuentes_estado_t), color = Paleta.acento, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            if (connected) Arrivals(s, now) else NotConnected()
-            CheckButton()
-        }
-    }
-
-    /** Nothing is connected: say so, and what the phone already has. */
-    @Composable
-    private fun NotConnected() {
-        Warning(stringResource(R.string.fuentes_no_conectado))
-        when (val v = verdict) {
-            is WatchVerdict.Arrived -> Body(stringResource(R.string.fuentes_no_conectado_hay, appNames(v.apps)))
-            is WatchVerdict.Seen -> Body(stringResource(R.string.fuentes_no_conectado_hay, appNames(v.apps)))
-            is WatchVerdict.OtherApps -> Body(stringResource(R.string.reloj_otherapps_settings, appNames(v.apps)))
-            WatchVerdict.Nothing, WatchVerdict.Reading -> Unit   // «it connected, but…» would contradict the line above
+            if (connected) LastSync(s, now) else Warning(stringResource(R.string.fuentes_no_conectado))
+            ConnectionTest()
         }
     }
 
     @Composable
-    private fun Arrivals(s: ConnectSnapshot, now: Instant) {
+    private fun LastSync(s: ConnectSnapshot, now: Instant) {
         s.connectedAt?.let { Body(stringResource(R.string.fuentes_desde, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(it.atZone(ZoneId.systemDefault())))) }
         Body(s.lastSuccess?.let { stringResource(R.string.fuentes_ultima, agoText(ConnectModel.ago(now, it))) } ?: stringResource(R.string.fuentes_ultima_nunca))
         ConnectModel.errorKind(s.lastError)?.let { Text(stringResource(R.string.fuentes_error, errorText(it)), color = Paleta.error, fontSize = 15.sp) }
-        when (val v = verdict) {
-            is WatchVerdict.Arrived -> Body(stringResource(R.string.fuentes_apps, appNames(v.apps)))
-            is WatchVerdict.Seen -> Body(stringResource(R.string.reloj_seen_text, appNames(v.apps)))
-            is WatchVerdict.OtherApps -> Warning(stringResource(R.string.reloj_otherapps_settings, appNames(v.apps)))
-            WatchVerdict.Nothing -> Warning(stringResource(R.string.reloj_nothing))
-            WatchVerdict.Reading -> Body(stringResource(R.string.fuentes_apps_ninguna))
+    }
+
+    /** «Test my connection»: the four links are always on screen, with the same height before, during and after the test. */
+    @Composable
+    private fun ConnectionTest() {
+        val r = result
+        Text(
+            stringResource(
+                when {
+                    checking -> R.string.prueba_running_text
+                    r == null -> R.string.prueba_intro
+                    r.outcome == CheckOutcome.WORKS -> R.string.prueba_works
+                    r.outcome == CheckOutcome.WAITING -> R.string.prueba_waiting
+                    else -> R.string.prueba_broken
+                },
+            ),
+            color = Paleta.tinta, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, minLines = 3, maxLines = 3,
+        )
+        Column(Modifier.fillMaxWidth()) {
+            for (step in CheckStep.entries) {
+                HorizontalDivider(color = Paleta.tinta2.copy(alpha = 0.2f))
+                CheckRow(step, r.takeIf { !checking })
+            }
+        }
+        Primary(stringResource(if (checking) R.string.prueba_running else if (r == null) R.string.prueba_run else R.string.prueba_again), enabled = !checking) { check() }
+    }
+
+    @Composable
+    private fun CheckRow(step: CheckStep, r: ConnectionCheck?) {
+        val mark = r?.marks?.get(step)
+        val color = when (mark) {
+            CheckMark.OK -> Paleta.acento
+            CheckMark.MISSING -> Paleta.error
+            else -> Paleta.tinta2
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val filled = mark == CheckMark.OK || mark == CheckMark.MISSING
+            Box(
+                Modifier.size(28.dp).then(if (filled) Modifier.background(color, CircleShape) else Modifier.border(2.dp, color, CircleShape)).clearAndSetSemantics {},
+                contentAlignment = Alignment.Center,
+            ) {
+                val sign = when (mark) {
+                    CheckMark.OK -> "✓"
+                    CheckMark.MISSING -> "!"
+                    CheckMark.WAITING -> "…"
+                    else -> ""
+                }
+                Text(sign, color = if (filled) Paleta.sobreAcento else color, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(stepName(step)), color = Paleta.tinta, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(checkDetail(step, r), color = color, fontSize = 13.sp, lineHeight = 17.sp, minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+
+    private fun stepName(step: CheckStep): Int = when (step) {
+        CheckStep.CONNECTED -> R.string.prueba_connected
+        CheckStep.WATCH -> R.string.prueba_watch
+        CheckStep.SERVER -> R.string.prueba_server
+        CheckStep.ARRIVED -> R.string.prueba_arrived
+    }
+
+    @Composable
+    private fun checkDetail(step: CheckStep, r: ConnectionCheck?): String {
+        val mark = r?.marks?.get(step) ?: return stringResource(if (checking) R.string.prueba_running else R.string.prueba_untested)
+        if (mark == CheckMark.BLOCKED) return stringResource(R.string.prueba_blocked)
+        val ok = mark == CheckMark.OK
+        return when (step) {
+            CheckStep.CONNECTED -> stringResource(if (ok) R.string.prueba_connected_ok else R.string.prueba_connected_missing)
+            CheckStep.WATCH -> {
+                val v = r.verdict
+                if (r.lastApp != null && r.lastDate != null) {
+                    val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(r.lastDate.atZone(ZoneId.systemDefault()))
+                    stringResource(if (r.lastWithoutDistance) R.string.prueba_watch_nodistance else R.string.prueba_watch_ok, appNames(listOf(r.lastApp)), date)
+                } else if (v is WatchVerdict.OtherApps) stringResource(R.string.reloj_otherapps_settings, appNames(v.apps))
+                else stringResource(R.string.prueba_watch_missing)
+            }
+            CheckStep.SERVER -> stringResource(
+                when (r.server) {
+                    ServerAnswer.OK -> R.string.prueba_server_ok
+                    ServerAnswer.OFFLINE -> R.string.prueba_server_offline
+                    ServerAnswer.REJECTED -> R.string.prueba_server_rejected
+                    ServerAnswer.DOWN, null -> R.string.prueba_server_down
+                },
+            )
+            CheckStep.ARRIVED -> if (ok) stringResource(R.string.prueba_arrived_ok, appNames(r.arrivedApps)) else stringResource(R.string.prueba_arrived_waiting)
         }
     }
 

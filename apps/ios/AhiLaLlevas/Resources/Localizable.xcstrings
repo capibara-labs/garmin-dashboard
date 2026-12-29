@@ -71,23 +71,6 @@
         }
       }
     },
-    "connect.off.seen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Health does have workouts from %@. Just connect below."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Apple Salud sí hay entrenos de %@. Solo falta conectar aquí abajo."
-          }
-        }
-      }
-    },
     "connect.perms.workouts" : {
       "localizations" : {
         "en" : {
@@ -330,40 +313,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "hace un momento"
-          }
-        }
-      }
-    },
-    "connect.apps" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps that already sent workouts: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps que ya mandaron entrenos: %@"
-          }
-        }
-      }
-    },
-    "connect.apps.none" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No workout has arrived yet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todavía no ha llegado ningún entreno."
           }
         }
       }
@@ -3046,23 +2995,6 @@
         }
       }
     },
-    "watch.nothing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It connected to Apple Health, but we do not see workouts from your watch yet. It is not always a failure: only new ones arrive, a few minutes after you save them. If you already trained and nothing arrives, tap “See my watch's steps”."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sí se conectó a Apple Salud, pero todavía no vemos entrenos de tu reloj. No siempre es una falla: solo llegan los nuevos, unos minutos después de guardarlos. Si ya entrenaste y no llega, toca «Ver los pasos de mi reloj»."
-          }
-        }
-      }
-    },
     "watch.check" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3127,6 +3059,431 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todavía no vemos entrenos de tu reloj ahí. No quiere decir que falló: solo llegan los entrenos nuevos, y tardan unos minutos. Para comprobarlo, haz esta prueba:"
+          }
+        }
+      }
+    },
+    "check.intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the button and we will test, step by step, whether your workouts arrive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón y probamos, paso por paso, si tus entrenos llegan."
+          }
+        }
+      }
+    },
+    "check.running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testing…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probando…"
+          }
+        }
+      }
+    },
+    "check.running.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We are testing your connection…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estamos probando tu conexión…"
+          }
+        }
+      }
+    },
+    "check.run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test my connection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar mi conexión"
+          }
+        }
+      }
+    },
+    "check.again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar otra vez"
+          }
+        }
+      }
+    },
+    "check.works" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything works! Your workouts arrive on their own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Todo funciona! Tus entrenos llegan solos."
+          }
+        }
+      }
+    },
+    "check.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your connection works. Your next saved workout will confirm it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu conexión funciona. Lo confirmamos cuando guardes tu próximo entreno."
+          }
+        }
+      }
+    },
+    "check.broken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is not working yet. Check what is marked with “!”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no funciona. Revisa lo que está marcado con «!»."
+          }
+        }
+      }
+    },
+    "check.untested" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not tested"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin probar"
+          }
+        }
+      }
+    },
+    "check.blocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your watch first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero conecta tu reloj"
+          }
+        }
+      }
+    },
+    "check.connected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch is connected to the app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu reloj está conectado a la app"
+          }
+        }
+      }
+    },
+    "check.connected.ok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado a Apple Salud"
+          }
+        }
+      }
+    },
+    "check.connected.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected yet: use the big button further down."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta conectarlo: usa el botón grande de más abajo."
+          }
+        }
+      }
+    },
+    "check.watch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We can see your watch’s workouts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vemos los entrenos de tu reloj"
+          }
+        }
+      }
+    },
+    "check.watch.ok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The latest: %1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El último: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "check.watch.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We see no workouts from the last 30 days in Apple Health. Tap “See the steps for my watch”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No vemos entrenos de los últimos 30 días en Apple Salud. Toca «Ver los pasos de mi reloj»."
+          }
+        }
+      }
+    },
+    "check.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahí la Llevas can receive them"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahí la Llevas puede recibirlos"
+          }
+        }
+      }
+    },
+    "check.server.ok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It answered fine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contestó bien"
+          }
+        }
+      }
+    },
+    "check.server.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet. Check it and test again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay internet. Revísalo y prueba otra vez."
+          }
+        }
+      }
+    },
+    "check.server.rejected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your connection expired. Tap “Disconnect” at the bottom and connect it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu conexión venció. Toca «Desconectar» hasta abajo y conéctalo otra vez."
+          }
+        }
+      }
+    },
+    "check.server.down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It did not answer. Test again in a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contestó. Prueba otra vez en unos minutos."
+          }
+        }
+      }
+    },
+    "check.arrived" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your workouts reach your account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus entrenos llegan a tu cuenta"
+          }
+        }
+      }
+    },
+    "check.arrived.ok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They already arrived from %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya llegaron de %1$@"
+          }
+        }
+      }
+    },
+    "check.arrived.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None yet. Only the ones you save after connecting arrive, within a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía ninguno. Solo llegan los que guardes después de conectar, en unos minutos."
+          }
+        }
+      }
+    },
+    "check.watch.nodistance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The latest (%1$@, %2$@) has no distance, so it does not count. Allow “Distance” for your watch’s app in Apple Health."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El último (%1$@, %2$@) llegó sin distancia y no cuenta. Permite «Distancia» a la app de tu reloj en Apple Salud."
           }
         }
       }

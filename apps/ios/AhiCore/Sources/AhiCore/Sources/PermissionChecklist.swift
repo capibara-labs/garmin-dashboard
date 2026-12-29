@@ -27,9 +27,15 @@ public struct TestRead: Equatable {
     /// The apps that saved those workouts (source identifiers, first seen first): they tell whether the watch's own app writes here.
     public var apps: [String]
 
-    public init(workouts: Int = 0, workoutsWithHeart: Int = 0, restingDays: Int = 0, nights: Int = 0, hrvNights: Int = 0, apps: [String] = []) {
+    /// The end of the newest workout of each of those apps.
+    public var latest: [String: Date]
+    /// The apps whose newest workout is a run or walk without distance: it is not counted (`StandardConverter`).
+    public var withoutDistance: Set<String>
+
+    public init(workouts: Int = 0, workoutsWithHeart: Int = 0, restingDays: Int = 0, nights: Int = 0, hrvNights: Int = 0, apps: [String] = [],
+                latest: [String: Date] = [:], withoutDistance: Set<String> = []) {
         self.workouts = workouts; self.workoutsWithHeart = workoutsWithHeart; self.restingDays = restingDays
-        self.nights = nights; self.hrvNights = hrvNights; self.apps = apps
+        self.nights = nights; self.hrvNights = hrvNights; self.apps = apps; self.latest = latest; self.withoutDistance = withoutDistance
     }
 
     /// Reads only what the asked rows allow; a type that cannot be read counts as nothing found.
@@ -39,7 +45,16 @@ public struct TestRead: Equatable {
         var read = TestRead()
         let sessions = rows.contains(.workouts) ? (try? await hk.sessionsModifiedSince(from, now: now, extras: [])) ?? [] : []
         read.workouts = sessions.count
-        for s in sessions where !read.apps.contains(s.origin) { read.apps.append(s.origin) }
+        for s in sessions {
+            if !read.apps.contains(s.origin) { read.apps.append(s.origin) }
+            read.latest[s.origin] = max(read.latest[s.origin] ?? s.end, s.end)
+        }
+        for app in read.apps {
+            guard let s = sessions.filter({ $0.origin == app }).max(by: { $0.end < $1.end }),
+                  StandardConverter.needsDistance.contains(ExerciseTypes.typeKey(s.activityType)) else { continue }
+            // A read that fails says nothing.
+            do { if (try await hk.distanceM(s) ?? 0) <= 0 { read.withoutDistance.insert(app) } } catch {}
+        }
         if rows.contains(.heart) {
             for s in sessions where !((try? await hk.heartSamples(s)) ?? []).isEmpty { read.workoutsWithHeart += 1 }
             let resting = (try? await hk.restingSince(from, now: now)) ?? []

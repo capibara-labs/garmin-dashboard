@@ -1,5 +1,6 @@
 package com.ahilallevas.app
 
+import com.ahilallevas.app.sources.ServerAnswer
 import com.ahilallevas.app.outing.OutingRules
 import java.net.HttpURLConnection
 import java.net.URL
@@ -206,6 +207,15 @@ class ApiApp(private val base: String, private val transporte: Transporte, priva
     /** Revokes the key (idempotent); the session is the cookie of the transport. */
     fun revocarConexion(llave: String): Resultado<Unit> =
         llamar("POST", "/api/app/conexion/revocar", JSONObject(), mapOf(HEADER_CONEXION to llave)) { Unit }
+
+    /** Would an upload with this key be accepted? Nothing is written («Test my connection»). */
+    fun probarConexion(llave: String): ServerAnswer =
+        when (llamar("POST", "/api/app/conexion/probar", JSONObject(), mapOf(HEADER_CONEXION to llave)) { Unit }) {
+            is Resultado.Ok -> ServerAnswer.OK
+            Resultado.Invalido -> ServerAnswer.REJECTED
+            Resultado.Red, Resultado.Tiempo -> ServerAnswer.OFFLINE
+            Resultado.Limite, Resultado.Servidor -> ServerAnswer.DOWN
+        }
 
     /** The app can read the watch's workouts on this phone (idempotent; nothing is uploaded). */
     fun relojVisto(llave: String): Resultado<Unit> =
