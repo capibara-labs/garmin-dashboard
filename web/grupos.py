@@ -17,7 +17,7 @@ from dashboard import i18n, unidades
 from dashboard.fechas import lunes
 from dashboard.viaje import peloton
 
-from . import auth, invita_contexto, lecturas, oauth, fotos_chat, grupos_resumen, invitaciones_persona, permisos, viaje_km
+from . import auth, invita_contexto, lecturas, oauth, fotos_chat, grupos_resumen, invitaciones_persona, onboarding, permisos, viaje_km
 from .clean_text import one_line
 from .deps import actual, formulario, get_db, render, settings as get_settings
 from .moderation.hidden import hidden_for
@@ -34,7 +34,8 @@ CARAS = 3               # caritas en el selector de grupos de Viajes (sin quien 
 CABEZAS = 3             # circulitos por grupo en «Tus grupos»
 
 def nombre_de(u: Usuario) -> str:
-    return ((u.nombre or "") + " " + (u.apellido or "")).strip() or u.correo
+    """What others see: the name, else the @username. Never the e-mail."""
+    return ((u.nombre or "") + " " + (u.apellido or "")).strip() or (f"@{u.usuario}" if u.usuario else "?")
 
 
 def es_demo(db: Session, grupo_id: int) -> bool:
@@ -200,7 +201,7 @@ def cabezas_de(db: Session, yo: int, miembros: dict[int, list[tuple[MiembroGrupo
 
 def iniciales(nombre: str) -> str:
     """Las iniciales (hasta dos) de un nombre, en mayúscula; «?» si no hay."""
-    return "".join(x[0] for x in nombre.split()[:2]).upper() or "?"
+    return "".join(x.lstrip("@")[:1] for x in nombre.split()[:2]).upper() or "?"
 
 
 def caras_de(db: Session, yo: int, miembros: dict[int, list[tuple[MiembroGrupo, Usuario]]], hoy: date) -> dict[int, dict]:
@@ -392,7 +393,7 @@ def nuevo_get(request: Request, usuario=Depends(actual), db: Session = Depends(g
 def nuevo_post(request: Request, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
     if usuario is None:
         return sin_sesion()
-    if not (usuario.nombre and usuario.apellido):   # same rule as joining: members see each other by name, never by e-mail
+    if not onboarding.name_ok(usuario):   # same rule as joining: members see each other by name or @username, never by e-mail
         return RedirectResponse("/perfil", 303)
     nombre = one_line(form.get("nombre"))
     t = request.state.t
@@ -418,7 +419,7 @@ def unir(request: Request, db: Session, usuario: Usuario, grupo: Grupo) -> str |
     """THE way into a group (invite link and accepted invitation share it): needs name and surname, room in the group (`MAX_MIEMBROS`) and
     fewer than `MAX_GRUPOS` groups; adds the member and starts the group's trip. Commits. Returns None, or `nombre` | `lleno` | `muchos`.
     The caller already checked the demo-group wall (`_cerrado_a`) and that the person is not a member."""
-    if not (usuario.nombre and usuario.apellido):
+    if not onboarding.name_ok(usuario):
         return "nombre"
     db.commit()   # nada retenido mientras se espera el turno
     with _TURNO_CUPO:   # dos entradas a la vez a un grupo casi lleno: cuenta y alta de una en una

@@ -24,6 +24,12 @@ def aceptar(db, u: Usuario) -> None:
     db.commit()
 
 
+def aceptar_si_pendiente(db, u: Usuario) -> None:
+    """The box ticked before a sign-in that proved the identity: records it unless the current version is already accepted."""
+    if u.reglas_aceptadas is None or (u.reglas_version or 0) < VERSION:
+        aceptar(db, u)
+
+
 def aceptar_si_nueva(db, u: Usuario | None) -> None:
     """Sign-up checkbox: only a brand-new account (never signed in) records it, so typing someone else's address
     with the box ticked cannot mark an existing person as having accepted."""

@@ -58,7 +58,7 @@ def invitable(db: Session, yo: Usuario, objetivo: Usuario | None) -> bool:
         return False
     if objetivo.borrado is not None or objetivo.fusionada_en is not None or objetivo.suspendido is not None:
         return False
-    if not objetivo.usuario or not (objetivo.nombre or "").strip():
+    if not objetivo.usuario or not (objetivo.apple_sub or (objetivo.nombre or "").strip()):
         return False
     if auth.es_correo_prueba(objetivo.correo) != auth.es_correo_prueba(yo.correo):
         return False

@@ -37,7 +37,7 @@ def _place(pais: str, lugar: str, idioma: str) -> tuple[str, str]:
 
 
 def first_name(user) -> str:
-    words = (user.nombre or grupos.nombre_de(user).split("@")[0]).split()   # never a whole e-mail address on a postcard
+    words = (user.nombre or user.usuario or "?").split()   # never an e-mail address on a postcard
     return words[0] if words else ""
 
 

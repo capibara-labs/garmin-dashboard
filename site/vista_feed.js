@@ -85,7 +85,7 @@ function feedFila(it, aviso, conPerfil = true) {
     const d = grupoDialogo(T("sitio.gr.f.reaccionar", { nombre: it.nombre }), [DS.selectorReaccion({ emojis: feedCache.emojis, onElegir: (e) => { d.close(); enviar(e); } })]);
   };
   repintar();
-  const iniciales = it.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
+  const iniciales = it.nombre.replace(/^@/, "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
   const resumen = [it.manual && !it.desde_app ? T("sitio.dia.a_mano") : null, it.km != null ? Tm("sitio.km_n", { n: fmt(U.dist(it.km), 1) }) : null, it.minutos ? T("sitio.min_n", { n: fmt(it.minutos, 0) }) : null].filter(Boolean).join(" · ");
   // own hand-logged row only: the shortest way to edit or delete it
   const editarEnlace = it.editar ? h("a", { class: "pers-ver", href: it.editar }, T("sitio.dia.editar")) : null;

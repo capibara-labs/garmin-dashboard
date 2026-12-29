@@ -17,6 +17,7 @@ import re
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
+import sqlalchemy as sa
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -89,7 +90,8 @@ def buscar(db: Session, yo: Usuario, texto: str, grupo_id: int | None = None) ->
     vetados = blocked_with(db, yo.id) | {yo.id}
     candidatos = db.scalars(select(Usuario).where(
         Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None), Usuario.suspendido.is_(None),
-        Usuario.usuario.is_not(None), Usuario.nombre.is_not(None), Usuario.nombre != "", Usuario.id.not_in(vetados))).all()
+        Usuario.usuario.is_not(None), sa.or_(Usuario.apple_sub.is_not(None), sa.and_(Usuario.nombre.is_not(None), Usuario.nombre != "")),
+        Usuario.id.not_in(vetados))).all()
     palabras_q = q.split()
     rangos = {u.id: r for u in candidatos if auth.es_correo_prueba(u.correo) == mia_prueba and (r := _rango(u, q, palabras_q)) is not None}
     halladas = [u for u in candidatos if u.id in rangos]
@@ -111,7 +113,7 @@ def buscar(db: Session, yo: Usuario, texto: str, grupo_id: int | None = None) ->
     relaciones = amigos.relaciones(db, yo.id, [u.id for u in halladas])
     out = []
     for u in halladas:
-        fila = {"id": u.id, "usuario": u.usuario, "nombre": u.nombre, "apellido": u.apellido, "foto": fotos.get(u.id), "relacion": relaciones[u.id]}
+        fila = {"id": u.id, "usuario": u.usuario, "nombre": u.nombre or f"@{u.usuario}", "apellido": u.apellido, "foto": fotos.get(u.id), "relacion": relaciones[u.id]}
         if grupo_id is not None:
             fila["miembro"] = u.id in ya_en_grupo
             fila["invitada"] = u.id in enviadas   # «Invitación enviada»: only pending ones; a decline is never shown

@@ -59,11 +59,12 @@ def _hash_inv(invitacion: str | None) -> str | None:
 # --- parking ---
 
 def abrir(db, metodo: str, correo: str, sub: str | None = None, invitacion: str | None = None, reglas: bool = False,
-          desde_app: bool = False) -> str:
+          desde_app: bool = False, nombre: str = "", apellido: str = "") -> str:
     """Parks an identity already verified by Google/Apple. Returns the plain token for `/cuenta/nueva/<token>`."""
     token = auth.nuevo_token()
     db.add(RegistroPendiente(token_hash=auth.hash_token(token), metodo=metodo, correo=auth.normalizar_correo(correo), sub=sub,
                              invitacion_hash=_hash_inv(invitacion), reglas=reglas, desde_app=desde_app,
+                             nombre=nombre or None, apellido=apellido or None,
                              verificado_en=ahora(), expira=ahora() + timedelta(minutes=MIN_REGISTRO)))
     db.commit()
     return token
@@ -118,6 +119,14 @@ def gastar_codigo(db, secret_key: str, correo: str, codigo: str, desde_app: bool
     r = db.execute(RegistroPendiente.__table__.update().where(*cond).values(**vals))
     db.commit()
     return token if buenos and r.rowcount == 1 else None
+
+
+def marcar_reglas(db, token: str) -> None:
+    """The person ticked the terms box before signing in; recorded when the account is created (`crear_cuenta`)."""
+    p = de_token(db, token)
+    if p is not None:
+        p.reglas = True
+        db.commit()
 
 
 def de_token(db, token: str) -> RegistroPendiente | None:
@@ -175,18 +184,18 @@ def crear_cuenta(db, p: RegistroPendiente) -> tuple[Usuario | None, str]:
             clave = "nuevo.invitacion_ya"
         else:
             u = auth.crear_o_buscar(db, p.correo)
-        if u is not None and p.reglas:
-            reglas_uso.aceptar_si_nueva(db, u)
     elif p.metodo == "google":
         u, clave = google.usuario_de_google(db, p.sub or "", p.correo, None, invitacion_hash=p.invitacion_hash or "")
     elif p.metodo == "apple":
         from . import apple
-        u = apple.user_from_apple(db, {"sub": p.sub, "email": p.correo, "email_verified": True})
+        u = apple.user_from_apple(db, {"sub": p.sub, "email": p.correo, "email_verified": True}, nombre=p.nombre or "", apellido=p.apellido or "")
         clave = "apple.cuenta_otra"
     if u is None:
         p.usado_en = None   # nothing was created: the person can try again
         db.commit()
         return None, clave
+    if p.reglas:   # the identity is proven by now (code, Google or Apple)
+        reglas_uso.aceptar_si_pendiente(db, u)
     if u.id > last_id:
         u.bienvenida_pendiente = True   # brand-new account: it gets the first-start welcome (web/empezar.py)
     p.usuario_id = u.id
@@ -196,9 +205,8 @@ def crear_cuenta(db, p: RegistroPendiente) -> tuple[Usuario | None, str]:
 
 # --- «Ya tengo cuenta»: attach to the old account right after it was proven ---
 
-def _liga_app(db, u: Usuario, siguiente: str = "") -> str:
-    liga = auth.crear_liga(db, u, limitar=False)
-    return f"/app/listo?c={liga}" + (f"&next={siguiente}" if siguiente else "")
+def _liga_app(db, u: Usuario) -> str:
+    return f"/app/listo?c={auth.crear_liga(db, u, limitar=False)}"
 
 
 def vincular(db, request: Request, u: Usuario, normal: str) -> RedirectResponse | None:
@@ -209,6 +217,11 @@ def vincular(db, request: Request, u: Usuario, normal: str) -> RedirectResponse 
     if p is None or (ahora() - p.tiene_cuenta_en) > timedelta(minutes=MIN_REGISTRO):
         return None
     error = _unir(db, u, p)
+    if p.reglas:
+        reglas_uso.aceptar_si_pendiente(db, u)
+    if not error and p.metodo == "apple":
+        from . import apple
+        apple.fill_name(u, p.nombre, p.apellido)
     tomada = db.execute(RegistroPendiente.__table__.update().where(
         RegistroPendiente.id == p.id, RegistroPendiente.usado_en.is_(None)).values(usado_en=ahora(), usuario_id=u.id if not error else None))
     db.commit()
@@ -245,9 +258,10 @@ def _unir(db, u: Usuario, p: RegistroPendiente) -> str:
     return ""
 
 
-def parar(request: Request, db, metodo: str, correo: str, sub: str | None, invitacion: str | None, desde_app: bool = False):
+def parar(request: Request, db, metodo: str, correo: str, sub: str | None, invitacion: str | None, desde_app: bool = False,
+          nombre: str = "", apellido: str = ""):
     """A sign-in that would create an account: park it and send the person to the question."""
-    token = abrir(db, metodo, correo, sub, invitacion, desde_app=desde_app)
+    token = abrir(db, metodo, correo, sub, invitacion, desde_app=desde_app, nombre=nombre, apellido=apellido)
     resp = RedirectResponse(f"/cuenta/nueva/{token}", 303)
     _cookie(resp, token, request.app.state.settings)
     return resp
@@ -284,21 +298,14 @@ def crear(request: Request, token: str, form=Depends(formulario), usuario=Depend
         return pagina_suspendida(request)
     cfg = request.app.state.settings
     valor = auth.crear_sesion(db, u, idioma_de_pagina(request))
-    if p.metodo == "apple" and es_relay(p.correo):   # optional step: a real email to sign in from the web or Android too
-        resp = render(request, "cuenta_nueva_correo.html", token=token)
-        poner_sesion(resp, valor, cfg)
-        _cookie(resp, token, cfg)
-        return resp
     resp = _terminar(request, db, u, p)
     poner_sesion(resp, valor, cfg)
     return resp
 
 
-def _terminar(request: Request, db, u: Usuario, p: RegistroPendiente, formas: bool = False) -> RedirectResponse:
+def _terminar(request: Request, db, u: Usuario, p: RegistroPendiente) -> RedirectResponse:
     if p.desde_app:
-        resp = RedirectResponse(_liga_app(db, u, "/cuenta/formas" if formas else ""), 303)
-    elif formas:
-        resp = RedirectResponse("/cuenta/formas", 303)
+        resp = RedirectResponse(_liga_app(db, u), 303)
     else:
         volver = request.cookies.get(oauth.COOKIE_VOLVER, "")
         # a new account does the first-start steps first; the group invitation waits in the cookie until Inicio hands it back
@@ -307,15 +314,6 @@ def _terminar(request: Request, db, u: Usuario, p: RegistroPendiente, formas: bo
     if not oauth.liga_guardada(request.cookies.get(oauth.COOKIE_VOLVER, "")):
         resp.delete_cookie(oauth.COOKIE_VOLVER, path="/")
     return resp
-
-
-@router.post("/cuenta/nueva/{token}/correo")
-def correo_opcional(request: Request, token: str, form=Depends(formulario), usuario=Depends(actual), db=Depends(get_db)):
-    """The optional «¿Agregas un correo?» step after a new Apple account with a hidden email."""
-    p = _propia(request, db, token)
-    if p is None or usuario is None or p.usuario_id != usuario.id:
-        return _no_vale(request)
-    return _terminar(request, db, usuario, p, formas=form.get("accion") == "agregar")
 
 
 @router.post("/cuenta/nueva/{token}/tengo")
@@ -340,7 +338,7 @@ def entrar_vieja(request: Request, token: str, db=Depends(get_db)):
 
 
 @router.get("/app/listo")
-def app_listo(request: Request, c: str = "", next: str = ""):
+def app_listo(request: Request, c: str = ""):
     """The app's WebView lands here after the flow; the app intercepts it, exchanges `c` for a session (`POST /api/app/liga`) and
     carries on. In a normal browser it just says so (the one-use `c` is not spent by this page)."""
     return render(request, "mensaje.html", titulo=i18n.t("nuevo.listo_t", request.state.idioma), texto=i18n.t("nuevo.listo_x", request.state.idioma),

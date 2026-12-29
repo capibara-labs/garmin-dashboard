@@ -297,7 +297,7 @@ function disenoHojaIntegrantes(id, nombre) {
   grupoGet(`/api/grupos/${id}`).then((g) => {
     const fila = (m) => {
       const nombrePersona = m.usuario_id === g.yo ? T("sitio.viaje.g_tu") : m.nombre;
-      const cara = DS.avatar({ iniciales: m.nombre.slice(0, 1).toUpperCase(), color: m.usuario_id, foto: m.foto });
+      const cara = DS.avatar({ iniciales: m.nombre.replace(/^@/, "").slice(0, 1).toUpperCase(), color: m.usuario_id, foto: m.foto });
       const liga = h("a", { class: "dg-hoja-fila", href: `#persona/${m.usuario_id}`, onclick: () => d.close() }, cara, ` ${nombrePersona}`);
       return h("li", {}, liga);
     };
@@ -312,7 +312,7 @@ function disenoHojaAporte(a, orden) {
   const filas = [...a.personas].sort((x, y) => (x.puesto || 0) - (y.puesto || 0)).map((p) => ({
     nombre: p.yo ? T("sitio.viaje.g_tu") : p.nombre, km: p.km, color: p.color, foto: p.foto }));
   if (a.otros && a.otros.km > 0) filas.push({ nombre: T("sitio.viaje.g_otros"), km: a.otros.km, color: 0 });
-  const inicial = (f) => f.nombre.slice(0, 1).toUpperCase();
+  const inicial = (f) => f.nombre.replace(/^@/, "").slice(0, 1).toUpperCase();
   const cara = (f) => (f.color ? DS.avatar({ iniciales: inicial(f), color: f.color, foto: f.foto }) : h("span", {}));
   const muestra = (f) => h("span", { class: "dg-muestra", style: "background:var(--" + "viaje-g" + f.color + ")" });
   const cuanto = (f) => T("sitio.viaje.g_km_de", { km: kmDe(f.km), total: U.total(a.total) });

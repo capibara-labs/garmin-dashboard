@@ -110,7 +110,7 @@ function listaCorridasGrupo(g, max) {
       ritmo ? `${mmss(ritmo)} /km` : null, // unidades: ok (U6: social)
       fechaCorta(it.fecha),
     ].filter(Boolean);
-    const iniciales = it.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
+    const iniciales = it.nombre.replace(/^@/, "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
     const av = DS.avatar({ iniciales, color: it.usuario_id, foto: it.foto });
     av.classList.add("sm");
     const etiqueta = it.mia ? T("sitio.gr.corr_ver_mio") : T("sitio.gr.corr_ver", { nombre });
@@ -406,7 +406,7 @@ function grupoTarjetaMiembro(g, m) {
   if (racha > 0) detalle.push(h("p", {}, `🔥 ${Tn("sitio.gr.racha", racha)}`));
   if (t.ultima) detalle.push(h("p", {}, T("sitio.gr.ultima", { fecha: fechaCorta(t.ultima) })));
   const enlacePersona = personaEnlace(m.usuario_id, m.nombre, m.yo);
-  const iniciales = m.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
+  const iniciales = m.nombre.replace(/^@/, "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
   return DS.tarjetaMiembro({ nombre: m.nombre, foto: m.foto, iniciales, color: m.usuario_id, insignias: ins,
     pct: !pausa && t.progreso && t.progreso.total ? t.progreso.pct : null,
     etiquetaAnillo: t.progreso ? T("sitio.gr.progreso_aria", { hechas: t.progreso.hechas, total: t.progreso.total }) : null,

@@ -8,7 +8,8 @@ import httpx
 import jwt
 from sqlalchemy import select
 
-from . import auth
+from . import auth, usuario_nombre
+from .clean_text import one_line
 from .modelos import Usuario
 
 KEYS_URL = "https://appleid.apple.com/auth/keys"
@@ -61,14 +62,30 @@ def verify_identity_token(token: str, keys: dict, raw_nonce: str, audience: str 
 WOULD_CREATE = "would_create"   # returned by `user_from_apple(create=False)` when the sign-in would create an account
 
 
-def user_from_apple(db, claims: dict, create: bool = True) -> Usuario | None | str:
+def clean_name(value) -> str:
+    """A name Apple handed to the client (unsigned, so it is just text somebody sent): one clean line, or ""."""
+    return one_line(value) if isinstance(value, str) else ""
+
+
+def fill_name(u: Usuario, nombre: str | None, apellido: str | None) -> None:
+    """Keeps the name Apple gave, only where the account has none. Does not commit."""
+    if not u.nombre and clean_name(nombre):
+        u.nombre = clean_name(nombre)
+    if not u.apellido and clean_name(apellido):
+        u.apellido = clean_name(apellido)
+
+
+def user_from_apple(db, claims: dict, create: bool = True, nombre: str = "", apellido: str = "") -> Usuario | None | str:
     """The account of this Apple identity: by `sub`, else by the verified email (linking it), else a new one
     (open sign-up). None when it cannot be done (no usable email for a new person, or the email belongs to an account
     already linked to another Apple identity). The email may be a private-relay address; that is fine.
+    `nombre`/`apellido` (Apple gives them only the first time) fill an empty name. A new account never gets a handle from its email.
     With `create=False` it never creates: it returns WOULD_CREATE instead (the caller asks «¿Es tu primera vez?», web/registro_nuevo.py)."""
     sub = str(claims["sub"])
     existing = db.scalar(select(Usuario).where(Usuario.apple_sub == sub, Usuario.borrado.is_(None), Usuario.fusionada_en.is_(None)))
     if existing is not None:
+        fill_name(existing, nombre, apellido)
+        db.commit()
         return existing
     verified = claims.get("email_verified") in (True, "true")
     email = auth.normalizar_correo(str(claims.get("email", ""))) if verified else ""
@@ -79,11 +96,15 @@ def user_from_apple(db, claims: dict, create: bool = True) -> Usuario | None | s
         return None
     if u is None and not create:
         return WOULD_CREATE
-    if u is None:
+    new = u is None
+    if new:
         u = auth.crear_o_buscar(db, email)
         if u is None:
             return None
     u.apple_sub = sub
+    fill_name(u, nombre, apellido)
+    if new:
+        usuario_nombre.asignar(db, u, usar_correo=False)
     db.commit()
     return u
 

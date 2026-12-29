@@ -33,6 +33,15 @@ def _reject(request, key="apple.sesion", status=400):
     return resp
 
 
+def _name_of(user_field) -> tuple[str, str]:
+    """Apple's `user` form field (JSON, only the first authorization): (first name, last name), or ("", "") for anything odd."""
+    try:
+        name = json.loads(str(user_field or "")[:4000])["name"]
+        return apple.clean_name(name.get("firstName")), apple.clean_name(name.get("lastName"))
+    except Exception:
+        return "", ""
+
+
 def _read_cookie(request) -> dict | None:
     raw = request.cookies.get(COOKIE, "")
     try:
@@ -80,9 +89,10 @@ def callback(request: Request, form=Depends(campos), db=Depends(get_db), setting
         sign_in_failures.rejected(request, "apple", type(e).__name__, "web")
         return _reject(request, "apple.verificar")
     ticket = secrets.token_urlsafe(32)
+    nombre, apellido = _name_of(form.get("user"))
     db.add(BoletoApple(token_hash=auth.hash_token(ticket), estado_hash=auth.hash_token(state), ligar=bool(c.get("l")),
                        claims={"sub": str(claims["sub"]), "email": str(claims.get("email", "")),
-                               "email_verified": claims.get("email_verified") in (True, "true")},
+                               "email_verified": claims.get("email_verified") in (True, "true"), "nombre": nombre, "apellido": apellido},
                        expira=ahora() + timedelta(minutes=TICKET_MINUTES)))
     db.commit()
     return RedirectResponse("/entrar/apple/fin?" + urlencode({"t": ticket}), 303)
@@ -101,6 +111,7 @@ def finish(request: Request, t: str = "", usuario=Depends(actual), db=Depends(ge
     db.commit()
     claims = row.claims
     sub = claims["sub"]
+    nombre, apellido = claims.get("nombre", ""), claims.get("apellido", "")
 
     if row.ligar:
         if usuario is None:
@@ -113,19 +124,19 @@ def finish(request: Request, t: str = "", usuario=Depends(actual), db=Depends(ge
         elif usuario.apple_sub and usuario.apple_sub != sub:   # this account already has a different Apple
             resp = RedirectResponse("/cuenta/formas?m=no_se_pudo", 303)
         else:
-            if usuario.apple_sub != sub:
-                usuario.apple_sub = sub
-                db.commit()
+            usuario.apple_sub = sub
+            apple.fill_name(usuario, nombre, apellido)
+            db.commit()
             resp = RedirectResponse("/cuenta/formas?m=apple_ligada", 303)
         resp.delete_cookie(COOKIE, path=PATH)
         return resp
 
     email = auth.normalizar_correo(str(claims.get("email", "")))
-    u = apple.user_from_apple(db, claims, create=not registro_nuevo.preguntar(email))
+    u = apple.user_from_apple(db, claims, create=not registro_nuevo.preguntar(email), nombre=nombre, apellido=apellido)
     if u == apple.WOULD_CREATE:   # would create an account: ask «¿Es tu primera vez?» first (unless this IS the «Ya tengo cuenta» flow)
         if registro_nuevo.en_curso(request, db) is not None:
             return _reject(request, "nuevo.no_encontrada")
-        resp = registro_nuevo.parar(request, db, "apple", email, sub, None)
+        resp = registro_nuevo.parar(request, db, "apple", email, sub, None, nombre=nombre, apellido=apellido)
         resp.delete_cookie(COOKIE, path=PATH)
         return resp
     if u is None:

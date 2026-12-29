@@ -107,7 +107,7 @@ def test_quitar_foto_y_cobertura_de_zip_y_borrado(web_ctx):
 def test_iniciales():
     u = Usuario(id=7, correo="x@x.com", nombre="ana", apellido="López")
     assert perfil.iniciales(u) == "AL"
-    assert perfil.iniciales(Usuario(id=1, correo="zeta@x.com")) == "Z"
+    assert perfil.iniciales(Usuario(id=1, correo="zeta@x.com", usuario="corredor1")) == "C"   # never the e-mail
 
 
 def test_el_avatar_sin_foto_muestra_iniciales_y_clase_de_color(web_ctx):

@@ -11,7 +11,7 @@
     a.className = "avatar av-" + (p.id % 6);
     a.setAttribute("aria-hidden", "true");
     if (p.foto) { const i = document.createElement("img"); i.src = p.foto; i.alt = ""; i.width = 256; i.height = 256; a.append(i); }
-    else a.textContent = ((p.nombre || "").slice(0, 1) + (p.apellido || "").slice(0, 1)).toUpperCase() || "?";
+    else a.textContent = ((p.nombre || "").replace(/^@/, "").slice(0, 1) + (p.apellido || "").slice(0, 1)).toUpperCase() || "?";
     return a;
   };
   const fila = (p) => {

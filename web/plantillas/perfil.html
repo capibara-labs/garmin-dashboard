@@ -5,12 +5,14 @@
 {% if not primera_vez %}{% set seccion = "general" %}{% include "_nav.html" %}{% endif %}
 <h1 class="pag-t">{{ t("perfil.titulo") }}</h1>
 {% if primera_vez %}{% include "_invita.html" %}{% endif %}
-<p class="pag-s">{{ t("perfil.ayuda") }}</p>
+{% set solo_aviso = con_apple and primera_vez %}
+<p class="pag-s">{{ t("perfil.ayuda_solo_aviso") if solo_aviso else t("perfil.ayuda") }}</p>
 {% if request.query_params.get("ok") == "1" %}{% call aviso("ok") %}{{ t("perfil.guardado") }}{% endcall %}{% endif %}
 {% if error %}{% call aviso("bad", rol="alert") %}{{ error }}{% endcall %}{% endif %}
 <form class="pila" method="post" enctype="multipart/form-data" action="/perfil">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   {% set boton_guardar = t("comun.guardar") if not primera_vez else t("bv.continuar") %}
+  {% if not solo_aviso %}
   {# Con JS (foto.js): botones junto a la foto y ventana para recortar; sin JS: el selector de archivo y la casilla. #}
   <div class="foto-fila" id="foto-fila" data-pendiente="{{ t('perfil.foto_pendiente', boton=boton_guardar) }}" data-quitada="{{ t('perfil.foto_quitada', boton=boton_guardar) }}" data-error="{{ t('perfil.err_abrir') }}">
     <span class="foto-vista">{{ avatar(atleta, foto, "g") }}</span>
@@ -33,12 +35,13 @@
       {% endif %}
     </div>
   </div>
-  {{ campo(t("perfil.nombre"), "nombre", valor=v.nombre, requerido=True, extra={"maxlength": 60, "autocomplete": "off" if prueba else "given-name"}) }}
-  {{ campo(t("perfil.apellido"), "apellido", valor=v.apellido, requerido=True, ayuda=t("perfil.apellido_ayuda"), extra={"maxlength": 60, "autocomplete": "off" if prueba else "family-name"}) }}
+  {{ campo(t("perfil.nombre"), "nombre", valor=v.nombre, requerido=not con_apple, opcional=t("comun.opcional") if con_apple else None, extra={"maxlength": 60, "autocomplete": "off" if prueba else "given-name"}) }}
+  {{ campo(t("perfil.apellido"), "apellido", valor=v.apellido, requerido=not con_apple, opcional=t("comun.opcional") if con_apple else None, ayuda=None if con_apple else t("perfil.apellido_ayuda"), extra={"maxlength": 60, "autocomplete": "off" if prueba else "family-name"}) }}
   <div class="usuario-campo" id="usuario-campo" data-disponible="{{ t('perfil.usuario_disponible') }}" data-tomado="{{ t('perfil.usuario_tomado') }}" data-invalido="{{ t('perfil.usuario_invalido') }}" data-igual="{{ t('perfil.usuario_tuyo') }}"{% if primera_vez and not v.usuario %} data-sugerir="1"{% endif %}>
     {{ campo(t("perfil.usuario"), "usuario", valor=v.usuario, ayuda=t("perfil.usuario_ayuda"), extra={"maxlength": 20, "placeholder": t("perfil.usuario_vacio"), "autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}) }}
     <p class="usuario-estado" role="status" aria-live="polite"></p>
   </div>
+  {% endif %}
   {% if falta_aviso %}
   <h2 class="pag-h">{{ t("bv.p1_t") }}</h2>
   {% call tarjeta() %}

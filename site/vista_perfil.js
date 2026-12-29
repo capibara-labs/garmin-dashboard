@@ -10,7 +10,7 @@ const PERFIL_SELLOS_VISTOS = 6;
 const PERFIL_FRASE_MAX = 80;
 const PERFIL_LIGA = "https://ahilallevas.com";
 
-const perfilIniciales = (nombre) => String(nombre || "").split(/\s+/).filter(Boolean).slice(0, 2)
+const perfilIniciales = (nombre) => String(nombre || "").replace(/^@/, "").split(/\s+/).filter(Boolean).slice(0, 2)
   .map((palabra) => palabra[0].toUpperCase()).join("") || "?";
 const perfilPrimerNombre = (nombre) => String(nombre || "").split(/\s+/).filter(Boolean)[0] || "";
 const perfilId = (p) => p.usuario_id || p.id;

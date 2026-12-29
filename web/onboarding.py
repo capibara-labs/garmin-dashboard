@@ -37,9 +37,15 @@ def tiene_aviso(db: Session, u: Usuario) -> bool:
         Consentimiento.usuario_id == u.id, Consentimiento.version_aviso == VERSION_AVISO).limit(1)) is not None
 
 
+def name_ok(u: Usuario) -> bool:
+    """Has what we may require of them: name and surname, except with Sign in with Apple, where asking for a name is forbidden
+    (App Store guideline 4) and others see the @username instead."""
+    return bool(u.apple_sub or (u.nombre and u.apellido))
+
+
 def renueva_aviso(db: Session, u: Usuario) -> bool:
     """Ya tenía cuenta completa y aceptó una versión anterior: se le pide la nueva en un diálogo sobre Hoy, no en /perfil."""
-    return bool(u.nombre and u.apellido and not tiene_aviso(db, u)
+    return bool(name_ok(u) and not tiene_aviso(db, u)
                 and db.scalar(select(Consentimiento.id).where(Consentimiento.usuario_id == u.id).limit(1)) is not None)
 
 
@@ -51,8 +57,8 @@ def estado(db: Session, u: Usuario) -> dict:
 
 
 def completo(db: Session, u: Usuario) -> bool:
-    """Nombre + apellido + aviso vigente. Nada más: Garmin, plan y datos se piden después, desde la app."""
-    return bool(u.nombre and u.apellido and tiene_aviso(db, u))
+    """Nombre + apellido (no con Apple) + aviso vigente. Nada más: Garmin, plan y datos se piden después, desde la app."""
+    return name_ok(u) and tiene_aviso(db, u)
 
 
 def paso_maximo(e: dict) -> int:

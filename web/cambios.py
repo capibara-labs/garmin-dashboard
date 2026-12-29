@@ -238,7 +238,9 @@ def nombre_de(db: Session, usuario_id: int | None) -> str:
     if usuario_id is None:
         return "El sistema"
     u = db.get(Usuario, usuario_id)
-    return (u.apodo or u.correo.split("@")[0]) if u else "Alguien"
+    if u is None:
+        return "Alguien"
+    return u.apodo or " ".join(x for x in (u.nombre, u.apellido) if x) or (f"@{u.usuario}" if u.usuario else "Alguien")
 
 
 def autor_texto(db: Session, c: Cambio, idioma: str = "es") -> str:

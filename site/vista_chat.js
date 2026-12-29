@@ -5,7 +5,8 @@ const chatListaDe = (id) => (grupoCache.lista || []).find((y) => String(y.id) ==
 const chatSinLeer = (id) => { const x = chatListaDe(id); return x ? x.sin_leer || 0 : 0; };
 const chatChicoNuevos = (n) => (n > 0 ? T("sitio.chico.nuevos", { n }) : "");
 /** Las iniciales (hasta dos) de un nombre, para el avatar de una burbuja. */
-const chatIniciales = (nombre) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?";
+const chatIniciales = (nombre) => nombre.replace(/^@/, "").split(/\s+/).filter(Boolean).slice(0, 2)
+  .map((word) => word[0].toUpperCase()).join("") || "?";
 /** Pone en todos los globitos de la pantalla (pestaña Chat, «Tus grupos», tarjeta del modo sencillo) lo que dice la lista en caché. */
 function chatPonerGlobitos() {
   document.querySelectorAll(".globito[data-grupo]").forEach((el) => { const n = chatSinLeer(el.dataset.grupo); DS.globito.poner(el, n, T("sitio.chat.sin_leer", { n })); });

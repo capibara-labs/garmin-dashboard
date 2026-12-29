@@ -111,11 +111,19 @@ def libre(db, usuario: str, ignorar_id: int | None = None) -> bool:
     return db.scalar(q.limit(1)) is None
 
 
-def asignar(db, u, nombre: str | None = None, apellido: str | None = None) -> str:
-    """Gives `u` a generated handle from its name (or email). Does not commit."""
+RELAY_DOMAIN = "@privaterelay.appleid.com"
+
+
+def _correo_para_base(correo: str | None) -> str | None:
+    """An Apple relay address is random noise tied to the email: a handle is never derived from it."""
+    return None if (correo or "").lower().endswith(RELAY_DOMAIN) else correo
+
+
+def asignar(db, u, nombre: str | None = None, apellido: str | None = None, usar_correo: bool = True) -> str:
+    """Gives `u` a generated handle from its name (or email, unless `usar_correo` is False). Does not commit."""
     with db.no_autoflush:
         u.usuario = generar(nombre if nombre is not None else u.nombre, apellido if apellido is not None else u.apellido,
-                            u.correo, lambda c: not libre(db, c, u.id))
+                            _correo_para_base(u.correo) if usar_correo else None, lambda c: not libre(db, c, u.id))
     return u.usuario
 
 
@@ -130,7 +138,7 @@ def _antes_de_flush(db, contexto, instancias) -> None:
     en_este = {o.usuario for o in db.new if isinstance(o, Usuario) and o.usuario}
     for o in pendientes:
         with db.no_autoflush:
-            o.usuario = generar(o.nombre, o.apellido, o.correo,
+            o.usuario = generar(o.nombre, o.apellido, None if o.apple_sub else _correo_para_base(o.correo),
                                 lambda c: c in en_este or not libre(db, c, getattr(o, "id", None)))
         en_este.add(o.usuario)
 

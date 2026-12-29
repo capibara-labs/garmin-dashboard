@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 
 from dashboard import i18n
 
-from . import apple, auth, avisos, demo_mundo, google, gps_reglas, onboarding, push, salidas, sign_in_failures
+from . import apple, auth, avisos, demo_mundo, google, gps_reglas, onboarding, push, reglas_uso, salidas, sign_in_failures
 from .deps import cuerpo, get_db
 from .modelos import ActividadManual, Usuario, ahora
 
@@ -89,7 +89,10 @@ def _nuevo_url(request: Request, token: str) -> dict:
     return {"estado": "nuevo", "url": f"/cuenta/nueva/{token}", "cookie": registro_nuevo.cookie_para_app(token, request.app.state.settings)}
 
 
-def _sesion(db, u: Usuario) -> dict | JSONResponse:
+def _sesion(db, u: Usuario, reglas: bool = False) -> dict | JSONResponse:
+    """`reglas`: the person ticked the terms box before this sign-in (only called once the identity is proven)."""
+    if reglas:
+        reglas_uso.aceptar_si_pendiente(db, u)
     if u.suspendido is not None:   # the app shows its own «account suspended» message
         return JSONResponse({"error": "suspendida"}, status_code=403)
     return {"sesion": auth.crear_sesion(db, u), "nuevo": not onboarding.completo(db, u)}
@@ -151,8 +154,10 @@ def entrar(request: Request, db=Depends(get_db)):
         token = registro_nuevo.gastar_codigo(db, request.app.state.settings.secret_key, str(d.get("correo", "")), str(d.get("codigo", "")), desde_app=True,
                                              navegador=_marca(d))
         if token:
+            if d.get("reglas") is True:
+                registro_nuevo.marcar_reglas(db, token)
             return _nuevo_url(request, token)
-    return _error() if u is None else _sesion(db, u)
+    return _error() if u is None else _sesion(db, u, d.get("reglas") is True)
 
 
 @router.post("/api/app/liga")
@@ -185,8 +190,8 @@ def entrar_google(request: Request, db=Depends(get_db)):
     ask = d.get("nuevo_ok") is True and registro_nuevo.preguntar(correo)
     u, clave = google.usuario_de_google(db, sub, correo, existente, crear=not ask)
     if clave == google.NUEVO:
-        return _nuevo_url(request, registro_nuevo.abrir(db, "google", correo, sub, desde_app=True))
-    return _error() if u is None else _sesion(db, u)
+        return _nuevo_url(request, registro_nuevo.abrir(db, "google", correo, sub, desde_app=True, reglas=d.get("reglas") is True))
+    return _error() if u is None else _sesion(db, u, d.get("reglas") is True)
 
 
 @router.post("/api/app/apple")
@@ -204,10 +209,12 @@ def entrar_apple(request: Request, db=Depends(get_db)):
         return _error()
     from . import registro_nuevo
     email = auth.normalizar_correo(str(claims.get("email", "")))
-    u = apple.user_from_apple(db, claims, create=not (d.get("nuevo_ok") is True and registro_nuevo.preguntar(email)))
+    nombre, apellido = apple.clean_name(d.get("nombre")), apple.clean_name(d.get("apellido"))
+    u = apple.user_from_apple(db, claims, create=not (d.get("nuevo_ok") is True and registro_nuevo.preguntar(email)), nombre=nombre, apellido=apellido)
     if u == apple.WOULD_CREATE:
-        return _nuevo_url(request, registro_nuevo.abrir(db, "apple", email, str(claims["sub"]), desde_app=True))
-    return _error() if u is None else _sesion(db, u)
+        return _nuevo_url(request, registro_nuevo.abrir(db, "apple", email, str(claims["sub"]), desde_app=True, reglas=d.get("reglas") is True,
+                                                        nombre=nombre, apellido=apellido))
+    return _error() if u is None else _sesion(db, u, d.get("reglas") is True)
 
 
 # --- salidas con GPS (N4) ---

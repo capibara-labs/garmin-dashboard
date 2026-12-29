@@ -436,7 +436,8 @@ def calcular(db: Session, usuario: Usuario, *, ahora_utc: datetime | None = None
     # `grupos` también va fuera de la caché: la huella no cuenta las membresías. Al coach que ve a su atleta no se le muestra.
     n_grupos = contar_grupos(db, usuario, pref, hechos.grupos)
     # `coach`: solo cuando un coach ve a su atleta, con el mismo nombre que le muestra su página de atletas (nada más).
-    coach = {"nombre": usuario.apodo or usuario.correo, "volver": "/coach"} if pref else None
+    visible = " ".join(x for x in (usuario.nombre, usuario.apellido) if x) or f"@{usuario.usuario}"
+    coach = {"nombre": usuario.apodo or (visible if usuario.apple_sub else usuario.correo), "volver": "/coach"} if pref else None
     celebra = base.get("celebraciones") or {}   # `pasadas` is only for «Mientras no estabas»: it never leaves the server
     pasadas = celebra.get("pasadas") or []
     primera = None if pref else primera_actividad.de(db, uid, hora.hoy_de(ahora_naive, cfg), a_mano, garmin=hechos.garmin)   # the first activity of the account: the big festejo, ahead of the rest

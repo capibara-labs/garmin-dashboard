@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
-from . import auth, calculo
+from . import auth, calculo, grupos
 from .deps import actual, formulario, get_db, render
 from .modelos import Coach, Usuario
 from .moderation.hidden import blocked_with
@@ -19,7 +19,7 @@ INTENTOS_POR_DIA = 10   # emails one person can try: the list tells whether ther
 def coaches_de(db, usuario):
     filas = db.execute(select(Coach, Usuario).join(Usuario, Usuario.id == Coach.coach_id)
                        .where(Coach.atleta_id == usuario.id, Usuario.borrado.is_(None)).order_by(Coach.creado)).all()
-    return [{"id": c.id, "nombre": u.apodo or tapado(u.correo)} for c, u in filas]
+    return [{"id": c.id, "nombre": u.apodo or (grupos.nombre_de(u) if u.apple_sub else tapado(u.correo))} for c, u in filas]
 
 
 def tapado(correo: str) -> str:
@@ -33,7 +33,7 @@ def atletas_de(db, usuario):
                        .where(Coach.coach_id == usuario.id, Usuario.borrado.is_(None)).order_by(Coach.creado)).all()
     out = []
     for _, a in filas:
-        fila = {"id": a.id, "nombre": a.apodo or a.correo, "datos_al": None, "semana": None}
+        fila = {"id": a.id, "nombre": a.apodo or (grupos.nombre_de(a) if a.apple_sub else a.correo), "datos_al": None, "semana": None}
         try:
             d = calculo.calcular(db, a)
             fila.update(datos_al=(d.get("datos_al") or "")[:10] or None, semana=(d.get("plan") or {}).get("semana_actual"))

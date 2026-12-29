@@ -130,27 +130,12 @@ def test_google_soy_nuevo_guarda_el_sub(web_ctx):
         assert auth.buscar_por_correo(db, "nueva@x.com").google_sub == "sub-1"
 
 
-def test_apple_con_correo_oculto_ofrece_agregar_un_correo(web_ctx):
+def test_apple_con_correo_oculto_no_pide_un_correo(web_ctx):
     cl = web_ctx.cliente()
     url = con_apple(web_ctx, cl, correo="oculto@privaterelay.appleid.com")
     r = responder(cl, url, "crear")
-    assert r.status_code == 200 and "Agregar correo" in r.text and auth.COOKIE_SESION in r.headers["set-cookie"]
-    r = responder(cl, url, "correo", accion="agregar")
-    assert r.status_code == 303 and r.headers["location"] == "/cuenta/formas"
-
-
-def test_apple_con_correo_oculto_ahora_no_sigue_al_inicio(web_ctx):
-    cl = web_ctx.cliente()
-    url = con_apple(web_ctx, cl, correo="oculto@privaterelay.appleid.com")
-    responder(cl, url, "crear")
-    r = responder(cl, url, "correo", accion="ahora_no")
-    assert r.status_code == 303 and r.headers["location"] in ("/", "/instalar?siguiente=/")
-
-
-def test_apple_con_correo_normal_no_pregunta_por_correo(web_ctx):
-    cl = web_ctx.cliente()
-    r = responder(cl, con_apple(web_ctx, cl), "crear")
-    assert r.status_code == 303
+    assert r.status_code == 303 and auth.COOKIE_SESION in r.headers["set-cookie"]
+    assert cl.post(f"{url}/correo", data={}).status_code in (404, 405)
 
 
 # --- «Ya tengo cuenta» ---

@@ -17,7 +17,7 @@ FICHA = re.compile(r"@\{(\d{1,12})\}")
 
 def pila(u: Usuario) -> str:
     """Nombre de pila tal como se ve en el chat."""
-    return (u.nombre or "").split()[0] if (u.nombre or "").strip() else (u.apodo or u.correo.split("@")[0])
+    return (u.nombre or "").split()[0] if (u.nombre or "").strip() else (u.apodo or u.usuario or "?")
 
 
 def ids_de(texto: str | None) -> set[int]:

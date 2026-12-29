@@ -861,6 +861,8 @@ class RegistroPendiente(Base):
     desde_app: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
     codigo_hash: Mapped[str | None] = mapped_column(sa.String(64), default=None)   # email method: the code is pending until verified
     intentos: Mapped[int] = mapped_column(default=0, server_default="0")
+    nombre: Mapped[str | None] = mapped_column(sa.String(60), default=None)   # Sign in with Apple gives them only the first time
+    apellido: Mapped[str | None] = mapped_column(sa.String(60), default=None)
     navegador: Mapped[str | None] = mapped_column(sa.String(64), default=None)   # as in CodigoLogin: who asked for the code, and the misses of the rest
     intentos_ajenos: Mapped[int] = mapped_column(default=0, server_default="0")
     verificado_en: Mapped[datetime | None] = mapped_column(default=None)

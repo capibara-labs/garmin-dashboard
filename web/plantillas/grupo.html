@@ -14,8 +14,8 @@
   {% call tarjeta() %}
     <div class="acciones">
       {{ avatar(u, fotos.get(u.id, False)) }}
-      <span class="card-t"><a href="/#juntos/persona/{{ u.id }}">{{ ((u.nombre or "") ~ " " ~ (u.apellido or ""))|trim or u.correo }}</a>{% set a = acciones[u.id] %}{% if a.rol == "creador" %} <small>({{ t("grupos.creador") }})</small>{% elif a.rol == "admin" %} <small>({{ t("grupos.admin") }})</small>{% endif %}{% if u.id == atleta.id %} <small>({{ t("grupos.tu") }})</small>{% endif %}</span>
-      {% set quien = ((u.nombre or '') ~ ' ' ~ (u.apellido or ''))|trim or u.correo %}
+      <span class="card-t"><a href="/#juntos/persona/{{ u.id }}">{{ ((u.nombre or "") ~ " " ~ (u.apellido or ""))|trim or ("@" ~ u.usuario) }}</a>{% set a = acciones[u.id] %}{% if a.rol == "creador" %} <small>({{ t("grupos.creador") }})</small>{% elif a.rol == "admin" %} <small>({{ t("grupos.admin") }})</small>{% endif %}{% if u.id == atleta.id %} <small>({{ t("grupos.tu") }})</small>{% endif %}</span>
+      {% set quien = ((u.nombre or '') ~ ' ' ~ (u.apellido or ''))|trim or ("@" ~ u.usuario) %}
       <span class="fila-acc">
       {% if a.hacer_admin or a.quitar_admin %}
       <form method="post" action="/grupos/{{ grupo.id }}/admin/{{ u.id }}"{% if a.hacer_admin %} data-confirmar="{{ t('grupos.hacer_admin_seguro', nombre=quien) }}"{% endif %}>
@@ -25,7 +25,7 @@
       </form>
       {% endif %}
       {% if a.quitar %}
-      <form method="post" action="/grupos/{{ grupo.id }}/quitar/{{ u.id }}" data-confirmar="{{ t('grupos.quitar_seguro', nombre=((u.nombre or '') ~ ' ' ~ (u.apellido or ''))|trim or u.correo, grupo=grupo.nombre) }}">
+      <form method="post" action="/grupos/{{ grupo.id }}/quitar/{{ u.id }}" data-confirmar="{{ t('grupos.quitar_seguro', nombre=((u.nombre or '') ~ ' ' ~ (u.apellido or ''))|trim or ("@" ~ u.usuario), grupo=grupo.nombre) }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         {{ boton(t("grupos.quitar"), "texto", chico=True, tipo="submit", etiqueta=t("grupos.quitar_a", nombre=quien)) }}
       </form>

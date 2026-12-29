@@ -32,11 +32,11 @@ class FotoInvalida(ValueError):
 
 
 def iniciales(u) -> str:
-    """Dos letras: nombre + apellido. Sin nombre, la inicial del correo."""
+    """Dos letras: nombre + apellido. Sin nombre, la inicial del @usuario (nunca del correo)."""
     n, a = (u.nombre or "").strip(), (u.apellido or "").strip()
     if n or a:
         return ((n[:1]) + (a[:1])).upper()
-    return (u.correo or "?")[:1].upper()
+    return (u.usuario or "?")[:1].upper()
 
 
 def tiene_foto(db: Session, usuario_id: int) -> bool:
@@ -124,6 +124,7 @@ def pantalla(request, usuario, db, status=200, error=None, valores=None):
         if prueba and not usuario.nombre:   # llega lleno: así el navegador no mete el nombre de quien la está probando
             valores = {"nombre": usuario.correo.partition("@")[0].capitalize(), "apellido": request.state.t("perfil.apellido_prueba")}
     return render(request, "perfil.html", status=status, atleta=usuario, pref="", error=error, v=valores, prueba=prueba,
+                  con_apple=bool(usuario.apple_sub),
                   foto=con_foto(db, [usuario.id]).get(usuario.id) or False, primera_vez=not onboarding.completo(db, usuario),
                   falta_aviso=not onboarding.tiene_aviso(db, usuario), version=VERSION_AVISO)
 
@@ -141,13 +142,16 @@ def perfil_get(request: Request, usuario=Depends(actual), db: Session = Depends(
 def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actual), db: Session = Depends(get_db)):
     if usuario is None:
         return RedirectResponse("/entrar", 303)
+    con_apple = bool(usuario.apple_sub)   # Sign in with Apple: we never require a name (guideline 4)
+    if con_apple and not onboarding.completo(db, usuario):
+        return _accept_notice_only(request, form, usuario, db)
     nombre, apellido = one_line(form.get("nombre")), one_line(form.get("apellido"))
     pedido = usuario_nombre.normalizar(str(form.get("usuario", "")))
     provisional = not usuario.nombre and usuario_nombre.es_de_correo(usuario.usuario, usuario.correo)
     # A handle guessed from the email is never handed back as if the person had typed it.
     valores = {"nombre": nombre, "apellido": apellido, "usuario": pedido or ("" if provisional else usuario.usuario or "")}
     t = request.state.t
-    if not nombre or not apellido:
+    if not con_apple and (not nombre or not apellido):
         return pantalla(request, usuario, db, 400, t("perfil.err_nombre"), valores)
     falta_aviso = not onboarding.tiene_aviso(db, usuario)
     if falta_aviso and form.get("acepto") != "on":
@@ -167,7 +171,7 @@ def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actu
             return pantalla(request, usuario, db, 400, t("perfil.err_usuario_" + e), valores)
     era_primera = not onboarding.completo(db, usuario)
     sin_nombre = not usuario.nombre
-    usuario.nombre, usuario.apellido = nombre, apellido
+    usuario.nombre, usuario.apellido = nombre or None, apellido or None
     if pedido and pedido != usuario.usuario:
         usuario.usuario = pedido
         try:
@@ -175,12 +179,10 @@ def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actu
         except IntegrityError:
             db.rollback()
             return pantalla(request, usuario, db, 400, t("perfil.err_usuario_tomado"), valores)
-    elif not pedido and sin_nombre and usuario_nombre.es_de_correo(usuario.usuario, usuario.correo):
+    elif not pedido and sin_nombre and nombre and usuario_nombre.es_de_correo(usuario.usuario, usuario.correo):
         usuario_nombre.asignar(db, usuario, nombre, apellido)   # first time with a name: the email-based handle becomes pedro.gongora
     if falta_aviso:
-        db.add(Consentimiento(usuario_id=usuario.id, version_aviso=VERSION_AVISO))
-        if db.get(Ajustes, usuario.id) is None:
-            usuario.sin_plan = True   # todos empiezan sin plan; lo arman desde la app
+        _record_notice(db, usuario)
     if nueva is not None:
         guardar_foto(db, usuario.id, nueva)
     elif form.get("quitar_foto") == "on":
@@ -190,11 +192,33 @@ def perfil_post(request: Request, form=Depends(formulario), usuario=Depends(actu
     except IntegrityError:   # somebody took the handle between the check and the save
         db.rollback()
         return pantalla(request, usuario, db, 400, t("perfil.err_usuario_tomado"), valores)
-    if era_primera:   # the heart-rate question is not asked here: it comes later, once, in Entreno (`avisos.pedir_pulso`)
-        if oauth.liga_guardada(request.cookies.get(oauth.COOKIE_VOLVER, "")):
-            return RedirectResponse("/", 303)   # arrived through a group invitation or a profile link: no install prompt now, Inicio hands the invitation back
-        return RedirectResponse("/instalar?siguiente=/", 303)
+    if era_primera:
+        return _after_first_time(request)
     return RedirectResponse("/perfil?ok=1", 303)
+
+
+def _record_notice(db, usuario) -> None:
+    db.add(Consentimiento(usuario_id=usuario.id, version_aviso=VERSION_AVISO))
+    if db.get(Ajustes, usuario.id) is None:
+        usuario.sin_plan = True   # todos empiezan sin plan; lo arman desde la app
+
+
+def _after_first_time(request) -> RedirectResponse:
+    """The heart-rate question is not asked here: it comes later, once, in Entreno (`avisos.pedir_pulso`)."""
+    if oauth.liga_guardada(request.cookies.get(oauth.COOKIE_VOLVER, "")):
+        return RedirectResponse("/", 303)   # arrived through a group invitation or a profile link: no install prompt now, Inicio hands the invitation back
+    return RedirectResponse("/instalar?siguiente=/", 303)
+
+
+def _accept_notice_only(request, form, usuario, db):
+    """First /perfil of a Sign in with Apple account: just the privacy notice, no name, handle or photo."""
+    if form.get("acepto") != "on":
+        return pantalla(request, usuario, db, 400, request.state.t("perfil.err_aviso"))
+    if not usuario.nombre and usuario_nombre.es_de_correo(usuario.usuario, usuario.correo):   # an older account: drop the e-mail handle
+        usuario_nombre.asignar(db, usuario, usar_correo=False)
+    _record_notice(db, usuario)
+    db.commit()
+    return _after_first_time(request)
 
 
 @router.post("/privacidad/aceptar")

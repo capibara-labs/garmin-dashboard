@@ -56,15 +56,15 @@ def _nombres_de_admin(db: Session, grupo_ids: list[int]) -> dict[int, str]:
     if not grupo_ids:
         return {}
     try:
-        filas = db.execute(select(MiembroGrupo.grupo_id, Usuario.nombre, Usuario.correo).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
+        filas = db.execute(select(MiembroGrupo.grupo_id, Usuario.nombre, Usuario.usuario).join(Usuario, Usuario.id == MiembroGrupo.usuario_id)
                            .where(MiembroGrupo.grupo_id.in_(grupo_ids), MiembroGrupo.rol == "admin", Usuario.borrado.is_(None))
                            .order_by(MiembroGrupo.unido, MiembroGrupo.id)).all()
     except Exception:   # noqa: BLE001 - the screen does not depend on this
         db.rollback()
         return {}
     salida: dict[int, str] = {}
-    for gid, nombre, correo in filas:
-        salida.setdefault(gid, (nombre or correo.split("@")[0]).split()[0])
+    for gid, nombre, handle in filas:
+        salida.setdefault(gid, (nombre or f"@{handle or '?'}").split()[0])
     return salida
 
 
