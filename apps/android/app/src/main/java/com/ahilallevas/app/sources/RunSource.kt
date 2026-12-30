@@ -27,14 +27,20 @@ enum class RunSource(val pkg: String?, val app: KnownApp?) {
 
     val isWatch: Boolean get() = !isPhoneApp
 
+    /** Samsung Health and Apple Health only exist on their own maker's side. */
+    fun worksOn(platform: PathPlatform): Boolean =
+        !(this == APPLE && platform == PathPlatform.ANDROID) && !(this == SAMSUNG && platform == PathPlatform.IOS)
+
     /**
-     * Whether a workout saved by [origin] is one of this source. A watch app may be renamed, so an unknown package
-     * counts for a watch; for Strava and adidas only their own package does.
+     * Whether a workout saved by [origin] is one of this source. A watch app may be renamed, so an unknown package counts
+     * for a watch, but only when it is the [onlyWatch] of the tree (with two it proves neither); for Strava and adidas only
+     * their own package does.
      */
-    fun counts(origin: String): Boolean {
+    fun counts(origin: String, onlyWatch: Boolean = true): Boolean {
         val known = ConnectModel.knownApp(origin)
         if (isPhoneApp) return known == app
         if (known == KnownApp.STRAVA || known == KnownApp.ADIDAS) return false
+        if (!onlyWatch) return app != null && known == app
         return app == null || known == null || known == app
     }
 

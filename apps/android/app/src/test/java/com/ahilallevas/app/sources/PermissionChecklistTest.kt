@@ -80,7 +80,7 @@ class PermissionChecklistTest {
     @Test fun theTestReadOnlyReadsTheAskedRows() = runBlocking {
         val hc = FakeHc()
         val start = at("2026-12-21T13:00:00Z")
-        hc.modified = listOf("a", "b").map { HcSession(it, start, start.plusSeconds(1800), null, null, 56, "com.garmin") }
+        hc.all = listOf("a", "b").map { HcSession(it, start, start.plusSeconds(1800), null, null, 56, "com.garmin") }
         hc.samples = listOf(HrSample(start, 120))
         hc.hrv = listOf(HcHrv(at("2026-12-22T08:00:00Z"), 40.0))
         assertEquals(TestRead(workouts = 2, workoutsWithHeart = 2, hrvNights = 1, apps = listOf("com.garmin"), latest = mapOf("com.garmin" to start.plusSeconds(1800)), runs = mapOf("com.garmin" to RunSeen(start.plusSeconds(1800), false, 5000.0, 1800))), TestRead.run(hc, all, now, zone))

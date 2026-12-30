@@ -27,6 +27,8 @@ data class PhoneState(
     val ranAt: Instant? = null,
     /** The end of the newest run known when the person said they ran; null = none was known. */
     val ranNewest: Instant? = null,
+    /** No other watch is in the tree: an unknown package can then be this one. */
+    val onlyWatch: Boolean = true,
 )
 
 /** The pure step from what the phone holds to the facts of the path. */
@@ -57,13 +59,14 @@ object PathGatherer {
         }
     }
 
-    /** The newest run or walk of the chosen app. */
-    fun newest(source: RunSource, read: TestRead): RunSeen? = read.runs.filterKeys { source.counts(it) }.values.maxByOrNull { it.end }
+    /** The newest run or walk of this source's app. */
+    fun newest(source: RunSource, read: TestRead, onlyWatch: Boolean = true): RunSeen? =
+        read.runs.filterKeys { source.counts(it, onlyWatch) }.values.maxByOrNull { it.end }
 
-    /** The end of the newest run of the chosen app that the phone or the server has. */
+    /** The end of the newest run of this source that the phone or the server has. */
     fun newestKnown(s: PhoneState): Instant? {
         val source = s.source ?: return null
-        return listOfNotNull(s.read?.let { newest(source, it)?.end }, s.llegada?.endedAt).maxOrNull()
+        return listOfNotNull(s.read?.let { newest(source, it, s.onlyWatch)?.end }, s.llegada?.endedAt).maxOrNull()
     }
 
     /** «I ran» holds for a day, until a run newer than the ones known then is seen. */
@@ -76,8 +79,11 @@ object PathGatherer {
     }
 
     fun facts(s: PhoneState): PathFacts {
-        val source = s.source ?: return PathFacts(source = null)
-        val run = s.read?.let { newest(source, it) }
+        val source = s.source ?: return PathFacts(
+            source = null, health = s.health, permission = permission(s.granted, s.connected, s.refused),
+            background = Permissions.BACKGROUND in s.granted, connected = s.connected, read = s.read != null, server = s.server,
+        )
+        val run = s.read?.let { newest(source, it, s.onlyWatch) }
         val own = run?.let {
             OwnRun(
                 afterConnect = s.connectedAt != null && it.end.isAfter(s.connectedAt),
@@ -90,14 +96,15 @@ object PathGatherer {
             source = source,
             health = s.health,
             installed = s.installed,
-            claimed = s.claimedAt != null,
+            // What the server once got from it proves its own step was done: it is never asked for again.
+            claimed = s.claimedAt != null || s.llegada != null,
             permission = permission(s.granted, s.connected, s.refused),
             background = Permissions.BACKGROUND in s.granted,
             connected = s.connected,
             read = s.read != null,
             own = own,
-            others = own == null && s.read?.runs?.keys?.any { !source.counts(it) } == true,
-            distanceOnly = s.read?.distanceOnly == true,
+            others = own == null && s.read?.runs?.keys?.any { !source.counts(it, s.onlyWatch) } == true,
+            distanceOnly = s.read != null && source.pkg in s.read.distanceOnly && s.read.apps.none { source.counts(it, s.onlyWatch) },
             server = s.server,
             arrived = arrived,
             ran = stillRan(s),
@@ -107,10 +114,13 @@ object PathGatherer {
     private fun arrived(s: PhoneState, source: RunSource, run: RunSeen?, own: OwnRun?): Arrived? {
         val news = own?.afterConnect == true
         s.llegada?.let { there ->
-            return Arrived(there.counts, older = news && run!!.end.isAfter(there.endedAt.plus(SAME_RUN)))
+            return Arrived(
+                there.counts, older = news && run!!.end.isAfter(there.endedAt.plus(SAME_RUN)),
+                minutes = maxOf(0, Duration.between(there.endedAt, s.now).toMinutes()),
+            )
         }
         // The server does not answer, but this phone did upload a run of this app.
-        if (s.serverAnswered || s.runOrigins.none { source.counts(it) }) return null
+        if (s.serverAnswered || s.runOrigins.none { source.counts(it, s.onlyWatch) }) return null
         return Arrived(counts = true, older = news && s.lastSuccess != null && run!!.end.isAfter(s.lastSuccess))
     }
 }

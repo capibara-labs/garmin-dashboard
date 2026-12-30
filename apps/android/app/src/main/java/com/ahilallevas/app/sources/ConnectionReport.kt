@@ -14,7 +14,8 @@ import java.time.Instant
 enum class ReportReason(val wire: String) { CHANGE("cambio"), RAN("corri"), TEST("prueba"), OPEN("abrir") }
 
 sealed class ReportReply {
-    data class Sent(val llegada: Llegada?) : ReportReply()
+    /** [fuentes] = what the server has of every source; null = an older server, which says nothing about the others. */
+    data class Sent(val llegada: Llegada?, val fuentes: Map<RunSource, Llegada>? = null) : ReportReply()
     /** Network or server: try again later. */
     object Unreachable : ReportReply()
     /** The session is not accepted: keep it for when there is one. */
@@ -26,6 +27,8 @@ sealed class ReportReply {
 data class ReportDevice(val app: String, val system: String, val sdk: Int, val brand: String, val model: String)
 
 object ReportBody {
+    const val MAX_TREE = 15
+
     fun build(
         device: ReportDevice,
         state: PhoneState,
@@ -33,6 +36,8 @@ object ReportBody {
         reason: ReportReason,
         timeline: List<Pair<Instant, String>>,
         lastError: String?,
+        /** One «source:case» per source of the tree. */
+        tree: List<String> = emptyList(),
     ): JSONObject {
         val facts = PathGatherer.facts(state)
         fun minutesAgo(t: Instant) = maxOf(0, Duration.between(t, state.now).toMinutes())
@@ -53,13 +58,14 @@ object ReportBody {
             data.put(
                 "lectura",
                 JSONObject().put("entrenos", read.workouts).put("apps", JSONArray(read.apps.take(10).map { it.take(100) }))
-                    .put("solo_distancia", read.distanceOnly),
+                    .put("solo_distancia", state.source?.pkg in read.distanceOnly),
             )
             read.failure?.let { data.put("excepcion", it.take(80)) }
         }
         facts.own?.let {
             data.put("nueva", JSONObject().put("hace_min", it.minutes).put("sin_distancia", it.noDistance).put("despues_de_conectar", it.afterConnect))
         }
+        if (tree.isNotEmpty()) data.put("arbol", JSONArray(tree.take(MAX_TREE)))
         val history = JSONArray()
         for ((at, case) in timeline) history.put(JSONArray().put(maxOf(0, Duration.between(at, state.now).seconds)).put(case))
         return JSONObject()

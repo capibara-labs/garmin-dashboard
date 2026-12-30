@@ -9,17 +9,6 @@ import org.junit.Test
 class PathEntryTest {
     private val garmin = "com.garmin.android.apps.connectmobile"
 
-    @Test fun fromSettingsWithAChoiceItOpensOnThePicture() {
-        for (source in RunSource.entries) assertFalse(PathEntry.startsOnQuestion(offer = false, reconnect = false, source = source))
-        assertTrue(PathEntry.startsOnQuestion(offer = false, reconnect = false, source = null))
-    }
-
-    @Test fun theFirstStartAsksUnlessItIsConnectingAgain() {
-        assertTrue(PathEntry.startsOnQuestion(offer = true, reconnect = false, source = RunSource.GARMIN))
-        assertFalse(PathEntry.startsOnQuestion(offer = true, reconnect = true, source = RunSource.GARMIN))
-        assertTrue(PathEntry.startsOnQuestion(offer = true, reconnect = true, source = null))
-    }
-
     @Test fun anOlderConnectionWithOneKnownOriginNeedsNoQuestion() {
         assertEquals(RunSource.GARMIN, PathEntry.inferred(true, listOf(garmin)))
         assertEquals(RunSource.GARMIN, PathEntry.inferred(true, listOf("com.example.app", garmin, garmin)))

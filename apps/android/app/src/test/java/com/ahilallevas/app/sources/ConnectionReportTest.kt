@@ -22,7 +22,7 @@ class ConnectionReportTest {
 
     private fun body(reason: ReportReason = ReportReason.CHANGE) = ReportBody.build(
         ReportDevice("1.1.0", "Android 15", 35, "Google", "Pixel 9"), state, ConnectionPath.of(PathGatherer.facts(state)), reason,
-        listOf(now.minusSeconds(90) to "waiting"), "http_400_bad thing",
+        listOf(now.minusSeconds(90) to "waiting"), "http_400_bad thing", listOf("strava:on_the_way", "garmin:arrived"),
     )
 
     @Test fun theBodyHasTheShapeOfThePlanAndNothingPersonal() {
@@ -35,6 +35,7 @@ class ConnectionReportTest {
         val data = j.getJSONObject("datos")
         assertEquals(5, data.getJSONObject("nueva").getInt("hace_min"))
         assertEquals("http_400_bad_thing", data.getString("ultimo_error"))
+        assertEquals("[\"strava:on_the_way\",\"garmin:arrived\"]", data.getJSONArray("arbol").toString())
         val text = j.toString()
         for (word in listOf("km", "distancia_m", "fc", "bpm", "2026-12", "correo")) assertFalse(word, text.contains("\"$word\""))
         assertFalse(text.contains("2026-12-30"))
@@ -60,6 +61,10 @@ class ConnectionReportTest {
         answer = RespuestaHttp(200, """{"ok":true,"llegada":null}""")
         assertEquals(ReportReply.Sent(null), api.reportConnection(body(), null, now))
         assertTrue(sent!!.third.isEmpty())
+        answer = RespuestaHttp(200, """{"ok":true,"llegada":null,"fuentes":[{"fuente":"garmin","app":"com.garmin.x","km":8.2,
+            "duracion_s":3000,"hace_min":10,"cuenta":true,"motivo":null},{"fuente":"fitbit","app":"com.fitbit"}]}""")
+        val garmin = Llegada("com.garmin.x", 8.2, 3000, now.minusSeconds(600), true, null)
+        assertEquals(ReportReply.Sent(null, mapOf(RunSource.GARMIN to garmin)), api.reportConnection(body(), null, now))
         for ((code, expected) in listOf(
             404 to ReportReply.Refused, 422 to ReportReply.Refused, 401 to ReportReply.NoSession,
             429 to ReportReply.Unreachable, 500 to ReportReply.Unreachable,

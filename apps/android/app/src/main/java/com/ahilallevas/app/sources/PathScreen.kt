@@ -1,174 +1,190 @@
 package com.ahilallevas.app.sources
 
 import android.content.Context
-import android.text.format.DateFormat
-import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ahilallevas.app.Paleta
 import com.ahilallevas.app.R
-import java.time.Instant
-import java.util.Date
-import java.util.Locale
 
-/** What the screen of the path shows; [state] has a source picked. */
-data class PathView(val state: PhoneState, val facts: PathFacts, val path: ConnectionPath) {
-    val source: RunSource get() = state.source!!
-
-    /** The other app whose runs are there, the newest first. */
-    val otherOrigin: String?
-        get() = state.read?.runs?.filterKeys { !source.counts(it) }?.maxByOrNull { it.value.end }?.key
-
-    /** The source that other app is, when it is one of the list. */
-    val otherSource: RunSource?
-        get() = otherOrigin?.let { ConnectModel.knownApp(it) }?.let { app -> RunSource.entries.find { it.app == app } }
-
-    companion object {
-        fun of(state: PhoneState): PathView {
-            val facts = PathGatherer.facts(state)
-            return PathView(state, facts, ConnectionPath.of(facts))
-        }
-    }
-}
-
-/** What the buttons of the path screen do. */
+/** What the buttons of the tree screen do. */
 class PathActions(
-    val change: () -> Unit,
+    val choose: (RunSource) -> Unit,
+    val list: () -> Unit,
+    val add: () -> Unit,
     val main: () -> Unit,
-    val did: () -> Unit,
     val ran: () -> Unit,
     val openApp: () -> Unit,
-    val showSteps: () -> Unit,
 )
 
-private fun chips(context: Context, meters: Double?, seconds: Long, end: Instant): List<String> {
-    val locale: Locale = context.resources.configuration.locales[0]
-    val at = Date.from(end)
-    val time = DateFormat.getTimeFormat(context).format(at)
-    val day = if (DateUtils.isToday(end.toEpochMilli())) {
-        context.getString(R.string.path_today, time)
-    } else {
-        DateFormat.getMediumDateFormat(context).format(at)
-    }
-    return listOfNotNull(
-        meters?.takeIf { it > 0 }?.let { String.format(locale, "%.2f km", it / 1000) },
-        seconds.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it) },
-        day,
-    )
-}
-
-/** The data beside the first link: what the server has, or else what the phone holds. */
-private fun chipsOf(context: Context, view: PathView): List<String> {
-    val case = view.path.case
-    val arrived = case == PathCase.ARRIVED || case == PathCase.ARRIVED_NOT_COUNTED || case == PathCase.BACKGROUND_OFF
-    if (arrived) return view.state.llegada?.let { chips(context, it.km * 1000, it.durationS, it.endedAt) } ?: emptyList()
-    if (view.path.first != LinkLook.LIVE) return emptyList()
-    val run = view.state.read?.let { PathGatherer.newest(view.source, it) } ?: return emptyList()
-    return chips(context, run.meters, run.seconds, run.end)
-}
-
-/** «la app de tu reloj» can start a sentence: its first letter goes up, also after «¡». */
-private fun capitalized(text: String): String {
-    val at = text.indexOfFirst { it.isLetter() }
-    return if (at < 0) text else text.substring(0, at) + text[at].uppercaseChar() + text.substring(at + 1)
-}
-
-/** [steps] = the person asked to see the steps here (for another app's runs). */
+/** The chosen source's title and line, the tree, its card and its buttons. */
 @Composable
-fun PathScreen(view: PathView, offer: Boolean, steps: Boolean, actions: PathActions) {
+fun PathScreen(tree: TreeView, found: Boolean, actions: PathActions) {
     val context = LocalContext.current
-    val source = view.source
-    val app = source.label(context)
-    val other = view.otherOrigin?.let { ConnectModel.appLabel(it) }.orEmpty()
-    val path = view.path
-    val text = caseText(path, view.state.llegada?.reason)
-
-    @Composable
-    fun say(id: Int) = capitalized(stringResource(id, app, other))
-
-    TextButton(onClick = actions.change, contentPadding = PaddingValues(0.dp)) {
-        Text(stringResource(R.string.path_change), color = Paleta.acento, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-    }
-    Text(say(text.title), color = Paleta.tinta, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, minLines = 2)
-    Text(say(text.lead), color = Paleta.tinta2, fontSize = 15.sp, lineHeight = 21.sp, minLines = 3)
-    val good = { look: LinkLook -> look == LinkLook.OK || look == LinkLook.LIVE }
-    val data = chipsOf(context, view)
-    // The distance travels down the live links, when it is known.
-    val pill = data.firstOrNull { it.endsWith(" km") }
-    PathPicture(
-        nodes = listOf(
-            PictureNode(if (source.isWatch) NodeIcon.WATCH else NodeIcon.RUNNER, capitalized(app), say(R.string.path_node_source), good(path.first)),
-            PictureNode(NodeIcon.HEART, say(R.string.path_hub), say(R.string.path_node_health), good(path.second)),
-            PictureNode(NodeIcon.US, say(R.string.path_us), say(R.string.path_node_us), false),
-        ),
-        links = listOf(
-            PictureLink(path.first, say(text.first.head), say(text.first.body), data, pill),
-            PictureLink(path.second, say(text.second.head), say(text.second.body), pill = pill),
-        ),
-    )
-    Steps(view, steps, app)
+    val view = tree.focused
+    Title(heading(context, tree, found))
+    Picture(context, tree, actions)
+    SourceCard(context, tree)
     Column {
-        MainButton(mainLabel(view, offer, app), enabled = path.case != PathCase.CHECKING, onClick = actions.main)
-        when {
-            path.case == PathCase.STEP1 && source.pkg != null -> LinkButton(stringResource(R.string.path_did), actions.did)
-            path.case.offersRan ->
-                LinkButton(stringResource(if (path.case.ranAgain) R.string.path_ran_again_button else R.string.path_ran_button), actions.ran)
-            path.case == PathCase.RAN_NOT_SEEN && source.pkg != null -> LinkButton(say(R.string.path_open), actions.openApp)
-            path.case == PathCase.OTHER_APP -> LinkButton(say(R.string.path_see_steps), actions.showSteps)
-        }
+        MainButton(if (tree.paused) stringResource(R.string.path_reconnect) else mainLabel(context, view), enabled = view.path.case != PathCase.CHECKING, onClick = actions.main)
+        val second = secondButton(context, tree, actions)
+        // The slot is always there, so nothing below moves.
+        if (second != null) LinkButton(second.first, second.second) else LinkSlot()
+        LinkButton(stringResource(R.string.path_add), actions.add)
     }
 }
 
-/** The steps of the link that is missing. */
 @Composable
-private fun Steps(view: PathView, asked: Boolean, app: String) {
-    val case = view.path.case
-    val id = when {
-        case == PathCase.STEP1 || case == PathCase.DISTANCE_ONLY || (case == PathCase.OTHER_APP && asked) -> view.source.appSteps()
-        case == PathCase.PERMISSION_DENIED -> R.string.path_steps_denied
-        case == PathCase.RUN_WITHOUT_DISTANCE -> R.string.path_steps_distance
-        case == PathCase.RAN_NOT_SEEN -> R.string.path_steps_ran
-        else -> return
+private fun Title(heading: Heading) = Column {
+    Text(heading.title, color = Paleta.tinta, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, minLines = 2)
+    Text(heading.lead, Modifier.padding(top = 4.dp), color = Paleta.tinta2, fontSize = 15.sp, lineHeight = 21.sp, minLines = 3)
+}
+
+/**
+ * Before any app or watch is known: one dotted node for them, Health and us. Connecting Health is what finds them
+ * (docs/PLAN_ARBOL.md section 0).
+ */
+@Composable
+fun EmptyScreen(view: PathView, main: () -> Unit) {
+    val context = LocalContext.current
+    val text = caseText(view.path)
+    val title = if (view.path.case == PathCase.CHECKING) R.string.path_looking_apps_t else text.title
+    Title(Heading(stringResource(title, ""), stringResource(text.lead, "")))
+    val name = stringResource(R.string.path_your_sources)
+    val link = text.second
+    TreePicture(
+        tops = listOf(TopSource(null, name, "", WordTone.QUIET, view.path.first, false, name)),
+        more = null, branches = listOf(Road(view.path.first)), trunk = Road(view.path.second),
+        hub = stringResource(R.string.path_hub), us = stringResource(R.string.path_us),
+        trunkSaid = context.getString(
+            R.string.path_a11y_link, context.getString(R.string.path_hub), context.getString(R.string.path_us),
+            context.getString(link.head, ""), context.getString(link.body, ""),
+        ),
+        pick = {}, list = {},
+    )
+    val minimum = with(LocalDensity.current) { maxOf(132.dp, 132.sp.toDp()) }
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Paleta.superficie).heightIn(min = minimum)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) { CardBody(emptyCard(context, view), Modifier) }
+    MainButton(mainLabel(context, view), enabled = view.path.case != PathCase.CHECKING, onClick = main)
+}
+
+@Composable
+private fun LinkSlot() = Box(Modifier.alpha(0f).clearAndSetSemantics {}) { Text(" ", Modifier.fillMaxWidth().heightIn(min = 46.dp)) }
+
+@Composable
+private fun Picture(context: Context, tree: TreeView, actions: PathActions) {
+    val look = tree.look
+    val visible = look.visible.map { tree.view(it) }
+    val tops = visible.map { v ->
+        val word = look.words.getValue(v.source)
+        val name = capitalized(v.source.label(context))
+        val said = wordText(context, v, word)
+        TopSource(
+            v.source, name, said, toneOf(word), v.path.first, v.source == tree.focused.source,
+            context.getString(R.string.path_a11y_source, name, said),
+        )
     }
-    Panel { Text(stringResource(id, app), color = Paleta.tinta, fontSize = 15.sp, lineHeight = 22.sp) }
+    val more = if (look.more > 0) {
+        TopMore(look.more, context.getString(R.string.path_more_sources), context.getString(R.string.path_see_all), look.hiddenPending)
+    } else {
+        null
+    }
+    val branches = visible.map { Road(it.path.first, if (look.words.getValue(it.source) == SourceWord.ARRIVES) pillOf(context, it) else null) }
+    // The distance also goes down the trunk: the chosen one's when it arrives, else that of the first that does.
+    val carrier = (listOf(tree.focused) + tree.views).firstOrNull { look.words.getValue(it.source) == SourceWord.ARRIVES }
+    val trunk = Road(look.trunk, carrier?.takeIf { look.trunk == LinkLook.LIVE }?.let { pillOf(context, it) })
+    TreePicture(
+        tops, more, branches, trunk,
+        hub = stringResource(R.string.path_hub), us = stringResource(R.string.path_us), trunkSaid = trunkSentence(context, tree),
+        pick = actions.choose, list = actions.list,
+    )
+}
+
+/**
+ * The card of the chosen source. It is as tall as the tallest card any source of the tree can need (its steps, or what
+ * it says now), so choosing another one or a change of case moves nothing.
+ */
+@Composable
+private fun SourceCard(context: Context, tree: TreeView) {
+    val minimum = with(LocalDensity.current) { maxOf(132.dp, 132.sp.toDp()) }
+    val shape = RoundedCornerShape(18.dp)
+    Box(Modifier.fillMaxWidth().clip(shape).background(Paleta.superficie).heightIn(min = minimum).padding(horizontal = 16.dp, vertical = 14.dp)) {
+        for (view in tree.views) {
+            for (card in listOf(stepsCard(context, view.source), cardOf(context, view, tree.paused))) {
+                CardBody(card, Modifier.alpha(0f).clearAndSetSemantics {})
+            }
+        }
+        CardBody(cardOf(context, tree.focused, tree.paused), Modifier)
+    }
+}
+
+@Composable
+private fun CardBody(card: Card, modifier: Modifier) = Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(card.title, color = Paleta.tinta, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
+    card.body?.let { Text(it, color = Paleta.tinta2, fontSize = 15.sp, lineHeight = 21.sp) }
+    card.steps?.let { Text(it, color = Paleta.tinta, fontSize = 15.sp, lineHeight = 21.sp) }
 }
 
 /** The one main button of each case. */
-@Composable
-private fun mainLabel(view: PathView, offer: Boolean, app: String): String {
-    val source = view.source
+private fun mainLabel(context: Context, view: PathView): String {
+    val source = view.state.source
+    fun text(id: Int) = context.getString(id)
     return when (view.path.action) {
-        PathAction.PICK, PathAction.CHANGE_SOURCE -> {
-            val other = view.otherSource.takeIf { view.path.case == PathCase.OTHER_APP }
-            if (other != null) stringResource(R.string.path_run_with, other.label(LocalContext.current))
-            else stringResource(R.string.path_pick_other)
-        }
-        PathAction.RUN_WITH_US -> stringResource(R.string.path_run_with_us)
-        PathAction.INSTALL_HEALTH -> stringResource(R.string.fuentes_instalar)
-        PathAction.OPEN_APP -> if (source.pkg != null) stringResource(R.string.path_open, app) else stringResource(R.string.path_did)
-        PathAction.GIVE_PERMISSION -> stringResource(R.string.path_allow)
-        PathAction.RETRY -> stringResource(R.string.path_retry)
-        PathAction.HEALTH_SETTINGS -> stringResource(R.string.path_open_permissions)
+        PathAction.PICK, PathAction.CHANGE_SOURCE -> text(R.string.path_pick_other)
+        PathAction.RUN_WITH_US -> text(R.string.path_run_with_us)
+        PathAction.INSTALL_HEALTH -> text(R.string.fuentes_instalar)
+        PathAction.OPEN_APP -> text(R.string.path_did)
+        PathAction.GIVE_PERMISSION ->
+            text(if (view.path.case == PathCase.CONNECT_HEALTH || view.path.case == PathCase.STEP2) R.string.path_connect else R.string.path_allow)
+        PathAction.RETRY -> text(R.string.path_retry)
+        PathAction.HEALTH_SETTINGS -> text(R.string.path_open_permissions)
         PathAction.STEPS -> when {
-            view.path.case == PathCase.RUN_WITHOUT_DISTANCE -> stringResource(R.string.path_open, stringResource(R.string.path_hub))
-            view.path.case == PathCase.DISTANCE_ONLY && source.pkg != null -> stringResource(R.string.path_open, app)
-            else -> stringResource(R.string.path_check_again)
+            view.path.case == PathCase.RUN_WITHOUT_DISTANCE -> context.getString(R.string.path_open, text(R.string.path_hub))
+            view.path.case == PathCase.DISTANCE_ONLY && source?.pkg != null -> context.getString(R.string.path_open, source.label(context))
+            else -> text(R.string.path_check_again)
         }
-        PathAction.RECONNECT -> stringResource(R.string.path_reconnect)
-        PathAction.GIVE_BACKGROUND -> stringResource(R.string.path_allow_background)
+        PathAction.RECONNECT -> text(R.string.path_reconnect)
+        PathAction.GIVE_BACKGROUND -> text(R.string.path_allow_background)
         PathAction.NONE -> when (view.path.case) {
-            PathCase.CHECKING -> stringResource(R.string.path_b_looking)
-            PathCase.ARRIVED -> stringResource(R.string.path_see_run)
-            PathCase.ARRIVED_NOT_COUNTED -> stringResource(if (offer) R.string.fuentes_seguir else R.string.path_done)
-            else -> stringResource(R.string.path_check)
+            PathCase.CHECKING -> text(R.string.path_b_looking)
+            PathCase.ARRIVED -> text(R.string.path_see_run)
+            PathCase.OLD, PathCase.ARRIVED_NOT_COUNTED, PathCase.READY, PathCase.WAITING, PathCase.WAITING_UNCONFIRMED -> text(R.string.path_go)
+            else -> text(R.string.path_check)
         }
+    }
+}
+
+/** The quieter second button, when the case has one. */
+private fun secondButton(context: Context, tree: TreeView, actions: PathActions): Pair<String, () -> Unit>? {
+    val view = tree.focused
+    val case = view.path.case
+    val canOpen = view.source.pkg != null && view.state.installed != false
+    val open = context.getString(R.string.path_open, view.source.label(context))
+    return when {
+        case == PathCase.STEP1 && canOpen -> open to actions.openApp
+        case.offersRan ->
+            context.getString(if (case.ranAgain) R.string.path_ran_again_button else R.string.path_ran_button) to actions.ran
+        case == PathCase.RAN_NOT_SEEN && canOpen -> open to actions.openApp
+        else -> null
     }
 }

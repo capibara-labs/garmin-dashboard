@@ -62,26 +62,36 @@ class ConnectActivity : ComponentActivity() {
     /** Signing out dropped a working connection: the offer asks to connect it again. */
     private var reconnect = false
 
-    private var source by mutableStateOf<RunSource?>(null)
     /** «What do you run with?» is on screen. */
     private var asking by mutableStateOf(false)
-    private var view by mutableStateOf<PathView?>(null)
+    /** The list of every source, behind «+N». */
+    private var listing by mutableStateOf(false)
+    private var tree by mutableStateOf<TreeView?>(null)
+    /** What shows while the tree is empty: connect Health, looking, or the question. */
+    private var empty by mutableStateOf<PathView?>(null)
+    /** The tree has just filled itself: it says what was found, until the person touches it. */
+    private var found by mutableStateOf(false)
+    /** The server answered (or failed to) once. Until then the question waits: it may not be needed. */
+    private var serverAsked = false
+    /** A source that does not work on this phone, picked while others are in the tree: shown by itself. */
+    private var alone by mutableStateOf<RunSource?>(null)
+    /** Its runs are being looked for, right after «I connected it». */
+    private var looking by mutableStateOf<RunSource?>(null)
     private var connected by mutableStateOf(false)
     private var connecting by mutableStateOf(false)
     /** Null until Health Connect answered. */
     private var granted by mutableStateOf<Set<String>?>(null)
     private var testRead by mutableStateOf<TestRead?>(null)
     private var snapshot by mutableStateOf(ConnectSnapshot(null, null, null, emptyList()))
-    /** The person asked for the steps on this case. */
-    private var stepsAsked by mutableStateOf(false)
     private var more by mutableStateOf(false)
     private var checking by mutableStateOf(false)
     /** What the last «Test my connection» found, link by link (null = not run since the last change). */
     private var result by mutableStateOf<ConnectionCheck?>(null)
 
     private var serverAnswer: ServerAnswer? = null
-    /** The report got an answer: only what the server said counts as arrived. */
-    private var serverAnswered = false
+    /** The sources the report got an answer about: only what the server said counts as arrived for them. */
+    private val answered = mutableSetOf<RunSource>()
+    private var allAnswered = false
     /** The report of this visit to the screen was sent. */
     private var visitSent = false
     private var seenSuccess: Instant? = null
@@ -99,10 +109,15 @@ class ConnectActivity : ComponentActivity() {
         TemaApp.barras(this)
         offer = intent.getBooleanExtra(EXTRA_OFFER, false)
         reconnect = sync.wasConnected
-        source = memory.source ?: PathEntry.inferred(sync.connected, sync.origins)?.also { memory.source = it }
-        asking = PathEntry.startsOnQuestion(offer, reconnect, source)
-        // Connecting again: the app's own step was done the first time.
-        if (offer && reconnect) source?.let { memory.claim(it, Instant.now()) }
+        if (memory.source == null) {
+            PathEntry.inferred(sync.connected, sync.origins)?.let {
+                memory.add(it)
+                memory.focus(it)
+            }
+        }
+        found = memory.source == null
+        // Connecting again: the apps' own steps were done the first time.
+        if (reconnect) for (source in memory.added) memory.claim(source, Instant.now())
         if (offer) sync.offered = true   // an offer is shown once, whatever the person does
         setContent { BarrasDelTema(this); Screen() }
     }
@@ -129,49 +144,93 @@ class ConnectActivity : ComponentActivity() {
         val now = PathReader.granted(applicationContext)
         granted = now
         update()
-        testRead = withContext(Dispatchers.IO) { PathReader.testRead(applicationContext, now, source) }
+        testRead = withContext(Dispatchers.IO) { PathReader.testRead(applicationContext, now, readFor()) }
         update()
         reportSeen()
         if (Sources.isConnected(this)) serverAnswer = withContext(Dispatchers.IO) { Sources.serverState(applicationContext) }
         update()
     }
 
-    /** The picture from what is known now. */
+    /** The sources the one test read answers for. */
+    private fun readFor(): List<RunSource> = (memory.added + listOfNotNull(memory.source, alone)).distinct()
+
+    private fun isAnswered(source: RunSource) = allAnswered || source in answered
+
+    /** The tree from what is known now. */
     private fun update() {
         connected = Sources.isConnected(this)
         val now = granted ?: return
-        if (source == null) return
-        view = PathView.of(PathReader.state(applicationContext, now, testRead, serverAnswer, serverAnswered))
+        val views = PathReader.states(applicationContext, now, testRead, serverAnswer, ::isAnswered, alone)
+            .map { PathView.of(it) }
+            .map { if (it.source == looking) it.looking() else it }
+        tree = TreeView.of(views, memory.source)
+        empty = if (tree != null) null else emptyView(now)
+    }
+
+    private fun emptyView(now: Set<String>): PathView {
+        val view = PathView.of(PathReader.state(applicationContext, null, true, now, testRead, serverAnswer, false))
+        // Not the question yet: the server may still know what arrived before.
+        return if (view.path.case == PathCase.CHOOSE && !serverAsked) view.looking() else view
     }
 
     /**
-     * Tells the server where the path stands: a change, the first look of this visit (the answer says what arrived), or
-     * [asked] by a button.
+     * Tells the server where each path stands: its changes, the first look of this visit at the chosen one (the answer says
+     * what arrived), or [asked] by a button. It only needs the session, so it also goes while disconnected.
      */
     private fun report(asked: ReportReason? = null) {
-        val now = view ?: return
-        if (now.path.case == PathCase.CHECKING || (checking && asked == null)) return
-        val signature = ConnectionReporter.signature(source, now.path)
-        val reason = asked
-            ?: ReportReason.CHANGE.takeIf { signature != memory.reported }
-            ?: ReportReason.OPEN.takeIf { !visitSent }
-            ?: return
-        visitSent = true
-        memory.reported = signature
-        lifecycleScope.launch {
-            if (ConnectionReporter.send(applicationContext, now.state, reason) is ReportReply.Sent) {
-                serverAnswered = true
-                update()
-                report()   // what arrived can change the case
-            }
+        if (checking && asked == null) return
+        val now = tree ?: return reportNothing()
+        val due = now.views.mapNotNull { view ->
+            if (view.path.case == PathCase.CHECKING) return@mapNotNull null
+            val chosen = view.source == now.focused.source
+            val signature = ConnectionReporter.signature(view.source, view.path)
+            val reason = asked.takeIf { chosen }
+                ?: ReportReason.CHANGE.takeIf { signature != memory.reported(view.source) }
+                ?: ReportReason.OPEN.takeIf { chosen && !visitSent }
+                ?: return@mapNotNull null
+            if (chosen) visitSent = true
+            memory.setReported(view.source, signature)
+            view to reason
         }
+        if (due.isEmpty()) return
+        lifecycleScope.launch {
+            var sent = false
+            for ((view, reason) in due) sent = send(view.state, reason, now.codes) || sent
+            if (!sent) return@launch
+            update()
+            report()   // what arrived can change the cases, and add sources
+        }
+    }
+
+    /** With nothing in the tree yet, the server may still know what arrived before (another phone, a sign out). */
+    private fun reportNothing() {
+        val now = granted ?: return
+        if (visitSent) return
+        val state = PathReader.state(applicationContext, null, true, now, testRead, serverAnswer, false)
+        if (ConnectionPath.of(PathGatherer.facts(state)).case == PathCase.CHECKING) return
+        visitSent = true
+        lifecycleScope.launch {
+            val sent = send(state, ReportReason.OPEN, emptyList())
+            update()
+            if (sent) report()
+        }
+    }
+
+    private suspend fun send(state: PhoneState, reason: ReportReason, codes: List<String>): Boolean {
+        val answer = ConnectionReporter.send(applicationContext, state, reason, codes)
+        serverAsked = true
+        val reply = answer as? ReportReply.Sent ?: return false
+        state.source?.let { answered += it }
+        if (reply.fuentes != null) allAnswered = true
+        return true
     }
 
     private var toldSeen = false
 
     /** Tells the server once per visit that the watch is there, so the person can leave the old GitHub way. */
     private suspend fun reportSeen() {
-        val watch = source?.takeIf { it.isWatch } ?: return
+        val now = tree ?: return
+        val watch = (listOf(now.focused) + now.views).firstOrNull { it.source.isWatch }?.source ?: return
         if (toldSeen || !Sources.isConnected(this)) return
         val read = testRead.takeIf { Kind.SESSION.permission in granted.orEmpty() }
         if (!WatchSetup.done(WatchSetup.verdict(watch, sync.origins, read))) return
@@ -221,7 +280,12 @@ class ConnectActivity : ComponentActivity() {
             val answer = withContext(Dispatchers.IO) { Sources.connectAnswer(applicationContext) }
             serverAnswer = answer.takeIf { it != ServerAnswer.OK }
             connecting = false
-            if (answer == ServerAnswer.OK) DataRefresh.pending()
+            if (answer == ServerAnswer.OK) {
+                DataRefresh.pending()
+                found = true
+                visitSent = false
+                testRead = null   // looking again, now as a connected phone
+            }
             refresh()
         }
     }
@@ -260,34 +324,89 @@ class ConnectActivity : ComponentActivity() {
     }
 
     private fun openApp() {
-        val app = source?.pkg?.let { packageManager.getLaunchIntentForPackage(it) }
+        val app = tree?.focused?.source?.pkg?.let { packageManager.getLaunchIntentForPackage(it) }
         if (app != null) startActivity(app) else openHealthConnectSettings()
     }
 
-    private fun pick(picked: RunSource) {
-        source = picked
-        memory.source = picked
-        asking = false
-        stepsAsked = false
-        more = false
+    /** Another source of the tree: nothing is read again. */
+    private fun choose(chosen: RunSource) {
+        memory.focus(chosen)
+        found = false
+        listing = false
         result = null
-        testRead = null
-        view = null
-        serverAnswered = false
         visitSent = false
-        refresh()
-    }
-
-    /** The person says the app's own step is done. */
-    private fun did() {
-        source?.let { memory.claim(it, Instant.now()) }
         update()
         report()
     }
 
+    /** From «What do you run with?»: it joins the tree and is the chosen one. */
+    private fun pick(picked: RunSource) {
+        found = false
+        asking = false
+        more = false
+        result = null
+        alone = null
+        if (picked.worksOn(PathPlatform.ANDROID)) {
+            memory.add(picked)
+            memory.focus(picked)
+        } else if (tree?.views?.any { it.source.worksOn(PathPlatform.ANDROID) } == true) {
+            alone = picked
+        } else {
+            memory.focus(picked)
+        }
+        visitSent = false
+        update()
+        refresh()
+    }
+
+    private fun askWith() {
+        found = false
+        alone = null
+        listing = false
+        asking = true
+        update()
+    }
+
+    private fun back() {
+        asking = false
+        listing = false
+    }
+
+    /** «Take it out of the picture»: only one added by hand that never arrived. Nothing is disconnected. */
+    private fun remove(source: RunSource) {
+        memory.remove(source, Instant.now())
+        if (memory.source == source) memory.source = memory.added.firstOrNull()
+        more = false
+        result = null
+        update()
+        report()
+    }
+
+    /** The person says the app's own step is done: it shows that we are looking, at least for a second. */
+    private fun did() {
+        val source = tree?.focused?.source ?: return
+        memory.claim(source, Instant.now())
+        found = false
+        looking = source
+        update()
+        val started = System.currentTimeMillis()
+        readJob?.cancel()
+        readJob = lifecycleScope.launch {
+            try {
+                read()
+                delay(LOOKING_MS - (System.currentTimeMillis() - started))
+            } finally {
+                looking = null
+            }
+            update()
+            report()
+        }
+    }
+
     private fun ran() {
+        val view = tree?.focused ?: return
         // Kept before reading again: only a run newer than these ends «I ran».
-        memory.ran(Instant.now(), view?.let { PathGatherer.newestKnown(it.state) })
+        memory.ran(view.source, Instant.now(), PathGatherer.newestKnown(view.state))
         check(ReportReason.RAN)
     }
 
@@ -306,7 +425,7 @@ class ConnectActivity : ComponentActivity() {
             read()
             snapshot = ConnectSnapshot.of(sync)
             val session = testRead.takeIf { Kind.SESSION.permission in granted.orEmpty() }
-            result = ConnectionCheck.of(connected, source, session, serverAnswer, snapshot.origins)
+            result = ConnectionCheck.of(connected, tree?.focused?.source, session, serverAnswer, snapshot.origins)
             checking = false
             report(reason)
         }
@@ -322,18 +441,21 @@ class ConnectActivity : ComponentActivity() {
         lifecycleScope.launch { withContext(Dispatchers.IO) { Sources.revokeKey(c, key) } }   // best effort
     }
 
+    /** «Listo, ir a la app». */
+    private fun done() {
+        DataRefresh.pending()
+        finish()
+    }
+
     private fun main(now: PathView) {
         when (now.path.action) {
-            PathAction.PICK, PathAction.CHANGE_SOURCE -> {
-                val other = now.otherSource.takeIf { now.path.case == PathCase.OTHER_APP }
-                if (other != null) pick(other) else asking = true
-            }
+            PathAction.PICK, PathAction.CHANGE_SOURCE -> askWith()
             PathAction.RUN_WITH_US -> {
                 startActivity(SalidaActivity.intentAbrir(this))
                 finish()
             }
             PathAction.INSTALL_HEALTH -> openPlayStore()
-            PathAction.OPEN_APP -> if (now.source.pkg != null) openApp() else did()
+            PathAction.OPEN_APP -> did()
             PathAction.GIVE_PERMISSION -> allow()
             PathAction.RETRY -> if (connected) check() else connect()
             PathAction.HEALTH_SETTINGS -> openHealthConnectSettings()
@@ -345,11 +467,8 @@ class ConnectActivity : ComponentActivity() {
             PathAction.RECONNECT -> renew()
             PathAction.GIVE_BACKGROUND -> ask(setOf(Permissions.BACKGROUND), all = false)
             PathAction.NONE -> when (now.path.case) {
-                PathCase.ARRIVED -> {
-                    DataRefresh.pending()
-                    finish()
-                }
-                PathCase.ARRIVED_NOT_COUNTED -> finish()
+                PathCase.ARRIVED, PathCase.ARRIVED_NOT_COUNTED, PathCase.OLD, PathCase.READY, PathCase.WAITING,
+                PathCase.WAITING_UNCONFIRMED -> done()
                 else -> check()
             }
         }
@@ -373,38 +492,67 @@ class ConnectActivity : ComponentActivity() {
                 }
             }
         }
-        val question = asking || source == null
-        val scroll = key(question, source) { rememberScrollState() }
+        val screen = when {
+            asking -> ConnectScreen.QUESTION
+            tree == null -> if (empty?.path?.case == PathCase.CHOOSE) ConnectScreen.QUESTION else ConnectScreen.EMPTY
+            listing -> ConnectScreen.LIST
+            else -> ConnectScreen.TREE
+        }
+        val scroll = key(screen) { rememberScrollState() }
         ConnectPage(scroll) {
-            if (question) Question() else view?.let { Path(it) }
+            when (screen) {
+                ConnectScreen.QUESTION -> Question()
+                ConnectScreen.EMPTY -> empty?.let { Empty(it) }
+                ConnectScreen.LIST -> tree?.let { now ->
+                    BackHandler { back() }
+                    SourceListScreen(now, ::choose, ::back)
+                }
+                ConnectScreen.TREE -> tree?.let { Tree(it) }
+            }
         }
     }
 
     @Composable
     private fun Question() {
-        if (source != null && !offer) BackHandler { asking = false }
-        val stillOn = remember { sync.connected && memory.source == null }
-        PathQuestion(reconnect, stillOn, ::pick) {
-            if (ConnectModel.noWatch(sync)) finish()
-        }
+        val present = tree?.views?.map { it.source }.orEmpty().filter { it.worksOn(PathPlatform.ANDROID) }
+        val hasTree = tree != null
+        if (hasTree) BackHandler { back() }
+        PathQuestion(present, ::pick, back = if (hasTree) ::back else null, alone = ::onlyUs)
+    }
+
+    /** «I only run with Ahí la Llevas». */
+    private fun onlyUs() {
+        if (ConnectModel.noWatch(sync)) finish()
     }
 
     @Composable
-    private fun Path(now: PathView) {
-        if (offer) BackHandler { asking = true }
+    private fun Empty(view: PathView) {
+        EmptyScreen(view) { main(view) }
+        if (offer) OnlyUsLink(::onlyUs)
+    }
+
+    @Composable
+    private fun Tree(now: TreeView) {
+        val focused = now.focused.source
+        // One added by hand with no run anywhere, or one not used for long: neither disconnects anything.
+        val removable = focused.takeIf {
+            val noRuns = now.focused.facts.own == null && now.focused.facts.arrived == null &&
+                sync.runOrigins.none { o -> SourceList.detected(o) == it }
+            now.focused.path.case == PathCase.OLD || (it in memory.added && noRuns)
+        }
         PathBody(
-            now, offer, stepsAsked, more, onMore = { more = !more }, close = { finish() },
+            now, found, offer, more, onMore = { more = !more }, close = { finish() },
             actions = PathActions(
-                change = { asking = true },
-                main = { main(now) },
-                did = ::did,
+                choose = ::choose,
+                list = { listing = true },
+                add = ::askWith,
+                main = { main(now.focused) },
                 ran = ::ran,
                 openApp = ::openApp,
-                showSteps = { stepsAsked = true },
             ),
         ) {
             MoreOptions(
-                now.source.label(this), now.source.appSteps(),
+                focused.label(this), focused.appSteps(),
                 MoreState(connected, connecting, granted.orEmpty(), testRead, snapshot, result, checking),
                 MoreActions(
                     check = { check(ReportReason.TEST) },
@@ -412,13 +560,18 @@ class ConnectActivity : ComponentActivity() {
                     connect = ::connect,
                     openSettings = ::openHealthConnectSettings,
                     disconnect = ::disconnect,
+                    remove = removable?.let { source -> { remove(source) } },
                 ),
             )
         }
     }
 
+    private enum class ConnectScreen { QUESTION, EMPTY, LIST, TREE }
+
     companion object {
         const val EXTRA_OFFER = "offer"
+        /** «Looking for runs of X» stays at least this long. */
+        private const val LOOKING_MS = 1_000L
         const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
 
         fun intent(context: Context, offer: Boolean = false): Intent =

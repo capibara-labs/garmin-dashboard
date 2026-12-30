@@ -48,7 +48,9 @@ class ConnectionPathTest {
         others = j.getBoolean("others"),
         distanceOnly = j.getBoolean("distance_only"),
         server = text(j, "server")?.let { PathServer.valueOf(it.uppercase()) },
-        arrived = j.optJSONObject("arrived")?.let { Arrived(it.getBoolean("counts"), it.optBoolean("older")) },
+        arrived = j.optJSONObject("arrived")?.let {
+            Arrived(it.getBoolean("counts"), it.optBoolean("older"), if (it.has("minutes")) it.getLong("minutes") else null)
+        },
         ran = j.getBoolean("ran"),
     )
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,6 +60,8 @@ class MoreActions(
     val connect: () -> Unit,
     val openSettings: () -> Unit,
     val disconnect: () -> Unit,
+    /** «Take it out of the picture»; null = this one stays. */
+    val remove: (() -> Unit)? = null,
 )
 
 private fun appNames(apps: List<String>): String = apps.map { ConnectModel.appLabel(it) }.distinct().joinToString(", ")
@@ -76,6 +79,12 @@ fun MoreOptions(app: String, steps: Int, state: MoreState, actions: MoreActions)
     }
     Checklist(state, actions)
     Help(actions.openSettings)
+    actions.remove?.let { remove ->
+        OutlinedButton(onClick = remove, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.path_remove), color = Paleta.tinta)
+        }
+        Text(stringResource(R.string.path_remove_note), color = Paleta.tinta2, fontSize = 13.sp)
+    }
     if (state.connected) {
         OutlinedButton(onClick = actions.disconnect, Modifier.fillMaxWidth().height(48.dp)) {
             Text(stringResource(R.string.fuentes_desconectar), color = Paleta.tinta)

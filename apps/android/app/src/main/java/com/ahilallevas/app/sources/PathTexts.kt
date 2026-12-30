@@ -4,8 +4,7 @@ import android.content.Context
 import com.ahilallevas.app.R
 
 /*
- * What each case says. Everything is a string resource; the arguments of all of them are the chosen app or watch
- * (%1$s) and the other app seen (%2$s).
+ * What each case says. Everything is a string resource; the argument of all of them is the app or watch (%1$s).
  */
 
 /** Heading and text of one link. */
@@ -77,6 +76,8 @@ fun caseText(path: ConnectionPath, reason: String? = null): CaseText {
     val looking = link(R.string.path_h_unproven, R.string.path_b_looking)
     return when (path.case) {
         PathCase.CHOOSE -> CaseText(R.string.path_q_title, R.string.path_q_text, step1, step2)
+        PathCase.CONNECT_HEALTH -> CaseText(R.string.path_connect_health_t, R.string.path_connect_health_l, step1, step2)
+        PathCase.OLD -> CaseText(R.string.path_old_t, R.string.path_old_l, should, canRead)
         PathCase.INCOMPATIBLE -> CaseText(
             R.string.path_incompatible_t, R.string.path_incompatible_l,
             link(R.string.path_h_cut, R.string.path_incompatible_a), link(R.string.path_h_cant, R.string.path_incompatible_b),
@@ -95,7 +96,7 @@ fun caseText(path: ConnectionPath, reason: String? = null): CaseText {
         )
         PathCase.STEP1 -> CaseText(R.string.path_step1_t, R.string.path_step1_l, step1, step2)
         PathCase.STEP2 -> CaseText(
-            R.string.path_step2_t, R.string.path_step2_l,
+            R.string.path_connect_health_t, R.string.path_connect_health_l,
             link(R.string.path_h_unchecked, R.string.path_b_later), step2,
         )
         PathCase.CONNECT_FAILED -> CaseText(
@@ -113,16 +114,13 @@ fun caseText(path: ConnectionPath, reason: String? = null): CaseText {
             if (path.first == LinkLook.ASSUMED) link(R.string.path_h_unproven, R.string.path_b_next_run) else sawRun,
             link(R.string.path_h_stops, R.string.path_account_b),
         )
-        PathCase.CHECKING -> CaseText(R.string.path_checking_t, R.string.path_checking_l, looking, looking)
+        PathCase.CHECKING -> CaseText(R.string.path_looking_t, R.string.path_looking_l, looking, looking)
         PathCase.WAITING -> CaseText(R.string.path_waiting_t, R.string.path_waiting_l, should, canRead)
         PathCase.WAITING_UNCONFIRMED -> CaseText(
-            R.string.path_unconfirmed_t, R.string.path_unconfirmed_l, should, link(R.string.path_h_unproven, R.string.path_unconfirmed_b),
+            R.string.path_waiting_t, R.string.path_unconfirmed_l, should, link(R.string.path_h_unproven, R.string.path_unconfirmed_b),
         )
         PathCase.RAN_NOT_SEEN -> CaseText(
             R.string.path_ran_t, R.string.path_ran_l, link(R.string.path_h_stops, R.string.path_ran_a), thisSide,
-        )
-        PathCase.OTHER_APP -> CaseText(
-            R.string.path_other_t, R.string.path_other_l, link(R.string.path_h_nothing, R.string.path_other_a), canRead,
         )
         PathCase.DISTANCE_ONLY -> CaseText(
             R.string.path_distance_only_t, R.string.path_distance_only_l,

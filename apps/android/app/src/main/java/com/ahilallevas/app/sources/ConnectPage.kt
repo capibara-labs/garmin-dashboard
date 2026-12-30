@@ -31,21 +31,21 @@ fun ConnectPage(scroll: ScrollState, content: @Composable ColumnScope.() -> Unit
     content = content,
 )
 
-/** The picture and its buttons, then «More options» and, on the first start, the way out. */
+/** The tree and its buttons, then «More options» and, on the first start, the way out. */
 @Composable
 fun PathBody(
-    view: PathView,
+    tree: TreeView,
+    found: Boolean,
     offer: Boolean,
-    steps: Boolean,
     more: Boolean,
     onMore: () -> Unit,
     close: () -> Unit,
     actions: PathActions,
     moreOptions: @Composable () -> Unit,
 ) {
-    PathScreen(view, offer, steps, actions)
+    PathScreen(tree, found, actions)
     // Without Health Connect there is nothing to ask for or test.
-    if (view.state.health == PathHealth.OK) {
+    if (tree.focused.state.health == PathHealth.OK) {
         HorizontalDivider(color = Paleta.linea)
         FoldRow(stringResource(R.string.path_more), more, Paleta.tinta2, onMore)
         if (more) moreOptions()
@@ -53,7 +53,7 @@ fun PathBody(
     if (offer) {
         TextButton(onClick = close, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
-                stringResource(if (view.path.case.isGood) R.string.fuentes_seguir else R.string.fuentes_ahora_no),
+                stringResource(if (tree.focused.path.case.isGood) R.string.fuentes_seguir else R.string.fuentes_ahora_no),
                 color = Paleta.tinta2, fontSize = 15.sp,
             )
         }

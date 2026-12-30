@@ -20,18 +20,26 @@ data class TestRead(
     val latest: Map<String, Instant> = emptyMap(),
     /** The apps whose newest workout is a run or walk without distance: it is not counted ([StandardConverter]). */
     val withoutDistance: Set<String> = emptySet(),
-    /** The newest run or walk of each app: what the «connect» path is judged by. */
+    /** The newest run or walk of each app in the last [APPS_DAYS] days: which apps there are, and what each is judged by. */
     val runs: Map<String, RunSeen> = emptyMap(),
-    /** The chosen app saved distance but no workout at all. */
-    val distanceOnly: Boolean = false,
+    /** The packages, of the apps asked about, that saved distance but no workout at all. */
+    val distanceOnly: Set<String> = emptySet(),
     /** Class of the last read that failed (for the report only). */
     val failure: String? = null,
 ) {
     companion object {
         const val DAYS = 30L
 
-        /** Reads only what was granted; a type that cannot be read counts as nothing found. */
-        suspend fun run(hc: HcGateway, granted: Set<String>, now: Instant, zone: ZoneId, source: RunSource? = null): TestRead {
+        /**
+         * How far back apps are looked for; nothing of it is uploaded. Android only gives what it allows (30 days before the
+         * first permission and everything after): asking for older data takes a permission we do not request.
+         */
+        const val APPS_DAYS = 90L
+
+        /** Reads only what was granted; a type that cannot be read counts as nothing found. [sources] = those of the tree. */
+        suspend fun run(
+            hc: HcGateway, granted: Set<String>, now: Instant, zone: ZoneId, sources: Collection<RunSource> = emptyList(),
+        ): TestRead {
             val from = now.minusSeconds(DAYS * 86_400)
             var failure: String? = null
             suspend fun <T> read(kind: Kind, block: suspend () -> List<T>): List<T> {
@@ -45,8 +53,17 @@ data class TestRead(
                     emptyList()
                 }
             }
-            // Every session of the last 30 days: the same read the rescan uses, with no «modified since».
-            val sessions = read(Kind.SESSION) { hc.sessionsModifiedSince(Instant.EPOCH, now) }
+            // One read for both: the apps of the last 90 days, and everything else about the last 30.
+            val found = read(Kind.SESSION) {
+                try {
+                    hc.sessionsBetween(now.minusSeconds(APPS_DAYS * 86_400), now)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    hc.sessionsBetween(from, now)   // a phone that refuses the older days still answers for these
+                }
+            }
+            val sessions = found.filter { !it.end.isBefore(from) }
             val withHeart = sessions.count { s -> read(Kind.HEART_RATE) { hc.heartSamples(s) }.isNotEmpty() }
             val lasts = sessions.groupBy { it.origin }.values.map { own -> own.maxBy { it.end } }
                 .filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
@@ -63,25 +80,27 @@ data class TestRead(
                 }
             }
             val without = lasts.filter { meters(it).second }.map { it.origin }.toSet()
-            val runs = sessions.filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
+            val runs = found.filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
                 .groupBy { it.origin }
                 .mapValues { (_, own) ->
                     val last = own.maxBy { it.end }
                     val (distance, none) = meters(last)
                     RunSeen(last.end, none, distance, last.end.epochSecond - last.start.epochSecond - last.pausedS)
                 }
-            // Asked only when the chosen app has no workout: then distance alone says it does write here, but not the run.
-            val pkg = source?.pkg
-            val distanceOnly = pkg != null && Kind.DISTANCE.permission in granted && Kind.SESSION.permission in granted &&
-                sessions.none { source.counts(it.origin) } &&
+            // Asked only for an app without a workout: then distance alone says it does write here, but not the run.
+            val canAsk = Kind.DISTANCE.permission in granted && Kind.SESSION.permission in granted
+            val distanceOnly = mutableSetOf<String>()
+            for (source in sources) {
+                val pkg = source.pkg
+                if (pkg == null || !canAsk || sessions.any { ConnectModel.knownApp(it.origin) == source.app }) continue
                 try {
-                    hc.hasDistance(pkg, from, now)
+                    if (hc.hasDistance(pkg, from, now)) distanceOnly += pkg
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     failure = e.javaClass.simpleName
-                    false
                 }
+            }
             val resting = read(Kind.RESTING) { hc.restingSince(from, now) }
             return TestRead(
                 workouts = sessions.size,

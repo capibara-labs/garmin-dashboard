@@ -40,14 +40,22 @@ object ConnectionReporter {
         return ReportSender(PathReader.store(c), { api.reportConnection(it, PrefsSyncStore(c).connectionKey) })
     }
 
-    /** Sends where [state] stands and keeps what the server says it has. A change that cannot be sent waits in the queue. */
-    suspend fun send(context: Context, state: PhoneState, reason: ReportReason): ReportReply = withContext(Dispatchers.IO) {
+    /**
+     * Sends where [state] (one source) stands, with the whole [tree], and keeps what the server says it has. A change that
+     * cannot be sent waits in the queue.
+     */
+    suspend fun send(context: Context, state: PhoneState, reason: ReportReason, tree: List<String>): ReportReply = withContext(Dispatchers.IO) {
         val c = context.applicationContext
         lock.withLock {
             val store = PathReader.store(c)
             val path = ConnectionPath.of(PathGatherer.facts(state))
-            if (state.source != null && store.timeline.lastOrNull()?.second != path.case.id) {
-                store.timeline = store.timeline + (state.now to path.case.id)
+            var timeline = emptyList<Pair<Instant, String>>()
+            state.source?.let { source ->
+                timeline = store.timeline(source)
+                if (timeline.lastOrNull()?.second != path.case.id) {
+                    timeline = timeline + (state.now to path.case.id)
+                    store.setTimeline(source, timeline)
+                }
             }
             val sender = sender(c) ?: return@withLock ReportReply.NoSession
             val device = ReportDevice(
@@ -55,10 +63,14 @@ object ConnectionReporter {
                 Build.MANUFACTURER.orEmpty(), Build.MODEL.orEmpty(),
             )
             val account = ReportSender.generation
-            val body = ReportBody.build(device, state, path, reason, store.timeline, PrefsSyncStore(c).lastError)
+            val body = ReportBody.build(device, state, path, reason, timeline, PrefsSyncStore(c).lastError, tree)
             val reply = sender.send(body, keep = reason != ReportReason.OPEN)
             if (account == ReportSender.generation) {
-                if (reply is ReportReply.Sent) state.source?.let { store.setLlegada(it, reply.llegada) }
+                if (reply is ReportReply.Sent) {
+                    // Only what is listed is touched: an unlisted app is never in `fuentes`, and an older server sends none.
+                    reply.fuentes?.forEach { (source, llegada) -> store.setLlegada(source, llegada) }
+                    state.source?.let { store.setLlegada(it, reply.llegada) }
+                }
                 if (store.queue.isNotEmpty()) enqueue(c)
             }
             reply
@@ -66,23 +78,24 @@ object ConnectionReporter {
     }
 
     /** What makes two reports the same one. */
-    fun signature(source: RunSource?, path: ConnectionPath): String = "${source?.id}:${path.case.id}:${path.first}:${path.second}"
+    fun signature(source: RunSource, path: ConnectionPath): String = "${source.id}:${path.case.id}:${path.first}:${path.second}"
 
-    /** Once a day, on opening the app, when the path of the chosen app or watch is not fine. */
+    /** Once a day, on opening the app, about the first source of the tree that is not fine. */
     fun onAppOpen(context: Context) {
         val c = context.applicationContext
         val store = PathReader.store(c)
         if (store.queue.isNotEmpty()) enqueue(c)
-        val source = store.source ?: return
+        if (store.source == null && store.added.isEmpty()) return
         val last = store.dailyAt
         if (last != null && Duration.between(last, Instant.now()) < DAILY) return
         scope.launch {
             try {
                 val granted = PathReader.granted(c)
-                val read = PathReader.testRead(c, granted, source)
-                val state = PathReader.state(c, granted, read, answer = null, serverAnswered = false)
-                if (ConnectionPath.of(PathGatherer.facts(state)).case.isGood) return@launch
-                if (send(c, state, ReportReason.OPEN) is ReportReply.Sent) store.dailyAt = Instant.now()
+                val read = PathReader.testRead(c, granted, store.added)
+                val tree = TreeView.of(PathReader.states(c, granted, read, answer = null).map { PathView.of(it) }, store.source)
+                    ?: return@launch
+                val bad = tree.views.firstOrNull { !it.path.case.isGood } ?: return@launch
+                if (send(c, bad.state, ReportReason.OPEN, tree.codes) is ReportReply.Sent) store.dailyAt = Instant.now()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

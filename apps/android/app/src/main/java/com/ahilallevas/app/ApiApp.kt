@@ -2,6 +2,7 @@ package com.ahilallevas.app
 
 import com.ahilallevas.app.sources.Llegada
 import com.ahilallevas.app.sources.ReportReply
+import com.ahilallevas.app.sources.RunSource
 import com.ahilallevas.app.sources.ServerAnswer
 import com.ahilallevas.app.outing.OutingRules
 import java.net.HttpURLConnection
@@ -235,16 +236,25 @@ class ApiApp(private val base: String, private val transporte: Transporte, priva
             r.codigo in 400..499 -> ReportReply.Refused
             r.codigo !in 200..299 -> ReportReply.Unreachable
             else -> try {
-                ReportReply.Sent(llegadaDe(JSONObject(r.cuerpo), now))
+                val j = JSONObject(r.cuerpo)
+                ReportReply.Sent(j.optJSONObject("llegada")?.let { llegadaDe(it, now) }, fuentesDe(j, now))
             } catch (e: org.json.JSONException) {
                 ReportReply.Unreachable
             }
         }
     }
 
-    /** `llegada` of the answer; `hace_min` counts from the end of that run. */
-    private fun llegadaDe(j: JSONObject, now: java.time.Instant): Llegada? {
-        val o = j.optJSONObject("llegada") ?: return null
+    /** `fuentes` of the answer: the newest run of every source that ever arrived; null when the server does not send it. */
+    private fun fuentesDe(j: JSONObject, now: java.time.Instant): Map<RunSource, Llegada>? {
+        val list = j.optJSONArray("fuentes") ?: return null
+        return (0 until list.length()).mapNotNull { i ->
+            val o = list.optJSONObject(i) ?: return@mapNotNull null
+            RunSource.entries.find { it.id == o.optString("fuente") }?.let { it to llegadaDe(o, now) }
+        }.toMap()
+    }
+
+    /** One of the runs of the answer; `hace_min` counts from the end of that run. */
+    private fun llegadaDe(o: JSONObject, now: java.time.Instant): Llegada {
         return Llegada(
             o.optString("app"), o.optDouble("km", 0.0), o.optLong("duracion_s"), now.minusSeconds(o.optLong("hace_min") * 60),
             o.optBoolean("cuenta", true), if (o.isNull("motivo")) null else o.optString("motivo"),

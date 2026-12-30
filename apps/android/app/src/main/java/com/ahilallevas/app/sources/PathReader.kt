@@ -10,7 +10,9 @@ object PathReader {
     fun store(context: Context): PathStore {
         val c = context.applicationContext
         // The second file is the activity's own preferences, where the picked watch has always been.
-        return PathStore(PrefsKeyValue(c, "connect_path"), PrefsKeyValue(c, "sources.ConnectActivity"))
+        val store = PathStore(PrefsKeyValue(c, "connect_path"), PrefsKeyValue(c, "sources.ConnectActivity"))
+        store.migrate(PrefsSyncStore(c).connected, Instant.now())
+        return store
     }
 
     fun health(context: Context): PathHealth = when (HcAvailability.of(Sources.status(context))) {
@@ -30,21 +32,44 @@ object PathReader {
         emptySet()
     }
 
-    suspend fun testRead(context: Context, granted: Set<String>, source: RunSource?): TestRead? =
+    suspend fun testRead(context: Context, granted: Set<String>, sources: Collection<RunSource>): TestRead? =
         if (health(context) != PathHealth.OK) {
             null
         } else {
-            TestRead.run(HealthConnectSource(context.applicationContext), granted, Instant.now(), ZoneId.systemDefault(), source)
+            TestRead.run(HealthConnectSource(context.applicationContext), granted, Instant.now(), ZoneId.systemDefault(), sources)
         }
 
     /**
-     * [answer] = what the last test of the connection said; [serverAnswered] = the report got an answer, so the stored
-     * arrival is current.
+     * What the phone holds of each source of the tree, all from the same [read]. [answer] = what the last test of the
+     * connection said; [answered] = the report got an answer about that source, so its stored arrival is current.
+     * [alone] = a source that does not work on this phone and was just picked: it is shown by itself.
      */
-    fun state(context: Context, granted: Set<String>, read: TestRead?, answer: ServerAnswer?, serverAnswered: Boolean): PhoneState {
+    fun states(
+        context: Context, granted: Set<String>, read: TestRead?, answer: ServerAnswer?,
+        answered: (RunSource) -> Boolean = { false }, alone: RunSource? = null,
+    ): List<PhoneState> {
         val sync = PrefsSyncStore(context.applicationContext)
         val path = store(context)
-        val source = path.source
+        val arrived = RunSource.entries.mapNotNull { s -> path.llegada(s)?.let { s to it.endedAt } }.toMap()
+        val seen = mutableMapOf<RunSource, Instant>()
+        for ((origin, run) in read?.runs.orEmpty()) {
+            val source = SourceList.detected(origin) ?: continue
+            seen[source] = maxOf(seen[source] ?: run.end, run.end)
+        }
+        val uploaded = sync.runOrigins.mapNotNull { SourceList.detected(it) }
+        val removed = RunSource.entries.mapNotNull { s -> path.removedAt(s)?.let { s to it } }.toMap()
+        val list = if (alone != null) listOf(alone)
+        else SourceList.of(path.added, arrived, seen, uploaded, path.source, removed = removed)
+        return list.map { state(context, it, SourceList.onlyWatch(list), granted, read, answer, answered(it)) }
+    }
+
+    /** One source; null = nothing found or picked yet: the screen that connects Health, or asks what you run with. */
+    fun state(
+        context: Context, source: RunSource?, onlyWatch: Boolean, granted: Set<String>, read: TestRead?, answer: ServerAnswer?,
+        serverAnswered: Boolean,
+    ): PhoneState {
+        val sync = PrefsSyncStore(context.applicationContext)
+        val path = store(context)
         return PhoneState(
             source = source,
             now = Instant.now(),
@@ -61,8 +86,9 @@ object PathReader {
             serverAnswered = serverAnswered,
             runOrigins = sync.runOrigins,
             lastSuccess = sync.lastSuccess,
-            ranAt = path.ranAt,
-            ranNewest = path.ranNewest,
+            ranAt = source?.let { path.ranAt(it) },
+            ranNewest = source?.let { path.ranNewest(it) },
+            onlyWatch = onlyWatch,
         )
     }
 }

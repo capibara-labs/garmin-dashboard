@@ -21,10 +21,10 @@ class PathGathererTest {
         HcSession("$origin$end", end.minusSeconds(1800), end, ZoneOffset.UTC, ZoneOffset.UTC, type, origin)
 
     private fun read(vararg sessions: HcSession, source: RunSource = RunSource.STRAVA, distance: Boolean = false): TestRead = runBlocking {
-        val hc = object : HcGateway by FakeHc().also({ it.modified = sessions.toList() }) {
+        val hc = object : HcGateway by FakeHc().also({ it.all = sessions.toList() }) {
             override suspend fun hasDistance(origin: String, from: Instant, to: Instant) = distance
         }
-        TestRead.run(hc, Permissions.ALL, now, ZoneId.of("UTC"), source)
+        TestRead.run(hc, Permissions.ALL, now, ZoneId.of("UTC"), listOf(source, RunSource.ADIDAS))
     }
 
     private fun state(read: TestRead?, llegada: Llegada? = null, answered: Boolean = true, runOrigins: List<String> = emptyList()) =
@@ -50,22 +50,29 @@ class PathGathererTest {
         val facts = PathGatherer.facts(state(read(session(garmin, now.minusSeconds(600))), runOrigins = listOf(garmin)))
         assertNull(facts.own)
         assertNull(facts.arrived)
-        assertEquals(PathCase.OTHER_APP, ConnectionPath.of(facts).case)
+        // Runs of Garmin are never in the way of adding another one; once the server had Strava, its step is not asked again.
+        assertEquals(PathCase.WAITING, ConnectionPath.of(facts).case)
+        val added = state(read(session(garmin, now.minusSeconds(600)))).copy(claimedAt = null)
+        assertEquals(PathCase.STEP1, ConnectionPath.of(PathGatherer.facts(added)).case)
+        assertTrue(PathGatherer.facts(added.copy(llegada = llegada(now.minusSeconds(600)))).claimed)
     }
 
     @Test fun distanceAloneIsAskedOnlyWithoutSessionsOfTheApp() {
-        assertTrue(read(distance = true).distanceOnly)
-        assertTrue(read(session(garmin, now), distance = true).distanceOnly)
-        assertFalse(read(session(strava, now, E.EXERCISE_TYPE_YOGA), distance = true).distanceOnly)
-        assertFalse(read(source = RunSource.OTHER, distance = true).distanceOnly)
+        val adidas = "com.runtastic.android"
+        // One read answers for every source asked about.
+        assertEquals(setOf(strava, adidas), read(distance = true).distanceOnly)
+        assertEquals(setOf(adidas), read(session(strava, now, E.EXERCISE_TYPE_YOGA), distance = true).distanceOnly)
+        assertEquals(setOf(adidas), read(source = RunSource.OTHER, distance = true).distanceOnly)
+        assertTrue(PathGatherer.facts(state(read(distance = true))).distanceOnly)
+        assertFalse(PathGatherer.facts(state(read(session(strava, now), distance = true))).distanceOnly)
     }
 
     @Test fun whatTheServerHasIsTheSameRunOrAnOlderOne() {
         val end = now.minusSeconds(600)
         val same = PathGatherer.facts(state(read(session(strava, end)), llegada(end.plusSeconds(40))))
-        assertEquals(Arrived(counts = true, older = false), same.arrived)
+        assertEquals(Arrived(counts = true, older = false, minutes = 9), same.arrived)
         val older = PathGatherer.facts(state(read(session(strava, end)), llegada(end.minusSeconds(7200))))
-        assertEquals(Arrived(counts = true, older = true), older.arrived)
+        assertEquals(Arrived(counts = true, older = true, minutes = 130), older.arrived)
     }
 
     @Test fun thePhonesOwnUploadCountsOnlyWhileTheServerDoesNotAnswer() {
@@ -122,8 +129,8 @@ class PathGathererTest {
         assertEquals(RunSource.GARMIN, store.source)
         store.claim(RunSource.GARMIN, now)
         store.setLlegada(RunSource.GARMIN, llegada(now, counts = false))
-        store.ran(now, now.minusSeconds(60))
-        assertEquals(now.minusSeconds(60), store.ranNewest)
+        store.ran(RunSource.GARMIN, now, now.minusSeconds(60))
+        assertEquals(now.minusSeconds(60), store.ranNewest(RunSource.GARMIN))
         store.queue = List(30) { "r$it" }
         assertEquals(20, store.queue.size)
         assertEquals("r29", store.queue.last())
@@ -134,8 +141,8 @@ class PathGathererTest {
         assertNull(store.claimedAt(RunSource.GARMIN))
         assertNull(store.llegada(RunSource.GARMIN))
         assertTrue(store.queue.isEmpty())
-        assertNull(store.ranAt)
-        assertNull(store.ranNewest)
+        assertNull(store.ranAt(RunSource.GARMIN))
+        assertNull(store.ranNewest(RunSource.GARMIN))
     }
 
     private fun map(m: MutableMap<String, String?>) = object : KeyValue {
