@@ -57,6 +57,10 @@ interface SyncStore {
     var connectedAt: Instant?
     /** Packages (data origins) of the apps whose sessions were uploaded, newest last (shown on the connect screen). */
     var origins: List<String>
+    /** Packages whose runs or walks were uploaded: proof of arrival while the server does not answer. */
+    var runOrigins: List<String>
+        get() = emptyList()
+        set(_) {}
     /** Connection key of this phone's Health connection (sent as `X-Ahi-Conexion`); null until the server gave one. */
     var connectionKey: String?
     /** The first-start watch offer was shown for this account. Survives a plain disconnect; cleared on logout / other account. */
@@ -81,7 +85,7 @@ interface SyncStore {
         sleepSent = false; sleepKinds = null; sleepSignature = null; sleepDiagnostic = null; sleepLastSuccess = null; sleepError = null
         connectionKey = null
         token = null; tokenKinds = null; sentIds = emptyList(); rescanSince = null; rescanAll = false; rescanId = null; diagnosticId = null; lastSuccess = null; lastError = null; lastReportedError = null
-        connectedAt = null; origins = emptyList()
+        connectedAt = null; origins = emptyList(); runOrigins = emptyList()
     }
 }
 
@@ -417,6 +421,8 @@ class SourceSync(
         }
         store.lastSuccess = now()
         store.origins = (store.origins + uploaded.map { it.app }).distinct().takeLast(MAX_ORIGINS)
+        val ran = uploaded.filter { it.type in StandardConverter.NEEDS_DISTANCE }.map { it.app }
+        store.runOrigins = (store.runOrigins + ran).distinct().takeLast(MAX_ORIGINS)
         if (store.lastError != null && store.lastError == store.lastReportedError) store.lastError = null
     }
 

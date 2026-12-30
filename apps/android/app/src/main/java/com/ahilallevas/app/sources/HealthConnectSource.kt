@@ -63,6 +63,11 @@ class HealthConnectSource(private val context: Context) : HcGateway {
                 s.start, s.end,
             )
 
+    override suspend fun hasDistance(origin: String, from: Instant, to: Instant): Boolean =
+        client.readRecords(
+            ReadRecordsRequest(DistanceRecord::class, TimeRangeFilter.between(from, to), setOf(DataOrigin(origin)), pageSize = 1),
+        ).records.isNotEmpty()
+
     override suspend fun heartSamples(s: HcSession): List<HrSample> =
         readAll(HeartRateRecord::class, TimeRangeFilter.between(s.start, s.end), setOf(DataOrigin(s.origin)))
             .flatMap { r -> r.samples.map { HrSample(it.time, it.beatsPerMinute) } }

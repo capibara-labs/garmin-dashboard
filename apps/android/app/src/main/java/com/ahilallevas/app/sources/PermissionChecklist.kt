@@ -4,6 +4,9 @@ import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.ZoneId
 
+/** The newest run or walk one app saved. */
+data class RunSeen(val end: Instant, val withoutDistance: Boolean)
+
 /** What the test read found in the last [DAYS] days. It stays on the phone: nothing of it is uploaded. */
 data class TestRead(
     val workouts: Int = 0,
@@ -17,13 +20,20 @@ data class TestRead(
     val latest: Map<String, Instant> = emptyMap(),
     /** The apps whose newest workout is a run or walk without distance: it is not counted ([StandardConverter]). */
     val withoutDistance: Set<String> = emptySet(),
+    /** The newest run or walk of each app: what the «connect» path is judged by. */
+    val runs: Map<String, RunSeen> = emptyMap(),
+    /** The chosen app saved distance but no workout at all. */
+    val distanceOnly: Boolean = false,
+    /** Class of the last read that failed (for the report only). */
+    val failure: String? = null,
 ) {
     companion object {
         const val DAYS = 30L
 
         /** Reads only what was granted; a type that cannot be read counts as nothing found. */
-        suspend fun run(hc: HcGateway, granted: Set<String>, now: Instant, zone: ZoneId): TestRead {
+        suspend fun run(hc: HcGateway, granted: Set<String>, now: Instant, zone: ZoneId, source: RunSource? = null): TestRead {
             val from = now.minusSeconds(DAYS * 86_400)
+            var failure: String? = null
             suspend fun <T> read(kind: Kind, block: suspend () -> List<T>): List<T> {
                 if (kind.permission !in granted) return emptyList()
                 return try {
@@ -31,6 +41,7 @@ data class TestRead(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    failure = e.javaClass.simpleName
                     emptyList()
                 }
             }
@@ -39,16 +50,33 @@ data class TestRead(
             val withHeart = sessions.count { s -> read(Kind.HEART_RATE) { hc.heartSamples(s) }.isNotEmpty() }
             val lasts = sessions.groupBy { it.origin }.values.map { own -> own.maxBy { it.end } }
                 .filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
-            val without = lasts.filter { s ->
-                if (Kind.DISTANCE.permission !in granted) return@filter true
-                try {
+            suspend fun lacksDistance(s: HcSession): Boolean {
+                if (Kind.DISTANCE.permission !in granted) return true
+                return try {
                     (hc.distanceM(s) ?: 0.0) <= 0
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    failure = e.javaClass.simpleName
                     false   // a read that fails says nothing
                 }
-            }.map { it.origin }.toSet()
+            }
+            val without = lasts.filter { lacksDistance(it) }.map { it.origin }.toSet()
+            val runs = sessions.filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
+                .groupBy { it.origin }
+                .mapValues { (_, own) -> own.maxBy { it.end }.let { RunSeen(it.end, lacksDistance(it)) } }
+            // Asked only when the chosen app has no workout: then distance alone says it does write here, but not the run.
+            val pkg = source?.pkg
+            val distanceOnly = pkg != null && Kind.DISTANCE.permission in granted && Kind.SESSION.permission in granted &&
+                sessions.none { source.counts(it.origin) } &&
+                try {
+                    hc.hasDistance(pkg, from, now)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failure = e.javaClass.simpleName
+                    false
+                }
             val resting = read(Kind.RESTING) { hc.restingSince(from, now) }
             return TestRead(
                 workouts = sessions.size,
@@ -59,6 +87,9 @@ data class TestRead(
                 apps = sessions.map { it.origin }.distinct(),
                 latest = sessions.groupBy { it.origin }.mapValues { (_, own) -> own.maxOf { it.end } },
                 withoutDistance = without,
+                runs = runs,
+                distanceOnly = distanceOnly,
+                failure = failure,
             )
         }
 

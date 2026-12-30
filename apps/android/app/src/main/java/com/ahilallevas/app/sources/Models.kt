@@ -66,6 +66,8 @@ interface HcGateway {
     suspend fun changes(token: String): ChangesPage
     /** Distance of the session from its own data origin only; null if there is none. */
     suspend fun distanceM(s: HcSession): Double?
+    /** Whether that app has any distance record in the window. */
+    suspend fun hasDistance(origin: String, from: Instant, to: Instant): Boolean = false
     /** Heart rate samples inside the session from its own data origin only, any order. */
     suspend fun heartSamples(s: HcSession): List<HrSample>
     suspend fun sessionsOverlapping(origin: String, from: Instant, to: Instant): List<HcSession>

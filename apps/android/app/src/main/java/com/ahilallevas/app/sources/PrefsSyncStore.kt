@@ -58,6 +58,9 @@ class PrefsSyncStore(context: Context) : SyncStore {
     override var origins: List<String>
         get() = prefs.getString("origins", null)?.let { s -> JSONArray(s).let { a -> List(a.length()) { a.getString(it) } } } ?: emptyList()
         set(v) = prefs.edit().putString("origins", JSONArray(v).toString()).apply()
+    override var runOrigins: List<String>
+        get() = prefs.getString("run_origins", null)?.let { s -> JSONArray(s).let { a -> List(a.length()) { a.getString(it) } } } ?: emptyList()
+        set(v) = prefs.edit().putString("run_origins", JSONArray(v).toString()).apply()
     /** The connection key is a credential for uploads: stored encrypted like the session. */
     private val keyStore = AlmacenSesion(context.applicationContext, "sources_key", "valor", "ahi_conexion")
     override var connectionKey: String?
