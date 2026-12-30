@@ -149,6 +149,38 @@ public struct AppAPI {
         HttpRequest(method: "POST", url: base + "/api/app/reloj-visto", body: Data("{}".utf8), headers: [Self.connectionHeader: key])
     }
 
+    /// Where the «connect» path stands (web/sources/connection_reports.py). The key is optional: most failures happen before it.
+    public func reportRequest(body: Data, connection: String? = nil) -> HttpRequest {
+        HttpRequest(method: "POST", url: base + "/api/app/conexion/estado", body: body,
+                    headers: connection.map { [Self.connectionHeader: $0] } ?? [:])
+    }
+
+    public func reportConnection(body: Data, connection: String? = nil, now: Date = Date()) async -> ReportReply {
+        do { return Self.interpretReport(try await transport.send(reportRequest(body: body, connection: connection)), now: now) }
+        catch { return .unreachable }
+    }
+
+    public static func interpretReport(_ r: HttpResponse, now: Date) -> ReportReply {
+        switch r.status {
+        case 200..<300:
+            guard let json = (try? JSONSerialization.jsonObject(with: r.body)) as? [String: Any] else { return .unreachable }
+            return .sent(llegada(json, now: now))
+        case 401, 403: return .noSession
+        case 429: return .unreachable
+        case 400..<500: return .refused
+        default: return .unreachable
+        }
+    }
+
+    /// `llegada` of the answer; `hace_min` counts from the end of that run.
+    private static func llegada(_ json: [String: Any], now: Date) -> Llegada? {
+        guard let o = json["llegada"] as? [String: Any], let app = o["app"] as? String else { return nil }
+        func number(_ k: String) -> NSNumber? { o[k] as? NSNumber }
+        return Llegada(app: app, km: number("km")?.doubleValue ?? 0, durationS: number("duracion_s")?.intValue ?? 0,
+                       endedAt: now.addingTimeInterval(-Double(number("hace_min")?.intValue ?? 0) * 60),
+                       counts: number("cuenta")?.boolValue ?? true, reason: o["motivo"] as? String)
+    }
+
     /// Registers this phone's APNs token (`POST /api/app/dispositivo`); `environment` = "production" | "sandbox".
     public func deviceRequest(token: String, environment: String) -> HttpRequest {
         post("/api/app/dispositivo", ["token_apns": token, "plataforma": "ios", "entorno": environment])
