@@ -25,7 +25,7 @@ Entrada: lista ordenada de `{source, case, first, second, minutes}` y la elegida
 - `visible`: hasta 3, todas. Más de 3: 2 y «+N» (N = las que no se ven). Las 2: la primera de la lista y la elegida; si la elegida es la primera, la primera que no esté bien; si todas están bien, la segunda.
 - `hidden_pending`: alguna escondida no está bien (la rama de «+N» va de puntitos, no verde).
 - `trunk` (Salud -> nosotros, uno solo): el de la elegida; pero si ese es `off` o `assumed` y otra lo tiene `ok`/`live`, gana ese. `broken` de la elegida siempre se ve.
-- `word` por fuente, en este orden: `ready` -> `connected` («Conectada»); `on_the_way` («En camino»); `checking` -> `looking` («Buscando»); `step1`, `step2`, `connect_failed`, `permission_denied`,
+- `word` por fuente, en este orden: `ready` -> `connected` («Conectada»); `on_the_way` («En camino»); `checking` -> `looking` («Buscando»); `step2` con una corrida que ya había llegado -> `paused` («En pausa»); `step1`, `step2`, `connect_failed`, `permission_denied`,
   `permission_distance`, `health_*`, `choose` -> `to_connect` («Por conectar»); `first` = `live` u `ok` con el segundo `broken` -> `stuck` («Falta mandarla»); `first` = `live` u `ok` -> `arrives` («Ya llega»), o `old` si la última es de hace más de 14 días («Hace 3 meses»);
   `first` = `broken` -> `cut` («Se corta»); lo demás -> `run` («Falta correr»).
 «Bien» = `first` es `ok` o `live` y el segundo no es `broken` (una corrida atorada no está bien).
@@ -41,6 +41,14 @@ pasos, o el detalle del tramo cortado, o los datos de la última corrida); botó
 - La pregunta dice «¿Con qué corres?» si no hay ninguna y «¿Con qué más corres?» si ya hay; las que están dicen «Ya está» y no se pueden volver a agregar.
 - Una sola fuente = árbol de una rama, recta. Los km viajan por las ramas que llegan y por el tronco. Altura fija; «reducir movimiento»; una frase por fuente para TalkBack/VoiceOver.
 - La primera vez (`offer`) es igual; «Listo, ir a la app» también cierra.
+
+## 4b. Cerrar sesión, desconectar y volver
+- Desconectar y cerrar sesión cortan el TRONCO (dejamos de leer Salud), no las apps: Garmin o Adidas siguen guardando ahí. El árbol conserva sus fuentes.
+- Al volver a entrar, una fuente que el servidor ya recibió alguna vez (`llegada`) cuenta como `claimed`: nunca se piden otra vez sus pasos. Con la oferta de reconectar (`wasConnected`), también todas las agregadas a mano.
+- Sin conexión y con alguna fuente que ya había llegado: `step2`, palabra «En pausa», título «Vuelve a conectar», línea «Dejamos de leer Health Connect (Apple Health). Con un toque vuelven todas.»,
+  principal «Volver a conectar». Si los permisos siguen dados es un solo toque; uno para todas.
+- El informe se puede mandar sin conexión (solo pide sesión): así `fuentes` llena el árbol antes de reconectar.
+- Al reconectar vuelve a `arrived` / `waiting` de inmediato con lo que el servidor recuerda.
 
 ## 5. Servidor
 - La respuesta de `POST /api/app/conexion/estado` agrega `fuentes`: `[{fuente, app, km, duracion_s, hace_min, cuenta, motivo}]`, la última corrida o caminata de cada fuente conocida que ya llegó alguna vez, sin límite de fecha. `llegada` se queda igual para versiones viejas. Clave ausente = lista vacía.

@@ -22,6 +22,8 @@ def word(source: dict) -> str:
         return "on_the_way"
     if case == "checking":
         return "looking"
+    if case == "step2" and minutes is not None:
+        return "paused"   # it arrived before: signing out or disconnecting stopped the reading for all of them
     if case in TO_CONNECT or case.startswith("health_"):
         return "to_connect"
     if first in GOOD and source["second"] == "broken":
@@ -99,6 +101,8 @@ row("the focused one is off and another is ok: the trunk is the other's", [arriv
 row("the focused one has a broken trunk: it always shows", [arrived("garmin"), at("adidas", "stuck_unknown", "live", "broken", 90)], "adidas")
 row("the stuck one is hidden: the first focused brings it along",
     [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), at("strava", "stuck_offline", "live", "broken", 40)], "garmin")
+row("signed in again, nothing connected yet: what had arrived is paused",
+    [at("garmin", "step2", "assumed", "off", 300), at("adidas", "step2", "assumed", "off", 90000), at("strava", "step2", "assumed", "off")], "garmin")
 row("three: all of them show", [arrived("garmin"), arrived("adidas", 90), waiting("strava")], "strava")
 row("four, all good, a hidden one focused", [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), ready("strava")], "samsung")
 FIVE = [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), arrived("polar", 300), arrived("coros", 400)]
