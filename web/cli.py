@@ -38,6 +38,8 @@ def main(argv=None, settings=None, motor=None) -> int:
     p = sub.add_parser("actividades-recientes", help="prints one account's recent activity rows (source, times, distance, hidden); changes nothing")
     p.add_argument("correo")
     p.add_argument("--dias", type=int, default=7)
+    p = sub.add_parser("salidas-gps", help="last outings recorded with the app: how often points came and how exact; no coordinates or names; read-only")
+    p.add_argument("--n", type=int, default=3)
     p = sub.add_parser("sueno-reciente", help="prints one account's recent nights (hours, stages, HRV, source); changes nothing")
     p.add_argument("correo")
     p.add_argument("--dias", type=int, default=7)
@@ -95,6 +97,10 @@ def main(argv=None, settings=None, motor=None) -> int:
             lines = _recent_activities(db, u.id, args.dias)
             print(f"Cuenta #{u.id} @{u.usuario}: {len(lines)} actividades en {args.dias} días", flush=True)
             for line in lines:
+                print(line, flush=True)
+        elif args.cmd == "salidas-gps":
+            from . import outing_report
+            for line in outing_report.recent(db, args.n):
                 print(line, flush=True)
         elif args.cmd == "sueno-reciente":
             u = _find_account(db, args.correo)
