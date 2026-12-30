@@ -17,7 +17,7 @@ El dibujo tiene tres nodos (tu app o reloj -> Health Connect / Apple Health -> A
 Verde solo con prueba: una corrida DE ESA app. Que llegue algo de Garmin no prueba Strava (hoy sí lo da por bueno: se corrige).
 
 ## 2. Todos los casos
-Fuente única: `apps/shared/connection_cases.json` (50 situaciones, 26 casos; la escribe `scripts/connection_cases.py`). Una función pura por app
+Fuente única: `apps/shared/connection_cases.json` (55 situaciones, 26 casos; la escribe `scripts/connection_cases.py`). Una función pura por app
 (`ConnectionPath.of(facts)`) da caso, dos apariencias y acción; las dos se prueban contra la misma tabla. Orden de decisión:
 
 1. Nada elegido -> `choose`. No sirve con este teléfono -> `incompatible`. Sin Health Connect -> `health_unsupported` / `health_missing`.
@@ -40,8 +40,8 @@ Fuente única: `apps/shared/connection_cases.json` (50 situaciones, 26 casos; la
 1. **«¿Con qué corres?»**: Adidas Running, Strava; Apple Watch, Garmin, Samsung (siempre los tres, ese orden; «Solo con iPhone» / «Solo con Android»); «Otros relojes» plegado;
    «Solo corro con Ahí la Llevas» (cierra, como «No tengo»). La primera vez reemplaza a «¿Tienes un reloj inteligente?».
 2. **El dibujo**, siempre arriba con el nombre elegido, título del caso, una línea que explica y UN botón principal (la acción del caso). Abajo, los pasos del tramo que falta.
-3. **«Ya corrí y no aparece»**: visible en `waiting`, `waiting_unconfirmed` y `ready`. Vuelve a leer y sincronizar, marca `ran`, muestra la lista de revisión de esa app y manda el informe.
-   Se borra al aparecer una corrida o a las 24 h.
+3. **«Ya corrí y no aparece»**: visible en `waiting`, `waiting_unconfirmed`, `ready`, `arrived` y `background_off` (ahí dice «Corrí otra vez y no aparece»): que algo haya llegado antes no prueba que siga llegando. Vuelve a leer y sincronizar, marca `ran`, muestra la lista de revisión de esa app y manda el informe.
+   Al tocarlo se guarda cuál era la corrida más nueva conocida; `ran` se borra al ver una más nueva que esa, o a las 24 h.
 4. La lista de permisos, «Probar mi conexión», la ayuda y «Desconectar» siguen abajo, plegadas en «Más opciones». Permiso parcial sigue sirviendo.
 - Altura fija del dibujo y de la ranura de datos en todos los casos; nada salta al cambiar. «Reducir movimiento» = sin animación. TalkBack/VoiceOver leen una frase por tramo.
 - Se vuelve a evaluar al abrir, al regresar de otra app, cada 5 s (solo lo guardado) y al tocar el botón. es/en en los recursos nativos.

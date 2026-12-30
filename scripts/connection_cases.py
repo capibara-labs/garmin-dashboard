@@ -59,5 +59,10 @@ c("arrives only with the app open","background_off","live","live","give_backgrou
 c("arrived before, the newest one is late","stuck_unknown","live","broken","retry",own=LATE,arrived={"counts":True,"older":True})
 c("arrived before, the newest one is on its way","on_the_way","live","ok","none",own=NEW,arrived={"counts":True,"older":True})
 c("arrived before, the server no longer takes this phone","account","live","broken","reconnect",own=OLD,arrived=YES,server="rejected")
+c("older runs are there, the person ran and the new one is not","ran_not_seen","broken","ok","steps",own=OLD,ran=True)
+c("runs used to arrive, the person ran and the new one does not show","ran_not_seen","broken","ok","steps",own=NEW,arrived=YES,ran=True)
+c("arrived long ago, nothing on the phone, the person ran","ran_not_seen","broken","ok","steps",arrived=YES,ran=True)
+c("iPhone: older runs are there, the person ran and the new one is not","ran_not_seen","broken","ok","steps",platform="ios",installed=None,permission="asked",background=None,own=OLD,ran=True)
+c("the person ran and the new run is on its way","on_the_way","live","ok","none",own=NEW,arrived={"counts":True,"older":True},ran=True)
 print(json.dumps({"about":"One row per situation of the path source app -> Health -> Ahí la Llevas. Read by the tests of Android (ConnectionPathTest), iOS (ConnectionPathTests) and the web (tests/test_connection_reports.py). `facts` override `defaults`. See docs/PLAN_CONECTAR.md.",
 "late_minutes":30,"defaults":B,"rows":"@"},ensure_ascii=False,indent=1).replace('"@"',"[\n"+",\n".join("  "+json.dumps(r,ensure_ascii=False) for r in rows)+"\n ]"))
