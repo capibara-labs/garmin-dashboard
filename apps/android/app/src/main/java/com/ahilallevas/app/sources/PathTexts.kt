@@ -110,7 +110,7 @@ fun caseText(path: ConnectionPath, reason: String? = null): CaseText {
         )
         PathCase.ACCOUNT -> CaseText(
             R.string.path_account_t, R.string.path_account_l,
-            if (path.first == LinkLook.ASSUMED) link(R.string.path_h_unproven, R.string.path_b_when_permitted) else sawRun,
+            if (path.first == LinkLook.ASSUMED) link(R.string.path_h_unproven, R.string.path_b_next_run) else sawRun,
             link(R.string.path_h_stops, R.string.path_account_b),
         )
         PathCase.CHECKING -> CaseText(R.string.path_checking_t, R.string.path_checking_l, looking, looking)

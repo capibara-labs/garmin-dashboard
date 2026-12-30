@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -61,8 +63,14 @@ enum class NodeIcon { RUNNER, WATCH, HEART, US }
 
 data class PictureNode(val icon: NodeIcon, val name: String, val note: String, val proven: Boolean)
 
-/** [chips] replace the text: the real data of the run. */
-data class PictureLink(val look: LinkLook, val head: String, val text: String, val chips: List<String> = emptyList())
+/** [chips] replace the text: the real data of the run. [pill] = what travels down a live link; null = a dot. */
+data class PictureLink(
+    val look: LinkLook,
+    val head: String,
+    val text: String,
+    val chips: List<String> = emptyList(),
+    val pill: String? = null,
+)
 
 private val COLUMN = 72.dp
 
@@ -118,7 +126,7 @@ private fun LinkRow(link: PictureLink, from: String, to: String, late: Boolean) 
         Modifier.fillMaxWidth().heightIn(min = height).clearAndSetSemantics { contentDescription = said },
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Road(link.look, late, height)
+        Road(link.look, link.pill, late, height)
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             val tone = when (link.look) {
                 LinkLook.OK, LinkLook.LIVE -> Paleta.bien
@@ -150,7 +158,7 @@ private fun LinkRow(link: PictureLink, from: String, to: String, late: Boolean) 
 
 /** One link: dashed (to do), dotted with a clock (not seen yet), solid green (checked), with the run travelling, or cut. */
 @Composable
-private fun Road(look: LinkLook, late: Boolean, height: Dp) {
+private fun Road(look: LinkLook, pill: String?, late: Boolean, height: Dp) = Box(Modifier.size(COLUMN, height), contentAlignment = Alignment.TopCenter) {
     val context = LocalContext.current
     // «Remove animations» in the system settings: the run stays still in the middle.
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
@@ -197,9 +205,11 @@ private fun Road(look: LinkLook, late: Boolean, height: Dp) {
             }
             LinkLook.LIVE -> {
                 line(green, 8.dp.toPx())
-                val at = Offset(x, size.height * (0.08f + 0.84f * travel))
-                drawCircle(page, 13.dp.toPx(), at)
-                drawCircle(gold, 11.dp.toPx(), at)
+                if (pill == null) {
+                    val at = Offset(x, size.height * (0.08f + 0.84f * travel))
+                    drawCircle(page, 13.dp.toPx(), at)
+                    drawCircle(gold, 11.dp.toPx(), at)
+                }
             }
             LinkLook.BROKEN -> {
                 line(bad, 8.dp.toPx(), to = 0.3f)
@@ -209,6 +219,18 @@ private fun Road(look: LinkLook, late: Boolean, height: Dp) {
                 drawCircle(page, 2.dp.toPx(), middle + Offset(0f, 7.dp.toPx()))
             }
         }
+    }
+    if (look == LinkLook.LIVE && pill != null) {
+        // Decoration inside a fixed column, so its size does not follow the font setting; the chips say the same.
+        val size = with(LocalDensity.current) { 12.dp.toSp() }
+        val half = 12.dp
+        Text(
+            pill,
+            Modifier.offset(y = (height - half * 2) * travel)
+                .alpha(if (still) 1f else minOf(1f, travel / 0.15f, (1f - travel) / 0.15f))
+                .clip(RoundedCornerShape(50)).background(gold).padding(horizontal = 7.dp, vertical = 4.dp),
+            color = Color(0xFF111A24), fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        )
     }
 }
 

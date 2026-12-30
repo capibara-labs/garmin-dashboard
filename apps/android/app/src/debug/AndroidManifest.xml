@@ -5,5 +5,12 @@
     <!-- Solo en debug: permite http://10.0.2.2:8000 (la web local). -->
     <application
         android:usesCleartextTraffic="true"
-        tools:replace="android:usesCleartextTraffic" />
+        tools:replace="android:usesCleartextTraffic">
+
+        <!-- Debug only: every case of the connect screen with made-up facts (see PathGalleryActivity). -->
+        <activity
+            android:name=".sources.PathGalleryActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AhiLaLlevas.App" />
+    </application>
 </manifest>

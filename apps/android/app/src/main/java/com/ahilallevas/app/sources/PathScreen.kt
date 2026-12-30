@@ -100,6 +100,9 @@ fun PathScreen(view: PathView, offer: Boolean, steps: Boolean, actions: PathActi
     Text(say(text.title), color = Paleta.tinta, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, minLines = 2)
     Text(say(text.lead), color = Paleta.tinta2, fontSize = 15.sp, lineHeight = 21.sp, minLines = 3)
     val good = { look: LinkLook -> look == LinkLook.OK || look == LinkLook.LIVE }
+    val data = chipsOf(context, view)
+    // The distance travels down the live links, when it is known.
+    val pill = data.firstOrNull { it.endsWith(" km") }
     PathPicture(
         nodes = listOf(
             PictureNode(if (source.isWatch) NodeIcon.WATCH else NodeIcon.RUNNER, capitalized(app), say(R.string.path_node_source), good(path.first)),
@@ -107,8 +110,8 @@ fun PathScreen(view: PathView, offer: Boolean, steps: Boolean, actions: PathActi
             PictureNode(NodeIcon.US, say(R.string.path_us), say(R.string.path_node_us), false),
         ),
         links = listOf(
-            PictureLink(path.first, say(text.first.head), say(text.first.body), chipsOf(context, view)),
-            PictureLink(path.second, say(text.second.head), say(text.second.body)),
+            PictureLink(path.first, say(text.first.head), say(text.first.body), data, pill),
+            PictureLink(path.second, say(text.second.head), say(text.second.body), pill = pill),
         ),
     )
     Steps(view, steps, app)

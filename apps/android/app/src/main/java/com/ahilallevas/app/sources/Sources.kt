@@ -143,11 +143,14 @@ object Sources {
         WorkManager.getInstance(c).cancelUniqueWork(PERMISSIONS)
     }
 
-    /** Every time the app opens: when connected, make sure the periodic work exists and run once now. */
-    fun onAppOpen(context: Context) {
+    /**
+     * Every time the app opens: when connected, make sure the periodic work exists and run once now.
+     * The connect screen passes [report] = false: it sends its own, and the daily one would replace its reason («I ran»).
+     */
+    fun onAppOpen(context: Context, report: Boolean = true) {
         val c = context.applicationContext
         if (PrefsSyncStore(c).connected) schedule(c)
-        ConnectionReporter.onAppOpen(c)
+        if (report) ConnectionReporter.onAppOpen(c)
     }
 
     /** The version check answered: keep the server's sync config and, when an order applies to this phone, sync right away. */

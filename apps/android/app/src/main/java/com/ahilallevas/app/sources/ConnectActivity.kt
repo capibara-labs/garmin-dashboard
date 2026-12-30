@@ -9,18 +9,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,17 +17,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import com.ahilallevas.app.BarrasDelTema
 import com.ahilallevas.app.IdiomaApp
-import com.ahilallevas.app.Paleta
-import com.ahilallevas.app.R
 import com.ahilallevas.app.SalidaActivity
 import com.ahilallevas.app.TemaApp
 import kotlinx.coroutines.Dispatchers
@@ -127,7 +110,7 @@ class ConnectActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         visitSent = false
-        if (Sources.isConnected(this)) Sources.onAppOpen(this)
+        if (Sources.isConnected(this)) Sources.onAppOpen(this, report = false)
         refresh()   // coming back from the chosen app, Health Connect or the Play Store
     }
 
@@ -213,7 +196,7 @@ class ConnectActivity : ComponentActivity() {
             else if (Kind.SESSION.permission in asked) memory.refused = true
             val nothingGiven = ConnectModel.shouldOpenSettings(asked, result)
             if (Sources.isConnected(this@ConnectActivity)) {
-                if (nothingGiven) openHealthConnectSettings() else Sources.onAppOpen(this@ConnectActivity)
+                if (nothingGiven) openHealthConnectSettings() else Sources.onAppOpen(this@ConnectActivity, report = false)
             } else if (ConnectModel.shouldConnect(now)) {
                 connect()
             } else if (nothingGiven && !askedAll) {
@@ -314,7 +297,7 @@ class ConnectActivity : ComponentActivity() {
         checking = true
         visitSent = false
         val started = Instant.now()
-        if (connected) Sources.onAppOpen(this)
+        if (connected) Sources.onAppOpen(this, report = false)
         readJob?.cancel()
         readJob = lifecycleScope.launch {
             // The sync runs apart: wait until it finishes (at most 8 s), so the result is about now and not about the run before.
@@ -392,10 +375,7 @@ class ConnectActivity : ComponentActivity() {
         }
         val question = asking || source == null
         val scroll = key(question, source) { rememberScrollState() }
-        Column(
-            Modifier.fillMaxSize().background(Paleta.fondo).systemBarsPadding().verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ConnectPage(scroll) {
             if (question) Question() else view?.let { Path(it) }
         }
     }
@@ -412,9 +392,9 @@ class ConnectActivity : ComponentActivity() {
     @Composable
     private fun Path(now: PathView) {
         if (offer) BackHandler { asking = true }
-        PathScreen(
-            now, offer, stepsAsked,
-            PathActions(
+        PathBody(
+            now, offer, stepsAsked, more, onMore = { more = !more }, close = { finish() },
+            actions = PathActions(
                 change = { asking = true },
                 main = { main(now) },
                 did = ::did,
@@ -422,31 +402,18 @@ class ConnectActivity : ComponentActivity() {
                 openApp = ::openApp,
                 showSteps = { stepsAsked = true },
             ),
-        )
-        // Without Health Connect there is nothing to ask for or test.
-        if (now.state.health == PathHealth.OK) {
-            FoldRow(stringResource(R.string.path_more), more, Paleta.tinta2) { more = !more }
-            if (more) {
-                MoreOptions(
-                    now.source.label(this), now.source.appSteps(),
-                    MoreState(connected, connecting, granted.orEmpty(), testRead, snapshot, result, checking),
-                    MoreActions(
-                        check = { check(ReportReason.TEST) },
-                        ask = ::ask,
-                        connect = ::connect,
-                        openSettings = ::openHealthConnectSettings,
-                        disconnect = ::disconnect,
-                    ),
-                )
-            }
-        }
-        if (offer) {
-            TextButton(onClick = { finish() }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(
-                    stringResource(if (now.path.case.isGood) R.string.fuentes_seguir else R.string.fuentes_ahora_no),
-                    color = Paleta.tinta2, fontSize = 15.sp,
-                )
-            }
+        ) {
+            MoreOptions(
+                now.source.label(this), now.source.appSteps(),
+                MoreState(connected, connecting, granted.orEmpty(), testRead, snapshot, result, checking),
+                MoreActions(
+                    check = { check(ReportReason.TEST) },
+                    ask = ::ask,
+                    connect = ::connect,
+                    openSettings = ::openHealthConnectSettings,
+                    disconnect = ::disconnect,
+                ),
+            )
         }
     }
 
