@@ -69,7 +69,7 @@ enum class PathCase {
     val offersRan: Boolean get() = this == WAITING || this == WAITING_UNCONFIRMED || this == READY || ranAgain
 
     /** Something already arrived here, so the button says «I ran again». */
-    val ranAgain: Boolean get() = this == ARRIVED || this == BACKGROUND_OFF
+    val ranAgain: Boolean get() = this == ARRIVED || this == ARRIVED_NOT_COUNTED || this == BACKGROUND_OFF
 }
 
 /** [first] is the link app -> Health, [second] Health -> Ahí la Llevas. */

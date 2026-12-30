@@ -369,11 +369,11 @@
     <string name="path_more">Más opciones</string>
     <string name="path_today">Hoy, %1$s</string>
     <string name="path_a11y_link">De %1$s a %2$s: %3$s. %4$s</string>
-    <string name="connect_steps_strava">1. En Strava toca «Tú» y el ícono de ajustes.\n2. Toca «Gestionar aplicaciones y dispositivos» &gt; «Health Connect».\n3. Permite todo.\n\nCon Android 13 o anterior, instala antes la app Health Connect. Solo llegan las actividades con GPS grabadas en Strava.\n\nSi ya estaba conectado y no aparece nada: revisa en Health Connect que Strava tenga todo permitido, luego cierra Strava y ábrela de nuevo.</string>
+    <string name="connect_steps_strava">1. En Strava toca «Tú» y el ícono de ajustes.\n2. Toca «Gestionar aplicaciones y dispositivos» &gt; «Health Connect».\n3. Permite todo.\n\nSolo llegan las actividades con GPS grabadas en Strava.</string>
     <string name="connect_steps_adidas">1. En adidas Running toca tu perfil (abajo a la derecha) y ajustes.\n2. Entra a los ajustes de la app &gt; «Cuentas de socios».\n3. Toca «Google Health Connect» &gt; continuar &gt; compartir.\n\nSi los nombres cambiaron, busca Health Connect en sus ajustes.</string>
     <string name="path_steps_denied">1. Toca «Abrir los permisos».\n2. Permite Ejercicio y Distancia a Ahí la Llevas.\n3. Regresa aquí.</string>
     <string name="path_steps_distance">1. Abre Health Connect y entra a los permisos de apps.\n2. Busca %1$s y permite «Distancia».\n3. Graba tu próxima corrida y regresa.</string>
-    <string name="path_steps_ran">1. Abre %1$s y mira si tu corrida está ahí.\n2. Revisa que siga conectado con Health Connect.\n3. Regresa aquí y revisa otra vez.</string>
+    <string name="path_steps_ran">1. Abre %1$s y mira si tu corrida está ahí.\n2. En Health Connect, revisa que %1$s tenga todo permitido.\n3. Cierra %1$s, ábrela de nuevo y revisa aquí otra vez.</string>
     <string name="path_adidas">Adidas Running</string>
     <string name="path_strava">Strava</string>
     <string name="path_q_still_on">Tu conexión sigue encendida. Solo dinos con qué corres.</string>

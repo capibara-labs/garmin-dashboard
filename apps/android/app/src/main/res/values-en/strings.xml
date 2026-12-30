@@ -368,11 +368,11 @@
     <string name="path_more">More options</string>
     <string name="path_today">Today, %1$s</string>
     <string name="path_a11y_link">From %1$s to %2$s: %3$s. %4$s</string>
-    <string name="connect_steps_strava">1. In Strava tap “You” and the gear icon.\n2. Tap “Manage Apps and Devices” &gt; “Health Connect”.\n3. Allow everything.\n\nOn Android 13 or older, install the Health Connect app first. Only GPS activities recorded with Strava are sent.\n\nIf it was already connected and nothing shows: check in Health Connect that Strava has everything allowed, then close Strava and open it again.</string>
+    <string name="connect_steps_strava">1. In Strava tap “You” and the gear icon.\n2. Tap “Manage Apps and Devices” &gt; “Health Connect”.\n3. Allow everything.\n\nOnly GPS activities recorded with Strava are sent.</string>
     <string name="connect_steps_adidas">1. In adidas Running tap your profile (bottom right) and settings.\n2. Go to app settings &gt; “Partner accounts”.\n3. Tap “Google Health Connect” &gt; continue &gt; share.\n\nIf the names changed, look for Health Connect in its settings.</string>
     <string name="path_steps_denied">1. Tap “Open permissions”.\n2. Allow Exercise and Distance for Ahí la Llevas.\n3. Come back here.</string>
     <string name="path_steps_distance">1. Open Health Connect and go to app permissions.\n2. Find %1$s and allow “Distance”.\n3. Record your next run and come back.</string>
-    <string name="path_steps_ran">1. Open %1$s and see whether your run is there.\n2. Check that it is still connected to Health Connect.\n3. Come back here and check again.</string>
+    <string name="path_steps_ran">1. Open %1$s and see if your run is there.\n2. In Health Connect, check that %1$s has everything allowed.\n3. Close %1$s, open it again and check here once more.</string>
     <string name="path_adidas">Adidas Running</string>
     <string name="path_strava">Strava</string>
     <string name="path_q_still_on">Your connection is still on. Just tell us what you run with.</string>
