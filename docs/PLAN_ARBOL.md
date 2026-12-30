@@ -26,9 +26,9 @@ Entrada: lista ordenada de `{source, case, first, second, minutes}` y la elegida
 - `hidden_pending`: alguna escondida no está bien (la rama de «+N» va de puntitos, no verde).
 - `trunk` (Salud -> nosotros, uno solo): el de la elegida; pero si ese es `off` o `assumed` y otra lo tiene `ok`/`live`, gana ese. `broken` de la elegida siempre se ve.
 - `word` por fuente, en este orden: `ready` -> `connected` («Conectada»); `on_the_way` («En camino»); `checking` -> `looking` («Buscando»); `step1`, `step2`, `connect_failed`, `permission_denied`,
-  `permission_distance`, `health_*`, `choose` -> `to_connect` («Por conectar»); `first` = `live` u `ok` -> `arrives` («Ya llega»), o `old` si la última es de hace más de 14 días («Hace 3 meses»);
+  `permission_distance`, `health_*`, `choose` -> `to_connect` («Por conectar»); `first` = `live` u `ok` con el segundo `broken` -> `stuck` («Falta mandarla»); `first` = `live` u `ok` -> `arrives` («Ya llega»), o `old` si la última es de hace más de 14 días («Hace 3 meses»);
   `first` = `broken` -> `cut` («Se corta»); lo demás -> `run` («Falta correr»).
-«Bien» = `first` es `ok` o `live`.
+«Bien» = `first` es `ok` o `live` y el segundo no es `broken` (una corrida atorada no está bien).
 
 ## 4. Pantalla
 De arriba a abajo: «‹» regresar solo en la pregunta; título y línea de la elegida; fuentes en columnas (tocar una la elige); ramas; Salud; tronco; Ahí la Llevas; tarjeta de la elegida (altura mínima fija:

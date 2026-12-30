@@ -9,6 +9,11 @@ GOOD = ("ok", "live")
 TO_CONNECT = ("step1", "step2", "connect_failed", "permission_denied", "permission_distance", "choose")
 
 
+def is_good(source: dict) -> bool:
+    """Its runs get to the server as far as anyone knows: a run stuck on the way is not good."""
+    return source["first"] in GOOD and source["second"] != "broken"
+
+
 def word(source: dict) -> str:
     case, first, minutes = source["case"], source["first"], source["minutes"]
     if case == "ready":
@@ -19,6 +24,8 @@ def word(source: dict) -> str:
         return "looking"
     if case in TO_CONNECT or case.startswith("health_"):
         return "to_connect"
+    if first in GOOD and source["second"] == "broken":
+        return "stuck"
     if first in GOOD:
         return "old" if minutes is not None and minutes > OLD_MINUTES else "arrives"
     return "cut" if first == "broken" else "run"
@@ -27,7 +34,7 @@ def word(source: dict) -> str:
 def source_tree(sources: list[dict], focused: str | None) -> dict:
     """`sources` in the order of the tree; `focused` is one of them (else the first one counts as focused)."""
     ids = [s["source"] for s in sources]
-    pending = [s["source"] for s in sources if s["first"] not in GOOD]
+    pending = [s["source"] for s in sources if not is_good(s)]
     chosen = next((s for s in sources if s["source"] == focused), sources[0] if sources else None)
     visible = ids
     if len(ids) > MAX_SHOWN:
@@ -90,6 +97,8 @@ row("one minute more than 14 days: it is old", [arrived("garmin", OLD_MINUTES + 
 row("Garmin old, adidas waiting for its first run", [arrived("garmin", 130000), waiting("adidas")], "adidas")
 row("the focused one is off and another is ok: the trunk is the other's", [arrived("garmin"), step1("adidas", "off")], "adidas")
 row("the focused one has a broken trunk: it always shows", [arrived("garmin"), at("adidas", "stuck_unknown", "live", "broken", 90)], "adidas")
+row("the stuck one is hidden: the first focused brings it along",
+    [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), at("strava", "stuck_offline", "live", "broken", 40)], "garmin")
 row("three: all of them show", [arrived("garmin"), arrived("adidas", 90), waiting("strava")], "strava")
 row("four, all good, a hidden one focused", [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), ready("strava")], "samsung")
 FIVE = [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), arrived("polar", 300), arrived("coros", 400)]
