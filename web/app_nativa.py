@@ -1,6 +1,7 @@
 """Login para las apps nativas (Android/iOS): JSON, sin CSRF ni cookies. Devuelven el mismo valor de sesión que la cookie.
 Contrato: docs/REQUISITOS_NATIVA.md §8."""
 import json
+import re
 import secrets
 import threading
 import time
@@ -21,6 +22,8 @@ router = APIRouter()
 
 MARCA_UA = "AhiLaLlevasApp/"
 COOKIE_APP = "ahi_app"   # "android/<version>" or "ios/<version>": the Android WebView sends its default UA from the service worker
+_APP_VERSION = re.compile(r"AhiLaLlevasApp/([0-9.]{1,11})(?: \((?:android|ios)\)(?: build/([0-9]{1,6}))?)?")
+_COOKIE_VERSION = re.compile(r"(?:android|ios)/([0-9.]{1,11})")
 NONCE_SEGUNDOS = 1800   # people leave the sheet for a password or a code and come back
 MAX_NONCES = 5000
 _candado = threading.Lock()
@@ -32,6 +35,15 @@ def es_app(request: Request) -> bool:
     if MARCA_UA in request.headers.get("user-agent", ""):
         return True
     return request.cookies.get(COOKIE_APP, "").startswith(("android/", "ios/"))
+
+
+def app_version(request: Request) -> str | None:
+    """«1.3.0», or «1.1.0 (26)» when the app also says its build (several TestFlight builds share a version). None = not the app, or unreadable."""
+    ua = _APP_VERSION.search(request.headers.get("user-agent", ""))
+    if ua:
+        return f"{ua[1]} ({ua[2]})" if ua[2] else ua[1]
+    cookie = _COOKIE_VERSION.fullmatch(request.cookies.get(COOKIE_APP, ""))
+    return cookie[1] if cookie else None
 
 
 def _nuevo_nonce() -> str:

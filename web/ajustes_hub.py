@@ -35,4 +35,5 @@ def ajustes_inicio(request: Request, usuario=Depends(actual), db: Session = Depe
     pista_millas = request.state.idioma == "en" and usuario.unidades is None   # English and never chose: km stay, but the units row is pointed at
     watch_row = app_nativa.es_app(request)   # the watch connects in the phone app only
     watch_dot = watch_row and watch_warnings.something_missing(db, usuario.id, hora.hoy_de(request.app.state.reloj, crudo_de(db, usuario)))
-    return render(request, "ajustes_hub.html", grupos=grupos, pista_millas=pista_millas, watch_row=watch_row, watch_dot=watch_dot)
+    return render(request, "ajustes_hub.html", grupos=grupos, pista_millas=pista_millas, watch_row=watch_row, watch_dot=watch_dot,
+                  version=app_nativa.app_version(request))

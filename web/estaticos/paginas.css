@@ -393,6 +393,7 @@ form:has(input[name="objetivo"][value="carrera"]:checked) .pn-carrera { display:
 
 /* Ajustes: one list of rows per group (web/plantillas/ajustes_hub.html) */
 .aj-grupo { margin: var(--space-24) 0 var(--space-8); font: 600 var(--text-m)/18px var(--font-sans); color: var(--muted); }
+.aj-version { margin-top: var(--space-24); text-align: center; }
 .aj-filas { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 .aj-filas li + li { border-top: 1px solid var(--grid); }
 .aj-fila { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); min-height: 52px; padding: 0 var(--space-16); color: var(--ink); text-decoration: none; font: 400 var(--text-m)/20px var(--font-sans); }

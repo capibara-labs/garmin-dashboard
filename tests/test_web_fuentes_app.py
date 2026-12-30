@@ -28,4 +28,14 @@ def test_first_settings_screen_has_the_watch_row_only_in_the_app(ctx):
     cl, _ = sesion(ctx)
     assert "fuentes-fila" not in cl.get("/ajustes/inicio").text
     h = cl.get("/ajustes/inicio", headers=APP_UA).text
-    assert 'id="fuentes-fila"' in h and "Conecta tu reloj y diagnóstico" in h and 'name="f-reloj"' in h and "fuentes_app.js" in h
+    assert 'id="fuentes-fila"' in h and "Conecta tus apps y relojes" in h and 'name="f-reloj"' in h and "fuentes_app.js" in h
+
+
+def test_settings_end_with_the_app_version_only_in_the_app(ctx):
+    cl, _ = sesion(ctx)
+    assert "aj-version" not in cl.get("/ajustes/inicio").text
+    for agent, shown in (("AhiLaLlevasApp/1.3.0 (android)", "Versión 1.3.0<"), ("AhiLaLlevasApp/1.1.0 (ios) build/26", "Versión 1.1.0 (26)<")):
+        assert shown in cl.get("/ajustes/inicio", headers={"user-agent": f"Mozilla/5.0 {agent}"}).text
+    assert "aj-version" not in cl.get("/ajustes/inicio", headers={"user-agent": "AhiLaLlevasApp/<b>"}).text
+    cl.cookies.set("ahi_app", "android/1.2.0")
+    assert "Versión 1.2.0<" in cl.get("/ajustes/inicio").text
