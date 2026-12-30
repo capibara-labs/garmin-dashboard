@@ -26,8 +26,8 @@ struct PathPicture: View {
     let links: [Link]
 
     private static let column: CGFloat = 64
-    @ScaledMetric(relativeTo: .footnote) private var scaledRoad: CGFloat = 108
-    private var road: CGFloat { max(108, scaledRoad) }
+    @ScaledMetric(relativeTo: .footnote) private var scaledRoad: CGFloat = 96
+    private var road: CGFloat { max(96, scaledRoad) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

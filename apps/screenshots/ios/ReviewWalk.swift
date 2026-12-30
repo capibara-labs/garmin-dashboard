@@ -43,6 +43,9 @@ final class ReviewWalk: XCTestCase {
         if system.waitForExistence(timeout: 6) { note("system-alert", system); system.buttons.firstMatch.tap() }
         let noWatch = app.buttons["connect.no"]
         if noWatch.waitForExistence(timeout: 8) { note("watch-offer", app); noWatch.tap() }
+        // A choice kept from an earlier sign-in opens the offer on the picture instead of the question.
+        let later = app.buttons["watch.nowatch"]
+        if later.exists { later.tap() }
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 20))
         let shown = Date()

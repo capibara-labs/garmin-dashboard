@@ -2427,13 +2427,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Garmin Connect and tap More (bottom right) > Settings.\n2. Tap Connected Apps > Apple Health.\n3. Turn on every category, above all Workouts, and tap Allow.\n\nGarmin only saves to Apple Health when you open Garmin Connect and the watch syncs. Workouts arrive without the map."
+            "value" : "1. In Garmin Connect tap More > Settings.\n2. Tap Connected Apps > Apple Health.\n3. Turn everything on and tap Allow.\nGarmin only saves when you open its app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Garmin Connect y toca Más (abajo a la derecha) > Configuración.\n2. Toca Apps conectadas > Apple Health.\n3. Activa todas las categorías, sobre todo Entrenamientos, y toca Permitir.\n\nGarmin solo guarda en Apple Salud cuando abres Garmin Connect y el reloj sincroniza. Los entrenos llegan sin el mapa."
+            "value" : "1. En Garmin Connect toca Más > Configuración.\n2. Toca Apps conectadas > Apple Health.\n3. Activa todo y toca Permitir.\nGarmin solo guarda cuando abres su app."
           }
         }
       }
@@ -2495,13 +2495,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Zepp and tap Profile.\n2. Tap Add accounts > Apple Health.\n3. Turn everything on and accept.\n\nHeads up: Zepp usually sends only outdoor GPS workouts."
+            "value" : "1. Open Zepp and tap Profile.\n2. Tap Add accounts > Apple Health.\n3. Turn everything on and accept.\nHeads up: Zepp usually sends only outdoor GPS workouts."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Zepp y toca Perfil.\n2. Toca Agregar cuentas > Apple Health.\n3. Activa todo y acepta.\n\nOjo: Zepp suele mandar solo los entrenos al aire libre con GPS."
+            "value" : "1. Abre Zepp y toca Perfil.\n2. Toca Agregar cuentas > Apple Health.\n3. Activa todo y acepta.\nOjo: Zepp suele mandar solo los entrenos al aire libre con GPS."
           }
         }
       }
@@ -2699,13 +2699,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Huawei Health and tap Me > Privacy management.\n2. Tap Data sharing and authorization > Apple Health.\n3. Turn everything on and accept.\n\nHeads up: for some people Huawei only sends steps and heart rate, not workouts. The test at the end tells you."
+            "value" : "1. Open Huawei Health and tap Me > Privacy management.\n2. Tap Data sharing and authorization > Apple Health.\n3. Turn everything on and accept.\nHeads up: for some people Huawei only sends steps and heart rate, not workouts."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Huawei Health y toca Yo > Gestión de privacidad.\n2. Toca Compartir y autorizar datos > Apple Health.\n3. Activa todo y acepta.\n\nOjo: a algunas personas Huawei solo les manda pasos y pulso, no los entrenos. La prueba del final te dice si a ti sí."
+            "value" : "1. Abre Huawei Health y toca Yo > Gestión de privacidad.\n2. Toca Compartir y autorizar datos > Apple Health.\n3. Activa todo y acepta.\nOjo: a algunas personas Huawei solo les manda pasos y pulso, no los entrenos."
           }
         }
       }
@@ -2733,13 +2733,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Mi Fitness and tap Profile.\n2. Tap Third-party data > Health.\n3. Turn everything on and accept.\n\nHeads up: Mi Fitness does not always send workouts; sometimes only steps. The test at the end tells you."
+            "value" : "1. Open Mi Fitness and tap Profile.\n2. Tap Third-party data > Health.\n3. Turn everything on and accept.\nHeads up: Mi Fitness does not always send workouts; sometimes only steps."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Mi Fitness y toca Perfil.\n2. Toca Datos de terceros > Salud.\n3. Activa todo y acepta.\n\nOjo: Mi Fitness no siempre manda los entrenos; a veces solo pasos. La prueba del final te dice si a ti sí."
+            "value" : "1. Abre Mi Fitness y toca Perfil.\n2. Toca Datos de terceros > Salud.\n3. Activa todo y acepta.\nOjo: Mi Fitness no siempre manda los entrenos; a veces solo pasos."
           }
         }
       }
@@ -3260,13 +3260,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Strava and tap You.\n2. Tap settings, then «Manage Apps and Devices».\n3. Tap «Health» and turn on «Send to Health».\n\nIf the names changed, look for Apple Health in its settings."
+            "value" : "1. In Strava tap You, then settings.\n2. Tap «Manage Apps and Devices» > «Health».\n3. Turn on «Send to Health».\nIf you do not see those names, look for Apple Health."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Strava y toca Tú (You).\n2. Toca los ajustes y entra a «Manage Apps and Devices» (aplicaciones y dispositivos).\n3. Toca «Health» (Salud) y prende «Send to Health» (Enviar a Salud).\n\nSi los nombres cambiaron, busca Apple Health en sus ajustes."
+            "value" : "1. En Strava toca Tú (You) y los ajustes.\n2. Toca «Manage Apps and Devices» > «Health».\n3. Prende «Send to Health».\nSi no ves esos nombres, busca Apple Health."
           }
         }
       }
@@ -3277,13 +3277,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Adidas Running and go to your profile.\n2. Tap settings and look for «Partner accounts».\n3. Tap Apple Health and turn on sharing.\n\nIf the names changed, look for Apple Health in its settings."
+            "value" : "1. In Adidas Running open your profile, then settings.\n2. Tap «Partner accounts» > Apple Health.\n3. Turn on sharing.\nIf you do not see those names, look for Apple Health."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Adidas Running y entra a tu perfil.\n2. Toca los ajustes y busca «Cuentas de socios».\n3. Toca Apple Health y activa compartir.\n\nSi los nombres cambiaron, busca Apple Health en sus ajustes."
+            "value" : "1. En Adidas Running entra a tu perfil y los ajustes.\n2. Toca «Cuentas de socios» > Apple Health.\n3. Activa compartir.\nSi no ves esos nombres, busca Apple Health."
           }
         }
       }
@@ -5793,13 +5793,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Workout on your watch and see whether your run is there.\n2. Bring the watch close to your iPhone for a moment.\n3. Come back here and check again."
+            "value" : "1. Open Workout on your watch and see whether your run is there.\n2. In Health, check that Ahí la Llevas has everything allowed.\n3. Bring the watch close to your iPhone and come back to check."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Entrenamiento en tu reloj y mira si tu corrida está ahí.\n2. Acerca el reloj a tu iPhone un momento.\n3. Regresa aquí y revisa otra vez."
+            "value" : "1. Abre Entrenamiento en tu reloj y mira si tu corrida está ahí.\n2. En Salud, revisa que Ahí la Llevas tenga todo permitido.\n3. Acerca el reloj a tu iPhone y regresa a revisar."
           }
         }
       }
@@ -5810,13 +5810,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open %1$@ and see whether your run is there.\n2. Check that it is still connected to Apple Health.\n3. Come back here and check again."
+            "value" : "1. Open %1$@ and see whether your run is there.\n2. In Health, check that %1$@ and Ahí la Llevas have everything allowed.\n3. Close %1$@, open it again and come back to check."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre %1$@ y mira si tu corrida está ahí.\n2. Revisa que siga conectado con Apple Health.\n3. Regresa aquí y revisa otra vez."
+            "value" : "1. Abre %1$@ y mira si tu corrida está ahí.\n2. En Salud, revisa que %1$@ y Ahí la Llevas tengan todo permitido.\n3. Cierra %1$@, ábrela de nuevo y regresa a revisar."
           }
         }
       }

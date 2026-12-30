@@ -35,7 +35,7 @@ struct PathScreenView: View {
             style.primary(mainLabel, id: path.pathCase == .step1 ? "watch.did" : "path.main",
                           enabled: path.pathCase != .checking && !model.busy, action: act).padding(.top, 14)
             if path.pathCase.offersRan {
-                let again = path.pathCase == .arrived || path.pathCase == .backgroundOff
+                let again = [.arrived, .arrivedNotCounted, .backgroundOff].contains(path.pathCase)
                 style.link(style.tr(again ? "path.ran_again_button" : "path.ran_button"), id: "path.ran") { model.ran() }
             } else if path.pathCase == .otherApp {
                 style.link(say("path.see_steps"), id: "path.see_steps") { model.stepsAsked.toggle() }

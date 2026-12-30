@@ -48,6 +48,9 @@ final class PolishChecks: XCTestCase {
             if alert.waitForExistence(timeout: 6) { alert.tap() }   // it would swallow the next tap
             let noWatch = app.buttons["connect.no"]
             if noWatch.waitForExistence(timeout: 10) { noWatch.tap() }
+            // A choice kept from an earlier sign-in opens the offer on the picture instead of the question.
+            let later = app.buttons["watch.nowatch"]
+            if later.exists { later.tap() }
         }
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20), "the web never showed")
         app.terminate()
@@ -140,8 +143,7 @@ final class PolishChecks: XCTestCase {
     /// choice. The picture keeps its height in every case.
     @MainActor func testConnectPathStepByStep() throws {
         let app = try freshSignIn()
-        // Connecting again with a choice kept from before opens on the picture: «‹ Change» leads to the question.
-        if app.buttons["connect.change"].waitForExistence(timeout: 10) { app.buttons["connect.change"].tap() }
+        openQuestion(app)
         XCTAssertTrue(app.buttons["connect.no"].waitForExistence(timeout: 15), "no question after signing in")
         XCTAssertTrue(app.buttons["watch.adidas"].exists && app.buttons["watch.apple"].exists && app.buttons["connect.others"].exists)
         reveal(app.buttons["watch.strava"], in: app)
@@ -200,6 +202,7 @@ final class PolishChecks: XCTestCase {
     /// (apps/screenshots/fake_watch, installed in the simulator before this test).
     @MainActor func testConnectionTestGoesLinkByLink() throws {
         let first = try freshSignIn()
+        openQuestion(first)
         XCTAssertTrue(first.buttons["connect.no"].waitForExistence(timeout: 15))
         first.buttons["connect.no"].tap()
         first.terminate()
@@ -229,6 +232,11 @@ final class PolishChecks: XCTestCase {
         attach("check-4-below")
     }
 
+    /// A choice kept from an earlier sign-in opens the offer on the picture: «‹ Change» leads to the question.
+    @MainActor private func openQuestion(_ app: XCUIApplication) {
+        if app.buttons["connect.change"].waitForExistence(timeout: 10) { app.buttons["connect.change"].tap() }
+    }
+
     /// Signs out whatever session the simulator kept, signs in and answers the system alert.
     @MainActor private func freshSignIn() throws -> XCUIApplication {
         let out = launch(path: "/salir")
@@ -255,6 +263,7 @@ final class PolishChecks: XCTestCase {
     @MainActor func testOldWayPersonConnectsTheWatchAndLeavesGitHub() throws {
         try demo("/_demo/old-way")
         var app = try freshSignIn()
+        openQuestion(app)
         XCTAssertTrue(app.buttons["watch.garmin"].waitForExistence(timeout: 15), "no watch offer after signing in")
         app.buttons["watch.garmin"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Garmin Connect'")).firstMatch.waitForExistence(timeout: 5))

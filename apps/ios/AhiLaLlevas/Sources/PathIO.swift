@@ -22,6 +22,9 @@ enum PathIO {
         return await api.reportConnection(body: body, connection: Sources.currentKey)
     }
 
+    /// The connect screen is showing: it reports for itself.
+    @MainActor static var screenOpen = false
+
     /// The stored choice; someone connected by an older version gets it from what already arrived (nothing is reset).
     static func source() -> RunSource? {
         if let picked = store.source { return picked }
@@ -70,6 +73,7 @@ enum PathIO {
     /// Once a day, on opening the app, when the path of the chosen app or watch is not fine.
     static func onAppOpen() async {
         await flush()
+        if await screenOpen { return }
         guard SessionStore.read() != nil, let source = source() else { return }
         if let last = store.dailyAt, Date().timeIntervalSince(last) < 86400 { return }
         let asked = await Sources.askedRows()

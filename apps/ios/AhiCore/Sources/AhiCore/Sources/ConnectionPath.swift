@@ -80,7 +80,7 @@ public enum PathCase: String, CaseIterable, Sendable {
     public var isGood: Bool { [.arrived, .ready, .waiting, .waitingUnconfirmed, .onTheWay].contains(self) }
 
     /// «I ran and it does not show» is offered here: what arrived before does not prove that the next one will.
-    public var offersRan: Bool { [.waiting, .waitingUnconfirmed, .ready, .arrived, .backgroundOff].contains(self) }
+    public var offersRan: Bool { [.waiting, .waitingUnconfirmed, .ready, .arrived, .arrivedNotCounted, .backgroundOff].contains(self) }
 }
 
 /// `first` is the link app -> Health, `second` Health -> Ahí la Llevas.

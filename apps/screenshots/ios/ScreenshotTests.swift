@@ -63,6 +63,9 @@ final class ScreenshotTests: XCTestCase {
         // First sign-in asks «¿Tienes un reloj inteligente?»: answer «No tengo» so the app goes straight to the web.
         let noWatch = app.buttons["connect.no"]
         if noWatch.waitForExistence(timeout: 10) { noWatch.tap() }
+        // A choice kept from an earlier sign-in opens the offer on the picture instead of the question.
+        let later = app.buttons["watch.nowatch"]
+        if later.exists { later.tap() }
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
     }
 

@@ -34,6 +34,7 @@ final class ConnectViewModel: ObservableObject {
     private var readNumber = 0
     private var loading = false
     private var reported = false
+    private var visitSent = false
     /// A fixed state for the Debug screenshots: nothing is read, synced or sent.
     private var frozen = false
 
@@ -99,6 +100,9 @@ final class ConnectViewModel: ObservableObject {
     private func report(_ reason: ReportReason?) async {
         guard let source else { return }
         let changed = PathIO.store.reported != ConnectionReporter.signature(source, path)
+        // A change, the first look of this visit (the answer says what arrived), or a button.
+        if reason == nil && !changed && visitSent { return }
+        visitSent = true
         guard case .sent = await PathIO.report(state, reason: reason ?? (changed ? .change : .open)) else { return }
         serverAnswered = true
         publish()
@@ -275,7 +279,8 @@ struct ConnectView: View {
             .defaultScrollAnchor(anchor)
         }
         .preferredColorScheme(settings.colorScheme)
-        .onAppear { model.reload() }
+        .onAppear { PathIO.screenOpen = true; model.reload() }
+        .onDisappear { PathIO.screenOpen = false }
         .onReceive(ticker) { _ in model.tick() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in model.reload() }
     }
