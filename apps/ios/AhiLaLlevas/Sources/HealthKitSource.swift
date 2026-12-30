@@ -164,6 +164,16 @@ final class HealthKitSource: HkGateway, SleepGateway, @unchecked Sendable {
             .map { HkResting(time: $0.endDate, offset: Self.offset($0), bpm: Int64(Self.bpm($0).rounded())) }
     }
 
+    func distanceOrigins(_ since: Date, now: Date) async throws -> [String] {
+        let predicate = HKQuery.predicateForSamples(withStart: since, end: now, options: [])
+        return try await withCheckedThrowingContinuation { c in
+            let q = HKSourceQuery(sampleType: HKQuantityType(.distanceWalkingRunning), samplePredicate: predicate) { _, sources, error in
+                if let error { c.resume(throwing: error) } else { c.resume(returning: (sources ?? []).map(\.bundleIdentifier)) }
+            }
+            store.execute(q)
+        }
+    }
+
     // MARK: HealthKit objects to plain values
 
     private static func session(_ w: HKWorkout, extras: [String]) -> HkSession {

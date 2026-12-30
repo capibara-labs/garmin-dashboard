@@ -21,6 +21,7 @@ private func hr(_ secs: [(Int, Int64)], start: Date = T0) -> [HrSample] {
 }
 
 final class FakeStore: SyncStore {
+    var runOrigins: [String] = []
     var connected = true
     var token: String?
     var tokenKinds: String?
@@ -55,6 +56,8 @@ final class FakeHk: HkGateway {
     var changesAsked = 0
     /// The extras names each read was given (one entry per read).
     var extrasAsked: [[String]] = []
+    var distanceSources: [String] = []
+    func distanceOrigins(_ since: Date, now: Date) async throws -> [String] { distanceSources }
     func available() -> Bool { isAvailable }
     func kinds() async -> Set<HkKind> { granted }
     func backgroundDelivery() async -> Bool { true }

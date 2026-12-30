@@ -89,4 +89,10 @@ public protocol HkGateway: AnyObject {
     func sessionsOverlapping(origin: String, from: Date, to: Date, extras: [String]) async throws -> [HkSession]
     func sessionsModifiedSince(_ since: Date, now: Date, extras: [String]) async throws -> [HkSession]
     func restingSince(_ since: Date, now: Date) async throws -> [HkResting]
+    /// The sources that saved walking or running distance since then.
+    func distanceOrigins(_ since: Date, now: Date) async throws -> [String]
+}
+
+public extension HkGateway {
+    func distanceOrigins(_ since: Date, now: Date) async throws -> [String] { [] }
 }

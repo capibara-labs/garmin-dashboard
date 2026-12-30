@@ -50,4 +50,10 @@ final class ConnectionPathTests: XCTestCase {
         }
         XCTAssertEqual(seen, Set(PathCase.allCases))
     }
+
+    func testTheTableCoversEveryCase() throws {
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: table)) as? [String: Any])
+        let cases = try XCTUnwrap(json["rows"] as? [[String: Any]]).compactMap { $0["case"] as? String }
+        XCTAssertEqual(Set(cases), Set(PathCase.allCases.map(\.rawValue)))
+    }
 }

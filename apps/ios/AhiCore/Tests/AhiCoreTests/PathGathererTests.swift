@@ -1,0 +1,163 @@
+import XCTest
+import HealthKit
+@testable import AhiCore
+
+final class MemoryKeyValue: KeyValue {
+    var values: [String: String] = [:]
+    func string(_ key: String) -> String? { values[key] }
+    func set(_ value: String?, for key: String) { values[key] = value }
+}
+
+private final class NoSleep: SleepGateway {
+    func sleepSamples(from: Date, to: Date) async throws -> [RawSleep] { [] }
+    func hrvSamples(from: Date, to: Date) async throws -> [HrvSample] { [] }
+    func shouldAskSleep() async -> Bool { false }
+}
+
+// Twin of Android `PathGathererTest.kt`.
+final class PathGathererTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private var connectedAt: Date { now.addingTimeInterval(-86400) }
+    private let strava = "com.strava.stravaride"
+    private let garmin = "com.garmin.connect.mobile"
+
+    private func ago(_ seconds: Double) -> Date { now.addingTimeInterval(-seconds) }
+
+    private func session(_ origin: String, _ end: Date, _ type: HKWorkoutActivityType = .running) -> HkSession {
+        HkSession(id: "\(origin)\(end)\(type.rawValue)", start: end.addingTimeInterval(-1800), end: end, startOffset: nil, endOffset: nil,
+                  activityType: type, origin: origin)
+    }
+
+    private func read(_ sessions: [HkSession] = [], source: RunSource = .strava, distance: [String] = []) async -> TestRead {
+        let hk = FakeHk()
+        hk.modified = sessions
+        hk.distanceSources = distance
+        return await TestRead.run(rows: [.workouts], hk: hk, sleep: NoSleep(), now: now, source: source)
+    }
+
+    private func state(_ read: TestRead?, llegada: Llegada? = nil, answered: Bool = true, runOrigins: [String] = []) -> PhoneState {
+        var s = PhoneState(source: .strava, now: now)
+        s.claimedAt = connectedAt
+        s.asked = [.workouts]
+        s.connected = true
+        s.connectedAt = connectedAt
+        s.read = read
+        s.llegada = llegada
+        s.serverAnswered = answered
+        s.runOrigins = runOrigins
+        s.lastSuccess = ago(60)
+        return s
+    }
+
+    private func llegada(_ end: Date, counts: Bool = true) -> Llegada {
+        Llegada(app: strava, km: 5, durationS: 1800, endedAt: end, counts: counts)
+    }
+
+    private func path(_ s: PhoneState) -> ConnectionPath { ConnectionPath.of(PathGatherer.facts(s)) }
+
+    func testTheNewestRunIsOfTheChosenAppAndNotTheGymSessionAfterIt() async {
+        let found = await read([session(strava, ago(600)), session(strava, ago(60), .yoga), session(garmin, ago(30))])
+        let facts = PathGatherer.facts(state(found))
+        XCTAssertEqual(facts.own, OwnRun(afterConnect: true, noDistance: false, minutes: 10))
+        XCTAssertFalse(facts.others)
+        XCTAssertEqual(ConnectionPath.of(facts).pathCase, .onTheWay)
+    }
+
+    func testRunsOfAnotherAppOnlyAreNotProof() async {
+        let found = await read([session(garmin, ago(600))])
+        let facts = PathGatherer.facts(state(found, runOrigins: [garmin]))
+        XCTAssertNil(facts.own)
+        XCTAssertNil(facts.arrived)
+        XCTAssertEqual(ConnectionPath.of(facts).pathCase, .otherApp)
+    }
+
+    func testDistanceAloneIsAskedOnlyWithoutSessionsOfTheApp() async {
+        let health = "com.apple.health.AB"
+        var found = await read(distance: [strava, health])
+        XCTAssertTrue(found.distanceOnly)
+        found = await read([session(garmin, now)], distance: [strava])
+        XCTAssertTrue(found.distanceOnly)
+        found = await read([session(strava, now, .yoga)], distance: [strava])
+        XCTAssertFalse(found.distanceOnly)
+        // The iPhone counts walking distance all day: it says nothing about an Apple Watch or an unknown watch.
+        for source: RunSource in [.apple, .other] {
+            found = await read(source: source, distance: [health])
+            XCTAssertFalse(found.distanceOnly)
+        }
+    }
+
+    func testWhatTheServerHasIsTheSameRunOrAnOlderOne() async {
+        let end = ago(600)
+        let found = await read([session(strava, end)])
+        XCTAssertEqual(PathGatherer.facts(state(found, llegada: llegada(end.addingTimeInterval(40)))).arrived, Arrived(counts: true))
+        XCTAssertEqual(PathGatherer.facts(state(found, llegada: llegada(end.addingTimeInterval(-7200)))).arrived,
+                       Arrived(counts: true, older: true))
+    }
+
+    func testThePhonesOwnUploadCountsOnlyWhileTheServerDoesNotAnswer() async {
+        let found = await read([session(strava, ago(600))])
+        XCTAssertNil(PathGatherer.facts(state(found, runOrigins: [strava])).arrived)
+        // The last upload ended before that run: it is a newer one.
+        var s = state(found, answered: false, runOrigins: [strava])
+        XCTAssertEqual(PathGatherer.facts(s).arrived, Arrived(counts: true))
+        s.lastSuccess = ago(3600)
+        XCTAssertEqual(PathGatherer.facts(s).arrived, Arrived(counts: true, older: true))
+    }
+
+    func testIRanLastsADayAndGoesWhenARunIsSeen() async {
+        var s = state(await read())
+        s.ranAt = ago(3600)
+        XCTAssertTrue(PathGatherer.facts(s).ran)
+        XCTAssertEqual(path(s).pathCase, .ranNotSeen)
+        s.ranAt = ago(25 * 3600)
+        XCTAssertFalse(PathGatherer.facts(s).ran)
+        s.ranAt = ago(3600)
+        s.read = await read([session(strava, ago(600))])
+        XCTAssertFalse(PathGatherer.facts(s).ran)
+    }
+
+    /// Apple never says whether reading was refused: asked, until something can be read.
+    func testPermissions() {
+        XCTAssertEqual(PathGatherer.permission(asked: [], read: nil), .none)
+        XCTAssertEqual(PathGatherer.permission(asked: [.sleep], read: TestRead()), .none)
+        XCTAssertEqual(PathGatherer.permission(asked: [.workouts], read: TestRead()), .asked)
+        XCTAssertEqual(PathGatherer.permission(asked: [.workouts], read: TestRead(workouts: 1)), .ok)
+    }
+
+    func testAGymWorkoutProvesThatWeCanReadButNotThatTheAppSaves() async {
+        let found = await read([session(strava, ago(600), .traditionalStrengthTraining)])
+        XCTAssertEqual(path(state(found)).pathCase, .waiting)
+        XCTAssertEqual(path(state(found)).first, .assumed)
+        XCTAssertEqual(path(state(found)).second, .ok)
+    }
+
+    func testTheServerAnswerWinsOverTheLastSyncError() {
+        XCTAssertEqual(PathGatherer.server(.ok, lastError: "red"), .ok)
+        XCTAssertEqual(PathGatherer.server(nil, lastError: "red"), .offline)
+        XCTAssertEqual(PathGatherer.server(nil, lastError: "sesion"), .session)
+        XCTAssertEqual(PathGatherer.server(nil, lastError: "http_503"), .down)
+        XCTAssertNil(PathGatherer.server(nil, lastError: "http_422_x"))
+        XCTAssertNil(PathGatherer.server(nil, lastError: nil))
+    }
+
+    func testTheStoreKeepsTheChoiceAndForgetsTheAccount() {
+        let kv = MemoryKeyValue()
+        kv.values["watch.brand"] = "garmin"   // what the brand picker of older versions stored
+        let store = PathStore(kv)
+        XCTAssertEqual(store.source, .garmin)
+        store.claim(.garmin, at: now)
+        store.ranAt = now
+        store.setLlegada(.garmin, llegada(now, counts: false))
+        store.queue = (0..<30).map { QueuedReport(at: now, body: "r\($0)") }
+        XCTAssertEqual(store.queue.count, 20)
+        XCTAssertEqual(store.queue.last?.body, "r29")
+        XCTAssertEqual(store.llegada(.garmin)?.counts, false)
+        XCTAssertNil(store.llegada(.strava))
+        store.clearAccount()
+        XCTAssertEqual(store.source, .garmin)
+        XCTAssertNil(store.claimedAt(.garmin))
+        XCTAssertNil(store.ranAt)
+        XCTAssertNil(store.llegada(.garmin))
+        XCTAssertTrue(store.queue.isEmpty)
+    }
+}

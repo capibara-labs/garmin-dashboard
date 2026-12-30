@@ -60,6 +60,8 @@ public protocol SyncStore: AnyObject {
     var connectedAt: Date? { get set }
     /// Bundle identifiers of the sources whose workouts were uploaded, newest last (shown on the connect screen).
     var origins: [String] { get set }
+    /// The same for runs and walks only: what proves the path of the chosen app.
+    var runOrigins: [String] { get set }
     /// Connection key of this phone's Health connection (sent as `X-Ahi-Conexion`); nil until the server gave one.
     var connectionKey: String? { get set }
     /// The first-start watch offer was shown for this account. Survives a plain disconnect; cleared on logout / other account.
@@ -74,7 +76,7 @@ public extension SyncStore {
     func reset() {
         connectionKey = nil
         token = nil; tokenKinds = nil; sentIds = []; rescanSince = nil; sleepRescanSince = nil; rescanId = nil; diagnosticId = nil; lastSuccess = nil; lastError = nil; lastReportedError = nil
-        connectedAt = nil; origins = []; sleepSent = false
+        connectedAt = nil; origins = []; runOrigins = []; sleepSent = false
     }
 }
 
@@ -359,6 +361,10 @@ public final class SourceSync {
         var seenO = Set<String>()
         origins = origins.filter { seenO.insert($0).inserted }
         store.origins = Array(origins.suffix(Self.maxOrigins))
+        var runs = store.runOrigins + uploaded.filter { StandardConverter.needsDistance.contains($0.type) }.map(\.app)
+        var seenR = Set<String>()
+        runs = runs.filter { seenR.insert($0).inserted }
+        store.runOrigins = Array(runs.suffix(Self.maxOrigins))
         if store.lastError != nil && store.lastError == store.lastReportedError { store.lastError = nil }
     }
 

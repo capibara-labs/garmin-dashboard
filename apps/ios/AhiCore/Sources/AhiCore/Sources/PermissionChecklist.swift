@@ -15,6 +15,18 @@ public enum PermissionRow: String, CaseIterable {
     }
 }
 
+/// The newest run or walk one app saved.
+public struct RunSeen: Equatable {
+    public var end: Date
+    /// Nil or 0 = no distance.
+    public var meters: Double?
+    public var seconds: Int
+    public var withoutDistance: Bool
+    public init(end: Date, meters: Double? = nil, seconds: Int = 0, withoutDistance: Bool = false) {
+        self.end = end; self.meters = meters; self.seconds = seconds; self.withoutDistance = withoutDistance
+    }
+}
+
 /// What the test read found in the last `days` days. It stays on the phone: nothing of it is uploaded.
 public struct TestRead: Equatable {
     public static let days = 30
@@ -31,6 +43,12 @@ public struct TestRead: Equatable {
     public var latest: [String: Date]
     /// The apps whose newest workout is a run or walk without distance: it is not counted (`StandardConverter`).
     public var withoutDistance: Set<String>
+    /// The newest run or walk of each app: what the connect picture is judged by.
+    public var runs: [String: RunSeen] = [:]
+    /// The chosen app saved distance but no workout at all.
+    public var distanceOnly = false
+    /// The kind of error of the workouts read, without its message (nil = it went through).
+    public var failure: String?
 
     public init(workouts: Int = 0, workoutsWithHeart: Int = 0, restingDays: Int = 0, nights: Int = 0, hrvNights: Int = 0, apps: [String] = [],
                 latest: [String: Date] = [:], withoutDistance: Set<String> = []) {
@@ -40,10 +58,15 @@ public struct TestRead: Equatable {
 
     /// Reads only what the asked rows allow; a type that cannot be read counts as nothing found.
     public static func run(rows: Set<PermissionRow>, hk: HkGateway, sleep: SleepGateway, now: Date = Date(),
-                           zone: TimeZone = .current) async -> TestRead {
+                           zone: TimeZone = .current, source: RunSource? = nil) async -> TestRead {
         let from = now.addingTimeInterval(-Double(days) * 86400)
         var read = TestRead()
-        let sessions = rows.contains(.workouts) ? (try? await hk.sessionsModifiedSince(from, now: now, extras: [])) ?? [] : []
+        var sessions: [HkSession] = []
+        if rows.contains(.workouts) {
+            do { sessions = try await hk.sessionsModifiedSince(from, now: now, extras: []) } catch {
+                read.failure = String(describing: type(of: error))
+            }
+        }
         read.workouts = sessions.count
         for s in sessions {
             if !read.apps.contains(s.origin) { read.apps.append(s.origin) }
@@ -54,6 +77,24 @@ public struct TestRead: Equatable {
                   StandardConverter.needsDistance.contains(ExerciseTypes.typeKey(s.activityType)) else { continue }
             // A read that fails says nothing.
             do { if (try await hk.distanceM(s) ?? 0) <= 0 { read.withoutDistance.insert(app) } } catch {}
+        }
+        let onFoot = sessions.filter { StandardConverter.needsDistance.contains(ExerciseTypes.typeKey($0.activityType)) }
+        for app in Set(onFoot.map(\.origin)) {
+            guard let s = onFoot.filter({ $0.origin == app }).max(by: { $0.end < $1.end }) else { continue }
+            var run = RunSeen(end: s.end, seconds: Int(s.activeDurationS ?? s.end.timeIntervalSince(s.start)))
+            // A read that fails says nothing about the distance.
+            do {
+                run.meters = try await hk.distanceM(s)
+                run.withoutDistance = (run.meters ?? 0) <= 0
+            } catch {}
+            read.runs[app] = run
+        }
+        // Only for an app that writes its own distance: the iPhone itself counts walking distance all day, so for the Apple
+        // Watch (or an unknown watch) it would say nothing.
+        if rows.contains(.workouts), let source, let app = source.app, app != .apple,
+           !sessions.contains(where: { ConnectModel.knownApp($0.origin) == app }) {
+            let origins = (try? await hk.distanceOrigins(from, now: now)) ?? []
+            read.distanceOnly = origins.contains { ConnectModel.knownApp($0) == app }
         }
         if rows.contains(.heart) {
             for s in sessions where !((try? await hk.heartSamples(s)) ?? []).isEmpty { read.workoutsWithHeart += 1 }
