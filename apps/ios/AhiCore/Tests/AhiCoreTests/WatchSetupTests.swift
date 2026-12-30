@@ -5,11 +5,11 @@ import XCTest
 final class WatchSetupTests: XCTestCase {
     func testOnlyAWatchWithItsOwnAppShowsTheGuide() {
         XCTAssertEqual(WatchSetup.afterPicking(.apple), .permissions)
-        for brand in WatchBrand.allCases where brand != .apple { XCTAssertEqual(WatchSetup.afterPicking(brand), .guide) }
+        for brand in RunSource.allCases where brand != .apple { XCTAssertEqual(WatchSetup.afterPicking(brand), .guide) }
     }
 
     func testAWatchOfTheOtherPhoneCannotConnect() {
-        XCTAssertEqual(WatchBrand.allCases.filter { !$0.canConnect }, [.samsung])
+        XCTAssertEqual(RunSource.allCases.filter { !$0.canConnect }, [.samsung, .pixel])
     }
 
     func testStepsAreCountedToTheTest() {
@@ -20,8 +20,9 @@ final class WatchSetupTests: XCTestCase {
     }
 
     func testOnlyAWorkoutThatArrivedProvesTheConnection() {
-        XCTAssertFalse(WatchSetup.proven(origins: []))
-        XCTAssertTrue(WatchSetup.proven(origins: ["com.garmin.connect.mobile"]))
+        XCTAssertEqual(WatchSetup.proven(source: .garmin, origins: []), [])
+        XCTAssertEqual(WatchSetup.proven(source: .garmin, origins: ["com.strava.stravaride", "com.garmin.connect.mobile"]),
+                       ["com.garmin.connect.mobile"])
     }
 
     func testWorkoutsOfTheWatchAppInHealthProveBothPermissions() {
@@ -50,5 +51,29 @@ final class WatchSetupTests: XCTestCase {
         XCTAssertEqual(WatchSetup.verdict(brand: .garmin, origins: [], read: TestRead()), .nothing)
         XCTAssertFalse(WatchSetup.done(.nothing))
         XCTAssertFalse(WatchSetup.done(.reading))
+    }
+
+    func testWhatAnotherAppSendsProvesNothingAboutTheChosenOne() {
+        let verdict = WatchSetup.verdict(brand: .garmin, origins: ["com.strava.stravaride"], read: TestRead())
+        XCTAssertEqual(verdict, .nothing)
+    }
+
+    func testAnUnknownAppNeverCountsForStravaOrAdidas() {
+        for source: RunSource in [.strava, .adidas] {
+            XCTAssertFalse(source.counts("com.example.newname"))
+            XCTAssertFalse(source.counts("com.apple.health.1234"))
+        }
+        XCTAssertTrue(RunSource.strava.counts("com.strava.stravaride"))
+        XCTAssertTrue(RunSource.adidas.counts("com.runtastic.Runtastic"))
+        XCTAssertFalse(RunSource.strava.counts("com.stravafake.app"))
+        XCTAssertFalse(RunSource.other.counts("com.strava.stravaride"))
+    }
+
+    func testOneKnownSourceAmongWhatArrivedIsTheChoiceOfAnOlderConnection() {
+        XCTAssertEqual(RunSource.inferred(origins: ["com.garmin.connect.mobile", "com.example.other"]), .garmin)
+        XCTAssertEqual(RunSource.inferred(origins: ["com.apple.health.AAA", "com.apple.health.BBB"]), .apple)
+        XCTAssertNil(RunSource.inferred(origins: ["com.garmin.connect.mobile", "com.apple.health.AAA"]))
+        XCTAssertNil(RunSource.inferred(origins: ["com.example.other"]))
+        XCTAssertNil(RunSource.inferred(origins: []))
     }
 }

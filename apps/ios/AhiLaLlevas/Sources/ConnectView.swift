@@ -19,7 +19,7 @@ final class ConnectViewModel: ObservableObject {
     /// Which watch, and what to turn on in its own app (first start, or from the steps button).
     @Published var stage = SetupStage.permissions
     /// Kept between visits: the status card judges what arrives against this watch's own app.
-    @Published var brand: WatchBrand? = UserDefaults.standard.string(forKey: ConnectViewModel.brandKey).flatMap(WatchBrand.init(rawValue:)) {
+    @Published var brand: RunSource? = UserDefaults.standard.string(forKey: ConnectViewModel.brandKey).flatMap(RunSource.init(rawValue:)) {
         didSet { UserDefaults.standard.set(brand?.rawValue, forKey: Self.brandKey) }
     }
     private static let brandKey = "watch.brand"
@@ -425,7 +425,7 @@ struct ConnectView: View {
         title("watch.pick.title")
         body2(tr("watch.pick.text"))
         VStack(spacing: 0) {
-            ForEach(WatchBrand.allCases, id: \.self) { brand in
+            ForEach(RunSource.allCases, id: \.self) { brand in
                 Button {
                     model.brand = brand
                     model.stage = WatchSetup.afterPicking(brand)
@@ -442,7 +442,7 @@ struct ConnectView: View {
         }
     }
 
-    @ViewBuilder private func guide(_ brand: WatchBrand) -> some View {
+    @ViewBuilder private func guide(_ brand: RunSource) -> some View {
         if offer && brand.canConnect { stepLabel(SetupPosition(1, WatchSetup.testPosition(brand).total)) }
         title("watch.\(brand.rawValue).name")
         if brand.canConnect { body2(tr("watch.two")) }

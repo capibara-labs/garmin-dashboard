@@ -3623,6 +3623,108 @@
           }
         }
       }
+    },
+    "watch.adidas.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adidas Running"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adidas Running"
+          }
+        }
+      }
+    },
+    "watch.strava.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strava"
+          }
+        }
+      }
+    },
+    "watch.pixel.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixel Watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixel Watch"
+          }
+        }
+      }
+    },
+    "watch.pixel.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixel Watch doesn't work with iPhone. You're not left out: run with Ahí la Llevas, just with your phone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Pixel Watch no funcionan con iPhone. No te quedas fuera: corre con Ahí la Llevas, solo con tu teléfono."
+          }
+        }
+      }
+    },
+    "watch.strava.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Strava and tap You.\n2. Tap settings, then «Manage Apps and Devices».\n3. Tap «Health» and turn on «Send to Health»."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Strava y toca Tú (You).\n2. Toca los ajustes y entra a «Manage Apps and Devices» (aplicaciones y dispositivos).\n3. Toca «Health» (Salud) y prende «Send to Health» (Enviar a Salud)."
+          }
+        }
+      }
+    },
+    "watch.adidas.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Adidas Running and go to your profile.\n2. Tap settings and look for «Partner accounts».\n3. Tap Apple Health and turn on sharing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Abre Adidas Running y entra a tu perfil.\n2. Toca los ajustes y busca «Cuentas de socios».\n3. Toca Apple Health y activa compartir."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

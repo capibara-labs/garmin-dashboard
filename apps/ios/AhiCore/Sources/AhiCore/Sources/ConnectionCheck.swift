@@ -31,12 +31,13 @@ public struct ConnectionCheck: Equatable, Sendable {
     public let arrivedApps: [String]
 
     /// `read` = nil without the workouts permission; `server` = nil when there was no connection to ask with.
-    public init(connected: Bool, brand: WatchBrand?, read: TestRead?, server: ServerAnswer?, origins: [String]) {
+    public init(connected: Bool, brand: RunSource?, read: TestRead?, server: ServerAnswer?, origins: [String]) {
         let ready = connected && read != nil
         // Judged without what arrived before: the question is whether the phone sees the watch today.
         verdict = WatchSetup.verdict(brand: brand, origins: [], read: read)
         self.server = server
-        arrivedApps = origins
+        let arrived = WatchSetup.proven(source: brand, origins: origins)
+        arrivedApps = arrived
         var newest: (app: String, date: Date)?
         if case .seen(let apps) = verdict {
             for app in apps { if let date = read?.latest[app], newest.map({ date > $0.date }) ?? true { newest = (app, date) } }
@@ -47,7 +48,7 @@ public struct ConnectionCheck: Equatable, Sendable {
         var marks: [CheckStep: CheckMark] = [.connected: ready ? .ok : .missing]
         if read == nil { marks[.watch] = .blocked } else if case .seen = verdict, !lastWithoutDistance { marks[.watch] = .ok } else { marks[.watch] = .missing }
         marks[.server] = !connected ? .blocked : server == .ok ? .ok : .missing
-        marks[.arrived] = !connected ? .blocked : origins.isEmpty ? .waiting : .ok
+        marks[.arrived] = !connected ? .blocked : arrived.isEmpty ? .waiting : .ok
         self.marks = marks
     }
 

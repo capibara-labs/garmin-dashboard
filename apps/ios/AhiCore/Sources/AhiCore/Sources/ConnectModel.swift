@@ -51,6 +51,8 @@ public enum KnownApp: String {
     case zepp = "Zepp (Amazfit)"
     case xiaomi = "Mi Fitness"
     case huawei = "Huawei Health"
+    case strava = "Strava"
+    case adidas = "Adidas Running"
 }
 
 /// The decisions of the connect screen, free of UIKit so the package tests cover them (port of Android `ConnectModel`).
@@ -118,17 +120,17 @@ public enum ConnectModel {
         }
     }
 
+    /// Bundle identifier prefixes, the same list the server keeps (web/sources/apps.py). iOS adds a device id to Health's own.
+    private static let prefixes: [(KnownApp, [String])] = [
+        (.strava, ["com.strava"]), (.adidas, ["com.runtastic"]), (.garmin, ["com.garmin"]), (.apple, ["com.apple.health"]),
+        (.fitbit, ["com.fitbit"]), (.coros, ["com.yf.smart.coros", "com.coros"]), (.polar, ["fi.polar"]),
+        (.suunto, ["com.stt.android", "com.sports-tracker.suunto"]), (.zepp, ["com.huami", "HM.wristband"]),
+        (.xiaomi, ["com.xiaomi", "com.mi.health"]), (.huawei, ["com.huawei"]),
+    ]
+
+    /// Only the exact identifier or a prefix that ends at a dot: `com.stravafake` is not Strava.
     public static func knownApp(_ bundle: String) -> KnownApp? {
-        if bundle.hasPrefix("com.garmin") { return .garmin }
-        if bundle.hasPrefix("com.apple.health") { return .apple }
-        if bundle.hasPrefix("com.fitbit") { return .fitbit }
-        if bundle.hasPrefix("com.coros") { return .coros }
-        if bundle.hasPrefix("fi.polar") { return .polar }
-        if bundle.hasPrefix("com.sports-tracker.suunto") { return .suunto }
-        if bundle.hasPrefix("com.huami") || bundle.hasPrefix("HM.wristband") { return .zepp }
-        if bundle.hasPrefix("com.xiaomi") { return .xiaomi }
-        if bundle.hasPrefix("com.huawei") { return .huawei }
-        return nil
+        prefixes.first { _, list in list.contains { bundle == $0 || bundle.hasPrefix($0 + ".") } }?.0
     }
 
     /// The name to show for a source: the known app's, or the identifier itself.

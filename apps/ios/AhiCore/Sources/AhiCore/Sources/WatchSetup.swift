@@ -1,31 +1,5 @@
 import Foundation
 
-/// The watches the «Connect your watch» screen explains on iPhone. The names and steps live in the string catalog (`watch.<brand>.*`).
-public enum WatchBrand: String, CaseIterable, Sendable {
-    case apple, garmin, samsung, fitbit, huawei, xiaomi, amazfit, polar, coros, suunto, other
-
-    /// Pixel Watch and Galaxy Watch4 or later do not pair with an iPhone, and the older Samsung ones do not write to Apple Health.
-    public var canConnect: Bool { self != .samsung }
-    /// The watch's own app must write to Apple Health first (the Apple Watch already does).
-    public var needsOwnApp: Bool { self != .apple }
-
-    /// The app that saves this watch's workouts in Apple Health; nil = any app counts.
-    public var app: KnownApp? {
-        switch self {
-        case .apple: return .apple
-        case .garmin: return .garmin
-        case .fitbit: return .fitbit
-        case .huawei: return .huawei
-        case .xiaomi: return .xiaomi
-        case .amazfit: return .zepp
-        case .polar: return .polar
-        case .coros: return .coros
-        case .suunto: return .suunto
-        case .samsung, .other: return nil
-        }
-    }
-}
-
 /// Where the path watch → Apple Health → this app stands, from what was uploaded and what the test read sees in Apple Health.
 public enum WatchVerdict: Equatable, Sendable {
     /// The test read has not answered yet.
@@ -51,27 +25,26 @@ public struct SetupPosition: Equatable, Sendable {
 
 /// Port of Android `WatchSetup`.
 public enum WatchSetup {
-    public static func afterPicking(_ brand: WatchBrand) -> SetupStage { brand.needsOwnApp ? .guide : .permissions }
+    public static func afterPicking(_ brand: RunSource) -> SetupStage { brand.needsOwnApp ? .guide : .permissions }
 
     /// «Step n of m»: own app (if any), permissions, test.
-    public static func permissionsPosition(_ brand: WatchBrand) -> SetupPosition { brand.needsOwnApp ? SetupPosition(2, 3) : SetupPosition(1, 2) }
-    public static func testPosition(_ brand: WatchBrand) -> SetupPosition { brand.needsOwnApp ? SetupPosition(3, 3) : SetupPosition(2, 2) }
+    public static func permissionsPosition(_ brand: RunSource) -> SetupPosition { brand.needsOwnApp ? SetupPosition(2, 3) : SetupPosition(1, 2) }
+    public static func testPosition(_ brand: RunSource) -> SetupPosition { brand.needsOwnApp ? SetupPosition(3, 3) : SetupPosition(2, 2) }
 
-    /// Only a workout that arrived proves the whole path; granted permissions do not.
-    public static func proven(origins: [String]) -> Bool { !origins.isEmpty }
+    /// Only a workout of the chosen source proves the path: what another app sends says nothing about this one.
+    public static func proven(source: RunSource?, origins: [String]) -> [String] { origins.filter { source?.counts($0) ?? true } }
 
-    /// An app nobody knows counts for the watch (a wrong «it is not saving» would send the person in circles).
-    public static func verdict(brand: WatchBrand?, origins: [String], read: TestRead?) -> WatchVerdict {
-        if proven(origins: origins) { return .arrived(origins) }
+    public static func verdict(brand: RunSource?, origins: [String], read: TestRead?) -> WatchVerdict {
+        let arrived = proven(source: brand, origins: origins)
+        if !arrived.isEmpty { return .arrived(arrived) }
         guard let read else { return .reading }
         if read.workouts == 0 { return .nothing }
-        guard let wanted = brand?.app else { return .seen(read.apps) }
-        let own = read.apps.filter { app in ConnectModel.knownApp(app).map { $0 == wanted } ?? true }
+        let own = proven(source: brand, origins: read.apps)
         return own.isEmpty ? .otherApps(read.apps) : .seen(own)
     }
 
     /// Connecting again skips the watch's own steps only when we know which watch it is.
-    public static func offerStage(reconnect: Bool, brand: WatchBrand?) -> SetupStage { reconnect && brand != nil ? .permissions : .brands }
+    public static func offerStage(reconnect: Bool, brand: RunSource?) -> SetupStage { reconnect && brand != nil ? .permissions : .brands }
 
     /// The connection is done: nothing left for the person to do.
     public static func done(_ verdict: WatchVerdict) -> Bool {
