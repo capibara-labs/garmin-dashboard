@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Varias fuentes en el árbol</title>
+<meta name="claude:search" content="Muestra interactiva de la pantalla para conectar varias apps y relojes a la vez con Ahí la Llevas. Un árbol enseña cada fuente arriba, unida a la salud del celular y a la app, con su propio estado: ya llega, falta su primera corrida o algo se corta. Se pueden agregar más y tocar cada una.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f5f0e6,#111a24);--card:light-dark(#fffdf9,#1a2532);--ink:light-dark(#23262b,#e9eef4);--ink2:light-dark(#54504a,#c0cbd8);
+--line:light-dark(#b9ab91,#4d617b);--accent:light-dark(#136b63,#52cfc2);--on:light-dark(#fff,#111a24);--desk:light-dark(#e6dcc8,#0a1119);
+--ok:light-dark(#0b7a35,#4cc47a);--bad:light-dark(#a8322b,#ff8a80);--gold:#f7b538}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Lexend,system-ui,sans-serif}
+button,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;text-align:start;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p,ol{margin:0}h1{font-size:clamp(24px,4vw,34px);line-height:1.1}
+header,main,footer{max-width:900px;margin:auto;padding:20px 16px}
+main{padding-block:0;display:grid;grid-template-columns:400px minmax(0,1fr);gap:36px;align-items:start}
+.phone{background:var(--page);border-radius:34px;padding:24px 20px 20px;display:flex;flex-direction:column;min-height:900px}
+.phone h2{font-size:24px;line-height:1.2;min-height:2.4em}.lead{color:var(--ink2);font-size:15px;min-height:2.8em;margin-top:4px}
+.tops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:16px}
+.src{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:18px;padding:8px 2px}
+.src[aria-pressed=true]{background:var(--card)}
+.box{width:64px;height:64px;border-radius:21px;background:var(--card);border:3px solid var(--line);display:grid;place-items:center;flex:none}
+.box svg{width:36px;height:36px;color:var(--accent)}.box.ok{border-color:var(--ok)}.box.bad{border-color:var(--bad)}.box.us{background:#14202e;border-color:#14202e}.box.us svg{width:54px;height:54px}
+.more .box{border-style:dashed;font-weight:700;font-size:20px;color:var(--accent)}
+.src b{font-size:14px;font-weight:600;line-height:1.2;margin-top:6px;min-height:2.4em;display:grid;place-items:center}
+.src i{font-style:normal;font-size:13px;color:var(--ink2)}.src i.ok,.src i.seen{color:var(--ok);font-weight:600}.src i.bad{color:var(--bad);font-weight:600}
+.roads{display:block;width:100%;height:auto;overflow:visible}
+.mid{display:grid;grid-template-columns:1fr 64px 1fr;gap:12px;align-items:center}.mid span{font-size:15px;font-weight:600;line-height:1.25}
+.mid .box{grid-column:2}
+.info{background:var(--card);border-radius:18px;padding:14px 16px;margin-top:16px;min-height:196px;font-size:15px}.info h3{font-size:16px;font-weight:600}.info p{color:var(--ink2);margin-top:4px}.info ol{padding-left:20px;margin-top:6px}.info li+li{margin-top:4px}
+.cta{min-height:52px;text-align:center;border-radius:16px;background:var(--accent);color:var(--on);font-weight:600;margin-top:12px}
+.add{min-height:48px;text-align:center;color:var(--accent);font-weight:600;margin-top:4px}
+.opt{min-height:58px;display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--card);border-radius:16px;padding:8px 16px;margin-top:8px;font-weight:500}.opt small{font-size:13px;color:var(--ok);font-weight:600}
+aside h2{font-size:20px;margin-bottom:8px}.k{display:block;width:100%;min-height:44px;padding:8px 14px;border-radius:12px;font-weight:500}.k[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.pick{display:none}footer{color:var(--ink2);font-size:14px;padding-bottom:36px}
+@media(max-width:799px){main{grid-template-columns:minmax(0,440px);justify-content:center;gap:14px;padding-inline:10px}aside{order:-1}#list{display:none}aside h2{font-size:16px}.pick{display:block;width:100%;min-height:50px;border-radius:14px;background:var(--page);border:2px solid var(--accent);padding:0 12px}}
+</style>
+</head>
+<body>
+<header><h1>Varias fuentes en el árbol</h1></header>
+<main>
+<section class="phone" id="phone" aria-live="polite"></section>
+<aside><h2>¿Qué pasaría si...?</h2><div id="list"></div><select class="pick" id="sel" aria-label="Elige una situación"></select></aside>
+</main>
+<footer>Es una muestra con datos de ejemplo: no conecta nada. Toca cada app o reloj para ver su estado. En iPhone es igual, con Apple Health en el centro.</footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const RUN=svg('<circle cx="15" cy="4.6" r="1.9"/><path d="M13.4 8.6 10.6 13.6M13.4 8.6l3.8 2.8 1.6-1.8M13.2 9.2 9.6 10.8 7.6 9.2M10.6 13.6l3.6 2.4-1.2 4.6M10.6 13.6l-2.2 3.8-3.2 1"/>');
+const HEART=svg('<path d="M12 20S3.500 15 3.500 8.900A4.500 4.500 0 0 1 12 6.700a4.500 4.500 0 0 1 8.500 2.200C20.500 15 12 20 12 20z"/><path d="M6.500 12h3l1.500-2.800 2 5 1.400-2.200h3"/>');
+const FACE='<circle cx="66" cy="52" r="33.900" fill="#14202e"/><circle cx="66" cy="52" r="30" fill="#52cfc2"/><path d="M39.500 42.500Q66 30 92.500 42.500" stroke="#fff" stroke-width="6.600"/><circle cx="57" cy="58" r="3.150" fill="#14202e"/><circle cx="75" cy="58" r="3.150" fill="#14202e"/><path d="M58.800 67Q66 81.400 73.200 67" stroke="#14202e" stroke-width="2.700"/>';
+const at='fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const US=`<svg viewBox="8 14 108 108" ${at}><path d="M38 48C30 44 24 48 16 44" stroke="#fff" stroke-width="7"/><path d="M32 119V112C32 95 46 86 66 86s34 9 34 26v7z" fill="#f7b538"/><path d="M70 100L90 110L101 93" stroke="#14202e" stroke-width="17"/><path d="M70 100L90 110L101 93" stroke="#fff" stroke-width="9"/>${FACE}</svg>`;
+const WATCH=svg('<rect x="6.5" y="6.5" width="11" height="11" rx="3.2"/><path d="M9 6.5 9.6 2.5h4.8l.6 4M9 17.5l.6 4h4.8l.6-4M12 9.5V12l1.6 1"/>');
+const OKM=svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3.4"/>'),CLOCK=svg('<path d="M12 5v7l4.5 2.5" stroke-width="3"/>');
+
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const APPS={garmin:['Garmin',WATCH],adidas:['Adidas Running',RUN],strava:['Strava',RUN],samsung:['Galaxy Watch',WATCH],fitbit:['Fitbit',WATCH]};
+const STEPS={adidas:['En Adidas Running abre tu perfil y los ajustes.','Entra a «Cuentas de socios» y toca «Google Health Connect».','Acepta compartir tus corridas.'],
+strava:['En Strava toca «Tú» y los ajustes.','Toca «Gestionar aplicaciones y dispositivos» > «Health Connect».','Permite todo.']};
+const g=k=>[k,'ok'];
+const CASES=[
+['Solo tienes Garmin',[g('garmin')],0],
+['Agregas Adidas Running',[g('garmin'),['adidas','todo']],1],
+['Tocas «Ya lo conecté»',[g('garmin'),['adidas','look']],1],
+['Todo conectado, falta salir a correr',[g('garmin'),['adidas','wait']],1],
+['Adidas trae corridas de antes',[g('garmin'),['adidas','seen']],1],
+['Llega tu primera corrida de Adidas',[g('garmin'),g('adidas')],1],
+['Corriste con Adidas y no aparece',[g('garmin'),['adidas','bad']],1],
+['Hace 3 meses que no usas Garmin',[['garmin','old'],['adidas','wait']],1],
+['Corres con los dos a la vez',[g('garmin'),g('adidas')],0,'both'],
+['Tienes tres',[g('garmin'),g('adidas'),['strava','wait']],2],
+['Tienes cinco',[g('garmin'),g('adidas'),['strava','wait'],g('samsung'),g('fitbit')],2]];
+const KM={garmin:'8.20 km',adidas:'5.04 km',strava:'6.10 km',samsung:'3.00 km',fitbit:'4.50 km'};
+const WORD={ok:'Ya llega',todo:'Por conectar',wait:'Falta correr',bad:'Se corta',look:'Buscando',seen:'Conectada',old:'Hace 3 meses'};
+let now=1,list,sel,note,open=false,all=false;
+const start=i=>{now=i;list=CASES[i][1].map(x=>[...x]);sel=CASES[i][2];note=CASES[i][3];open=all=false;draw()};
+const good=s=>['ok','seen','old'].includes(s);
+const mark=(x,y,s)=>{
+if(s=='look')s='wait';if(good(s))s='ok';
+const c={ok:'var(--ok)',bad:'var(--bad)',wait:'var(--ink2)'}[s];
+const d={ok:'M-5 0l3.500 3.500L5-4',bad:'M0-6V1M0 5.500V6',wait:'M0-5V0L4 2.500'}[s];
+return `<g transform="translate(${x} ${y})"><circle r="13" fill="${s=='wait'?'var(--page)':c}" stroke="${s=='wait'?c:'none'}" stroke-width="2"/><path d="${d}" fill="none" stroke="${s=='wait'?c:'var(--page)'}" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></g>`};
+const pill=(path,km,late)=>still?'':`<g><rect x="-31" y="-12" width="62" height="24" rx="12" fill="var(--gold)"/><text text-anchor="middle" y="4.500" font-size="12.500" font-weight="700" fill="#111a24">${km}</text><animateMotion dur="3s" begin="${late}s" repeatCount="indefinite" path="${path}"/></g>`;
+const road=(p,s)=>{
+if(s=='look')s='wait';
+if(good(s))return `<path d="${p}" fill="none" stroke="var(--ok)" stroke-width="8"/>`;
+if(s=='bad')return `<path d="${p}" pathLength="100" fill="none" stroke="var(--bad)" stroke-width="8" stroke-dasharray="32 36 32"/>`;
+return `<path d="${p}" fill="none" stroke="${s=='wait'?'var(--ink2)':'var(--line)'}" stroke-width="${s=='wait'?5:8}" stroke-dasharray="${s=='wait'?'5 9':'8 9'}"/>`};
+function title(){
+const ok=list.filter(x=>good(x[1])),no=list.filter(x=>!good(x[1])),n=no[0]&&APPS[no[0][0]][0];
+if(note)return['Una corrida, una sola vez','Corriste con Garmin y con Adidas Running. Solo cuenta una.'];
+if(list.some(x=>x[1]=='seen'))return['¡Adidas Running ya está conectada!','Encontramos corridas que ya tenías ahí.'];
+if(!no.length)return list.length>1?[`Tus ${list.length} fuentes ya llegan`,'Corre con la que quieras. Todo suma a tu viaje.']:['Garmin ya llega','¿También corres con otra app? Agrégala.'];
+const s=no[0][1],rest=ok.length?`${ok.map(x=>APPS[x[0]][0]).slice(0,2).join(' y ')} ${ok.length>1?'siguen':'sigue'} igual.`:'';
+if(s=='todo')return[`Conecta ${n}`,`${rest} Todavía no hemos encontrado corridas de ${n}.`];
+if(s=='look')return[`Buscando corridas de ${n}`,rest];
+if(s=='wait')return['Listo. Solo falta salir a correr',`${rest} Tu próxima corrida con ${n} llega sola.`];
+return[`Tu corrida de ${n} no aparece`,rest]}
+function info(k,s){
+const n=APPS[k][0];
+if(note)return`<h3>Tu corrida de hoy</h3><p>Llegó por Garmin y por Adidas Running. Son la misma, así que nos quedamos con la de Garmin: 8.20 km.</p>`;
+if(s=='ok')return`<h3>${n} ya llega</h3><p>Última corrida: ${KM[k]}, hoy. Las siguientes llegan solas.</p>`;
+if(s=='look')return`<h3>Un momento</h3><p>Estamos revisando si ${n} ya guardó alguna corrida en Health Connect.</p>`;
+if(s=='wait')return`<h3>${n}: todavía no hay corridas</h3><p>Es normal si la acabas de conectar. Sal a correr, grábala en ${n} y aquí se pondrá en verde.</p>`;
+if(s=='seen')return`<h3>Sí nos llega ${n}</h3><p>La más reciente es de hace 4 días: ${KM[k]}. Las que corriste antes de conectarte no suman a tu viaje; las siguientes sí.</p>`;
+if(s=='old')return`<h3>${n}: última corrida hace 3 meses</h3><p>Si la vuelves a usar, tus corridas deben llegar solas.</p>`;
+if(s=='bad')return`<h3>No vemos tu corrida</h3><ol><li>Abre ${n} y mira si tu corrida está ahí.</li><li>En Health Connect, revisa que tenga todo permitido.</li><li>Cierra ${n}, ábrela y regresa.</li></ol>`;
+return`<h3>Cómo conectar ${n}</h3><ol>${(STEPS[k]||['Abre su app en tu celular.','En sus ajustes, prende Health Connect.','Permite todo.']).map(x=>`<li>${x}</li>`).join('')}</ol>`}
+function draw(){
+$('list').innerHTML=CASES.map((c,i)=>`<button class="k" data-i="${i}" aria-pressed="${i==now}">${c[0]}</button>`).join('');
+$('sel').innerHTML=CASES.map((c,i)=>`<option value="${i}" ${i==now?'selected':''}>${c[0]}</option>`).join('');
+if(open||all){
+$('phone').innerHTML=`<button class="add" style="text-align:start" data-a="back">‹ Regresar</button><h2 style="min-height:0">${all?'Tus fuentes':'¿Con qué más corres?'}</h2><p class="lead">${all?'Toca una para ver su estado.':'Agrega las que uses. Las que ya tienes siguen igual.'}</p>`+
+(all?list.map((x,i)=>`<button class="opt" data-s="${i}">${APPS[x[0]][0]}<small style="color:${x[1]=='ok'?'':'var(--ink2)'}">${WORD[x[1]]}</small></button>`):Object.keys(APPS).map(k=>{const h=list.some(x=>x[0]==k);return`<button class="opt" data-n="${k}" ${h?'disabled':''}>${APPS[k][0]}<small>${h?'Ya está':'Agregar'}</small></button>`})).join('');
+return}
+const big=list.length>3,show=big?list.slice(0,2):list,n=show.length+(big?1:0);
+if(big){const w=list.findIndex(x=>!good(x[1]));if(sel>1)show[1]=list[sel];else if(w>1)show[1-sel]=list[w]}
+const X=i=>320*(i+.5)/n,P=i=>`M${X(i)} 0C${X(i)} 58 160 34 160 92`;
+const [t,l]=title(),cur=list[sel],s=cur[1];
+const order=show.map((x,i)=>[x,i]).sort((a,b)=>good(a[0][1])-good(b[0][1]));
+const anyOk=list.some(x=>good(x[1])),down='M160 0V72';
+$('phone').innerHTML=`<h2>${t}</h2><p class="lead">${l}</p>
+<div class="tops">${show.map(x=>`<button class="src" data-s="${list.indexOf(x)}" aria-pressed="${x==cur}"><span class="box ${good(x[1])?'ok':x[1]=='bad'?'bad':''}">${APPS[x[0]][1]}</span><b>${APPS[x[0]][0]}</b><i class="${x[1]}">${WORD[x[1]]}</i></button>`).join('')}${big?`<button class="src more" data-a="all"><span class="box">+${list.length-2}</span><b>Más</b><i>Ver todas</i></button>`:''}</div>
+<svg class="roads" viewBox="0 0 320 92" aria-hidden="true">${big?road(P(2),list.some(x=>!show.includes(x)&&!good(x[1]))?'wait':'ok'):''}${order.map(([x,i])=>road(P(i),x[1])).join('')}${show.map((x,i)=>x[1]=='todo'||(x[1]=='ok'&&!still)?'':mark((X(i)+160)/2,46,x[1])).join('')}${show.map((x,i)=>x[1]=='ok'?pill(P(i),KM[x[0]],i*1.1):'').join('')}</svg>
+<div class="mid"><span class="box ${anyOk?'ok':''}">${HEART}</span><span>Health Connect</span></div>
+<svg class="roads" viewBox="0 0 320 72" aria-hidden="true">${road(down,anyOk?'ok':'todo')}${anyOk?mark(160,36,'ok'):''}</svg>
+<div class="mid"><span class="box us">${US}</span><span>Ahí la Llevas</span></div>
+<div class="info">${info(cur[0],s)}</div>
+<button class="cta" data-a="main">${{ok:'Ver mi corrida',todo:'Ya lo conecté',look:'Buscando...',wait:'Listo, ir a la app',seen:'Listo, ir a la app',old:'Listo, ir a la app',bad:'Revisar otra vez'}[s]}</button>
+<button class="add" data-a="ran" ${s=='wait'?'':'style="visibility:hidden"'}>Ya corrí y no aparece</button>
+<button class="add" data-a="add">+ Agregar otra app o reloj</button>`}
+$('list').onclick=e=>{const b=e.target.closest('[data-i]');if(b)start(+b.dataset.i)};
+$('sel').onchange=e=>start(+e.target.value);
+$('phone').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.s)sel=+d.s,all=false;
+else if(d.n)list.push([d.n,'todo']),sel=list.length-1,open=false,note=0;
+else if(d.a=='add')open=true;else if(d.a=='all')all=true;else if(d.a=='back')open=all=false;
+else if(d.a=='ran')list[sel][1]='bad';
+else if(d.a=='main'){const x=list[sel];
+if(x[1]=='todo'){x[1]='look';setTimeout(()=>{if(x[1]=='look'){x[1]='wait';draw()}},1800)}
+else if(x[1]=='bad')x[1]='ok';
+else if(x[1]!='look'){$('phone').innerHTML='<h2 style="margin:auto;text-align:center">Aquí regresas a la app, en Hoy</h2><button class="add" data-a="back">Volver a la muestra</button>';return}}
+draw()};
+start(1);
+}
+</script>
+</body>
+</html>
