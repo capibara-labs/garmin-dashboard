@@ -79,6 +79,10 @@ object Paleta {
     val acento get() = if (claro) Color(0xFF177E75) else Color(0xFF52CFC2)         // accent
     val sobreAcento get() = if (claro) Color(0xFFFFFFFF) else Color(0xFF111A24)    // on-accent
     val error get() = if (claro) Color(0xFFB42318) else Color(0xFFFF8A80)          // bad-texto
+    val bien get() = if (claro) Color(0xFF0B7A35) else Color(0xFF4CC47A)            // checked link
+    val bienSuave get() = if (claro) Color(0xFFDCEFDC) else Color(0xFF153527)       // chips of a run
+    val linea get() = if (claro) Color(0xFFB9AB91) else Color(0xFF4D617B)           // link still to do
+    val oro get() = Color(0xFFF7B538)                                              // the travelling run
     /** Outline under the trail: contrasts with the map (dark map: near-black; light map: white). */
     val bordeTrazo get() = if (claro) Color(0xFFFFFFFF) else Color(0xFF0B1219)
     /** Map style resource for the outing background. */

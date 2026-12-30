@@ -5,7 +5,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** The newest run or walk one app saved. */
-data class RunSeen(val end: Instant, val withoutDistance: Boolean)
+data class RunSeen(val end: Instant, val withoutDistance: Boolean, val meters: Double? = null, val seconds: Long = 0)
 
 /** What the test read found in the last [DAYS] days. It stays on the phone: nothing of it is uploaded. */
 data class TestRead(
@@ -50,21 +50,26 @@ data class TestRead(
             val withHeart = sessions.count { s -> read(Kind.HEART_RATE) { hc.heartSamples(s) }.isNotEmpty() }
             val lasts = sessions.groupBy { it.origin }.values.map { own -> own.maxBy { it.end } }
                 .filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
-            suspend fun lacksDistance(s: HcSession): Boolean {
-                if (Kind.DISTANCE.permission !in granted) return true
+            suspend fun meters(s: HcSession): Pair<Double?, Boolean> {
+                if (Kind.DISTANCE.permission !in granted) return null to true
                 return try {
-                    (hc.distanceM(s) ?: 0.0) <= 0
+                    val found = hc.distanceM(s)
+                    found to ((found ?: 0.0) <= 0)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     failure = e.javaClass.simpleName
-                    false   // a read that fails says nothing
+                    null to false   // a read that fails says nothing
                 }
             }
-            val without = lasts.filter { lacksDistance(it) }.map { it.origin }.toSet()
+            val without = lasts.filter { meters(it).second }.map { it.origin }.toSet()
             val runs = sessions.filter { ExerciseTypes.typeKey(it.exerciseType) in StandardConverter.NEEDS_DISTANCE }
                 .groupBy { it.origin }
-                .mapValues { (_, own) -> own.maxBy { it.end }.let { RunSeen(it.end, lacksDistance(it)) } }
+                .mapValues { (_, own) ->
+                    val last = own.maxBy { it.end }
+                    val (distance, none) = meters(last)
+                    RunSeen(last.end, none, distance, last.end.epochSecond - last.start.epochSecond - last.pausedS)
+                }
             // Asked only when the chosen app has no workout: then distance alone says it does write here, but not the run.
             val pkg = source?.pkg
             val distanceOnly = pkg != null && Kind.DISTANCE.permission in granted && Kind.SESSION.permission in granted &&

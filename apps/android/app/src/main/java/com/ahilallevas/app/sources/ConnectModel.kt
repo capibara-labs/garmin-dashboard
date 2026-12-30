@@ -22,29 +22,6 @@ enum class HcAvailability {
     }
 }
 
-/** What the «Connect your watch» screen shows. */
-enum class ConnectStep {
-    /** Health Connect does not exist on this phone: nothing to connect. */
-    UNSUPPORTED,
-    /** Health Connect is missing or old: a button to the Play Store. */
-    INSTALL,
-    /** Explanation and the «Connect» button (also when every useful permission was taken away). */
-    INTRO,
-    /** Connected, but «read data in the background» is off: the phone would only sync with the app open. */
-    NEEDS_BACKGROUND,
-    CONNECTED,
-}
-
-/** What the first-start offer shows (opened with offer=true). */
-enum class OfferScreen {
-    /** «¿Tienes un reloj inteligente?»: yes / no. */
-    QUESTION,
-    /** The connect steps (install, permission, background), driven by [ConnectStep]. */
-    STEPS,
-    /** Connected: «¡Listo!» + «Seguir». */
-    DONE,
-}
-
 /** A row of the permission checklist on the connect screen. */
 enum class PermissionGroup(val permissions: List<String>) {
     WORKOUTS(listOf(Kind.SESSION.permission, Kind.DISTANCE.permission)),
@@ -85,21 +62,11 @@ enum class KnownApp(val label: String) {
     HUAWEI("Huawei Health"),
     SUUNTO("Suunto"),
     STRAVA("Strava"),
-    ADIDAS("adidas Running"),
+    ADIDAS("Adidas Running"),
 }
 
 /** The decisions of the connect screen, free of Android so the JVM tests cover them. */
 object ConnectModel {
-    fun step(availability: HcAvailability, connected: Boolean, granted: Set<String>): ConnectStep = when (availability) {
-        HcAvailability.UNAVAILABLE -> ConnectStep.UNSUPPORTED
-        HcAvailability.UPDATE_REQUIRED -> ConnectStep.INSTALL
-        HcAvailability.AVAILABLE -> when {
-            !connected || !shouldConnect(granted) -> ConnectStep.INTRO
-            Permissions.BACKGROUND !in granted -> ConnectStep.NEEDS_BACKGROUND
-            else -> ConnectStep.CONNECTED
-        }
-    }
-
     fun topButton(connected: Boolean, granted: Set<String>): TopButton = when {
         (Permissions.ALL - granted).isNotEmpty() -> TopButton.GIVE_ALL
         !connected -> TopButton.CONNECT
@@ -122,16 +89,6 @@ object ConnectModel {
     /** The watch offer opens only on the web screen, and never while the alerts screen or the system alerts dialog is up. */
     fun canOfferWatch(web: Boolean, alertsScreen: Boolean, alertsDialogOpen: Boolean): Boolean =
         web && !alertsScreen && !alertsDialogOpen
-
-    /** First-start offer: the question first; «yes» shows the connect steps; once connected, the done screen. */
-    fun offerScreen(step: ConnectStep, wantsConnect: Boolean): OfferScreen = when {
-        step == ConnectStep.CONNECTED -> OfferScreen.DONE
-        !wantsConnect -> OfferScreen.QUESTION
-        else -> OfferScreen.STEPS
-    }
-
-    /** After the permission dialog: nothing useful granted goes back to the question. */
-    fun wantsConnectAfter(granted: Set<String>, before: Boolean): Boolean = if (shouldConnect(granted)) before else false
 
     /** «No tengo»: the offer stays marked as shown and the screen closes (returns true = finish). */
     fun noWatch(store: SyncStore): Boolean {

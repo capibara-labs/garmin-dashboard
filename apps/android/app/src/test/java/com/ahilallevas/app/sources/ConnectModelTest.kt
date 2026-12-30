@@ -11,7 +11,6 @@ import java.time.Instant
 class ConnectModelTest {
     private val all = Permissions.ALL
     private val noBackground = Permissions.ALL - Permissions.BACKGROUND
-    private val av = HcAvailability.AVAILABLE
 
     @Test fun availabilityFromSdkStatus() {
         assertEquals(HcAvailability.AVAILABLE, HcAvailability.of(HealthConnectClient.SDK_AVAILABLE))
@@ -19,23 +18,10 @@ class ConnectModelTest {
         assertEquals(HcAvailability.UNAVAILABLE, HcAvailability.of(HealthConnectClient.SDK_UNAVAILABLE))
     }
 
-    @Test fun stepFollowsAvailabilityThenConnectionThenBackground() {
-        assertEquals(ConnectStep.UNSUPPORTED, ConnectModel.step(HcAvailability.UNAVAILABLE, true, all))
-        assertEquals(ConnectStep.INSTALL, ConnectModel.step(HcAvailability.UPDATE_REQUIRED, false, emptySet()))
-        assertEquals(ConnectStep.INTRO, ConnectModel.step(av, false, all))
-        assertEquals(ConnectStep.NEEDS_BACKGROUND, ConnectModel.step(av, true, noBackground))
-        assertEquals(ConnectStep.CONNECTED, ConnectModel.step(av, true, all))
-    }
-
-    @Test fun connectedWithoutTheExercisePermissionGoesBackToTheIntro() {
-        assertEquals(ConnectStep.INTRO, ConnectModel.step(av, true, setOf(Permissions.BACKGROUND)))
-    }
-
     @Test fun connectsWithExerciseSleepOrHrv() {
         assertTrue(ConnectModel.shouldConnect(noBackground))
         assertTrue(ConnectModel.shouldConnect(setOf(Kind.SLEEP.permission)))
         assertTrue(ConnectModel.shouldConnect(setOf(Kind.HRV.permission)))
-        assertEquals(ConnectStep.CONNECTED, ConnectModel.step(av, true, setOf(Kind.SLEEP.permission, Permissions.BACKGROUND)))
         assertFalse(ConnectModel.shouldConnect(setOf(Kind.HEART_RATE.permission, Permissions.BACKGROUND)))
         assertFalse(ConnectModel.shouldConnect(emptySet()))
     }
@@ -96,7 +82,7 @@ class ConnectModelTest {
         assertEquals("Suunto", ConnectModel.appLabel("com.stt.android.suunto"))
         assertEquals("Mi Fitness", ConnectModel.appLabel("com.mi.health"))
         assertEquals("Strava", ConnectModel.appLabel("com.strava"))
-        assertEquals("adidas Running", ConnectModel.appLabel("com.runtastic.android"))
+        assertEquals("Adidas Running", ConnectModel.appLabel("com.runtastic.android"))
         assertEquals("com.stravaclone", ConnectModel.appLabel("com.stravaclone"))
         assertEquals("com.example.app", ConnectModel.appLabel("com.example.app"))
     }
@@ -108,18 +94,6 @@ class ConnectModelTest {
         // Answered (allow/deny) or «Ahora no»: now the offer.
         assertTrue(ConnectModel.canOfferWatch(web = true, alertsScreen = false, alertsDialogOpen = false))
         assertFalse(ConnectModel.canOfferWatch(web = false, alertsScreen = false, alertsDialogOpen = false))
-    }
-
-    @Test fun offerFlowQuestionThenConnectThenDone() {
-        assertEquals(OfferScreen.QUESTION, ConnectModel.offerScreen(ConnectStep.INTRO, wantsConnect = false))
-        assertEquals(OfferScreen.STEPS, ConnectModel.offerScreen(ConnectStep.INTRO, wantsConnect = true))
-        assertEquals(OfferScreen.STEPS, ConnectModel.offerScreen(ConnectStep.NEEDS_BACKGROUND, wantsConnect = true))
-        assertEquals(OfferScreen.DONE, ConnectModel.offerScreen(ConnectStep.CONNECTED, wantsConnect = true))
-    }
-
-    @Test fun deniedPermissionGoesBackToTheQuestion() {
-        assertFalse(ConnectModel.wantsConnectAfter(granted = emptySet(), before = true))
-        assertTrue(ConnectModel.wantsConnectAfter(granted = Permissions.ALL, before = true))
     }
 
     @Test fun noWatchMarksOfferedAndFinishes() {
@@ -141,11 +115,5 @@ class ConnectModelTest {
         assertFalse(store.wasConnected)
         ConnectionLifecycle.signOut(store)   // never connected: the plain question
         assertFalse(store.wasConnected)
-    }
-
-    @Test fun connectingAgainShowsTheStepsWhenTheWatchIsUnknown() {
-        assertEquals(SetupStage.BRANDS, WatchSetup.offerStage(true, null))
-        assertEquals(SetupStage.PERMISSIONS, WatchSetup.offerStage(true, WatchBrand.GARMIN))
-        assertEquals(SetupStage.BRANDS, WatchSetup.offerStage(false, WatchBrand.GARMIN))
     }
 }

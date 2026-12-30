@@ -52,14 +52,33 @@ object Sources {
 
     /**
      * Asks the server for this account's connection key, then starts reading. Blocking (network): call from IO.
-     * Returns false (and connects nothing) when the key could not be obtained, e.g. offline or signed out.
+     * Anything but OK = no key, and nothing is connected (offline, the server, or a session that ended).
      */
-    fun connectWithKey(context: Context): Boolean {
+    fun connectAnswer(context: Context): ServerAnswer {
         val c = context.applicationContext
-        val key = (api(c)?.crearConexion() as? Resultado.Ok)?.valor ?: return false
-        connect(c, key)
-        return true
+        return withKey(c) { connect(c, it) }
     }
+
+    /** A new key for a phone that is already connected: what was read and sent stays as it is. Blocking: call from IO. */
+    fun renewKey(context: Context): ServerAnswer {
+        val c = context.applicationContext
+        return withKey(c) {
+            val store = PrefsSyncStore(c)
+            store.connectionKey = it
+            store.lastError = null
+        }
+    }
+
+    private fun withKey(c: Context, use: (String) -> Unit): ServerAnswer =
+        when (val answer = api(c)?.crearConexion()) {
+            is Resultado.Ok -> {
+                use(answer.valor)
+                ServerAnswer.OK
+            }
+            Resultado.Red, Resultado.Tiempo -> ServerAnswer.OFFLINE
+            Resultado.Limite, Resultado.Servidor -> ServerAnswer.DOWN
+            Resultado.Invalido, null -> ServerAnswer.REJECTED
+        }
 
     /** Starts reading from this moment on: a fresh token is taken by the first run. */
     fun connect(context: Context, key: String?) {
@@ -97,6 +116,10 @@ object Sources {
         if (!store.connected || key == null) return false
         return api(c)?.relojVisto(key) is Resultado.Ok
     }
+
+    /** [checkServer] when there is a key to ask with; an older connection still gets one on its next sync. */
+    fun serverState(context: Context): ServerAnswer? =
+        if (PrefsSyncStore(context.applicationContext).connectionKey == null) null else checkServer(context)
 
     fun currentKey(context: Context): String? = PrefsSyncStore(context.applicationContext).connectionKey
 

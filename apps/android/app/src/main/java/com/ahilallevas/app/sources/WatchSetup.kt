@@ -1,28 +1,5 @@
 package com.ahilallevas.app.sources
 
-/** The watches the «Connect your watch» screen explains on Android; [pkg] = the watch's own app (null = none to open). */
-enum class WatchBrand(val pkg: String?, val app: KnownApp?) {
-    GARMIN("com.garmin.android.apps.connectmobile", KnownApp.GARMIN),
-    SAMSUNG("com.sec.android.app.shealth", KnownApp.SAMSUNG),
-    PIXEL("com.fitbit.FitbitMobile", KnownApp.GOOGLE_HEALTH),
-    HUAWEI("com.huawei.health", KnownApp.HUAWEI),
-    XIAOMI("com.xiaomi.wearable", KnownApp.XIAOMI),
-    AMAZFIT("com.huami.watch.hmwatchmanager", KnownApp.ZEPP),
-    POLAR("fi.polar.polarflow", KnownApp.POLAR),
-    COROS("com.yf.smart.coros.dist", KnownApp.COROS),
-    SUUNTO("com.stt.android.suunto", KnownApp.SUUNTO),
-    APPLE(null, null),
-    OTHER(null, null);
-
-    /** An Apple Watch only pairs with an iPhone. */
-    val canConnect: Boolean get() = this != APPLE
-}
-
-/** Before the permissions: which watch, and what to turn on in its own app. */
-enum class SetupStage { BRANDS, GUIDE, PERMISSIONS }
-
-data class SetupPosition(val step: Int, val total: Int)
-
 /** Where the path watch → Health Connect → this app stands, from what was uploaded and what the test read sees in Health Connect. */
 sealed class WatchVerdict {
     /** The test read has not answered yet. */
@@ -38,13 +15,6 @@ sealed class WatchVerdict {
 }
 
 object WatchSetup {
-    /** Every Android watch has its own app that must write to Health Connect first. */
-    fun afterPicking(brand: WatchBrand): SetupStage = SetupStage.GUIDE
-
-    /** «Step n of m»: own app, permissions, test. */
-    val permissionsPosition = SetupPosition(2, 3)
-    val testPosition = SetupPosition(3, 3)
-
     /** Only a workout of the chosen app proves the path: what another app sends says nothing about this one. */
     fun proven(source: RunSource?, origins: List<String>): List<String> = origins.filter { source?.counts(it) ?: true }
 
@@ -56,10 +26,6 @@ object WatchSetup {
         val own = proven(source, read.apps)
         return if (own.isEmpty()) WatchVerdict.OtherApps(read.apps) else WatchVerdict.Seen(own)
     }
-
-    /** Connecting again skips the watch's own steps only when we know which watch it is. */
-    fun offerStage(reconnect: Boolean, brand: WatchBrand?): SetupStage =
-        if (reconnect && brand != null) SetupStage.PERMISSIONS else SetupStage.BRANDS
 
     /** The connection is done: nothing left for the person to do. */
     fun done(verdict: WatchVerdict): Boolean = verdict is WatchVerdict.Arrived || verdict is WatchVerdict.Seen
