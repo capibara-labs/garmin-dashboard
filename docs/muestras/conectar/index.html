@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Conectar en dos pasos</title>
+<meta name="claude:search" content="Muestra interactiva de cómo se conecta una app de correr o un reloj con Ahí la Llevas. Primero se elige con qué corres y luego un dibujo animado muestra los dos pasos: de tu app a la salud del teléfono y de ahí a Ahí la Llevas. Prototipo de pantallas de celular, claro y oscuro.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f5f0e6,#111a24);--card:light-dark(#fffdf9,#1a2532);--ink:light-dark(#23262b,#e9eef4);--ink2:light-dark(#54504a,#c0cbd8);
+--line:light-dark(#d8cebb,#34445a);--accent:light-dark(#136b63,#52cfc2);--on:light-dark(#fff,#111a24);--soft:light-dark(#dcebe4,#17383d);
+--desk:light-dark(#e6dcc8,#0a1119);--gold:#f7b538;--bad:light-dark(#a8322b,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.45 Lexend,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-align:start}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;font-weight:700}
+h2{font-size:27px;line-height:1.15;font-weight:700}
+h3{font-size:14px;font-weight:500;color:var(--ink2);margin:18px 0 8px}
+header{max-width:900px;margin:auto;padding:24px 16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.seg{display:flex;background:var(--page);border-radius:999px;padding:4px}
+.seg button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:500}
+.seg [aria-pressed=true]{background:var(--accent);color:var(--on)}
+main{max-width:900px;margin:auto;padding:0 16px 32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.phone{background:var(--page);border-radius:36px;padding:26px 20px 20px;display:flex;flex-direction:column;min-height:760px;box-shadow:0 14px 34px #0003}
+.sub{color:var(--ink2);margin-top:8px}
+.opt{width:100%;min-height:60px;display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:16px;background:var(--card);margin-bottom:8px;font-weight:500;border:2px solid transparent}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt svg{width:30px;height:30px;flex:none;color:var(--accent)}
+.more{min-height:48px;width:100%;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;align-items:center;padding:0 14px}
+.more svg{width:22px;transition:transform .2s}.more[aria-expanded=true] svg{transform:rotate(90deg)}
+.alone{margin-top:auto;min-height:48px;width:100%;text-align:center;color:var(--ink2);text-decoration:underline;text-underline-offset:4px}
+.back{min-height:44px;color:var(--accent);font-weight:600;align-self:start;display:none;margin:-8px 0 4px}
+.map{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:16px;margin:22px 0 14px}
+.node{width:84px;height:84px;border-radius:26px;background:var(--card);display:grid;place-items:center;position:relative;z-index:1;border:3px solid var(--line);transition:border-color .3s}
+.node svg{width:50px;height:50px;color:var(--accent)}
+.node.us{background:#14202e;border-color:#14202e;overflow:visible}.node.us svg{width:74px;height:74px}
+.node.on{border-color:var(--accent)}
+.name{align-self:center}.name b{display:block;font-size:18px;font-weight:600;line-height:1.2}.name span{color:var(--ink2);font-size:14px;line-height:1.35;display:block;margin-top:3px}
+.road{justify-self:center;width:8px;min-height:104px;background:repeating-linear-gradient(var(--line) 0 9px,transparent 9px 17px);position:relative}
+.road.done{background:var(--accent)}
+.road.cut{background:linear-gradient(var(--line) 0 34%,transparent 34% 66%,var(--line) 66%)}
+.road.cut::after{content:"";position:absolute;inset:50% auto auto 50%;width:30px;height:30px;transform:translate(-50%,-50%);background:linear-gradient(45deg,transparent 43%,var(--bad) 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,var(--bad) 43% 57%,transparent 57%)}
+.step{align-self:center;background:var(--card);border-radius:16px;padding:10px 14px;font-size:15px;line-height:1.35}
+.step b{color:var(--accent);display:flex;align-items:center;gap:6px;font-weight:600}.step b svg{width:19px;height:19px}
+.step.cut b{color:var(--bad)}
+.run{position:absolute;z-index:2;left:42px;top:0;background:var(--gold);color:#111a24;font-weight:700;font-size:14px;line-height:1;padding:9px 11px;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;box-shadow:0 3px 8px #0004}
+.note{color:var(--ink2);font-size:15px;min-height:44px}
+.cta{margin-top:auto;min-height:54px;border-radius:16px;background:var(--accent);color:var(--on);font-weight:600;text-align:center;width:100%;padding:0 12px}
+.again{min-height:44px;text-align:center;color:var(--accent);font-weight:500;width:100%;margin-top:6px}
+footer{max-width:900px;margin:auto;padding:0 16px 36px;color:var(--ink2);font-size:14px}
+@media(max-width:719px){main{grid-template-columns:minmax(0,1fr);padding:0}.phone{border-radius:28px 28px 0 0;box-shadow:none;min-height:calc(100svh - 150px)}
+main:not(.drawing) #draw,main.drawing #ask{display:none}.back{display:block}footer{background:var(--page);padding-top:14px;max-width:none}}
+</style>
+</head>
+<body>
+<header><h1>Conectar en dos pasos</h1>
+<div class="seg" id="os" aria-label="Teléfono"><button id="os-a" data-os="a" aria-pressed="true">Android</button><button id="os-i" data-os="i" aria-pressed="false">iPhone</button></div></header>
+<main id="main">
+<section class="phone" id="ask">
+<h2>¿Con qué corres?</h2><p class="sub">Así te decimos cómo traer tus corridas.</p>
+<h3>Una app en mi celular</h3><div id="apps"></div>
+<h3>Un reloj</h3><div id="watches"></div>
+<button class="more" id="more" aria-expanded="false" aria-controls="others">Otros relojes <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+<div id="others" hidden></div>
+<button class="alone" id="alone">Solo corro con Ahí la Llevas</button>
+</section>
+<section class="phone" id="draw" aria-live="polite">
+<button class="back" id="back">Atrás</button>
+<h2 id="title"></h2><p class="sub" id="lead"></p>
+<div class="map" id="map"></div>
+<p class="note" id="note"></p>
+<button class="cta" id="cta"></button><button class="again" id="again">Ver otra vez</button>
+</section>
+</main>
+<footer>Es una muestra: no conecta nada. El botón solo avanza el dibujo; en la app, ahí irían las instrucciones de cada paso.</footer>
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion: reduce)');
+const svg=(d,w=1.75)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const RUN=svg('<circle cx="15" cy="4.6" r="1.9"/><path d="M13.4 8.6 10.6 13.6M13.4 8.6l3.8 2.8 1.6-1.8M13.2 9.2 9.6 10.8 7.6 9.2M10.6 13.6l3.6 2.4-1.2 4.6M10.6 13.6l-2.2 3.8-3.2 1"/>');
+const WATCH=svg('<rect x="6.5" y="6.5" width="11" height="11" rx="3.2"/><path d="M9 6.5 9.6 2.5h4.8l.6 4M9 17.500l.6 4h4.800l.6-4M12 9.500V12l1.600 1"/>');
+const HEART=svg('<path d="M12 20S3.500 15 3.500 8.900A4.500 4.500 0 0 1 12 6.700a4.500 4.500 0 0 1 8.500 2.200C20.500 15 12 20 12 20z"/><path d="M6.500 12h3l1.500-2.800 2 5 1.400-2.200h3"/>',1.6);
+const CHECK=svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>',2.6);
+const US='<svg viewBox="8 14 108 108" role="img" aria-label="Corredor de Ahí la Llevas" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M38 48C30 44 24 48 16 44" stroke="#fff" stroke-width="7"/><path d="M32 119V112C32 95 46 86 66 86s34 9 34 26v7z" fill="#f7b538"/><path d="M70 100L90 110L101 93" stroke="#14202e" stroke-width="17"/><path d="M70 100L90 110L101 93" stroke="#fff" stroke-width="9"/><circle cx="66" cy="52" r="33.900" fill="#14202e"/><circle cx="66" cy="52" r="30" fill="#52cfc2"/><path d="M39.500 42.500Q66 30 92.500 42.500" stroke="#fff" stroke-width="6.600"/><circle cx="57" cy="58" r="3.150" fill="#14202e"/><circle cx="75" cy="58" r="3.150" fill="#14202e"/><path d="M58.800 67Q66 81.400 73.200 67" stroke="#14202e" stroke-width="2.700"/></svg>';
+// n: name, app: who saves the run, w: it is a watch, only: phone it works with, no: why it cannot connect
+const ALL={
+ adidas:{n:'Adidas Running'},strava:{n:'Strava'},
+ garmin:{n:'Garmin',app:'Garmin Connect',w:1},
+ apple:{n:'Apple Watch',app:'Apple Watch',w:1,only:'i',auto:1},
+ samsung:{n:'Samsung Galaxy Watch',app:'Samsung Health',w:1,only:'a'},
+ pixel:{n:'Pixel Watch',app:'Google Health',w:1,only:'a'},
+ polar:{n:'Polar',app:'Polar Flow',w:1},coros:{n:'COROS',app:'COROS',w:1},amazfit:{n:'Amazfit',app:'Zepp',w:1},
+ suunto:{n:'Suunto',app:'Suunto',w:1},xiaomi:{n:'Xiaomi o Redmi',app:'Mi Fitness',w:1},huawei:{n:'Huawei',app:'Huawei Health',w:1,no:'a'},
+ other:{n:'Otro reloj',app:'La app de tu reloj',w:1}};
+const APPS=['adidas','strava'],TOP={a:['garmin','samsung'],i:['apple','garmin']};
+const REST={a:['pixel','polar','coros','amazfit','suunto','xiaomi','huawei','apple','other'],i:['polar','coros','amazfit','suunto','xiaomi','huawei','samsung','pixel','other']};
+let os='a',pick='adidas',done=0,anims=[],timer=0;
+const blocked=d=>(d.only&&d.only!==os)||d.no===os;
+const row=k=>`<button class="opt" id="opt-${k}" data-k="${k}" aria-pressed="${k===pick}">${ALL[k].w?WATCH:RUN}<span>${ALL[k].n}</span></button>`;
+function ask(){
+ $('apps').innerHTML=APPS.map(row).join('');$('watches').innerHTML=TOP[os].map(row).join('');$('others').innerHTML=REST[os].map(row).join('');
+ for(const b of $('os').children)b.setAttribute('aria-pressed',b.dataset.os===os);
+}
+function draw(){
+ const hub=os==='a'?'Health Connect':'Apple Health',me='Ahí la Llevas',alone=pick==='alone',d=ALL[pick]||{},app=d.app||d.n,cut=!alone&&blocked(d);
+ const s1=d.auto||done>0,s2=done>1;
+ let html,title,lead,note,cta;
+ const node=(c,icon,b,t)=>`<div class="node ${c}">${icon}</div><div class="name"><b>${b}</b><span>${t}</span></div>`;
+ const road=(c,h,t)=>`<div class="road ${c}"></div><div class="step ${c==='cut'?'cut':''}"><b>${c==='done'?CHECK:''}${h}</b>${t}</div>`;
+ const run='<div class="run" id="run" aria-hidden="true">5.04 km</div>';
+ if(alone){
+  title='No necesitas conectar nada';lead='Toca el botón de correr y nosotros medimos tu corrida.';
+  html=node('us',US,me,'Mide y guarda tu corrida.');note='Si después usas otra app o un reloj, lo conectas desde Ajustes.';cta='Listo';
+ }else if(cut){
+  title=`${d.n} no se puede conectar aquí`;
+  const why=d.no?`${app} no guarda tus corridas en ${hub}.`:d.only==='i'?'El Apple Watch solo funciona con un iPhone.':`El ${d.n} no funciona con iPhone.`;
+  lead='No hiciste nada mal: a este camino le falta una parte.';
+  html=node('',WATCH,app,'Aquí se guarda tu corrida.')+road('cut','Aquí se corta',why)+node('',HEART,hub,'La salud de tu celular.')+road('','','Tu corrida no puede llegar hasta acá.')+node('us',US,me,'');
+  note='Puedes correr con el botón de nuestra app, solo con tu celular.';cta='Correr con Ahí la Llevas';
+ }else{
+  title=s2?'¡Listo! Ya quedó conectado':`Así llegan tus corridas`;
+  lead=s2?'Tu próxima corrida llega sola.':d.auto?'Una parte ya viene lista. Solo falta un permiso.':'Son dos permisos y los das una sola vez.';
+  html=node(s1?'on':'',d.w?WATCH:RUN,app,d.w&&!d.auto?'La app de tu reloj. Aquí se guarda tu corrida.':'Aquí grabas tu corrida, como siempre.')
+   +road(s1?'done':'',d.auto?'Ya está listo':s1?'Paso 1 listo':'Paso 1',`${app} guarda tu corrida en ${hub}.`)
+   +node(s1?'on':'',HEART,hub,'La salud de tu celular. Junta lo de todas tus apps.')
+   +road(s2?'done':'',d.auto?(s2?'Permiso listo':'Tu único paso'):s2?'Paso 2 listo':'Paso 2',`${me} la lee de ahí.`)
+   +node('us',US,me,'Aquí suma a tu viaje.')+run;
+  note=s2?`Sigue corriendo con ${d.w?'tu reloj':app}. No tienes que abrir nada más.`:'';
+  cta=s2?'Terminar':d.auto?'Dar permiso':s1?'Seguir con el paso 2':'Empezar con el paso 1';
+ }
+ $('title').textContent=title;$('lead').textContent=lead;$('map').innerHTML=html;$('note').textContent=note;$('cta').textContent=cta;
+ $('again').style.visibility=$('run')&&!still.matches?'visible':'hidden';play();
+}
+function play(){
+ clearTimeout(timer);anims.forEach(a=>a.cancel());anims=[];
+ const r=$('run'),n=[...document.querySelectorAll('#map .node')];if(!r||n.length<3||!r.offsetParent)return;
+ const y=n.map(e=>e.offsetTop+e.offsetHeight/2),at=v=>`translate(-50%,calc(${v}px - 50%))`;
+ if(still.matches){r.style.transform=at((y[0]+y[1])/2);r.style.opacity=1;return}
+ const ms=5200,k=(v,o,t)=>({transform:at(v)+(o?'':' scale(.5)'),opacity:o,offset:t,easing:'ease-in-out'});
+ anims.push(r.animate([k(y[0],0,0),k(y[0],1,.08),k(y[0],1,.16),k(y[1],1,.42),k(y[1],1,.56),k(y[2],1,.84),k(y[2],0,.92),k(y[2],0,1)],{duration:ms,iterations:3}));
+ const bump=(e,t)=>anims.push(e.animate([{transform:'scale(1)'},{transform:'scale(1)',offset:t},{transform:'scale(1.13)',offset:t+.04},{transform:'scale(1)',offset:t+.09},{transform:'scale(1)'}],{duration:ms,iterations:3}));
+ bump(n[1],.42);bump(n[2],.85);
+}
+function choose(k){pick=k;done=0;ask();draw();$('main').classList.add('drawing');play();if(innerWidth<720)scrollTo(0,0)}
+$('ask').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){choose(b.dataset.k);$('opt-'+b.dataset.k)?.focus({preventScroll:true})}});
+$('alone').addEventListener('click',()=>choose('alone'));
+$('more').addEventListener('click',()=>{const o=$('others').hidden;$('others').hidden=!o;$('more').setAttribute('aria-expanded',o)});
+$('os').addEventListener('click',e=>{const b=e.target.closest('button');if(b){os=b.dataset.os;done=0;ask();draw()}});
+$('back').addEventListener('click',()=>{$('main').classList.remove('drawing');ask()});
+$('again').addEventListener('click',play);
+$('cta').addEventListener('click',()=>{const d=ALL[pick]||{};if(pick==='alone'||blocked(d)||done>1){done=0;$('main').classList.remove('drawing');draw();return}done=d.auto?2:done+1;draw()});
+still.addEventListener('change',draw);
+let w=innerWidth;const ro=new ResizeObserver(()=>{if(innerWidth!==w){w=innerWidth;clearTimeout(timer);timer=setTimeout(play,150)}});ro.observe(document.body);
+ask();draw();document.fonts?.ready.then(play);
+}
+</script>
+</body>
+</html>

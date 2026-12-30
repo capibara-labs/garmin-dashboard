@@ -8,7 +8,7 @@ No se puede iterar saliendo a correr con cada marca: **cada salida debe traer lo
 - Las corridas de una app de correr cuentan completas (medio maratón, maratón). El tope de 10 km queda para lo escrito a mano.
 - Avisos del ahorro de batería y ayuda en la pantalla de correr; pasos por marca solo donde de verdad cambian.
 - Diagnóstico remoto en cada salida grabada con la app.
-- Conectar empieza con un dibujo de los dos pasos: tu app -> Salud del teléfono -> Ahí la Llevas.
+- Conectar empieza preguntando con qué corres; después, un dibujo de los dos pasos con esa app o reloj.
 
 ## F1. Regla de los 10 km (solo web)
 - Las apps ya mandan `app` (paquete de origen) en cada actividad; hoy se valida y se tira. Migración: `actividades_manuales.app` (String 100, nulo).
@@ -40,8 +40,9 @@ El servidor da un veredicto por hueco: `imprecise` (llegaron y se tiraron), `no_
 - iPhone: F2 y el aviso de hueco; sin guías por marca.
 
 ## F4. Conectar en dos pasos (Android e iOS)
-1. Dibujo a pantalla completa: `Tu app o reloj -> Health Connect (Apple Health en iPhone) -> Ahí la Llevas`, con «Paso 1» y «Paso 2» en las flechas y un botón «Empezar».
-2. Elegir: «Un reloj» o «Mi celular» (Adidas Running, Strava).
+Muestra: `docs/muestras/conectar/index.html` (por aprobar).
+1. «¿Con qué corres?»: primero lo más usado (Adidas Running, Strava; Garmin y Samsung en Android, Apple Watch y Garmin en iPhone), «Otros relojes» plegado y «Solo corro con Ahí la Llevas».
+2. Dibujo con el nombre de lo elegido: `tu app -> Health Connect (Apple Health en iPhone) -> Ahí la Llevas`; la corrida viaja por el camino. Apple Watch: el paso 1 ya viene hecho. Lo que no se puede conectar muestra dónde se corta y ofrece correr con nuestra app.
 3. Paso 1 con las instrucciones de esa app; paso 2 con nuestros permisos.
 4. El mismo dibujo, chico, queda arriba en cada paso: palomita en lo ya conectado y la flecha que falta resaltada. La prueba de conexión también lo usa.
 - En Android el nombre correcto es **Health Connect**; «Google Health» es otra app y confundiría.
