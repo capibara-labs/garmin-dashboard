@@ -4,7 +4,7 @@ value to a safe range, so a wrong number here cannot break them."""
 import copy
 
 # Raise RESCAN_ID to make every installed app re-read RESCAN_DAYS days once (docs/historial/PLAN_PAUSAS.md).
-RESCAN_ID = 1
+RESCAN_ID = 2   # 2: rows already stored get their `app` (docs/PLAN_CONECTAR.md section 7)
 RESCAN_DAYS = 30
 # Raise DIAGNOSTIC_ID to make every connected app send one diagnostic-only upload.
 DIAGNOSTIC_ID = 0

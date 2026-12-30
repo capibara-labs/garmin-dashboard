@@ -2,7 +2,7 @@
 Two activities are the same one when they overlap more than half of the shorter. Garmin always wins; among phone rows the one with
 heart rate wins, then hc/apple beat the ▶ button, then the earliest id. Rows of the same origin count too (two apps writing the same
 run to Apple Health / Health Connect, e.g. the Workout app and adidas Running); hand-typed rows are never touched. Losers get `oculta`; nothing is ever deleted.
-What cannot be believed (`not_credible`: impossible pace, over 10 km typed by hand or on foot with no heart rate) is hidden the same way: accepted,
+What cannot be believed (`not_credible`: impossible pace, over 10 km typed by hand, or on foot with no heart rate and not from a running app) is hidden the same way: accepted,
 never counted."""
 from datetime import datetime, timedelta
 
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from dashboard.metricas import salida as mt_salida
 
 from .. import hora, manual
+from . import apps
 from ..modelos import ActividadManual, DatoGarmin, RutaSalida, ahora
 
 OVERLAP = 0.5   # more than half of the shorter activity inside the other = the same activity
@@ -30,16 +31,17 @@ def impossible_pace(row: ActividadManual) -> bool:
 
 
 def no_pulse(row: ActividadManual) -> bool:
-    """True for the one reason that is the person's to fix: a phone run/walk/hike over the manual limit that came with no heart rate."""
-    if row.origen not in ("hc", "apple") or not row.distancia_m or (row.extras or {}).get(TYPED):
+    """True for the one reason that is the person's to fix: a phone run/walk/hike over the manual limit that came with no heart rate.
+    Runs written by a running app (web/sources/apps.py) are recorded with the phone alone and are not held to it."""
+    if row.origen not in ("hc", "apple") or not row.distancia_m or (row.extras or {}).get(TYPED) or apps.is_running_app(row.app):
         return False
     return row.tipo in ON_FOOT and row.fc_prom is None and row.distancia_m > manual.MAX_KM_A_MANO * 1000
 
 
 def not_credible(row: ActividadManual) -> bool:
     """True when a phone-source activity must not count: a made-up upload could finish a whole group route with one run (security sweep, 2026-12-27).
-    The pace rule, and the limit of the manual form for what no watch vouches for: Apple Health says a person typed it, or a run/walk with no heart rate
-    (every watch brings it; a phone alone does not, so up to the limit it counts). When the heart rate arrives later, the row is shown again.
+    The pace rule, and the limit of the manual form for what nothing vouches for: Apple Health says a person typed it, or a run/walk with no heart rate
+    and not written by a running app (every watch brings it; a phone alone does not, so up to the limit it counts). When the heart rate arrives later, the row is shown again.
     The app's own GPS outings (`app`) carry their route, so only the pace rule applies to them."""
     if impossible_pace(row):
         return True

@@ -11,7 +11,7 @@ def test_config_shape_and_values():
     c = config.fuentes()
     assert set(c) == KEYS
     assert c["activa"] is True
-    assert c["releer"] == {"id": config.RESCAN_ID, "dias": config.RESCAN_DAYS} == {"id": 1, "dias": 30}
+    assert c["releer"] == {"id": config.RESCAN_ID, "dias": config.RESCAN_DAYS} == {"id": 2, "dias": 30}
     assert c["diagnostico"] == {"id": 0}
     assert c["extras"] == ["HKWasUserEntered"]
     c["extras"].append("x")   # a caller changing its copy never changes the next answer

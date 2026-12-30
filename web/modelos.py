@@ -421,6 +421,7 @@ class ActividadManual(Base):
     tipo_origen: Mapped[int | None] = mapped_column()   # phone sources: raw exercise type code of the platform (not used yet)
     pausas: Mapped[list | None] = mapped_column(sa.JSON)   # phone sources: [[kind, from_s, to_s]] (not used yet)
     extras: Mapped[dict | None] = mapped_column(sa.JSON)   # phone sources: workout metadata the server asked for (not used yet)
+    app: Mapped[str | None] = mapped_column(sa.String(100))   # phone sources: package / bundle id that wrote the workout (web/sources/apps.py)
     oculta: Mapped[bool] = mapped_column(default=False, server_default=sa.false())   # duplicada con Garmin: no cuenta ni se muestra
     creada: Mapped[datetime] = mapped_column(default=ahora)
     actualizada: Mapped[datetime] = mapped_column(default=ahora)

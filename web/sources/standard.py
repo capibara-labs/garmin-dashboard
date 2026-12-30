@@ -226,7 +226,7 @@ def activity(d, now_utc: datetime) -> dict:
     extras = _or_none(_extras, d.get("extras"))
     counted = pauses.counted_seconds(span, duration, paused["pausa_manual_s"], paused["pausa_auto_s"], paused["pausa_s"])
     return {"id": sid.strip(), "inicio": start_utc, "fin": end.astimezone(timezone.utc).replace(tzinfo=None), "fecha": local_date,
-            "tipo": kind, "distancia_m": None if distance is None else round(distance), "duracion_s": counted, "app": app,
+            "tipo": kind, "distancia_m": None if distance is None else round(distance), "duracion_s": counted, "app": app or None,
             "fc_prom": _bpm(d.get("fc_prom"), "fc"), "fc_max": _bpm(d.get("fc_max"), "fc"), "fc": samples, "zona": zone_name, **paused,
             "tipo_origen": raw_type, "pausas": pause_list, "extras": extras}
 

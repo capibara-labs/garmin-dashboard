@@ -66,7 +66,7 @@ def test_answer_asks_apps_to_reread(web_ctx):
     from web.sources import routes
     uid, cl = listo(web_ctx)
     expected = {"id": routes.RESCAN_ID, "dias": routes.RESCAN_DAYS}
-    assert (routes.RESCAN_ID, routes.RESCAN_DAYS) == (1, 30)
+    assert (routes.RESCAN_ID, routes.RESCAN_DAYS) == (2, 30)
     assert send(cl, body(act())).json()["releer"] == expected
     assert send(cl, {"fuente": "hc", "diagnostico": {"android": 34}}).json()["releer"] == expected
     assert send(cl, {"fuente": "hc"}).json()["releer"] == expected

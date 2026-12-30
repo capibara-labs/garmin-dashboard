@@ -9,7 +9,7 @@ from ..modelos import ActividadManual, ActivityHeartRate, Noche, RestingHeartRat
 
 KEEP_DIAGNOSTICS = 20
 PAUSE_FIELDS = ("pausa_manual_s", "pausa_auto_s", "pausa_s")
-RAW_FIELDS = ("tipo_origen", "pausas", "extras")
+RAW_FIELDS = ("tipo_origen", "pausas", "extras", "app")
 FIELDS = ("fecha", "tipo", "distancia_m", "duracion_s", "fc_prom", "fc_max", "inicio", "fin", "zona", *PAUSE_FIELDS, *RAW_FIELDS)
 
 
