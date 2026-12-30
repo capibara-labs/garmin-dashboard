@@ -47,11 +47,11 @@ Fuente única: `apps/shared/connection_cases.json` (50 situaciones, 26 casos; la
 - Se vuelve a evaluar al abrir, al regresar de otra app, cada 5 s (solo lo guardado) y al tocar el botón. es/en en los recursos nativos.
 
 ## 5. Pasos de cada app
-- **Strava, Android:** Strava > Tú > engrane > Aplicaciones, servicios y dispositivos > Health Connect > Conectar > Permitir todo. Oficial (ayuda de Strava). Manda tiempo, distancia y
-  calorías de actividades con GPS; las que Strava recibió de otra app o reloj no.
-- **Strava, iPhone:** Strava > Tú > engrane > Administrar apps y dispositivos > Salud > Enviar a Salud. Oficial; no manda lo que vino de Garmin y otros.
-- **Adidas, iPhone:** Perfil > engrane > Cuentas de socios > Apple Health > activar. Oficial.
-- **Adidas, Android:** Perfil > engrane > Cuentas de socios > Health Connect > compartir. SOLO por guías de terceros: se confirma con la primera corrida real y por eso existe `distance_only`.
+- **Strava, Android** (ayuda oficial, leída el 2026-12-30): Tú > ajustes > «Gestionar aplicaciones y dispositivos» > «Health Connect» > permitir todo. Manda tiempo, distancia y calorías
+  de actividades con GPS grabadas en Strava. Si falla: revisar en Health Connect que Strava tenga todo permitido y reabrir Strava.
+- **Strava, iPhone** (oficial, en inglés): You > ajustes > «Manage Apps and Devices» > «Health» > + > Connect > «Workouts & Routes»; y «Send to Health» prendido. Los nombres en español no se leyeron.
+- **Adidas, Android** (guía de terceros de 2024): perfil > ajustes > ajustes de la app > cuentas de socios > Google Health Connect > continuar > compartir.
+- **Adidas, iPhone** (misma guía y resumen de su ayuda oficial, que ya no abre): igual, con Apple Health. Lo de Android se confirma con la primera corrida real; por eso existe `distance_only`.
 - Los nombres de menú cambian: el texto dice «busca Health Connect en sus ajustes» como respaldo.
 - Si alguien usa Garmin y Strava juntos: se elige el reloj, porque Strava no reenvía lo de Garmin.
 
