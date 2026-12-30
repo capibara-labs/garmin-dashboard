@@ -41,9 +41,10 @@ data class ConnectionCheck(
 
     companion object {
         /** [read] = null without the workouts permission; [server] = null when there was no connection to ask with. */
-        fun of(connected: Boolean, brand: WatchBrand?, read: TestRead?, server: ServerAnswer?, origins: List<String>): ConnectionCheck {
+        fun of(connected: Boolean, source: RunSource?, read: TestRead?, server: ServerAnswer?, origins: List<String>): ConnectionCheck {
             // Judged without what arrived before: the question is whether the phone sees the watch today.
-            val verdict = WatchSetup.verdict(brand, emptyList(), read)
+            val verdict = WatchSetup.verdict(source, emptyList(), read)
+            val arrived = WatchSetup.proven(source, origins)
             val last = (verdict as? WatchVerdict.Seen)?.apps?.mapNotNull { app -> read?.latest?.get(app)?.let { app to it } }?.maxByOrNull { it.second }
             val noDistance = last != null && read?.withoutDistance?.contains(last.first) == true
             val marks = mapOf(
@@ -60,11 +61,11 @@ data class ConnectionCheck(
                 },
                 CheckStep.ARRIVED to when {
                     !connected -> CheckMark.BLOCKED
-                    origins.isEmpty() -> CheckMark.WAITING
+                    arrived.isEmpty() -> CheckMark.WAITING
                     else -> CheckMark.OK
                 },
             )
-            return ConnectionCheck(marks, verdict, server, last?.first, last?.second, noDistance, origins)
+            return ConnectionCheck(marks, verdict, server, last?.first, last?.second, noDistance, arrived)
         }
     }
 }

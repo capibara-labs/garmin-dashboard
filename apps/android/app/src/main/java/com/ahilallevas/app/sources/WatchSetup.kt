@@ -45,16 +45,15 @@ object WatchSetup {
     val permissionsPosition = SetupPosition(2, 3)
     val testPosition = SetupPosition(3, 3)
 
-    /** Only a workout that arrived proves the whole path; granted permissions do not. */
-    fun proven(origins: List<String>): Boolean = origins.isNotEmpty()
+    /** Only a workout of the chosen app proves the path: what another app sends says nothing about this one. */
+    fun proven(source: RunSource?, origins: List<String>): List<String> = origins.filter { source?.counts(it) ?: true }
 
-    /** An app nobody knows counts for the watch (a wrong «it is not saving» would send the person in circles). */
-    fun verdict(brand: WatchBrand?, origins: List<String>, read: TestRead?): WatchVerdict {
-        if (proven(origins)) return WatchVerdict.Arrived(origins)
+    fun verdict(source: RunSource?, origins: List<String>, read: TestRead?): WatchVerdict {
+        val arrived = proven(source, origins)
+        if (arrived.isNotEmpty()) return WatchVerdict.Arrived(arrived)
         if (read == null) return WatchVerdict.Reading
         if (read.workouts == 0) return WatchVerdict.Nothing
-        val wanted = brand?.app ?: return WatchVerdict.Seen(read.apps)
-        val own = read.apps.filter { app -> ConnectModel.knownApp(app).let { it == null || it == wanted } }
+        val own = proven(source, read.apps)
         return if (own.isEmpty()) WatchVerdict.OtherApps(read.apps) else WatchVerdict.Seen(own)
     }
 

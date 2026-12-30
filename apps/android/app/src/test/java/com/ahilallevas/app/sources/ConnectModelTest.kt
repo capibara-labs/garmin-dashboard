@@ -95,6 +95,9 @@ class ConnectModelTest {
         assertEquals("Huawei Health", ConnectModel.appLabel("com.huawei.health"))
         assertEquals("Suunto", ConnectModel.appLabel("com.stt.android.suunto"))
         assertEquals("Mi Fitness", ConnectModel.appLabel("com.mi.health"))
+        assertEquals("Strava", ConnectModel.appLabel("com.strava"))
+        assertEquals("adidas Running", ConnectModel.appLabel("com.runtastic.android"))
+        assertEquals("com.stravaclone", ConnectModel.appLabel("com.stravaclone"))
         assertEquals("com.example.app", ConnectModel.appLabel("com.example.app"))
     }
 

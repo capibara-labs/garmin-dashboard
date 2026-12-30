@@ -110,7 +110,7 @@ class ConnectActivity : ComponentActivity() {
     private var brand by mutableStateOf<WatchBrand?>(null)
     /** What arrives, judged against the watch's own app; without the workouts permission a read that finds nothing says nothing. */
     private val verdict: WatchVerdict
-        get() = WatchSetup.verdict(brand, snapshot.origins, testRead.takeIf { Kind.SESSION.permission in granted })
+        get() = WatchSetup.verdict(RunSource.of(brand?.name), snapshot.origins, testRead.takeIf { Kind.SESSION.permission in granted })
     private var connecting by mutableStateOf(false)
     private var connectFailed by mutableStateOf(false)
     private var offer = false
@@ -272,7 +272,7 @@ class ConnectActivity : ComponentActivity() {
             val server = withContext(Dispatchers.IO) { Sources.checkServer(applicationContext) }
             connected = Sources.isConnected(this@ConnectActivity)
             snapshot = ConnectSnapshot.of(PrefsSyncStore(applicationContext))
-            result = ConnectionCheck.of(connected, brand, testRead.takeIf { Kind.SESSION.permission in granted }, server, snapshot.origins)
+            result = ConnectionCheck.of(connected, RunSource.of(brand?.name), testRead.takeIf { Kind.SESSION.permission in granted }, server, snapshot.origins)
             checking = false
             checked = true
         }

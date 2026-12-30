@@ -29,6 +29,8 @@
         <package android:name="com.huawei.health" />
         <package android:name="com.xiaomi.wearable" />
         <package android:name="com.stt.android.suunto" />
+        <package android:name="com.strava" />
+        <package android:name="com.runtastic.android" />
     </queries>
 
     <application

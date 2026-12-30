@@ -20,37 +20,58 @@ class WatchSetupTest {
     }
 
     @Test fun onlyAWorkoutThatArrivedProvesTheConnection() {
-        assertFalse(WatchSetup.proven(emptyList()))
-        assertTrue(WatchSetup.proven(listOf("com.garmin.android.apps.connectmobile")))
+        assertTrue(WatchSetup.proven(RunSource.GARMIN, emptyList()).isEmpty())
+        assertEquals(listOf(garmin), WatchSetup.proven(RunSource.GARMIN, listOf(garmin)))
     }
 
     private val garmin = "com.garmin.android.apps.connectmobile"
     private val samsung = "com.sec.android.app.shealth"
 
+    /** A run that arrived from another app says nothing about the chosen one. */
+    @Test fun whatArrivedFromAnotherAppDoesNotProveTheChosenOne() {
+        val read = TestRead()
+        assertEquals(WatchVerdict.Nothing, WatchSetup.verdict(RunSource.SAMSUNG, listOf(garmin), read))
+    }
+
     @Test fun workoutsOfTheWatchAppInHealthProveBothPermissions() {
         val read = TestRead(workouts = 3, apps = listOf(garmin, samsung))
-        assertEquals(WatchVerdict.Seen(listOf(garmin)), WatchSetup.verdict(WatchBrand.GARMIN, emptyList(), read))
-        assertEquals(WatchVerdict.Seen(listOf(samsung)), WatchSetup.verdict(WatchBrand.SAMSUNG, emptyList(), read))
+        assertEquals(WatchVerdict.Seen(listOf(garmin)), WatchSetup.verdict(RunSource.GARMIN, emptyList(), read))
+        assertEquals(WatchVerdict.Seen(listOf(samsung)), WatchSetup.verdict(RunSource.SAMSUNG, emptyList(), read))
         assertTrue(WatchSetup.done(WatchVerdict.Seen(listOf(garmin))))
     }
 
     @Test fun workoutsOfOtherAppsOnlySayTheWatchAppIsNotSaving() {
         val read = TestRead(workouts = 2, apps = listOf(samsung))
-        assertEquals(WatchVerdict.OtherApps(listOf(samsung)), WatchSetup.verdict(WatchBrand.GARMIN, emptyList(), read))
+        assertEquals(WatchVerdict.OtherApps(listOf(samsung)), WatchSetup.verdict(RunSource.GARMIN, emptyList(), read))
         assertFalse(WatchSetup.done(WatchVerdict.OtherApps(listOf(samsung))))
     }
 
     @Test fun anUnknownAppCountsForTheWatch() {
         val read = TestRead(workouts = 1, apps = listOf("com.example.newname"))
-        assertEquals(WatchVerdict.Seen(listOf("com.example.newname")), WatchSetup.verdict(WatchBrand.GARMIN, emptyList(), read))
-        assertEquals(WatchVerdict.Seen(listOf(samsung)), WatchSetup.verdict(WatchBrand.OTHER, emptyList(), TestRead(workouts = 1, apps = listOf(samsung))))
+        assertEquals(WatchVerdict.Seen(listOf("com.example.newname")), WatchSetup.verdict(RunSource.GARMIN, emptyList(), read))
+        assertEquals(WatchVerdict.Seen(listOf(samsung)), WatchSetup.verdict(RunSource.OTHER, emptyList(), TestRead(workouts = 1, apps = listOf(samsung))))
         assertEquals(WatchVerdict.Seen(listOf(samsung)), WatchSetup.verdict(null, emptyList(), TestRead(workouts = 1, apps = listOf(samsung))))
     }
 
+    @Test fun stravaAndAdidasOnlyCountTheirOwnPackage() {
+        val apps = listOf(garmin, "com.strava", "com.runtastic.android", "com.example.newname", "com.stravaclone")
+        assertEquals(listOf("com.strava"), WatchSetup.proven(RunSource.STRAVA, apps))
+        assertEquals(listOf("com.runtastic.android"), WatchSetup.proven(RunSource.ADIDAS, apps))
+        assertEquals(listOf(garmin, "com.example.newname", "com.stravaclone"), WatchSetup.proven(RunSource.GARMIN, apps))
+        assertEquals(listOf(garmin, "com.example.newname", "com.stravaclone"), WatchSetup.proven(RunSource.OTHER, apps))
+    }
+
+    /** The choice installed apps have stored is the constant name. */
+    @Test fun storedChoicesAreStillRead() {
+        for (name in listOf("GARMIN", "SAMSUNG", "PIXEL", "HUAWEI", "XIAOMI", "AMAZFIT", "POLAR", "COROS", "SUUNTO", "APPLE", "OTHER")) {
+            assertEquals(name, RunSource.of(name)?.name)
+        }
+    }
+
     @Test fun anUploadedWorkoutWinsAndNothingReadIsNothing() {
-        assertEquals(WatchVerdict.Arrived(listOf(garmin)), WatchSetup.verdict(WatchBrand.GARMIN, listOf(garmin), null))
-        assertEquals(WatchVerdict.Reading, WatchSetup.verdict(WatchBrand.GARMIN, emptyList(), null))
-        assertEquals(WatchVerdict.Nothing, WatchSetup.verdict(WatchBrand.GARMIN, emptyList(), TestRead()))
+        assertEquals(WatchVerdict.Arrived(listOf(garmin)), WatchSetup.verdict(RunSource.GARMIN, listOf(garmin), null))
+        assertEquals(WatchVerdict.Reading, WatchSetup.verdict(RunSource.GARMIN, emptyList(), null))
+        assertEquals(WatchVerdict.Nothing, WatchSetup.verdict(RunSource.GARMIN, emptyList(), TestRead()))
         assertFalse(WatchSetup.done(WatchVerdict.Nothing))
         assertFalse(WatchSetup.done(WatchVerdict.Reading))
     }
