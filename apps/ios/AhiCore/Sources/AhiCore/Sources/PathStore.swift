@@ -47,7 +47,7 @@ public final class PathStore: @unchecked Sendable {
     /// When the person said «I ran and it does not show».
     public var ranAt: Date? { get { date("ran_at") } set { set("ran_at", newValue) } }
     /// The end of the newest run known then: only a newer one ends it.
-    public var ranKnown: Date? { get { date("ran_known") } set { set("ran_known", newValue) } }
+    public var ranNewest: Date? { get { date("ran_newest") } set { set("ran_newest", newValue) } }
 
     public func llegada(_ source: RunSource) -> Llegada? { decoded("llegada_\(source.rawValue)") }
     public func setLlegada(_ source: RunSource, _ value: Llegada?) { encode("llegada_\(source.rawValue)", value) }
@@ -79,7 +79,7 @@ public final class PathStore: @unchecked Sendable {
             kv.set(nil, for: name("claimed_\(source.rawValue)"))
             kv.set(nil, for: name("llegada_\(source.rawValue)"))
         }
-        for key in ["ran_at", "ran_known", "timeline", "reported", "daily_at", "queue"] { kv.set(nil, for: name(key)) }
+        for key in ["ran_at", "ran_newest", "timeline", "reported", "daily_at", "queue"] { kv.set(nil, for: name(key)) }
     }
 
     private func name(_ key: String) -> String { "path.\(key)" }

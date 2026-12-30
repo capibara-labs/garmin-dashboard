@@ -117,7 +117,7 @@ final class ConnectViewModel: ObservableObject {
         if PathIO.store.source != source {
             PathIO.store.source = source
             PathIO.store.ranAt = nil
-            PathIO.store.ranKnown = nil
+            PathIO.store.ranNewest = nil
         }
         stepsAsked = false
         result = nil
@@ -136,8 +136,7 @@ final class ConnectViewModel: ObservableObject {
     /// «I ran and it does not show»: read and sync again, and show what to check.
     func ran() {
         // What is known now, before reading again: only a newer run ends it.
-        let phone = source.flatMap { s in state.read.flatMap { PathGatherer.newest(s, $0)?.run.end } }
-        PathIO.store.ranKnown = PathGatherer.newestEnd(phone: phone, server: state.llegada)
+        PathIO.store.ranNewest = PathGatherer.newestKnown(state)
         PathIO.store.ranAt = Date()
         stepsAsked = true
         reload(reason: .ran)

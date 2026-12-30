@@ -48,11 +48,11 @@ enum PathIO {
         s.runOrigins = Sources.runOrigins
         s.lastSuccess = Sources.lastSuccess
         s.ranAt = store.ranAt
-        s.ranKnown = store.ranKnown
+        s.ranNewest = store.ranNewest
         // A newer run, or a day, ends the «I ran and it does not show».
         if s.ranAt != nil && read != nil && !PathGatherer.facts(s).ran {
             store.ranAt = nil
-            store.ranKnown = nil
+            store.ranNewest = nil
         }
         return s
     }

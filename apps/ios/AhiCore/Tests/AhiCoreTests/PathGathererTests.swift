@@ -116,15 +116,42 @@ final class PathGathererTests: XCTestCase {
         XCTAssertFalse(PathGatherer.facts(s).ran)
     }
 
-    func testWhatWasKnownBeforeDoesNotAnswerIRan() async {
-        let old = ago(3 * 3600)
-        var s = state(await read([session(strava, old)]), llegada: llegada(old.addingTimeInterval(40)))
-        s.ranAt = ago(60)
-        s.ranKnown = old.addingTimeInterval(40)
-        XCTAssertEqual(path(s).pathCase, .ranNotSeen)
-        s.read = await read([session(strava, ago(600))])
-        XCTAssertFalse(PathGatherer.facts(s).ran)
-        XCTAssertEqual(path(s).pathCase, .onTheWay)
+    func testIRanLastsADayAndGoesWithARunNewerThanTheOneKnownThen() async {
+        let old = ago(90_000)
+        var tapped = state(await read([session(strava, old)]))
+        tapped.ranAt = ago(3600)
+        tapped.ranNewest = old
+        XCTAssertTrue(PathGatherer.facts(tapped).ran)   // the run that was already there changes nothing
+        XCTAssertEqual(path(tapped).pathCase, .ranNotSeen)
+        var later = tapped
+        later.ranAt = ago(25 * 3600)
+        XCTAssertFalse(PathGatherer.facts(later).ran)
+        var seen = tapped
+        seen.read = await read([session(strava, ago(600))])
+        XCTAssertFalse(PathGatherer.facts(seen).ran)
+        var there = tapped
+        there.llegada = llegada(ago(600))
+        XCTAssertFalse(PathGatherer.facts(there).ran)
+    }
+
+    func testIRanWithNothingKnownGoesWithTheFirstRunSeen() async {
+        var empty = state(await read())
+        empty.ranAt = ago(3600)
+        XCTAssertTrue(PathGatherer.facts(empty).ran)
+        empty.read = await read([session(strava, ago(600))])
+        XCTAssertFalse(PathGatherer.facts(empty).ran)
+    }
+
+    func testWhatIsKnownWhenTappingIsTheNewerOfThePhoneAndTheServer() async {
+        let phone = ago(7200)
+        let there = ago(600)
+        let onPhone = state(await read([session(strava, phone)]))
+        XCTAssertEqual(PathGatherer.newestKnown(onPhone), phone)
+        var both = onPhone
+        both.llegada = llegada(there)
+        XCTAssertEqual(PathGatherer.newestKnown(both), there)
+        let another = state(await read([session(garmin, phone)]))
+        XCTAssertNil(PathGatherer.newestKnown(another))
     }
 
     /// Apple never says whether reading was refused: asked, until something can be read.
