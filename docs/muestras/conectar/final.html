@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Así se vería conectar</title>
+<meta name="claude:search" content="Muestra interactiva del diseño final para conectar Strava, Adidas Running o un reloj con Ahí la Llevas en Android y iPhone. Se elige con qué corres, se siguen los dos pasos y se ve cada situación: sin corridas, en camino, recibida o con falla, con la línea cortada donde está el problema.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f5f0e6,#111a24);--card:light-dark(#fffdf9,#1a2532);--ink:light-dark(#23262b,#e9eef4);--ink2:light-dark(#54504a,#c0cbd8);
+--line:light-dark(#b9ab91,#4d617b);--accent:light-dark(#136b63,#52cfc2);--on:light-dark(#fff,#111a24);--soft:light-dark(#dcebe4,#17383d);--desk:light-dark(#e6dcc8,#0a1119);
+--ok:light-dark(#0b7a35,#4cc47a);--oksoft:light-dark(#dcefdc,#153527);--bad:light-dark(#a8322b,#ff8a80);--gold:#f7b538}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Lexend,system-ui,sans-serif}
+button,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;text-align:start}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p,ol{margin:0}h1{font-size:clamp(22px,4vw,32px);line-height:1.1;font-weight:700}
+header{max-width:900px;margin:auto;padding:20px 16px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.seg{display:flex;background:var(--page);border-radius:99px;padding:4px}.seg button{min-height:44px;padding:0 18px;border-radius:99px;font-weight:500}
+[aria-pressed=true].k,.seg [aria-pressed=true]{background:var(--accent);color:var(--on)}
+main{max-width:900px;margin:auto;padding:0 16px 24px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:36px;align-items:start}
+.phone{background:var(--page);border-radius:34px;padding:22px 20px 20px;display:flex;flex-direction:column;min-height:800px}
+.phone h2{font-size:25px;line-height:1.15;font-weight:700;min-height:2.3em}#ask h2{min-height:0}
+.lead{color:var(--ink2);font-size:15px;margin-top:6px;min-height:4.2em}#ask .lead{min-height:0}
+#ask h3{font-size:14px;font-weight:500;color:var(--ink2);margin:18px 0 8px}
+.opt{width:100%;min-height:60px;display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:16px;background:var(--card);margin-bottom:8px;font-weight:500}
+.opt svg{width:30px;height:30px;flex:none;color:var(--accent)}.opt small{display:block;font-size:13px;font-weight:400;color:var(--ink2)}
+.row{min-height:48px;width:100%;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;align-items:center;padding:0 14px}
+.alone{margin-top:auto;min-height:48px;text-align:center;color:var(--ink2);text-decoration:underline;text-underline-offset:4px}
+.back{min-height:44px;color:var(--accent);font-weight:600;align-self:start;margin-top:-8px}
+.map{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:14px;margin:8px 0 12px}
+.node{width:72px;height:72px;border-radius:23px;background:var(--card);border:3px solid var(--line);display:grid;place-items:center;position:relative;z-index:1}
+.node svg{width:42px;height:42px;color:var(--accent)}.node.us{background:#14202e;border-color:#14202e}.node.us svg{width:62px;height:62px}
+.node.ok{border-color:var(--ok)}
+.name{align-self:center;font-size:14px;color:var(--ink2);line-height:1.3}.name b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+.road{justify-self:center;width:8px;height:104px;position:relative}
+.off{background:repeating-linear-gradient(var(--line) 0 8px,transparent 8px 17px)}
+.assumed{width:5px;background:repeating-linear-gradient(var(--ink2) 0 5px,transparent 5px 14px)}
+.good,.live{background:var(--ok)}
+.broken{background:linear-gradient(var(--bad) 0 30%,transparent 30% 70%,var(--bad) 70%)}
+.mark{position:absolute;left:50%;top:50%;translate:-50% -50%;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;line-height:1;color:var(--page)}
+.mark svg{width:18px;height:18px}.good .mark{background:var(--ok)}.broken .mark{background:var(--bad)}.assumed .mark{background:var(--page);color:var(--ink2);border:2px solid var(--ink2)}
+.pill{position:absolute;left:50%;top:0;translate:-50% -50%;background:var(--gold);color:#111a24;font-weight:700;font-size:13px;line-height:1;padding:8px 9px;border-radius:99px;white-space:nowrap;z-index:2;animation:fall 2.8s ease-in-out infinite}
+.late .pill{animation-delay:1.4s}
+@keyframes fall{0%{top:0;opacity:0;scale:.6}18%{top:8%;opacity:1;scale:1}80%{top:92%;opacity:1;scale:1}100%{top:100%;opacity:0;scale:.6}}
+.txt{align-self:center;font-size:14px;line-height:1.35;color:var(--ink2)}.txt b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+.good+.txt b,.live+.txt b{color:var(--ok)}.broken+.txt b{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.chips span{background:var(--oksoft);color:var(--ink);font-weight:600;font-size:13px;padding:4px 8px;border-radius:8px}
+.steps{background:var(--card);border-radius:16px;padding:12px 14px 12px 34px;font-size:15px;margin-bottom:12px}.steps li+li{margin-top:5px}
+.cta{margin-top:auto;min-height:52px;text-align:center;border-radius:16px;background:var(--accent);color:var(--on);font-weight:600;padding:6px 12px}
+.ran{min-height:46px;text-align:center;color:var(--accent);font-weight:600}
+.phone .row{border-top:1px solid var(--line);margin-top:8px;color:var(--ink2);font-weight:500;padding:0 4px}
+#ask .row{border:0;margin:0;color:var(--accent);font-weight:600;padding:0 14px}
+aside h3{font-size:16px;font-weight:600;margin:20px 0 6px}aside h3:first-of-type{margin-top:14px}
+.k{display:block;width:100%;min-height:44px;padding:8px 14px;border-radius:12px;font-weight:500}.k:not([aria-pressed=true]):hover{background:var(--page)}
+.pick{display:none}aside p,footer{color:var(--ink2);font-size:15px}
+footer{max-width:900px;margin:auto;padding:0 16px 36px;font-size:14px}
+@media(max-width:799px){main{grid-template-columns:minmax(0,440px);justify-content:center;gap:14px;padding-inline:10px}aside{order:-1}aside>div{display:none}.pick{display:block}
+.pick select{width:100%;min-height:50px;border-radius:14px;background:var(--page);border:2px solid var(--accent);padding:0 12px;margin-top:6px}aside>h2{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.pill{animation:none;top:50%}}
+</style>
+</head>
+<body>
+<header><h1>Así se vería conectar</h1><div class="seg" id="os" role="group" aria-label="Teléfono"><button data-os="a">Android</button><button data-os="i">iPhone</button></div></header>
+<main>
+<section class="phone" id="phone" aria-live="polite"></section>
+<aside><h2 style="font-size:20px">¿Qué pasaría si...?</h2><div id="list"></div><label class="pick">Elige una situación<select id="sel"></select></label></aside>
+</main>
+<footer>Es una muestra con datos de ejemplo: no conecta nada. Los pasos de Adidas Running en Android faltan de confirmar con una corrida real.</footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const RUN=svg('<circle cx="15" cy="4.6" r="1.9"/><path d="M13.4 8.6 10.6 13.6M13.4 8.6l3.8 2.8 1.6-1.8M13.2 9.2 9.6 10.8 7.6 9.2M10.6 13.6l3.6 2.4-1.2 4.6M10.6 13.6l-2.2 3.8-3.2 1"/>');
+const HEART=svg('<path d="M12 20S3.500 15 3.500 8.900A4.500 4.500 0 0 1 12 6.700a4.500 4.500 0 0 1 8.500 2.200C20.500 15 12 20 12 20z"/><path d="M6.500 12h3l1.500-2.800 2 5 1.400-2.200h3"/>');
+const FACE='<circle cx="66" cy="52" r="33.900" fill="#14202e"/><circle cx="66" cy="52" r="30" fill="#52cfc2"/><path d="M39.500 42.500Q66 30 92.500 42.500" stroke="#fff" stroke-width="6.600"/><circle cx="57" cy="58" r="3.150" fill="#14202e"/><circle cx="75" cy="58" r="3.150" fill="#14202e"/><path d="M58.800 67Q66 81.400 73.200 67" stroke="#14202e" stroke-width="2.700"/>';
+const at='fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const US=`<svg viewBox="8 14 108 108" ${at}><path d="M38 48C30 44 24 48 16 44" stroke="#fff" stroke-width="7"/><path d="M32 119V112C32 95 46 86 66 86s34 9 34 26v7z" fill="#f7b538"/><path d="M70 100L90 110L101 93" stroke="#14202e" stroke-width="17"/><path d="M70 100L90 110L101 93" stroke="#fff" stroke-width="9"/>${FACE}</svg>`;
+const WATCH=svg('<rect x="6.5" y="6.5" width="11" height="11" rx="3.2"/><path d="M9 6.5 9.6 2.5h4.8l.6 4M9 17.5l.6 4h4.8l.6-4M12 9.5V12l1.6 1"/>');
+const OKM=svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3.4"/>'),CLOCK=svg('<path d="M12 5v7l4.5 2.5" stroke-width="3"/>');
+const ALL={adidas:{n:'Adidas Running'},strava:{n:'Strava'},apple:{n:'Apple Watch',w:1,only:'i',auto:1},garmin:{n:'Garmin',app:'Garmin Connect',w:1},samsung:{n:'Samsung Galaxy Watch',app:'Samsung Health',w:1,only:'a'}};
+let os='a',pick=null,now='choose',more=false;
+const hub=()=>os==='a'?'Health Connect':'Apple Health',app=()=>ALL[pick].app||ALL[pick].n,blocked=()=>ALL[pick].only&&ALL[pick].only!==os;
+const chips='<div class="chips"><span>5.04 km</span><span>41:16</span><span>Hoy, 7:30</span></div>';
+function steps1(){
+ const h=hub();
+ if(pick==='strava')return os==='a'?['Abre Strava y toca <b>Tú</b>.','Toca los ajustes y luego <b>Gestionar aplicaciones y dispositivos</b>.','Toca <b>Health Connect</b> y permite todo.']:['Abre Strava y toca <b>Tú</b>.','Entra a los ajustes, a la parte de aplicaciones y dispositivos.','Toca <b>Salud</b> y prende <b>Enviar a Salud</b>.'];
+ if(pick==='adidas')return['Abre Adidas Running y entra a tu perfil.','Toca los ajustes y busca <b>Cuentas de socios</b>.',`Toca <b>${h}</b> y activa compartir.`];
+ if(pick==='samsung')return['Abre Samsung Health y toca ⋮ &gt; <b>Ajustes</b>.',`Toca <b>${h}</b>.`,'Permite todo, sobre todo Ejercicio.'];
+ return['Abre Garmin Connect y toca <b>Más</b> &gt; <b>Configuración</b>.',`Busca <b>${h}</b> y conéctalo.`,'Permite todo, sobre todo los entrenos.'];
+}
+// t title, l lead, a/b = [look, heading, text], n = nodes proven, s = steps, cta, go = next, ran = «ya corrí»
+const C={
+ step1:()=>({t:'Así llegan tus corridas',l:'Son dos permisos y los das una sola vez.',a:['off','Paso 1',`${app()} guarda tu corrida en ${hub()}.`],b:['off','Paso 2','Ahí la Llevas la lee de ahí.'],s:steps1(),cta:`Abrir ${app()}`,go:'step2'}),
+ step2:()=>{const u=ALL[pick].auto;return{t:u?'Solo falta un permiso':'Falta un paso',l:u?'Tu Apple Watch ya guarda tus corridas en Apple Health.':'Ahora danos permiso de leer tus corridas.',a:['assumed',u?'Se conecta solo':'Paso 1 hecho, sin comprobar',u?'No tienes que activar nada.':'Lo revisamos al terminar el paso 2.'],b:['off',u?'Tu único paso':'Paso 2',`Ahí la Llevas lee de ${hub()}.`],cta:'Dar permiso',go:'waiting'}},
+ waiting:()=>os==='a'?{t:'Todo listo. Falta tu próxima corrida',l:`Todavía no vemos corridas de ${app()}. Es normal: llegan las nuevas.`,a:['assumed','Debería estar conectado','Lo sabremos con tu próxima corrida.'],b:['good','Comprobado',`Ya podemos leer ${hub()}.`],cta:'Revisar ahora',go:'way',ran:1}
+  :{t:'Falta tu próxima corrida',l:'Todavía no vemos nada. Puede ser que no haya corridas, o que falte un permiso: Apple no nos lo dice.',a:['assumed',ALL[pick].auto?'Se conecta solo':'Debería estar conectado','Lo sabremos con tu próxima corrida.'],b:['assumed','Sin comprobar','Revisa que nos diste permiso de ver tus entrenos.'],cta:'Revisar ahora',go:'way',ran:1},
+ way:()=>({t:`¡${app()} sí está conectado!`,l:'Ya vimos tu corrida. Está por llegar a Ahí la Llevas.',a:['live','Comprobado','Vimos esta corrida:'+chips],b:['good','Va en camino','Puede tardar unos minutos.'],cta:'Revisar ahora',go:'arrived'}),
+ arrived:()=>({t:'¡Llegó tu corrida!',l:'Todo funciona. Las siguientes llegan solas.',a:['live','Comprobado',chips],b:['live','Comprobado','Ya sumó a tu viaje.'],cta:'Ver mi corrida',go:'arrived'}),
+ ran:()=>({t:'Tu corrida no aparece',l:`Volvimos a revisar y no está en ${hub()}. Lo más probable es que falte algo en ${app()}.`,a:['broken','Aquí se detiene',`${app()} no ha guardado tu corrida.`],b:os==='a'?['good','Comprobado','De este lado todo está bien.']:['assumed','Sin comprobar','Revisa también nuestro permiso en Salud.'],
+  s:[`Abre ${ALL[pick].auto?'Entrenamiento en tu reloj':app()} y mira si tu corrida está ahí.`,ALL[pick].auto?'Acerca el reloj a tu iPhone un momento.':`Revisa que siga conectado con ${hub()}.`,'Regresa aquí y revisa otra vez.'],cta:'Revisar otra vez',go:'way'}),
+ other:()=>{const o=pick==='garmin'?'Strava':'Garmin Connect';return{t:`Vemos corridas de ${o}`,l:`Pero ninguna de ${app()}. ¿Con cuál corres?`,a:['broken','Aquí no pasa nada',`${app()} no está guardando.`],b:['good','Comprobado',`Sí leemos ${hub()}.`],cta:`Corro con ${o}`,go:'arrived',alt:`Corro con ${ALL[pick].n}`,altgo:ALL[pick].auto?'ran':'step1',to:pick==='garmin'?'strava':'garmin'}},
+ nodist:()=>({t:'Tu corrida llegó sin distancia',l:'Sin los kilómetros no la podemos sumar.',a:['broken','Falta la distancia',`${app()} mandó la corrida, pero no los kilómetros.`],b:['good','Comprobado','De este lado todo está bien.'],s:[`Abre los permisos de ${hub()}.`,`Busca ${app()} y prende <b>Distancia</b>.`],cta:`Abrir ${hub()}`,go:'way'}),
+ denied:()=>({t:'Falta tu permiso',l:`Sin él no podemos ver tus corridas en ${hub()}.`,a:['assumed',ALL[pick].auto?'Se conecta solo':'Paso 1 hecho, sin comprobar','Lo revisamos cuando tengamos permiso.'],b:['broken','Aquí se detiene','No tenemos permiso de ver tus entrenos.'],cta:'Abrir los permisos',go:'waiting'}),
+ offline:()=>({t:'Tu corrida está esperando',l:'No hay internet. Se manda sola cuando regrese.',a:['live','Comprobado','Ya la vimos en tu celular:'+chips],b:['broken','Sin internet','No se pierde: está guardada en tu celular.'],cta:'Intentar otra vez',go:'arrived'}),
+ server:()=>({t:'La falla es nuestra',l:'Tu corrida está bien. Nuestro servidor no contesta y ya quedó el aviso.',a:['live','Comprobado','Ya la vimos en tu celular:'+chips],b:['broken','No contestamos','La volvemos a mandar en unos minutos.'],cta:'Intentar otra vez',go:'arrived'}),
+ blocked:()=>({t:`${ALL[pick].n} no se puede conectar aquí`,l:pick==='apple'?'El Apple Watch solo funciona con un iPhone.':'Este reloj no funciona con iPhone.',a:['broken','Aquí se corta','No hiciste nada mal.'],b:['off','No puede llegar','A este camino le falta una parte.'],cta:'Correr con Ahí la Llevas',go:'choose'})};
+const GROUPS=[['Todo va bien',[['choose','Elegir con qué corres'],['step1','Paso 1'],['step2','Paso 2'],['waiting','Conectado, sin corridas aún'],['way','La corrida viene en camino'],['arrived','Ya llegó']]],
+ ['Algo falla',[['ran','«Ya corrí y no aparece»'],['other','Vemos corridas de otra app'],['nodist','Llegó sin kilómetros'],['denied','No dio permiso'],['offline','No hay internet'],['server','Nuestro servidor no contesta'],['blocked','Apple Watch con Android, Samsung con iPhone']]]];
+const ask=()=>{const r=k=>`<button class="opt" data-p="${k}">${ALL[k].w?WATCH:RUN}<span>${ALL[k].n}${ALL[k].only&&ALL[k].only!==os?`<small>Solo con ${os==='a'?'iPhone':'Android'}</small>`:''}</span></button>`;
+ return `<div id="ask" style="display:contents"><h2>¿Con qué corres?</h2><p class="lead">Así te decimos cómo traer tus corridas.</p><h3>Una app en mi celular</h3>${r('adidas')+r('strava')}<h3>Un reloj</h3>${r('apple')+r('garmin')+r('samsung')}<button class="row" data-more>Otros relojes <span>${more?'−':'+'}</span></button><p class="lead" ${more?'':'hidden'}>Polar, COROS, Amazfit, Suunto, Pixel Watch, Xiaomi y Huawei, como hoy.</p><button class="alone" data-go="alone">Solo corro con Ahí la Llevas</button></div>`};
+function path(){
+ const c=C[now](),d=ALL[pick],good=k=>k==='good'||k==='live';
+ const node=(p,x,i,b,t)=>`<div class="node ${x} ${p?'ok':''}">${i}</div><div class="name"><b>${b}</b>${t}</div>`;
+ const mark={good:OKM,broken:'!',assumed:CLOCK};
+ const road=([k,h,t],i)=>`<div class="road ${k} ${i?'late':''}">${k==='live'?'<span class="pill" aria-hidden="true">5.04 km</span>':mark[k]?`<span class="mark" aria-hidden="true">${mark[k]}</span>`:''}</div><div class="txt"><b>${h}</b>${t}</div>`;
+ return `<button class="back" data-go="choose">‹ Cambiar</button><h2>${c.t}</h2><p class="lead">${c.l}</p><div class="map">${node(good(c.a[0]),'',d.w?WATCH:RUN,app(),'Aquí se guarda tu corrida.')}${road(c.a,0)}${node(good(c.b[0]),'',HEART,hub(),'La salud de tu celular.')}${road(c.b,1)}${node(0,'us',US,'Ahí la Llevas','Aquí suma a tu viaje.')}</div>${c.s?`<ol class="steps">${c.s.map(x=>`<li>${x}</li>`).join('')}</ol>`:''}<button class="cta" data-go="${c.go}" ${c.to?`data-to="${c.to}"`:''}>${c.cta}</button>${c.ran?'<button class="ran" data-go="ran">Ya corrí y no aparece</button>':''}${c.alt?`<button class="ran" data-go="${c.altgo}">${c.alt}</button>`:''}<button class="row" data-more>Más opciones <span>${more?'−':'+'}</span></button><p class="lead" ${more?'':'hidden'}>Aquí quedan los permisos, probar la conexión, la ayuda y desconectar.</p>`;
+}
+const alone=()=>`<button class="back" data-go="choose">‹ Cambiar</button><h2>No necesitas conectar nada</h2><p class="lead">Toca el botón de correr y nosotros medimos tu corrida. Si después usas otra app o un reloj, lo conectas desde Ajustes.</p><button class="cta" data-go="choose">Listo</button>`;
+function fix(){
+ if(now==='choose'||now==='alone')return;
+ if(!pick)pick='strava';
+ if(now==='blocked'){if(!blocked())pick=os==='a'?'apple':'samsung'}else if(blocked())pick='strava';
+ if(now==='step1'&&ALL[pick].auto)now='step2';
+}
+function draw(){
+ fix();$('phone').innerHTML=now==='choose'?ask():now==='alone'?alone():path();
+ for(const b of $('os').children)b.setAttribute('aria-pressed',b.dataset.os===os);
+ $('list').innerHTML=GROUPS.map(([g,r])=>`<h3>${g}</h3>${r.map(([k,n])=>`<button class="k" data-k="${k}" aria-pressed="${k===now}">${n}</button>`).join('')}`).join('');
+ $('sel').innerHTML=GROUPS.map(([g,r])=>`<optgroup label="${g}">${r.map(([k,n])=>`<option value="${k}" ${k===now?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
+}
+$('os').onclick=e=>{const b=e.target.closest('button');if(b){os=b.dataset.os;draw()}};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){now=b.dataset.k;draw();document.querySelector('.k[aria-pressed=true]').focus({preventScroll:true})}};
+$('sel').onchange=e=>{now=e.target.value;draw();$('sel').focus({preventScroll:true})};
+$('phone').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.p){pick=b.dataset.p;now=blocked()?'blocked':ALL[pick].auto?'step2':'step1';more=false}
+ else if('more' in b.dataset)more=!more;
+ else{if(b.dataset.to)pick=b.dataset.to;now=b.dataset.go;more=false}
+ draw()};
+draw();
+}
+</script>
+</body>
+</html>
