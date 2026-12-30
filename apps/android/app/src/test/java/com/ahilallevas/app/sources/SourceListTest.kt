@@ -64,6 +64,13 @@ class SourceListTest {
         assertTrue(garmin.counts(garminApp, onlyWatch = false))
     }
 
+    @Test fun anAppPickedInTheOldVersionWithoutItsStepStillAsksForIt() {
+        val store = store(mutableMapOf(), mutableMapOf("watch_brand" to "ADIDAS"))
+        store.migrate(connected = true, now = now)   // connected by the runs of a Garmin
+        assertEquals(listOf(adidas), store.added)
+        assertNull(store.claimedAt(adidas))
+    }
+
     @Test fun theOldSingleSourceBecomesTheFirstAddedOne() {
         val kv = mutableMapOf<String, String?>("ran_at" to "1000", "ran_newest" to "500", "timeline" to "[[1,\"waiting\"]]")
         val store = store(kv, mutableMapOf("watch_brand" to "GARMIN"))

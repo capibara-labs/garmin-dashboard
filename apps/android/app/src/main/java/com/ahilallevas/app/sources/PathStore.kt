@@ -39,7 +39,7 @@ class PathStore(private val kv: KeyValue, private val choice: KeyValue) {
 
     /**
      * An older version kept one source: it becomes the first one added, with what was remembered about it. When it was
-     * [connected] its own step counts as done, so it opens as it was. Does nothing the second time.
+     * [connected] the step of a watch counts as done, so it opens as it was. Does nothing the second time.
      */
     fun migrate(connected: Boolean, now: Instant) {
         if (choice.get(ADDED_KEY) != null) return
@@ -50,7 +50,8 @@ class PathStore(private val kv: KeyValue, private val choice: KeyValue) {
             kv.get(key)?.let { kv.set("${key}_${old.id}", it) }
             kv.set(key, null)
         }
-        if (connected && claimedAt(old) == null) claim(old, now)
+        // A phone app may have been picked without ever doing its step: the runs of another one kept the phone connected.
+        if (connected && old.isWatch && claimedAt(old) == null) claim(old, now)
     }
 
     fun add(source: RunSource) {
