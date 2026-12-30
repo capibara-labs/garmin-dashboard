@@ -103,6 +103,19 @@ platform :android do
     path
   end
 
+  desc "Download the APK Play signed for an uploaded version (installs over the Play one). Options: version_code:N destino:/path/x.apk"
+  lane :apk_play do |options|
+    code = (options[:version_code] || local_last).to_i
+    path = options[:destino] || File.join(ANDROID_DIR, "app/build/outputs/apk/ahi-la-llevas-#{code}.apk")
+    download_universal_apk_from_google_play(
+      package_name: "com.ahilallevas.app",
+      version_code: code,
+      json_key: File.join(SECRETS, "play-service-account.json"),
+      destination: path
+    )
+    UI.success("APK signed by Play (versionCode #{code}): #{path}")
+  end
+
   desc "Upload to Play internal testing (Friends and Family). Options: notas:\"...\" version_code:N version_name:X.Y.Z draft:true actualizacion:opcional|obligatoria|nada"
   lane :interna do |options|
     publicar(options, "internal")
