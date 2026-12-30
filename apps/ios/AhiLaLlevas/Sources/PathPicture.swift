@@ -24,6 +24,8 @@ struct PathPicture: View {
     let style: ConnectStyle
     let nodes: [Node]
     let links: [Link]
+    /// The distance of the run, travelling down the live links; nil = a plain dot.
+    var distance: String?
 
     private static let column: CGFloat = 64
     @ScaledMetric(relativeTo: .footnote) private var scaledRoad: CGFloat = 96
@@ -67,7 +69,7 @@ struct PathPicture: View {
 
     private func row(_ link: Link, id: String, late: Bool) -> some View {
         HStack(spacing: 14) {
-            Road(style: style, look: link.look, late: late).frame(width: Self.column, height: road)
+            Road(style: style, look: link.look, late: late, distance: distance).frame(width: Self.column, height: road)
             VStack(alignment: .leading, spacing: 3) {
                 Text(link.head).font(.subheadline.weight(.semibold)).foregroundStyle(tone(link.look)).lineLimit(2)
                 if link.chips.isEmpty {
@@ -108,6 +110,7 @@ private struct Road: View {
     let style: ConnectStyle
     let look: LinkLook
     let late: Bool
+    let distance: String?
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -143,8 +146,13 @@ private struct Road: View {
         }
     }
 
-    private var runner: some View {
-        Circle().fill(style.gold).frame(width: 22, height: 22).overlay(Circle().stroke(style.p.background, lineWidth: 2))
+    @ViewBuilder private var runner: some View {
+        if let distance {
+            Text(distance).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(RGB(0x111A24))).lineLimit(1).fixedSize()
+                .padding(.horizontal, 7).padding(.vertical, 5).background(style.gold, in: Capsule())
+        } else {
+            Circle().fill(style.gold).frame(width: 22, height: 22).overlay(Circle().stroke(style.p.background, lineWidth: 2))
+        }
     }
 
     private func segment(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat) -> Path {

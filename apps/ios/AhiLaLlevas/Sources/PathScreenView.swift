@@ -14,7 +14,10 @@ struct PathScreenView: View {
     @ScaledMetric(relativeTo: .subheadline) private var leadHeight: CGFloat = 62
 
     private var path: ConnectionPath { model.path }
-    private var app: String { style.appName(source) }
+    /// What cannot connect is the watch itself, not its app.
+    private var app: String {
+        path.pathCase == .incompatible ? style.tr("watch.\(source.rawValue).name") : style.appName(source)
+    }
     private var other: String { model.otherOrigin.map(ConnectModel.appLabel) ?? "" }
 
     var body: some View {
@@ -63,7 +66,7 @@ struct PathScreenView: View {
                   proven: good(path.first)),
             .init(symbol: "heart", name: names[1], note: style.tr("path.node_health"), proven: good(path.second)),
             .init(symbol: nil, name: names[2], note: style.tr("path.node_us"), proven: false),
-        ], links: [link(0, copy.first, path.first, chips), link(1, copy.second, path.second, [])])
+        ], links: [link(0, copy.first, path.first, chips), link(1, copy.second, path.second, [])], distance: chips.first { $0.hasSuffix(" km") })
     }
 
     /// The data beside the first link: what the server has, or else what the phone holds.
