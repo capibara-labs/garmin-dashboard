@@ -57,7 +57,7 @@ def test_the_situations_of_the_tree_are_ones_of_the_path():
     ("five, a hidden one focused: the first and it", ["garmin", "strava"], 3, False, "ok"),
     ("five, the first focused: the first one that is not good comes along", ["garmin", "strava"], 3, True, "live"),
     ("five, a pending one focused and another pending hidden", ["garmin", "strava"], 3, True, "ok"),
-    ("the focused one is off and another is ok: the trunk is the other's", ["garmin", "adidas"], 0, False, "live"),
+    ("the focused one is not confirmed and another is: the trunk is the other's", ["garmin", "adidas"], 0, False, "live"),
     ("the focused one has a broken trunk: it always shows", ["garmin", "adidas"], 0, False, "broken"),
 ])
 def test_the_tree_by_hand(name, visible, more, pending, trunk):
@@ -66,8 +66,7 @@ def test_the_tree_by_hand(name, visible, more, pending, trunk):
 
 
 @pytest.mark.parametrize("name,words", [
-    ("14 days since the last run: it still arrives", {"garmin": "arrives"}),
-    ("one minute more than 14 days: it is old", {"garmin": "old"}),
+    ("only an old one", {"garmin": "old"}),
     ("Garmin arrives, adidas just added", {"garmin": "arrives", "adidas": "to_connect"}),
     ("Garmin arrives, adidas has runs from before", {"garmin": "arrives", "adidas": "connected"}),
     ("Garmin old, adidas waiting for its first run", {"garmin": "old", "adidas": "run"}),

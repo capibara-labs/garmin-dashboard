@@ -23,11 +23,12 @@ router = APIRouter()
 CASES = ("choose", "incompatible", "health_unsupported", "health_missing", "app_missing", "step1", "step2", "connect_failed",
          "permission_denied", "permission_distance", "checking", "waiting", "waiting_unconfirmed", "ran_not_seen", "other_app",
          "distance_only", "run_without_distance", "ready", "on_the_way", "stuck_offline", "stuck_unknown", "stuck_server", "account",
-         "arrived", "arrived_not_counted", "background_off")
+         "arrived", "arrived_not_counted", "background_off", "old", "connect_health")
 RETIRED_CASES = ("other_app",)   # no new app sends them; older versions still do
-ARRIVED_CASES = ("arrived", "arrived_not_counted", "background_off")
-GOOD_CASES = ("checking", "waiting", "waiting_unconfirmed", "on_the_way", "ready", "arrived")   # nothing for anybody to fix
-NO_PERMISSION_CASES = ("choose", "incompatible", "health_unsupported", "health_missing", "app_missing", "step1", "step2", "permission_denied")
+ARRIVED_CASES = ("arrived", "arrived_not_counted", "background_off", "old")
+GOOD_CASES = ("checking", "waiting", "waiting_unconfirmed", "on_the_way", "ready", "arrived", "old")   # nothing for anybody to fix
+NO_PERMISSION_CASES = ("connect_health", "choose", "incompatible",
+                       "health_unsupported", "health_missing", "app_missing", "step1", "step2", "permission_denied")
 PLATFORMS = ("android", "ios")
 LINKS = ("off", "assumed", "ok", "live", "broken")
 REASONS = ("cambio", "corri", "prueba", "abrir")

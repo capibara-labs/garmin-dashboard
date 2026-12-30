@@ -3,10 +3,9 @@ the `SourceTree` function of Android and of iOS is tested against.
 Run: .venv/bin/python scripts/connection_tree.py > apps/shared/connection_tree.json"""
 import json
 
-OLD_MINUTES = 14 * 24 * 60   # a last run older than this says «3 months ago»
 MAX_SHOWN = 3
 GOOD = ("ok", "live")
-TO_CONNECT = ("step1", "step2", "connect_failed", "permission_denied", "permission_distance", "choose")
+TO_CONNECT = ("step1", "step2", "connect_failed", "permission_denied", "permission_distance", "connect_health", "choose")
 
 
 def is_good(source: dict) -> bool:
@@ -16,6 +15,8 @@ def is_good(source: dict) -> bool:
 
 def word(source: dict) -> str:
     case, first, minutes = source["case"], source["first"], source["minutes"]
+    if case == "old":
+        return "old"   # «Last one: 3 months ago», grey: it may be disconnected or just unused
     if case == "ready":
         return "connected"
     if case == "on_the_way":
@@ -29,14 +30,14 @@ def word(source: dict) -> str:
     if first in GOOD and source["second"] == "broken":
         return "stuck"
     if first in GOOD:
-        return "old" if minutes is not None and minutes > OLD_MINUTES else "arrives"
+        return "arrives"
     return "cut" if first == "broken" else "run"
 
 
 def source_tree(sources: list[dict], focused: str | None) -> dict:
     """`sources` in the order of the tree; `focused` is one of them (else the first one counts as focused)."""
     ids = [s["source"] for s in sources]
-    pending = [s["source"] for s in sources if not is_good(s)]
+    pending = [s["source"] for s in sources if not is_good(s) and s["case"] != "old"]
     chosen = next((s for s in sources if s["source"] == focused), sources[0] if sources else None)
     visible = ids
     if len(ids) > MAX_SHOWN:
@@ -59,6 +60,10 @@ def at(source: str, case: str, first: str, second: str, minutes: int | None = No
 
 def arrived(source, minutes=60):
     return at(source, "arrived", "live", "live", minutes)
+
+
+def old(source, minutes=130000):
+    return at(source, "old", "assumed", "ok", minutes)
 
 
 def step1(source, second="ok"):
@@ -86,7 +91,8 @@ def row(name: str, sources: list[dict], focused: str | None) -> None:
 
 row("nothing in the tree yet", [], None)
 row("one source that arrives", [arrived("garmin")], "garmin")
-row("one source, step 1 to do and nothing connected", [step1("adidas", "off")], "adidas")
+row("one source added before connecting Health", [at("adidas", "step2", "off", "off")], "adidas")
+row("one source, step 1 to do", [step1("adidas")], "adidas")
 row("Garmin arrives, adidas just added", [arrived("garmin"), step1("adidas")], "adidas")
 row("Garmin arrives, looking for adidas runs", [arrived("garmin"), at("adidas", "checking", "assumed", "assumed")], "adidas")
 row("Garmin arrives, adidas waiting for its first run", [arrived("garmin"), waiting("adidas")], "adidas")
@@ -94,10 +100,10 @@ row("Garmin arrives, the adidas run does not show", [arrived("garmin"), not_seen
 row("Garmin arrives, adidas has runs from before", [arrived("garmin"), ready("adidas")], "adidas")
 row("Garmin arrives, an adidas run is on its way", [arrived("garmin"), at("adidas", "on_the_way", "live", "ok", 5)], "adidas")
 row("both arrive", [arrived("adidas", 30), arrived("garmin", 1500)], "adidas")
-row("14 days since the last run: it still arrives", [arrived("garmin", OLD_MINUTES)], "garmin")
-row("one minute more than 14 days: it is old", [arrived("garmin", OLD_MINUTES + 1)], "garmin")
-row("Garmin old, adidas waiting for its first run", [arrived("garmin", 130000), waiting("adidas")], "adidas")
-row("the focused one is off and another is ok: the trunk is the other's", [arrived("garmin"), step1("adidas", "off")], "adidas")
+row("only an old one", [old("garmin")], "garmin")
+row("Garmin old, adidas waiting for its first run", [old("garmin"), waiting("adidas")], "adidas")
+row("four with an old one hidden: it is not pending", [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), old("strava")], "garmin")
+row("the focused one is not confirmed and another is: the trunk is the other's", [arrived("garmin"), step1("adidas", "assumed")], "adidas")
 row("the focused one has a broken trunk: it always shows", [arrived("garmin"), at("adidas", "stuck_unknown", "live", "broken", 90)], "adidas")
 row("the stuck one is hidden: the first focused brings it along",
     [arrived("garmin"), arrived("adidas", 90), arrived("samsung", 200), at("strava", "stuck_offline", "live", "broken", 40)], "garmin")
@@ -116,5 +122,5 @@ row("five, the second focused and two pending hidden", MIXED, "adidas")
 if __name__ == "__main__":
     about = ("One row per situation of the tree of several sources. Read by the tests of Android and iOS (`SourceTree`). `sources` come "
              "in the order of the tree; `minutes` is the age of its newest arrived run (null = none). See docs/PLAN_ARBOL.md section 3.")
-    head = json.dumps({"about": about, "old_minutes": OLD_MINUTES, "rows": "@"}, ensure_ascii=False, indent=1)
+    head = json.dumps({"about": about, "rows": "@"}, ensure_ascii=False, indent=1)
     print(head.replace('"@"', "[\n" + ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in ROWS) + "\n ]"))
