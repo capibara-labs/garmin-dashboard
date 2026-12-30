@@ -364,6 +364,7 @@
     <string name="path_see_run">Ver mi corrida</string>
     <string name="path_done">Listo</string>
     <string name="path_ran_button">Ya corrí y no aparece</string>
+    <string name="path_ran_again_button">Corrí otra vez y no aparece</string>
     <string name="path_see_steps">Ver los pasos de %1$s</string>
     <string name="path_more">Más opciones</string>
     <string name="path_today">Hoy, %1$s</string>

@@ -25,6 +25,8 @@ data class PhoneState(
     val runOrigins: List<String> = emptyList(),
     val lastSuccess: Instant? = null,
     val ranAt: Instant? = null,
+    /** The end of the newest run known when the person said they ran; null = none was known. */
+    val ranNewest: Instant? = null,
 )
 
 /** The pure step from what the phone holds to the facts of the path. */
@@ -58,6 +60,21 @@ object PathGatherer {
     /** The newest run or walk of the chosen app. */
     fun newest(source: RunSource, read: TestRead): RunSeen? = read.runs.filterKeys { source.counts(it) }.values.maxByOrNull { it.end }
 
+    /** The end of the newest run of the chosen app that the phone or the server has. */
+    fun newestKnown(s: PhoneState): Instant? {
+        val source = s.source ?: return null
+        return listOfNotNull(s.read?.let { newest(source, it)?.end }, s.llegada?.endedAt).maxOrNull()
+    }
+
+    /** «I ran» holds for a day, until a run newer than the ones known then is seen. */
+    private fun stillRan(s: PhoneState): Boolean {
+        val at = s.ranAt ?: return false
+        if (Duration.between(at, s.now) >= RAN_FOR) return false
+        val newest = newestKnown(s) ?: return true
+        val before = s.ranNewest ?: return false
+        return !newest.isAfter(before.plus(SAME_RUN))
+    }
+
     fun facts(s: PhoneState): PathFacts {
         val source = s.source ?: return PathFacts(source = null)
         val run = s.read?.let { newest(source, it) }
@@ -69,7 +86,6 @@ object PathGatherer {
             )
         }
         val arrived = arrived(s, source, run, own)
-        val seen = own?.afterConnect == true || arrived != null
         return PathFacts(
             source = source,
             health = s.health,
@@ -84,7 +100,7 @@ object PathGatherer {
             distanceOnly = s.read?.distanceOnly == true,
             server = s.server,
             arrived = arrived,
-            ran = !seen && s.ranAt != null && Duration.between(s.ranAt, s.now) < RAN_FOR,
+            ran = stillRan(s),
         )
     }
 

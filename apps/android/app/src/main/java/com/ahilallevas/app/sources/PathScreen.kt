@@ -81,7 +81,7 @@ private fun capitalized(text: String): String {
     return if (at < 0) text else text.substring(0, at) + text[at].uppercaseChar() + text.substring(at + 1)
 }
 
-/** [steps] = the person asked to see the steps here (after «I ran», or for another app's runs). */
+/** [steps] = the person asked to see the steps here (for another app's runs). */
 @Composable
 fun PathScreen(view: PathView, offer: Boolean, steps: Boolean, actions: PathActions) {
     val context = LocalContext.current
@@ -116,7 +116,8 @@ fun PathScreen(view: PathView, offer: Boolean, steps: Boolean, actions: PathActi
         MainButton(mainLabel(view, offer, app), enabled = path.case != PathCase.CHECKING, onClick = actions.main)
         when {
             path.case == PathCase.STEP1 && source.pkg != null -> LinkButton(stringResource(R.string.path_did), actions.did)
-            path.case.offersRan -> LinkButton(stringResource(R.string.path_ran_button), actions.ran)
+            path.case.offersRan ->
+                LinkButton(stringResource(if (path.case.ranAgain) R.string.path_ran_again_button else R.string.path_ran_button), actions.ran)
             path.case == PathCase.RAN_NOT_SEEN && source.pkg != null -> LinkButton(say(R.string.path_open), actions.openApp)
             path.case == PathCase.OTHER_APP -> LinkButton(say(R.string.path_see_steps), actions.showSteps)
         }
@@ -131,7 +132,7 @@ private fun Steps(view: PathView, asked: Boolean, app: String) {
         case == PathCase.STEP1 || case == PathCase.DISTANCE_ONLY || (case == PathCase.OTHER_APP && asked) -> view.source.appSteps()
         case == PathCase.PERMISSION_DENIED -> R.string.path_steps_denied
         case == PathCase.RUN_WITHOUT_DISTANCE -> R.string.path_steps_distance
-        case == PathCase.RAN_NOT_SEEN || (asked && case.offersRan) -> R.string.path_steps_ran
+        case == PathCase.RAN_NOT_SEEN -> R.string.path_steps_ran
         else -> return
     }
     Panel { Text(stringResource(id, app), color = Paleta.tinta, fontSize = 15.sp, lineHeight = 22.sp) }

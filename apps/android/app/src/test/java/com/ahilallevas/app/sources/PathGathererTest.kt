@@ -74,11 +74,28 @@ class PathGathererTest {
         assertEquals(Arrived(counts = true), PathGatherer.facts(state(read, answered = false, runOrigins = listOf(strava))).arrived)
     }
 
-    @Test fun iRanLastsADayAndGoesWhenARunIsSeen() {
+    @Test fun iRanLastsADayAndGoesWithARunNewerThanTheOneKnownThen() {
+        val old = now.minusSeconds(90_000)
+        val tapped = state(read(session(strava, old))).copy(ranAt = now.minusSeconds(3600), ranNewest = old)
+        assertTrue(PathGatherer.facts(tapped).ran)   // the run that was already there changes nothing
+        assertEquals(PathCase.RAN_NOT_SEEN, ConnectionPath.of(PathGatherer.facts(tapped)).case)
+        assertFalse(PathGatherer.facts(tapped.copy(ranAt = now.minusSeconds(25 * 3600))).ran)
+        assertFalse(PathGatherer.facts(tapped.copy(read = read(session(strava, now.minusSeconds(600))))).ran)
+        assertFalse(PathGatherer.facts(tapped.copy(llegada = llegada(now.minusSeconds(600)))).ran)
+    }
+
+    @Test fun iRanWithNothingKnownGoesWithTheFirstRunSeen() {
         val empty = state(read()).copy(ranAt = now.minusSeconds(3600))
         assertTrue(PathGatherer.facts(empty).ran)
-        assertFalse(PathGatherer.facts(empty.copy(ranAt = now.minusSeconds(25 * 3600))).ran)
         assertFalse(PathGatherer.facts(empty.copy(read = read(session(strava, now.minusSeconds(600))))).ran)
+    }
+
+    @Test fun whatIsKnownWhenTappingIsTheNewerOfThePhoneAndTheServer() {
+        val phone = now.minusSeconds(7200)
+        val there = now.minusSeconds(600)
+        assertEquals(phone, PathGatherer.newestKnown(state(read(session(strava, phone)))))
+        assertEquals(there, PathGatherer.newestKnown(state(read(session(strava, phone)), llegada(there))))
+        assertNull(PathGatherer.newestKnown(state(read(session(garmin, phone)))))
     }
 
     @Test fun permissions() {
@@ -105,6 +122,8 @@ class PathGathererTest {
         assertEquals(RunSource.GARMIN, store.source)
         store.claim(RunSource.GARMIN, now)
         store.setLlegada(RunSource.GARMIN, llegada(now, counts = false))
+        store.ran(now, now.minusSeconds(60))
+        assertEquals(now.minusSeconds(60), store.ranNewest)
         store.queue = List(30) { "r$it" }
         assertEquals(20, store.queue.size)
         assertEquals("r29", store.queue.last())
@@ -115,6 +134,8 @@ class PathGathererTest {
         assertNull(store.claimedAt(RunSource.GARMIN))
         assertNull(store.llegada(RunSource.GARMIN))
         assertTrue(store.queue.isEmpty())
+        assertNull(store.ranAt)
+        assertNull(store.ranNewest)
     }
 
     private fun map(m: MutableMap<String, String?>) = object : KeyValue {

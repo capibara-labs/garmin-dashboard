@@ -62,6 +62,7 @@ object PathReader {
             runOrigins = sync.runOrigins,
             lastSuccess = sync.lastSuccess,
             ranAt = path.ranAt,
+            ranNewest = path.ranNewest,
         )
     }
 }

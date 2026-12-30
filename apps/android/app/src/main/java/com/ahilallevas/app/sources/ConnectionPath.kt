@@ -65,8 +65,11 @@ enum class PathCase {
     /** Something the person still has to do or see: reported once a day. */
     val isGood: Boolean get() = this == ARRIVED || this == READY || this == WAITING || this == WAITING_UNCONFIRMED || this == ON_THE_WAY
 
-    /** «I ran and it does not show» is offered here. */
-    val offersRan: Boolean get() = this == WAITING || this == WAITING_UNCONFIRMED || this == READY
+    /** «I ran and it does not show» is offered here: that something arrived before does not prove that it still does. */
+    val offersRan: Boolean get() = this == WAITING || this == WAITING_UNCONFIRMED || this == READY || ranAgain
+
+    /** Something already arrived here, so the button says «I ran again». */
+    val ranAgain: Boolean get() = this == ARRIVED || this == BACKGROUND_OFF
 }
 
 /** [first] is the link app -> Health, [second] Health -> Ahí la Llevas. */
@@ -137,6 +140,10 @@ data class ConnectionPath(val case: PathCase, val first: LinkLook, val second: L
                     own.minutes > LATE_MINUTES -> stuck(PathCase.STUCK_UNKNOWN)
                     else -> path(PathCase.ON_THE_WAY, LinkLook.LIVE, LinkLook.OK, PathAction.NONE)
                 }
+            }
+            // Whatever was there before, the run the person just did is not.
+            if (f.ran && (arrived != null || own != null)) {
+                return path(PathCase.RAN_NOT_SEEN, LinkLook.BROKEN, LinkLook.OK, PathAction.STEPS)
             }
             if (arrived != null) {
                 return when {

@@ -35,10 +35,14 @@ class PathStore(private val kv: KeyValue, private val choice: KeyValue) {
     fun claimedAt(source: RunSource): Instant? = instant("claimed_${source.id}")
     fun claim(source: RunSource, at: Instant) = putInstant("claimed_${source.id}", at)
 
-    /** When the person said «I ran and it does not show». */
-    var ranAt: Instant?
-        get() = instant("ran_at")
-        set(v) = putInstant("ran_at", v)
+    /** When the person said «I ran and it does not show», and the end of the newest run known then. */
+    val ranAt: Instant? get() = instant("ran_at")
+    val ranNewest: Instant? get() = instant("ran_newest")
+
+    fun ran(at: Instant, newestKnown: Instant?) {
+        putInstant("ran_at", at)
+        putInstant("ran_newest", newestKnown)
+    }
 
     /** The permission dialog was answered without the workouts permission. */
     var refused: Boolean
@@ -79,7 +83,7 @@ class PathStore(private val kv: KeyValue, private val choice: KeyValue) {
             kv.set("claimed_${s.id}", null)
             kv.set("llegada_${s.id}", null)
         }
-        for (key in listOf("ran_at", "refused", "timeline", "reported", "daily_at", "queue")) kv.set(key, null)
+        for (key in listOf("ran_at", "ran_newest", "refused", "timeline", "reported", "daily_at", "queue")) kv.set(key, null)
     }
 
     private fun <T> parsed(text: String, read: (String) -> T): T? = try {

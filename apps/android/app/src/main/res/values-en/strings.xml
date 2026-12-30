@@ -363,6 +363,7 @@
     <string name="path_see_run">See my run</string>
     <string name="path_done">Done</string>
     <string name="path_ran_button">I ran and it does not show</string>
+    <string name="path_ran_again_button">I ran again and it doesn\'t show</string>
     <string name="path_see_steps">See the steps for %1$s</string>
     <string name="path_more">More options</string>
     <string name="path_today">Today, %1$s</string>

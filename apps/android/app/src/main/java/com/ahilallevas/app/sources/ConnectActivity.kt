@@ -303,8 +303,8 @@ class ConnectActivity : ComponentActivity() {
     }
 
     private fun ran() {
-        memory.ranAt = Instant.now()
-        stepsAsked = true
+        // Kept before reading again: only a run newer than these ends «I ran».
+        memory.ran(Instant.now(), view?.let { PathGatherer.newestKnown(it.state) })
         check(ReportReason.RAN)
     }
 
