@@ -157,7 +157,10 @@ final class WebViewController: UIViewController {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in self?.offerWatchIfNeeded(tries: tries - 1) }
         }
         guard presentedViewController == nil, viewIfLoaded?.window != nil else { return }
-        let screen = UIHostingController(rootView: ConnectView(offer: true, close: { [weak self] in self?.dismiss(animated: true) }))
+        let screen = UIHostingController(rootView: ConnectView(offer: true, close: { [weak self] in self?.dismiss(animated: true) },
+                                                               run: { [weak self] in
+                                                                   self?.dismiss(animated: true) { self?.presentOuting() }
+                                                               }))
         screen.modalPresentationStyle = .fullScreen
         present(screen, animated: true) { Sources.markOffered() }   // never twice, whatever the person does
     }
@@ -377,7 +380,9 @@ final class BridgeHandler: NSObject, WKScriptMessageHandler {
         case .connectWatch:
             Task { @MainActor in
                 guard let host = self.presenter() else { return }
-                let screen = UIHostingController(rootView: ConnectView(close: { [weak host] in host?.dismiss(animated: true) }))
+                let screen = UIHostingController(rootView: ConnectView(close: { [weak host] in host?.dismiss(animated: true) }, run: { [weak host] in
+                    host?.dismiss(animated: true) { (host as? WebViewController)?.presentOuting() }
+                }))
                 host.present(screen, animated: true)
             }
         case .outing:

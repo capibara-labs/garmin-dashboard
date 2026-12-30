@@ -24,13 +24,17 @@ enum Sources {
     static var origins: [String] { store.origins }
     static var lastError: String? { store.lastError }
     static var lastSuccess: Date? { store.lastSuccess }
+    static var runOrigins: [String] { store.runOrigins }
+    static var backgroundDelivery: Bool { store.backgroundDelivery }
 
     static func status() -> SourcesStatus { source.available() ? .available : .unavailable }
 
     static func askedRows() async -> Set<PermissionRow> { await source.askedRows() }
 
     /// The local test read of the checklist (nothing is uploaded).
-    static func testRead(_ rows: Set<PermissionRow>) async -> TestRead { await TestRead.run(rows: rows, hk: source, sleep: source) }
+    static func testRead(_ rows: Set<PermissionRow>, source picked: RunSource? = nil) async -> TestRead {
+        await TestRead.run(rows: rows, hk: source, sleep: source, source: picked)
+    }
 
     /// Shows the Health sheet for these rows (nothing shows for those already asked; it never says what was denied), then
     /// connects, or syncs again if already connected. False when the sheet or the connection did not go through.
@@ -73,12 +77,37 @@ enum Sources {
         AppAPI(base: AppConfig.baseURL, transport: URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version), session: session))
     }
 
+    /// Why the last attempt to get a key failed, for the picture («it did not finish»).
+    private(set) static var lastConnectFailure: ServerAnswer?
+
     /// Asks the server for this account's connection key, then starts reading. False (and nothing connected) when the key
     /// could not be obtained, e.g. offline or signed out.
     static func connectWithKey() async -> Bool {
-        guard let session = SessionStore.read(), case .ok(let key) = await api(session: session).createConnection() else { return false }
+        lastConnectFailure = .rejected   // signed out, unless the server says something else
+        guard let session = SessionStore.read() else { return false }
+        let answer = await api(session: session).createConnection()
+        guard case .ok(let key) = answer else {
+            switch answer {
+            case .offline, .timeout, .network: lastConnectFailure = .offline
+            case .limit, .server: lastConnectFailure = .down
+            case .ok, .invalid: break
+            }
+            return false
+        }
+        lastConnectFailure = nil
         connect(key: key)
         DataRefresh.shared.listener?()   // the page's «connect your watch» line goes away
+        return true
+    }
+
+    /// The server no longer takes this phone's key: ask for a new one, keeping where the reading stands (nothing waiting is lost).
+    static func renewKey() async -> Bool {
+        guard store.connected, let session = SessionStore.read(), case .ok(let key) = await api(session: session).createConnection() else {
+            return false
+        }
+        store.connectionKey = key
+        store.lastError = nil
+        await runOnce(reason: "reconnect")
         return true
     }
 
@@ -103,6 +132,7 @@ enum Sources {
     static func signOut() {
         ConnectionLifecycle.signOut(store)
         stopTriggers()
+        PathIO.store.clearAccount()
     }
 
     private static func stopTriggers() {
@@ -150,6 +180,7 @@ enum Sources {
 
     /// Every time the app comes to the foreground: run once now.
     static func onAppOpen() {
+        Task { await PathIO.onAppOpen() }   // also when not connected: most failures happen before that
         guard store.connected else { return }
         Task {
             // People who connected before sleep was read: the system asks them once, by itself, the first time they open
@@ -210,7 +241,11 @@ enum Sources {
         let r = await sync.run()
         followInterval(since: minutes)
         log.notice("sync reason=\(reason, privacy: .public) result=\(String(describing: r), privacy: .public)")
-        if r == .otherAccount { stopTriggers() }   // the store is already cleared; stop observing
+        if r == .otherAccount {   // the store is already cleared; stop observing
+            stopTriggers()
+            PathIO.store.clearAccount()
+        }
+        await PathIO.flush()   // reports that waited for a connection
         DataRefresh.shared.afterRun(r)   // the open page re-fetches its data when this run changed something
         // Sleep goes after and apart: whatever the workouts did, and without changing their result.
         let slept = await sleep.run()

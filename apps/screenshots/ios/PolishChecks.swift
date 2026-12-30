@@ -81,13 +81,14 @@ final class PolishChecks: XCTestCase {
         if !out.buttons["entry.email"].waitForExistence(timeout: 8), leave.exists { leave.tap() }   // a tap while it was still loading is lost
             XCTAssertTrue(out.buttons["entry.email"].waitForExistence(timeout: 20))
             out.terminate()
-            let app = launch(extra: ["-sources.was_connected", "YES"])
+            // «none» = as if nothing had ever been picked, whatever an earlier test left: the question shows, asking to connect again.
+            let app = launch(extra: ["-sources.was_connected", "YES", "-watch.brand", "none"])
             try signIn(app)
             // First sign-in of a fresh install: the offer waits until the system alerts dialog is answered.
             let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
             if deny.waitForExistence(timeout: 6) { deny.tap() }
-            XCTAssertTrue(app.buttons["connect.yes"].waitForExistence(timeout: 15), "no watch offer after sign-in \(round)")
-            XCTAssertTrue(app.staticTexts["Connect your watch again"].exists)
+            XCTAssertTrue(app.buttons["connect.no"].waitForExistence(timeout: 15), "no watch offer after sign-in \(round)")
+            XCTAssertTrue(app.staticTexts["Connect again"].exists)
             attach("watch-offer-\(round)")
             app.buttons["connect.no"].tap()
             app.terminate()
@@ -97,8 +98,9 @@ final class PolishChecks: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 20), "no watch row on the first settings screen")
         attach("settings-row")
         row.tap()
+        pickAndOpenMore(app)
         XCTAssertTrue(app.buttons["check.run"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Your watch is not connected: your workouts are not arriving."].exists)
+        XCTAssertTrue(app.staticTexts["Not connected: your runs are not arriving."].exists)
         attach("diagnosis-not-connected")
     }
 
@@ -112,11 +114,86 @@ final class PolishChecks: XCTestCase {
 
     @MainActor private func testConnection(_ app: XCUIApplication, expect outcome: String) {
         let button = app.buttons["check.run"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !button.isHittable { app.swipeDown() }
+        reveal(button, in: app)
         button.tap()
         let line = app.staticTexts.matching(NSPredicate(format: "label == %@", outcome)).firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 30), "expected «\(outcome)»")
+    }
+
+    /// Scrolls until the element can be tapped.
+    @MainActor private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) is not on screen")
+        // Toward the element only: a swipe down at the top would close the sheet.
+        for _ in 0..<10 where !element.isHittable {
+            if element.frame.midY > app.frame.midY { app.swipeUp() } else { app.swipeDown() }
+        }
+    }
+
+    /// From the question (nothing picked on this phone yet) to «Test my connection», folded under «More options».
+    @MainActor private func pickAndOpenMore(_ app: XCUIApplication) {
+        if app.buttons["watch.garmin"].waitForExistence(timeout: 10) { app.buttons["watch.garmin"].tap() }
+        reveal(app.buttons["connect.more"], in: app)
+        app.buttons["connect.more"].tap()
+    }
+
+    /// The new screens, step by step: the question, both steps of Strava, the real Health sheet, waiting, «I ran» and changing the
+    /// choice. The picture keeps its height in every case.
+    @MainActor func testConnectPathStepByStep() throws {
+        let app = try freshSignIn()
+        // Connecting again with a choice kept from before opens on the picture: «‹ Change» leads to the question.
+        if app.buttons["connect.change"].waitForExistence(timeout: 10) { app.buttons["connect.change"].tap() }
+        XCTAssertTrue(app.buttons["connect.no"].waitForExistence(timeout: 15), "no question after signing in")
+        XCTAssertTrue(app.buttons["watch.adidas"].exists && app.buttons["watch.apple"].exists && app.buttons["connect.others"].exists)
+        reveal(app.buttons["watch.strava"], in: app)
+        app.buttons["watch.strava"].tap()
+        let title = app.staticTexts["connect.title"]
+        func expect(_ text: String) {
+            let found = app.staticTexts.matching(NSPredicate(format: "identifier == 'connect.title' AND label == %@", text)).firstMatch
+            XCTAssertTrue(found.waitForExistence(timeout: 30), "expected «\(text)», got «\(title.exists ? title.label : "nothing")»")
+        }
+        let link = app.descendants(matching: .any).matching(identifier: "path.link1").firstMatch
+        expect("How your runs arrive")
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        XCTAssertTrue(link.label.hasPrefix("From Strava to Apple Health: Step 1."), link.label)
+        let height = link.frame.height
+        XCTAssertTrue(app.staticTexts["path.steps"].exists)
+        attach("path-1-step1")
+        reveal(app.buttons["watch.did"], in: app)
+        app.buttons["watch.did"].tap()
+        expect("One step left")
+        XCTAssertEqual(link.frame.height, height)
+        reveal(app.buttons["path.main"], in: app)
+        app.buttons["path.main"].tap()
+        allowHealth(app)
+        expect("Waiting for your next run")
+        XCTAssertEqual(link.frame.height, height)
+        attach("path-2-waiting")
+        reveal(app.buttons["path.ran"], in: app)
+        app.buttons["path.ran"].tap()
+        expect("Your run does not show")
+        XCTAssertEqual(link.frame.height, height)
+        attach("path-3-ran")
+        reveal(app.buttons["connect.change"], in: app)
+        app.buttons["connect.change"].tap()
+        reveal(app.buttons["watch.samsung"], in: app)
+        app.buttons["watch.samsung"].tap()
+        expect("Samsung Health cannot be connected here")
+        XCTAssertEqual(link.frame.height, height)
+        reveal(app.buttons["connect.next"], in: app)
+        app.buttons["connect.next"].tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
+        app.terminate()
+
+        // From the settings row with a choice: straight on the picture, with «Test my connection» under «More options».
+        let again = launch(path: "/ajustes/inicio")
+        let row = again.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'diagnosis'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.tap()
+        XCTAssertTrue(again.buttons["connect.change"].waitForExistence(timeout: 10), "the question showed although something was picked")
+        reveal(again.buttons["connect.more"], in: again)
+        again.buttons["connect.more"].tap()
+        reveal(again.buttons["check.run"], in: again)
+        reveal(again.buttons["connect.disconnect"], in: again)
     }
 
     /// «Test my connection», link by link: not connected, connected without workouts, and a walk saved by a stand-in watch app
@@ -126,13 +203,15 @@ final class PolishChecks: XCTestCase {
         XCTAssertTrue(first.buttons["connect.no"].waitForExistence(timeout: 15))
         first.buttons["connect.no"].tap()
         first.terminate()
-        let app = launch(path: "/ajustes/inicio")
+        let app = launch(path: "/ajustes/inicio", extra: ["-watch.brand", "garmin"])
         let row = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'diagnosis'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20))
         row.tap()
+        pickAndOpenMore(app)
         testConnection(app, expect: "It is not working yet. Check what is marked with “!”.")
         attach("check-1-not-connected")
         app.swipeUp()
+        reveal(app.buttons["connect.all"], in: app)
         app.buttons["connect.all"].tap()
         allowHealth(app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Connected to Apple Health'")).firstMatch.waitForExistence(timeout: 20))
@@ -176,12 +255,11 @@ final class PolishChecks: XCTestCase {
     @MainActor func testOldWayPersonConnectsTheWatchAndLeavesGitHub() throws {
         try demo("/_demo/old-way")
         var app = try freshSignIn()
-        XCTAssertTrue(app.buttons["connect.yes"].waitForExistence(timeout: 15), "no watch offer after signing in")
-        app.buttons["connect.yes"].tap()
-        XCTAssertTrue(app.buttons["watch.garmin"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["watch.garmin"].waitForExistence(timeout: 15), "no watch offer after signing in")
         app.buttons["watch.garmin"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Garmin Connect'")).firstMatch.waitForExistence(timeout: 5))
         attach("old-way-1-steps")
+        reveal(app.buttons["watch.nowatch"], in: app)
         app.buttons["watch.nowatch"].tap()
         // Not connected yet: Hoy keeps asking.
         XCTAssertTrue(app.webViews.buttons["Connect my watch"].waitForExistence(timeout: 20), "no card for the old way")
