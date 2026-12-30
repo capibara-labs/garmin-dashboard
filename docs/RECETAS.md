@@ -130,6 +130,11 @@ Nunca toca producción ni el teléfono/emulador; puerto 8031 (no 8000/8001). Pru
 `gcloud run jobs execute ahi-cli --args=pedir-fuentes,<correo|nombre|usuario>,--releer,--dias,7,--diagnostico` (ensayo; agrega `--si` para aplicarlo).
 Sube contadores de esa cuenta (`usuarios.fuentes_*`); su app lo obedece en la siguiente subida, sin actualizar la app. Para todas las cuentas: `RESCAN_ID` / `DIAGNOSTIC_ID` en `web/sources/config.py`. Luego mira con `diagnostico-fuentes` y `sueno-reciente`.
 
+## Dónde se atora la gente al conectar su app o reloj
+
+Sin nombres ni correos, solo #id; no escribe nada:
+`gcloud run jobs execute ahi-cli --args=conexiones` (resumen; `--dias 7`, `--caso ran_not_seen` = quién está ahí) y `--args=conexiones,--cuenta,12` (historia de una persona).
+
 ## Una salida grabada con la app quedó corta
 
 `gcloud run jobs execute ahi-cli --region us-east4 --wait --args="-m,web.cli,salidas-gps,--n,3"`: de las últimas salidas, cada cuánto llegaron puntos, con qué error y qué distancia daría cada tolerancia (sin coordenadas ni nombres).

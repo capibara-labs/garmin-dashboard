@@ -17,7 +17,7 @@ from .atleta import crudo_de
 from .deps import actual, get_db, render, settings as get_settings
 from .modelos import (ActividadManual, ConexionFuente, DatoGarmin, Dispositivo, Noche, Plan, SourceDiagnostic, Subida, UsoDiario,
                       Usuario)
-from .sources import store
+from .sources import connection_reports, store
 from .sources.standard import SOURCES
 from .tube_farewell import ALIVE_WINDOW
 
@@ -26,6 +26,9 @@ STOPPED_DAYS = 7   # had phone data and sent nothing for this long
 CARD_ACTIVITIES = 10
 TOP_ROWS = 10   # people shown before «see all»
 PERSON_DAYS = 30
+SOURCE_NAMES = {"strava": "Strava", "adidas": "Adidas Running", "apple": "Apple Watch", "garmin": "Garmin", "samsung": "Samsung",
+                "pixel": "Pixel Watch", "fitbit": "Fitbit", "huawei": "Huawei", "xiaomi": "Xiaomi", "amazfit": "Amazfit",
+                "polar": "Polar", "coros": "COROS", "suunto": "Suunto"}
 
 
 def _accounts(db: Session, only: int | None = None) -> dict[int, Usuario]:
@@ -149,6 +152,17 @@ def recent_activities(db: Session, user_id: int) -> list[dict]:
     return out[:CARD_ACTIVITIES]
 
 
+def last_connection(db: Session, user_id: int) -> dict | None:
+    """Where this person's «connect» stands, as last reported by their phone."""
+    found = connection_reports.of_person(db, user_id)
+    if not found:
+        return None
+    r = found[-1]
+    source = SOURCE_NAMES.get(r.elegida, r.elegida)
+    return {"case": r.caso, "day": r.ultima.date().isoformat(), "times": r.veces,
+            "who": " · ".join(filter(None, (source, {"android": "Android", "ios": "iPhone"}[r.plataforma])))}
+
+
 def _clock(request: Request, db: Session, admin: Usuario) -> tuple[date, datetime]:
     """The admin's local day and the naive UTC instant the tables use."""
     now = request.app.state.reloj()
@@ -183,4 +197,5 @@ def person_page(ident: int, request: Request, usuario=Depends(actual), db: Sessi
     usage = uso.por_persona(db, today, PERSON_DAYS, ids, uso.aperturas(db, today, ids),
                             uso.eventos(db, today - timedelta(days=PERSON_DAYS - 1), ids))[ident]
     return render(request, "admin_person.html", atleta=admin, pref="", p=people(db, now, accounts, only=ident)[0], usage=usage, days=PERSON_DAYS,
-                  diagnostics=store.diagnostic_lines(db, ident), activities=recent_activities(db, ident))
+                  diagnostics=store.diagnostic_lines(db, ident), activities=recent_activities(db, ident),
+                  connection=last_connection(db, ident))

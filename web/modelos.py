@@ -484,6 +484,24 @@ class SourceDiagnostic(Base):
     creado: Mapped[datetime] = mapped_column(default=ahora)
 
 
+class ConnectionReport(Base):
+    """Where the «connect» path of a phone stands (web/sources/connection_reports.py): one row per change of case."""
+    __tablename__ = "connection_reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(sa.ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    plataforma: Mapped[str] = mapped_column(sa.String(10))
+    elegida: Mapped[str | None] = mapped_column(sa.String(20))   # the chosen source (web/sources/apps.py)
+    caso: Mapped[str] = mapped_column(sa.String(30))
+    primero: Mapped[str | None] = mapped_column(sa.String(10))
+    segundo: Mapped[str | None] = mapped_column(sa.String(10))
+    motivo: Mapped[str | None] = mapped_column(sa.String(10))
+    datos: Mapped[dict | None] = mapped_column(sa.JSON)
+    linea: Mapped[list | None] = mapped_column(sa.JSON)
+    veces: Mapped[int] = mapped_column(default=1, server_default="1")
+    creado: Mapped[datetime] = mapped_column(default=ahora)
+    ultima: Mapped[datetime] = mapped_column(default=ahora)
+
+
 class Cambio(Base):
     __tablename__ = "cambios"
     id: Mapped[int] = mapped_column(primary_key=True)

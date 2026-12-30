@@ -27,6 +27,10 @@ def main(argv=None, settings=None, motor=None) -> int:
     p.add_argument("--ensayo", action="store_true", help="no manda ni guarda nada: solo cuenta a quién avisaría")
     p = sub.add_parser("diagnostico-fuentes", help="imprime los últimos diagnósticos que subió la app de una cuenta (Health Connect / Apple Salud)")
     p.add_argument("correo")
+    p = sub.add_parser("conexiones", help="where people are while connecting their app or watch, by account number only; read-only")
+    p.add_argument("--cuenta", help="account number (#12) or e-mail: prints that person's history")
+    p.add_argument("--dias", type=int, default=30)
+    p.add_argument("--caso", help="only this case")
     sub.add_parser("premios-reporte", help="cuántas personas alcanzarían cada premio de baile por zona con sus km de hoy (anónimo; no escribe nada)")
     sub.add_parser("tubo-reporte", help="how many people still use the Garmin tube (counts only; writes nothing)")
     sub.add_parser("modo-viejo-reporte", help="counts only: who is still in the old trips mode (switches off, old-zone trips, prizes not copied, the tube); read-only")
@@ -85,6 +89,8 @@ def main(argv=None, settings=None, motor=None) -> int:
                 return 1
             for line in sources_store.diagnostic_lines(db, u.id):
                 print(line)
+        elif args.cmd == "conexiones":
+            return _connections(db, args)
         elif args.cmd == "pedir-fuentes":
             u = _find_account(db, args.correo)
             if u is None:
@@ -189,6 +195,27 @@ def _find_account(db, query: str):
     if u is None:
         print(f"No hay cuenta con {query}", file=sys.stderr)
     return u
+
+
+def _connections(db, args) -> int:
+    """`web.cli conexiones`: the summary, or one person's history. Never prints names or e-mails."""
+    from datetime import timedelta
+    from .modelos import ahora
+    from .sources import connection_reports
+    since = ahora() - timedelta(days=max(args.dias, 0))
+    if not args.cuenta:
+        lines = connection_reports.summary_lines(db, since, args.caso)
+    else:
+        number = args.cuenta.lstrip("#")
+        u = db.get(Usuario, int(number)) if number.isdigit() else auth.buscar_por_correo(db, args.cuenta)
+        if u is None:
+            print("No such account (use its number or e-mail)", file=sys.stderr)
+            return 1
+        found = connection_reports.person_lines(db, u.id, since, args.caso)
+        lines = [f"#{u.id}: {len(found)}", *found]
+    for line in lines:
+        print(line, flush=True)
+    return 0
 
 
 def _order_sources(db, u, args) -> int:

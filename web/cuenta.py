@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 
 from . import amigos, auth, diseno_grupos, grupos, memoria, menciones, push, salidas, viaje_estado, viajes_en_orden
 from .deps import actual, formulario, get_db, render
-from .sources import store as sources_store
+from .sources import connection_reports, store as sources_store
 from .modelos import (Amistad, ahora, InvitacionPersona, Grupo, ActivityHeartRate, Bloqueo, RestingHeartRate, Noche, SourceDiagnostic, RutaSalida, ChatMensaje, ChatReaccion, ActividadManual, FotoPerfil, Logro, Ajustes, CacheData, Cambio, ClienteOAuth, CodigoOAuth, Coach, Consentimiento, DatoGarmin, InBody,
                       CodigoLogin, CorreoCuenta, PruebaCorreo, Invitacion, LigaLogin, Plan, Sesion, CuentaBorrada, Subida, TokenOAuth, Usuario, Fusion, AvisoOculto, SalidaGrupo, Sincronizacion,
-                      NotificacionApagada, NotificacionEnviada, SuscripcionPush, Dispositivo, ConexionFuente, Lectura, LecturaInbody, FormatoVisto, PasoLugar, Premio, PremioKm, Reporte, Sello, UsoDiario, VestuarioPuesto, Viaje, ViajeTramo, Visto)
+                      NotificacionApagada, NotificacionEnviada, SuscripcionPush, Dispositivo, ConexionFuente, ConnectionReport, Lectura, LecturaInbody, FormatoVisto, PasoLugar, Premio, PremioKm, Reporte, Sello, UsoDiario, VestuarioPuesto, Viaje, ViajeTramo, Visto)
 
 PALABRA = "BORRAR"
 
@@ -64,6 +64,7 @@ def datos_de(db: Session, u: Usuario) -> dict[str, object]:
                               "fuente": n.fuente, "app": n.app}
                              for n in db.scalars(select(Noche).where(Noche.usuario_id == u.id).order_by(Noche.fecha))],
         "diagnosticos_fuentes.json": [{"fuente": d.fuente, "datos": d.datos, "fecha": _fecha(d.creado)} for d in sources_store.diagnostics_of(db, u.id)],
+        "conexiones_estado.json": [connection_reports.as_dict(r) for r in connection_reports.of_person(db, u.id)],
         "historial_cambios.json": [{"fecha": _fecha(c.fecha), "via": c.via, "hecho_por_ti": c.autor_id == u.id,
                                     "descripcion": c.descripcion, "antes": c.antes, "despues": c.despues}
                                    for c in db.scalars(select(Cambio).where(Cambio.atleta_id == u.id).order_by(Cambio.id))],
@@ -197,7 +198,7 @@ def borrar_cuenta(db: Session, u: Usuario, registrar: bool = True) -> None:
     db.execute(sa.delete(Reporte).where(sa.or_(Reporte.reportante_id == uid, Reporte.reportado_id == uid)))   # made by the person, or about them
     salidas.borrar_rutas_de(db, uid)
     for modelo in (CorreoCuenta, PruebaCorreo, CacheData, LigaLogin, CodigoLogin, Sesion, Consentimiento, DatoGarmin, FotoPerfil, Subida, Ajustes, Plan, InBody, ActividadManual,
-                   AvisoOculto, SalidaGrupo, Sincronizacion, Logro, SuscripcionPush, Dispositivo, ConexionFuente, NotificacionApagada, NotificacionEnviada, Lectura, LecturaInbody, FormatoVisto, VestuarioPuesto, Premio, PremioKm, UsoDiario, RestingHeartRate, Noche, SourceDiagnostic, Visto):
+                   AvisoOculto, SalidaGrupo, Sincronizacion, Logro, SuscripcionPush, Dispositivo, ConexionFuente, NotificacionApagada, NotificacionEnviada, Lectura, LecturaInbody, FormatoVisto, VestuarioPuesto, Premio, PremioKm, UsoDiario, RestingHeartRate, Noche, SourceDiagnostic, ConnectionReport, Visto):
         db.execute(sa.delete(modelo).where(modelo.usuario_id == uid))
     db.delete(u)
     memoria.olvidar(db, uid)

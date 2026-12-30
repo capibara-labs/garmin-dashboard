@@ -38,16 +38,23 @@ def no_pulse(row: ActividadManual) -> bool:
     return row.tipo in ON_FOOT and row.fc_prom is None and row.distancia_m > manual.MAX_KM_A_MANO * 1000
 
 
+def reason(row: ActividadManual) -> str | None:
+    """Why a row cannot be believed: «ritmo», «a_mano», «sin_pulso» or None (the codes of the connection report)."""
+    if impossible_pace(row):
+        return "ritmo"
+    if row.origen not in ("hc", "apple") or not row.distancia_m:
+        return None
+    if no_pulse(row):
+        return "sin_pulso"
+    return "a_mano" if (row.extras or {}).get(TYPED) and row.distancia_m > manual.MAX_KM_A_MANO * 1000 else None
+
+
 def not_credible(row: ActividadManual) -> bool:
     """True when a phone-source activity must not count: a made-up upload could finish a whole group route with one run (security sweep, 2026-12-27).
     The pace rule, and the limit of the manual form for what nothing vouches for: Apple Health says a person typed it, or a run/walk with no heart rate
     and not written by a running app (every watch brings it; a phone alone does not, so up to the limit it counts). When the heart rate arrives later, the row is shown again.
     The app's own GPS outings (`app`) carry their route, so only the pace rule applies to them."""
-    if impossible_pace(row):
-        return True
-    if row.origen not in ("hc", "apple") or not row.distancia_m:
-        return False
-    return no_pulse(row) or (bool((row.extras or {}).get(TYPED)) and row.distancia_m > manual.MAX_KM_A_MANO * 1000)
+    return reason(row) is not None
 
 
 def _same(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime) -> bool:

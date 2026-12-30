@@ -40,7 +40,7 @@ CLASIFICACION: dict[str, str] = {
     # usage, consents, preferences, read markers, derived caches, logs of changes
     "uso_diario": VACIA, "consentimientos": VACIA, "avisos_ocultos": VACIA, "salidas_grupo": VACIA, "notificaciones_apagadas": VACIA,
     "notificaciones_enviadas": VACIA, "lecturas": VACIA, "lecturas_inbody": VACIA, "formatos_vistos": VACIA, "cache_data": VACIA,
-    "vistos": VACIA, "cambios": VACIA, "source_diagnostics": VACIA, "bloqueos": VACIA, "reportes": VACIA, "fotos_perfil": VACIA,
+    "vistos": VACIA, "cambios": VACIA, "source_diagnostics": VACIA, "connection_reports": VACIA, "bloqueos": VACIA, "reportes": VACIA, "fotos_perfil": VACIA,
     # settings alone never count (sign-up writes the time zone and the FC profile); what matters is the plan and the activity
     "ajustes": VACIA,
     # groups: membership and its marks

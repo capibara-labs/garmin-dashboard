@@ -25,6 +25,13 @@
 </dl>
 {% endcall %}
 
+{% call tarjeta(t("adm.panel.conn_t")) %}
+{% if connection %}<p><strong>{{ connection.who }}</strong></p>
+<p>{{ t("adm.panel.conn." ~ connection.case) }}</p>
+<p>{{ day(connection.day, fdate) }} · ×{{ connection.times }}</p>
+{% else %}<p>{{ t("adm.panel.conn.none") }}</p>{% endif %}
+{% endcall %}
+
 {% call tarjeta(t("adm.panel.use_t", n=days)) %}
 <dl class="panel-pairs">
   {{ pair(t("adm.panel.col.active"), usage.dias_activos) }}
