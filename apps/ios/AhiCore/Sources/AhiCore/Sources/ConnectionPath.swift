@@ -79,8 +79,8 @@ public enum PathCase: String, CaseIterable, Sendable {
     /// Nothing for the person to do; anything else is reported once a day.
     public var isGood: Bool { [.arrived, .ready, .waiting, .waitingUnconfirmed, .onTheWay].contains(self) }
 
-    /// «I ran and it does not show» is offered here.
-    public var offersRan: Bool { [.waiting, .waitingUnconfirmed, .ready].contains(self) }
+    /// «I ran and it does not show» is offered here: what arrived before does not prove that the next one will.
+    public var offersRan: Bool { [.waiting, .waitingUnconfirmed, .ready, .arrived, .backgroundOff].contains(self) }
 }
 
 /// `first` is the link app -> Health, `second` Health -> Ahí la Llevas.
@@ -142,6 +142,8 @@ public struct ConnectionPath: Equatable, Sendable {
             if own.minutes > lateMinutes { return stuck(.stuckUnknown) }
             return .init(.onTheWay, .live, .ok, .none)
         }
+        // A newer run waiting or stuck wins (above); otherwise what was there before does not answer «I ran and it does not show».
+        if f.ran && (f.own != nil || f.arrived != nil) { return .init(.ranNotSeen, .broken, .ok, .steps) }
         if let arrived = f.arrived {
             if !arrived.counts { return .init(.arrivedNotCounted, .live, .live, .none) }
             if f.background == false { return .init(.backgroundOff, .live, .live, .giveBackground) }

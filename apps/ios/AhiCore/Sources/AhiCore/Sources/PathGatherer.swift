@@ -22,6 +22,8 @@ public struct PhoneState: Equatable {
     public var runOrigins: [String] = []
     public var lastSuccess: Date?
     public var ranAt: Date?
+    /// The end of the newest run known when the person said it.
+    public var ranKnown: Date?
 
     public init(source: RunSource?, now: Date) { self.source = source; self.now = now }
 }
@@ -85,8 +87,18 @@ public enum PathGatherer {
         f.distanceOnly = s.read?.distanceOnly == true
         f.server = s.server
         f.arrived = arrived
-        f.ran = own?.afterConnect != true && arrived == nil && s.ranAt.map { s.now.timeIntervalSince($0) < ranFor } == true
+        f.ran = stillRan(s, newest: newestEnd(phone: run?.end, server: s.llegada))
         return f
+    }
+
+    /// The end of the newest run of the chosen app known anywhere.
+    public static func newestEnd(phone: Date?, server: Llegada?) -> Date? { [phone, server?.endedAt].compactMap { $0 }.max() }
+
+    /// «I ran» ends after a day, or when a run newer than what was known then shows.
+    private static func stillRan(_ s: PhoneState, newest: Date?) -> Bool {
+        guard let at = s.ranAt, s.now.timeIntervalSince(at) < ranFor else { return false }
+        guard let newest else { return true }
+        return s.ranKnown.map { newest <= $0.addingTimeInterval(sameRun) } ?? false
     }
 
     private static func arrived(_ s: PhoneState, _ source: RunSource, _ run: RunSeen?, _ own: OwnRun?) -> Arrived? {

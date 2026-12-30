@@ -116,6 +116,17 @@ final class PathGathererTests: XCTestCase {
         XCTAssertFalse(PathGatherer.facts(s).ran)
     }
 
+    func testWhatWasKnownBeforeDoesNotAnswerIRan() async {
+        let old = ago(3 * 3600)
+        var s = state(await read([session(strava, old)]), llegada: llegada(old.addingTimeInterval(40)))
+        s.ranAt = ago(60)
+        s.ranKnown = old.addingTimeInterval(40)
+        XCTAssertEqual(path(s).pathCase, .ranNotSeen)
+        s.read = await read([session(strava, ago(600))])
+        XCTAssertFalse(PathGatherer.facts(s).ran)
+        XCTAssertEqual(path(s).pathCase, .onTheWay)
+    }
+
     /// Apple never says whether reading was refused: asked, until something can be read.
     func testPermissions() {
         XCTAssertEqual(PathGatherer.permission(asked: [], read: nil), .none)
