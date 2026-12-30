@@ -53,12 +53,12 @@ final class WatchSetupTests: XCTestCase {
         XCTAssertFalse(WatchSetup.done(.reading))
     }
 
-    func testWhatAnotherAppSendsProvesNothingAboutTheChosenOne() {
+    func testWhatArrivedFromAnotherAppDoesNotProveTheChosenOne() {
         let verdict = WatchSetup.verdict(brand: .garmin, origins: ["com.strava.stravaride"], read: TestRead())
         XCTAssertEqual(verdict, .nothing)
     }
 
-    func testAnUnknownAppNeverCountsForStravaOrAdidas() {
+    func testStravaAndAdidasOnlyCountTheirOwnPackage() {
         for source: RunSource in [.strava, .adidas] {
             XCTAssertFalse(source.counts("com.example.newname"))
             XCTAssertFalse(source.counts("com.apple.health.1234"))
@@ -75,5 +75,12 @@ final class WatchSetupTests: XCTestCase {
         XCTAssertNil(RunSource.inferred(origins: ["com.garmin.connect.mobile", "com.apple.health.AAA"]))
         XCTAssertNil(RunSource.inferred(origins: ["com.example.other"]))
         XCTAssertNil(RunSource.inferred(origins: []))
+    }
+
+    /// The choice installed apps have stored is the raw value.
+    func testStoredChoicesAreStillRead() {
+        for name in ["apple", "garmin", "samsung", "fitbit", "huawei", "xiaomi", "amazfit", "polar", "coros", "suunto", "other"] {
+            XCTAssertNotNil(RunSource(rawValue: name), name)
+        }
     }
 }
