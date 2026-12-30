@@ -157,6 +157,24 @@ def _summary(db: Session, row: ActividadManual, now: datetime) -> dict:
             "cuenta": counts, "motivo": None if counts else dedupe.reason(row) or "duplicada"}
 
 
+SAME_END = timedelta(minutes=2)   # the phone rounds the age of its run to minutes
+
+
+def name_unnamed_run(db: Session, user_id: int, report: dict, now: datetime) -> None:
+    """Runs saved before we kept the app that wrote them have no `app`, so they prove no source. When the phone says which app its newest run
+    is from, the one unnamed row that ended at that same minute gets its source. Does not commit."""
+    chosen, age = report["elegida"], ((report["datos"] or {}).get("nueva") or {}).get("hace_min")
+    if chosen not in apps.PREFIXES or age is None:
+        return
+    ended = now - timedelta(minutes=age)
+    found = db.scalars(select(ActividadManual).where(
+        ActividadManual.usuario_id == user_id, ActividadManual.origen == ("hc" if report["plataforma"] == "android" else "apple"),
+        ActividadManual.tipo.in_(("correr", "caminar")), ActividadManual.app.is_(None),
+        ActividadManual.fin.between(ended - SAME_END, ended + SAME_END)).limit(2)).all()
+    if len(found) == 1:
+        found[0].app = apps.PREFIXES[chosen][0]
+
+
 def arrivals(db: Session, user_id: int, report: dict, now: datetime) -> tuple[dict | None, list[dict]]:
     """The newest phone run or walk that the server has, the proof that a whole path works: of the chosen source (or None) and of
     each known source, newest first."""
@@ -202,6 +220,7 @@ def report_state(request: Request, db=Depends(get_db)):
         return JSONResponse({"error": "caso"}, status_code=422)
     now = request.app.state.reloj().astimezone(timezone.utc).replace(tzinfo=None)
     record(db, u.id, report, now)
+    name_unnamed_run(db, u.id, report, now)
     db.commit()
     arrived, sources = arrivals(db, u.id, report, now)
     return {"ok": True, "llegada": arrived, "fuentes": sources}

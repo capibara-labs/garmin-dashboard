@@ -200,6 +200,18 @@ def test_a_row_with_no_app_is_no_arrival(web_ctx):
         assert state(cl, source=source).json()["llegada"] is None, source
 
 
+def test_a_run_saved_without_its_app_is_named_by_the_phone(web_ctx):
+    uid, cl = listo(web_ctx)
+    send(cl, body(act("before", app=None, inicio="2026-11-24T07:00:00-06:00", fin="2026-11-24T07:30:00-06:00")))
+    age = 28 * 60 + 30
+    assert state(cl, source="garmin", datos={"nueva": {"hace_min": age - 40}}).json()["llegada"] is None   # another run
+    assert state(cl, source="other", datos={"nueva": {"hace_min": age}}).json()["llegada"] is None
+    got = state(cl, source="garmin", datos={"nueva": {"hace_min": age + 1}}).json()
+    assert got["llegada"]["cuenta"] is True
+    assert state(cl, source="adidas", datos={"nueva": {"hace_min": age}}).json()["llegada"] is None   # it already has an owner
+    assert [s["fuente"] for s in state(cl, source=None, case="choose").json()["fuentes"]] == ["garmin"]
+
+
 def test_every_source_that_arrived(web_ctx):
     uid, cl = listo(web_ctx)
     send(cl, body(act("g1", inicio="2026-05-01T07:00:00-06:00", fin="2026-05-01T07:30:00-06:00", distancia_m=3000),
