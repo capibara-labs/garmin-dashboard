@@ -121,4 +121,5 @@ dependencies {
 // The GPS fixtures shared with iOS live outside this module (apps/shared/gps_fixtures); editing one reruns the tests.
 tasks.withType<Test>().configureEach {
     inputs.dir("../../shared/gps_fixtures")
+    inputs.file("../../shared/connection_cases.json")
 }

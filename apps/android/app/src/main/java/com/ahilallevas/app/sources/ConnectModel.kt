@@ -84,6 +84,8 @@ enum class KnownApp(val label: String) {
     XIAOMI("Mi Fitness"),
     HUAWEI("Huawei Health"),
     SUUNTO("Suunto"),
+    STRAVA("Strava"),
+    ADIDAS("adidas Running"),
 }
 
 /** The decisions of the connect screen, free of Android so the JVM tests cover them. */
@@ -161,18 +163,26 @@ object ConnectModel {
         else -> ErrorKind.OTHER
     }
 
-    fun knownApp(pkg: String): KnownApp? = when {
-        pkg.startsWith("com.garmin") -> KnownApp.GARMIN
-        pkg.startsWith("com.sec.android.app.shealth") -> KnownApp.SAMSUNG
-        pkg.startsWith("com.fitbit") || pkg.startsWith("com.google.android.apps.health") || pkg == "com.google.android.apps.fitness" -> KnownApp.GOOGLE_HEALTH
-        pkg.startsWith("com.yf.smart.coros") -> KnownApp.COROS
-        pkg.startsWith("fi.polar") -> KnownApp.POLAR
-        pkg.startsWith("com.huami") -> KnownApp.ZEPP
-        pkg.startsWith("com.xiaomi") || pkg.startsWith("com.mi.health") -> KnownApp.XIAOMI
-        pkg.startsWith("com.huawei") -> KnownApp.HUAWEI
-        pkg.startsWith("com.stt.android") -> KnownApp.SUUNTO
-        else -> null
-    }
+    /** By dot boundary: `com.strava` is Strava and `com.stravaclone` is not. */
+    fun knownApp(pkg: String): KnownApp? = PACKAGES.firstOrNull { (prefix, _) -> pkg == prefix || pkg.startsWith("$prefix.") }?.second
+
+    private val PACKAGES = listOf(
+        "com.strava" to KnownApp.STRAVA,
+        "com.runtastic.android" to KnownApp.ADIDAS,
+        "com.garmin" to KnownApp.GARMIN,
+        "com.sec.android.app.shealth" to KnownApp.SAMSUNG,
+        "com.fitbit" to KnownApp.GOOGLE_HEALTH,
+        "com.google.android.apps.health" to KnownApp.GOOGLE_HEALTH,
+        "com.google.android.apps.healthdata" to KnownApp.GOOGLE_HEALTH,
+        "com.google.android.apps.fitness" to KnownApp.GOOGLE_HEALTH,
+        "com.yf.smart.coros" to KnownApp.COROS,
+        "fi.polar" to KnownApp.POLAR,
+        "com.huami" to KnownApp.ZEPP,
+        "com.xiaomi" to KnownApp.XIAOMI,
+        "com.mi.health" to KnownApp.XIAOMI,
+        "com.huawei" to KnownApp.HUAWEI,
+        "com.stt.android" to KnownApp.SUUNTO,
+    )
 
     /** The name to show for a data origin: the known app's, or the package itself. */
     fun appLabel(pkg: String): String = knownApp(pkg)?.label ?: pkg
