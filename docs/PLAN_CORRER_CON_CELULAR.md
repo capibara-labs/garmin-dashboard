@@ -40,8 +40,8 @@ El servidor da un veredicto por hueco: `imprecise` (llegaron y se tiraron), `no_
 - iPhone: F2 y el aviso de hueco; sin guías por marca.
 
 ## F4. Conectar en dos pasos (Android e iOS)
-Muestra: `docs/muestras/conectar/index.html` (por aprobar).
-1. «¿Con qué corres?»: primero lo más usado (Adidas Running, Strava; Garmin y Samsung en Android, Apple Watch y Garmin en iPhone), «Otros relojes» plegado y «Solo corro con Ahí la Llevas».
+Muestra: `docs/muestras/conectar/index.html` (le gustó a Pedro el 2026-12-30).
+1. «¿Con qué corres?»: primero lo más usado (Adidas Running, Strava; Apple Watch, Garmin y Samsung, siempre los tres y en ese orden; el que no sirve con ese teléfono dice «Solo con iPhone» o «Solo con Android»), «Otros relojes» plegado y «Solo corro con Ahí la Llevas».
 2. Dibujo con el nombre de lo elegido: `tu app -> Health Connect (Apple Health en iPhone) -> Ahí la Llevas`; la corrida viaja por el camino. Apple Watch: el paso 1 ya viene hecho. Lo que no se puede conectar muestra dónde se corta y ofrece correr con nuestra app.
 3. Paso 1 con las instrucciones de esa app; paso 2 con nuestros permisos.
 4. El mismo dibujo, chico, queda arriba en cada paso: palomita en lo ya conectado y la flecha que falta resaltada. La prueba de conexión también lo usa.

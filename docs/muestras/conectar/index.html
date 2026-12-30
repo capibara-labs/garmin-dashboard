@@ -30,6 +30,7 @@ main{max-width:900px;margin:auto;padding:0 16px 32px;display:grid;grid-template-
 .sub{color:var(--ink2);margin-top:8px}
 .opt{width:100%;min-height:60px;display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:16px;background:var(--card);margin-bottom:8px;font-weight:500;border:2px solid transparent}
 .opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt small{display:block;font-size:13px;font-weight:400;color:var(--ink2)}
 .opt svg{width:30px;height:30px;flex:none;color:var(--accent)}
 .more{min-height:48px;width:100%;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;align-items:center;padding:0 14px}
 .more svg{width:22px;transition:transform .2s}.more[aria-expanded=true] svg{transform:rotate(90deg)}
@@ -97,13 +98,13 @@ const ALL={
  polar:{n:'Polar',app:'Polar Flow',w:1},coros:{n:'COROS',app:'COROS',w:1},amazfit:{n:'Amazfit',app:'Zepp',w:1},
  suunto:{n:'Suunto',app:'Suunto',w:1},xiaomi:{n:'Xiaomi o Redmi',app:'Mi Fitness',w:1},huawei:{n:'Huawei',app:'Huawei Health',w:1,no:'a'},
  other:{n:'Otro reloj',app:'La app de tu reloj',w:1}};
-const APPS=['adidas','strava'],TOP={a:['garmin','samsung'],i:['apple','garmin']};
-const REST={a:['pixel','polar','coros','amazfit','suunto','xiaomi','huawei','apple','other'],i:['polar','coros','amazfit','suunto','xiaomi','huawei','samsung','pixel','other']};
+const APPS=['adidas','strava'],TOP=['apple','garmin','samsung'];
+const REST={a:['pixel','polar','coros','amazfit','suunto','xiaomi','huawei','other'],i:['polar','coros','amazfit','suunto','xiaomi','huawei','pixel','other']};
 let os='a',pick='adidas',done=0,anims=[],timer=0;
 const blocked=d=>(d.only&&d.only!==os)||d.no===os;
-const row=k=>`<button class="opt" id="opt-${k}" data-k="${k}" aria-pressed="${k===pick}">${ALL[k].w?WATCH:RUN}<span>${ALL[k].n}</span></button>`;
+const row=k=>`<button class="opt" id="opt-${k}" data-k="${k}" aria-pressed="${k===pick}">${ALL[k].w?WATCH:RUN}<span>${ALL[k].n}${ALL[k].only&&ALL[k].only!==os?`<small>Solo con ${os==='a'?'iPhone':'Android'}</small>`:''}</span></button>`;
 function ask(){
- $('apps').innerHTML=APPS.map(row).join('');$('watches').innerHTML=TOP[os].map(row).join('');$('others').innerHTML=REST[os].map(row).join('');
+ $('apps').innerHTML=APPS.map(row).join('');$('watches').innerHTML=TOP.map(row).join('');$('others').innerHTML=REST[os].map(row).join('');
  for(const b of $('os').children)b.setAttribute('aria-pressed',b.dataset.os===os);
 }
 function draw(){
