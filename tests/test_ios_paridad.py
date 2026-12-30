@@ -11,8 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = ROOT / "apps" / "android" / "app" / "src" / "test" / "java" / "com" / "ahilallevas" / "app" / "sources"
 IOS = ROOT / "apps" / "ios" / "AhiCore" / "Tests" / "AhiCoreTests"
-# Android tests that iOS does not mirror yet (none: the connect screen and the web view refresh landed in F6b).
-PENDING: set[str] = set()
+# Android tests that iOS does not mirror yet: the connect path (docs/PLAN_CONECTAR.md C4), being ported now. Empty again before the iOS upload.
+PENDING: set[str] = {"ConnectionPathTest", "ConnectionReportTest", "PathGathererTest", "PathEntryTest"}
 # Android only, for good: it reports which permissions were granted, which HealthKit never tells.
 ANDROID_ONLY = {"PermissionReportTest"}
 # Sleep and HRV (docs/historial/PLAN_SUENO.md) were ported with each platform's own model, so a case can have another name on iOS
