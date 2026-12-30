@@ -9,6 +9,7 @@
     <string name="entrada_correo_titulo">Entra con tu correo</string>
     <string name="entrada_correo_campo">Correo</string>
     <string name="entrada_mandar_codigo">Mandarme el código</string>
+    <string name="app_version">Versión %1$s</string>
     <string name="entrada_volver">Volver</string>
     <string name="entrada_codigo_titulo">Escribe tu código</string>
     <string name="entrada_codigo_aviso">Te mandamos un código de 6 dígitos a %1$s.</string>

@@ -8,6 +8,7 @@
     <string name="entrada_correo_titulo">Sign in with your email</string>
     <string name="entrada_correo_campo">Email</string>
     <string name="entrada_mandar_codigo">Send me the code</string>
+    <string name="app_version">Version %1$s</string>
     <string name="entrada_volver">Back</string>
     <string name="entrada_codigo_titulo">Enter your code</string>
     <string name="entrada_codigo_aviso">We sent a 6-digit code to %1$s.</string>
