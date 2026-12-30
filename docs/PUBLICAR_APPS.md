@@ -43,7 +43,7 @@ scripts/subir_android.sh "qué cambió"      # versionCode = max(Play interna, �
 scripts/subir_android.sh --lane interna draft:true    # si la app nunca ha tenido una versión publicada (Play exige borrador)
 scripts/subir_android.sh --lane aab        # solo el .aab
 scripts/subir_android.sh --lane apk        # APK firmado para el Pixel: adb install -r <ruta que imprime>
-scripts/subir_android.sh --lane apk_play version_code:13   # APK de una versión ya subida, firmado por Play: se instala encima de la de Play
+scripts/subir_android.sh --lane a_interna version_code:13   # pasa a la prueba interna (solo Pedro) una versión ya subida a la cerrada, sin esperar revisión. Un APK bajado de Play no sirve: Play no deja abrir la app si no se instaló desde Play
 ```
 Si la API de Play aún no responde: `version_code:N` a mano.
 
