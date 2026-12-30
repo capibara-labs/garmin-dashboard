@@ -1,5 +1,7 @@
 package com.ahilallevas.app
 
+import com.ahilallevas.app.sources.Llegada
+import com.ahilallevas.app.sources.ReportReply
 import com.ahilallevas.app.sources.ServerAnswer
 import com.ahilallevas.app.outing.OutingRules
 import java.net.HttpURLConnection
@@ -216,6 +218,38 @@ class ApiApp(private val base: String, private val transporte: Transporte, priva
             Resultado.Red, Resultado.Tiempo -> ServerAnswer.OFFLINE
             Resultado.Limite, Resultado.Servidor -> ServerAnswer.DOWN
         }
+
+    /** Where the «connect» path stands (web/sources/connection_reports.py). The key is optional: most failures happen before it. */
+    fun reportConnection(body: JSONObject, key: String?, now: java.time.Instant = java.time.Instant.now()): ReportReply {
+        val r = try {
+            transporte.enviar(
+                "POST", base.trimEnd('/') + "/api/app/conexion/estado", body.toString(),
+                if (key == null) emptyMap() else mapOf(HEADER_CONEXION to key),
+            )
+        } catch (e: java.io.IOException) {
+            return ReportReply.Unreachable
+        }
+        return when {
+            r.codigo == 401 || r.codigo == 403 -> ReportReply.NoSession
+            r.codigo == 429 -> ReportReply.Unreachable
+            r.codigo in 400..499 -> ReportReply.Refused
+            r.codigo !in 200..299 -> ReportReply.Unreachable
+            else -> try {
+                ReportReply.Sent(llegadaDe(JSONObject(r.cuerpo), now))
+            } catch (e: org.json.JSONException) {
+                ReportReply.Unreachable
+            }
+        }
+    }
+
+    /** `llegada` of the answer; `hace_min` counts from the end of that run. */
+    private fun llegadaDe(j: JSONObject, now: java.time.Instant): Llegada? {
+        val o = j.optJSONObject("llegada") ?: return null
+        return Llegada(
+            o.optString("app"), o.optDouble("km", 0.0), o.optLong("duracion_s"), now.minusSeconds(o.optLong("hace_min") * 60),
+            o.optBoolean("cuenta", true), if (o.isNull("motivo")) null else o.optString("motivo"),
+        )
+    }
 
     /** The app can read the watch's workouts on this phone (idempotent; nothing is uploaded). */
     fun relojVisto(llave: String): Resultado<Unit> =

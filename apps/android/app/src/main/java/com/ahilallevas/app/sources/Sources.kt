@@ -111,6 +111,7 @@ object Sources {
         val c = context.applicationContext
         ConnectionLifecycle.signOut(PrefsSyncStore(c))
         cancelWork(c)
+        ConnectionReporter.clearAccount(c)
     }
 
     private fun cancelWork(c: Context) {
@@ -123,6 +124,7 @@ object Sources {
     fun onAppOpen(context: Context) {
         val c = context.applicationContext
         if (PrefsSyncStore(c).connected) schedule(c)
+        ConnectionReporter.onAppOpen(c)
     }
 
     /** The version check answered: keep the server's sync config and, when an order applies to this phone, sync right away. */
@@ -201,7 +203,10 @@ class SourcesWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val minutes = store.syncConfig.periodicMinutes
         val result = if (inputData.getBoolean(Sources.REPORT_ONLY, false)) sync.reportPermissions() else sync.run()
         Sources.followInterval(c, store, minutes)
-        if (result is RunResult.OtherAccount) Sources.disconnect(c)   // the store is already cleared; stop the periodic work
+        if (result is RunResult.OtherAccount) {   // the store is already cleared; stop the periodic work and forget the account
+            Sources.disconnect(c)
+            ConnectionReporter.clearAccount(c)
+        }
         // New permissions change the page's warnings even when no data moved.
         if (store.reportedPermissions != reported) DataRefresh.listener?.invoke() else DataRefresh.afterRun(result)
         Result.success()
