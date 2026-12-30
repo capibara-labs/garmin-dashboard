@@ -21,12 +21,13 @@ public enum AppURLs {
     }
 
     /// The web view's User-Agent plus the app mark.
-    public static func userAgent(webView: String, version: String) -> String {
-        "\(webView) AhiLaLlevasApp/\(version) (ios)"
+    public static func userAgent(webView: String, version: String, build: String? = nil) -> String {
+        "\(webView) \(applicationName(version: version, build: build))"
     }
 
-    /// Value for `WKWebViewConfiguration.applicationNameForUserAgent` (WebKit appends it to its own UA).
-    public static func applicationName(version: String) -> String {
-        "AhiLaLlevasApp/\(version) (ios)"
+    /// Value for `WKWebViewConfiguration.applicationNameForUserAgent` (WebKit appends it to its own UA). The build tells apart
+    /// the builds that share a version.
+    public static func applicationName(version: String, build: String? = nil) -> String {
+        "AhiLaLlevasApp/\(version) (ios)" + (build.map { " build/\($0)" } ?? "")
     }
 }

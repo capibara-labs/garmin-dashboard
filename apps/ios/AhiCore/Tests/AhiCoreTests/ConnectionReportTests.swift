@@ -122,7 +122,39 @@ final class ConnectionReportTests: XCTestCase {
         await reporter.send(state, reason: .change, device: device, lastError: nil)
         await reporter.send(state, reason: .open, device: device, lastError: nil)
         XCTAssertEqual(store.llegada(.strava), there)
-        XCTAssertEqual(store.timeline.map(\.pathCase), ["on_the_way"])
-        XCTAssertEqual(store.reported, "strava:on_the_way:live:ok")
+        XCTAssertEqual(store.timeline(.strava).map(\.pathCase), ["on_the_way"])
+        XCTAssertEqual(store.reported(.strava), "strava:on_the_way:live:ok")
+    }
+
+    func testEverySourceOfTheAnswerIsKeptAndAnOlderServerChangesNothing() async throws {
+        let transport = Answering()
+        let api = AppAPI(base: "https://example.test", transport: transport)
+        let answer = #"{"ok":true,"llegada":null,"fuentes":[{"fuente":"garmin","app":"com.garmin.connect.mobile","km":8.2,"#
+            + #""duracion_s":3000,"hace_min":60,"cuenta":true,"motivo":null},{"fuente":"unheard","app":"x","hace_min":1}]}"#
+        transport.answer = HttpResponse(status: 200, body: Data(answer.utf8))
+        let garmin = Llegada(app: "com.garmin.connect.mobile", km: 8.2, durationS: 3000, endedAt: now.addingTimeInterval(-3600), counts: true)
+        let reply = await api.reportConnection(body: Data(), now: now)
+        XCTAssertEqual(reply, .sent(nil, sources: [SourceArrival(source: .garmin, llegada: garmin)]))
+
+        let store = PathStore(MemoryKeyValue())
+        let device = ReportDevice(app: "1", system: "18", model: "iPhone", background: false)
+        var next = reply
+        let reporter = ConnectionReporter(store: store, post: { _ in next })
+        await reporter.send(state, reason: .change, device: device, lastError: nil, tree: ["strava:step1"])
+        XCTAssertEqual(store.llegada(.garmin), garmin)   // never added, still kept
+        next = .sent(nil)
+        await reporter.send(state, reason: .change, device: device, lastError: nil)
+        XCTAssertEqual(store.llegada(.garmin), garmin)
+        next = .sent(nil, sources: [])
+        await reporter.send(state, reason: .change, device: device, lastError: nil)
+        XCTAssertNil(store.llegada(.garmin))
+    }
+
+    func testTheTreeGoesAsCodes() throws {
+        let j = ReportBody.build(device: ReportDevice(app: "1", system: "18", model: "iPhone", background: false), state: state,
+                                 path: ConnectionPath.of(PathGatherer.facts(state)), reason: .change, timeline: [], lastError: nil,
+                                 tree: (0..<20).map { "garmin:\($0)" })
+        XCTAssertEqual((try XCTUnwrap(j["datos"] as? [String: Any])["arbol"] as? [String])?.count, 15)
+        XCTAssertNil((body()["datos"] as? [String: Any])?["arbol"])
     }
 }

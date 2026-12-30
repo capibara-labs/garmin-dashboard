@@ -14,7 +14,7 @@ enum OutingSupport {
 
     static func api(session: String? = SessionStore.read()) -> AppAPI {
         AppAPI(base: AppConfig.baseURL, transport: URLSessionTransport(
-            userAgent: AppURLs.applicationName(version: AppConfig.version), session: session))
+            userAgent: AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build), session: session))
     }
 
     // MARK: GPS numbers (kept in UserDefaults; `GpsRulesStore` on Android)

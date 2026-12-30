@@ -12,57 +12,56 @@ private final class DefaultsKeyValue: KeyValue {
 
 /// The phone side of the «connect» path: reads what `PathGatherer` needs and sends the report. Nothing here blocks the screen.
 enum PathIO {
-    static let store = PathStore(DefaultsKeyValue())
+    static let store: PathStore = {
+        let store = PathStore(DefaultsKeyValue())
+        store.migrate(connected: Sources.isConnected, now: Date())
+        return store
+    }()
     private static let reporter = ConnectionReporter(store: store, post: post)
 
     private static func post(_ body: Data) async -> ReportReply {
         guard let session = SessionStore.read() else { return .noSession }
         let api = AppAPI(base: AppConfig.baseURL,
-                         transport: URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version), session: session))
+                         transport: URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build), session: session))
         return await api.reportConnection(body: body, connection: Sources.currentKey)
     }
 
     /// The connect screen is showing: it reports for itself.
     @MainActor static var screenOpen = false
 
-    /// The stored choice; someone connected by an older version gets it from what already arrived (nothing is reset).
-    static func source() -> RunSource? {
-        if let picked = store.source { return picked }
-        let found = PathEntry.inferred(connected: Sources.isConnected, origins: Sources.origins)
-        if let found { store.source = found }
-        return found
+    /// Someone connected by an older version may have no stored choice: it comes from what already arrived (nothing is reset).
+    static func inferSource() {
+        guard store.source == nil, let found = PathEntry.inferred(connected: Sources.isConnected, origins: Sources.origins) else { return }
+        store.add(found)
     }
 
-    /// What is stored now; `read`, `asked` and `answer` are what this visit found.
-    static func state(source: RunSource?, asked: Set<PermissionRow>, read: TestRead?, answer: ServerAnswer?, serverAnswered: Bool) -> PhoneState {
-        var s = PhoneState(source: source, now: Date())
-        s.health = Sources.status() == .available ? .ok : .unsupported
-        s.claimedAt = source.flatMap(store.claimedAt)
-        s.asked = asked
-        s.connected = Sources.isConnected
-        s.connectedAt = Sources.connectedAt
-        s.read = read
-        s.server = PathGatherer.server(answer, lastError: Sources.lastError)
-        s.llegada = source.flatMap(store.llegada)
-        s.serverAnswered = serverAnswered
-        s.runOrigins = Sources.runOrigins
-        s.lastSuccess = Sources.lastSuccess
-        s.ranAt = store.ranAt
-        s.ranNewest = store.ranNewest
+    /// What is stored now: what is true for the phone, and one state per source of the tree. `read`, `asked` and `answer` are
+    /// what this visit found.
+    static func states(asked: Set<PermissionRow>, read: TestRead?, answer: ServerAnswer?,
+                       answered: (RunSource) -> Bool) -> (phone: PhoneState, sources: [PhoneState]) {
+        var phone = PhoneState(source: nil, now: Date())
+        phone.health = Sources.status() == .available ? .ok : .unsupported
+        phone.asked = asked
+        phone.connected = Sources.isConnected
+        phone.connectedAt = Sources.connectedAt
+        phone.read = read
+        phone.server = PathGatherer.server(answer, lastError: Sources.lastError)
+        phone.runOrigins = Sources.runOrigins
+        phone.lastSuccess = Sources.lastSuccess
+        let states = SourceList.states(store: store, phone: phone, answered: answered)
         // A newer run, or a day, ends the «I ran and it does not show».
-        if s.ranAt != nil && read != nil && !PathGatherer.facts(s).ran {
-            store.ranAt = nil
-            store.ranNewest = nil
+        for state in states where state.ranAt != nil && read != nil && !PathGatherer.facts(state).ran {
+            if let source = state.source { store.setRan(source, at: nil, newest: nil) }
         }
-        return s
+        return (phone, states)
     }
 
     @discardableResult
-    static func report(_ state: PhoneState, reason: ReportReason) async -> ReportReply {
+    static func report(_ state: PhoneState, reason: ReportReason, tree: [String]) async -> ReportReply {
         let background = Sources.backgroundDelivery
         let (version, system) = await MainActor.run { (AppConfig.version, UIDevice.current.systemVersion) }
         let device = ReportDevice(app: version, system: system, model: machine(), background: background)
-        return await reporter.send(state, reason: reason, device: device, lastError: Sources.lastError)
+        return await reporter.send(state, reason: reason, device: device, lastError: Sources.lastError, tree: tree)
     }
 
     static func flush() async {
@@ -70,17 +69,18 @@ enum PathIO {
         await reporter.flush()
     }
 
-    /// Once a day, on opening the app, when the path of the chosen app or watch is not fine.
+    /// Once a day, on opening the app: the first source of the tree that is not fine.
     static func onAppOpen() async {
         await flush()
         if await screenOpen { return }
-        guard SessionStore.read() != nil, let source = source() else { return }
+        guard SessionStore.read() != nil else { return }
         if let last = store.dailyAt, Date().timeIntervalSince(last) < 86400 { return }
+        inferSource()
         let asked = await Sources.askedRows()
-        let read = await Sources.testRead(asked, source: source)
-        let state = state(source: source, asked: asked, read: read, answer: nil, serverAnswered: false)
-        if ConnectionPath.of(PathGatherer.facts(state)).pathCase.isGood { return }
-        if case .sent = await report(state, reason: .open) { store.dailyAt = Date() }
+        let read = await Sources.testRead(asked)
+        let states = states(asked: asked, read: read, answer: nil, answered: { _ in false }).sources
+        guard let state = states.first(where: { !ConnectionPath.of(PathGatherer.facts($0)).pathCase.isGood }) else { return }
+        if case .sent = await report(state, reason: .open, tree: SourceList.codes(states)) { store.dailyAt = Date() }
     }
 
     /// The hardware identifier (`iPhone15,2`), never the name the person gave the phone.

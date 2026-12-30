@@ -26,6 +26,7 @@ struct ConnectOptionsView: View {
                 }
             }
             help
+            if model.canRemove { removeBlock }
             if model.connected { disconnectBlock }
         }
     }
@@ -138,6 +139,14 @@ struct ConnectOptionsView: View {
         if let kind = ConnectModel.errorKind(model.lastError) {
             Text(String(format: style.tr("connect.error"), errorText(kind))).font(.system(size: 15)).foregroundStyle(p.error)
         }
+    }
+
+    @ViewBuilder private var removeBlock: some View {
+        Button { model.remove() } label: {
+            Text(style.tr("path.remove")).foregroundStyle(p.ink).frame(maxWidth: .infinity, minHeight: 48)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(p.ink2, lineWidth: 1))
+        }.accessibilityIdentifier("connect.remove")
+        Text(style.tr("path.remove_note")).font(.system(size: 13)).foregroundStyle(p.ink2)
     }
 
     @ViewBuilder private var disconnectBlock: some View {

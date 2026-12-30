@@ -30,6 +30,8 @@ public struct RunSeen: Equatable {
 /// What the test read found in the last `days` days. It stays on the phone: nothing of it is uploaded.
 public struct TestRead: Equatable {
     public static let days = 30
+    /// How far back it looks only to know which apps save runs. Nothing of this is uploaded: the sync starts when connecting.
+    public static let appDays = 90
 
     public var workouts: Int
     public var workoutsWithHeart: Int
@@ -45,8 +47,8 @@ public struct TestRead: Equatable {
     public var withoutDistance: Set<String>
     /// The newest run or walk of each app: what the connect picture is judged by.
     public var runs: [String: RunSeen] = [:]
-    /// The chosen app saved distance but no workout at all.
-    public var distanceOnly = false
+    /// The apps that saved distance samples: an app that is here but saved no workout shares only the distance.
+    public var distanceApps: [String] = []
     /// The kind of error of the workouts read, without its message (nil = it went through).
     public var failure: String?
 
@@ -56,18 +58,28 @@ public struct TestRead: Equatable {
         self.nights = nights; self.hrvNights = hrvNights; self.apps = apps; self.latest = latest; self.withoutDistance = withoutDistance
     }
 
+    /// The source's app saved distance but no workout at all. Only for an app that writes its own distance: the iPhone itself
+    /// counts walking distance all day, so for the Apple Watch (or an unknown watch) it would say nothing.
+    public func distanceOnly(_ source: RunSource) -> Bool {
+        guard let app = source.app, app != .apple, !apps.contains(where: { ConnectModel.knownApp($0) == app }) else { return false }
+        return distanceApps.contains { ConnectModel.knownApp($0) == app }
+    }
+
     /// Reads only what the asked rows allow; a type that cannot be read counts as nothing found.
     public static func run(rows: Set<PermissionRow>, hk: HkGateway, sleep: SleepGateway, now: Date = Date(),
-                           zone: TimeZone = .current, source: RunSource? = nil) async -> TestRead {
+                           zone: TimeZone = .current) async -> TestRead {
         let from = now.addingTimeInterval(-Double(days) * 86400)
         var read = TestRead()
         var sessions: [HkSession] = []
         if rows.contains(.workouts) {
-            do { sessions = try await hk.sessionsModifiedSince(from, now: now, extras: []) } catch {
+            let far = now.addingTimeInterval(-Double(appDays) * 86400)
+            do { sessions = try await hk.sessionsModifiedSince(far, now: now, extras: []) } catch {
                 read.failure = String(describing: type(of: error))
             }
         }
-        read.workouts = sessions.count
+        // The counts of the checklist stay at `days`.
+        let recent = sessions.filter { $0.end >= from }
+        read.workouts = recent.count
         for s in sessions {
             if !read.apps.contains(s.origin) { read.apps.append(s.origin) }
             read.latest[s.origin] = max(read.latest[s.origin] ?? s.end, s.end)
@@ -89,15 +101,9 @@ public struct TestRead: Equatable {
             } catch {}
             read.runs[app] = run
         }
-        // Only for an app that writes its own distance: the iPhone itself counts walking distance all day, so for the Apple
-        // Watch (or an unknown watch) it would say nothing.
-        if rows.contains(.workouts), let source, let app = source.app, app != .apple,
-           !sessions.contains(where: { ConnectModel.knownApp($0.origin) == app }) {
-            let origins = (try? await hk.distanceOrigins(from, now: now)) ?? []
-            read.distanceOnly = origins.contains { ConnectModel.knownApp($0) == app }
-        }
+        if rows.contains(.workouts) { read.distanceApps = (try? await hk.distanceOrigins(from, now: now)) ?? [] }
         if rows.contains(.heart) {
-            for s in sessions where !((try? await hk.heartSamples(s)) ?? []).isEmpty { read.workoutsWithHeart += 1 }
+            for s in recent where !((try? await hk.heartSamples(s)) ?? []).isEmpty { read.workoutsWithHeart += 1 }
             let resting = (try? await hk.restingSince(from, now: now)) ?? []
             read.restingDays = Set(resting.map { day($0.time, zone: zone) }).count
         }

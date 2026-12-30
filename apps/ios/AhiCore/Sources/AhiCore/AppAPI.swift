@@ -164,7 +164,14 @@ public struct AppAPI {
         switch r.status {
         case 200..<300:
             guard let json = (try? JSONSerialization.jsonObject(with: r.body)) as? [String: Any] else { return .unreachable }
-            return .sent(llegada(json, now: now))
+            let sources = (json["fuentes"] as? [[String: Any]]).map { list in
+                list.compactMap { entry -> SourceArrival? in
+                    guard let source = (entry["fuente"] as? String).flatMap(RunSource.init(rawValue:)),
+                          let found = llegada(entry, now: now) else { return nil }
+                    return SourceArrival(source: source, llegada: found)
+                }
+            }
+            return .sent((json["llegada"] as? [String: Any]).flatMap { llegada($0, now: now) }, sources: sources)
         case 401, 403: return .noSession
         case 429: return .unreachable
         case 400..<500: return .refused
@@ -172,9 +179,9 @@ public struct AppAPI {
         }
     }
 
-    /// `llegada` of the answer; `hace_min` counts from the end of that run.
-    private static func llegada(_ json: [String: Any], now: Date) -> Llegada? {
-        guard let o = json["llegada"] as? [String: Any], let app = o["app"] as? String else { return nil }
+    /// `llegada` or one of `fuentes`; `hace_min` counts from the end of that run.
+    private static func llegada(_ o: [String: Any], now: Date) -> Llegada? {
+        guard let app = o["app"] as? String else { return nil }
         func number(_ k: String) -> NSNumber? { o[k] as? NSNumber }
         return Llegada(app: app, km: number("km")?.doubleValue ?? 0, durationS: number("duracion_s")?.intValue ?? 0,
                        endedAt: now.addingTimeInterval(-Double(number("hace_min")?.intValue ?? 0) * 60),

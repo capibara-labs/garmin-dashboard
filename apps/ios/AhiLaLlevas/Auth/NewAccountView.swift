@@ -46,7 +46,7 @@ private struct NewAccountWeb: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.applicationNameForUserAgent = AppURLs.applicationName(version: AppConfig.version)   // the server recognises the app by it
+        config.applicationNameForUserAgent = AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build)   // the server recognises the app by it
         let w = WKWebView(frame: .zero, configuration: config)
         w.autoresizingMask = [.flexibleWidth, .flexibleHeight]   // SwiftUI sizes it; never its intrinsic size
         w.navigationDelegate = context.coordinator

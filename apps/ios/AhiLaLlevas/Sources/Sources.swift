@@ -32,8 +32,8 @@ enum Sources {
     static func askedRows() async -> Set<PermissionRow> { await source.askedRows() }
 
     /// The local test read of the checklist (nothing is uploaded).
-    static func testRead(_ rows: Set<PermissionRow>, source picked: RunSource? = nil) async -> TestRead {
-        await TestRead.run(rows: rows, hk: source, sleep: source, source: picked)
+    static func testRead(_ rows: Set<PermissionRow>) async -> TestRead {
+        await TestRead.run(rows: rows, hk: source, sleep: source)
     }
 
     /// Shows the Health sheet for these rows (nothing shows for those already asked; it never says what was denied), then
@@ -74,7 +74,7 @@ enum Sources {
     static var currentKey: String? { store.connectionKey }
 
     private static func api(session: String) -> AppAPI {
-        AppAPI(base: AppConfig.baseURL, transport: URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version), session: session))
+        AppAPI(base: AppConfig.baseURL, transport: URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build), session: session))
     }
 
     /// Why the last attempt to get a key failed, for the picture («it did not finish»).

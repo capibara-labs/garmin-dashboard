@@ -17,7 +17,7 @@ final class UpdateChecker: ObservableObject {
         guard UpdatePrompt.shouldCheck(now: Date(), last: lastCheck) else { return }
         lastCheck = Date()
         let api = UpdatePrompt.request(base: AppConfig.baseURL, build: build)
-        let transport = URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version))
+        let transport = URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build))
         guard let response = try? await transport.send(api) else { return }
         info = UpdatePrompt.parse(response)
         refresh()

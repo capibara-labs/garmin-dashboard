@@ -107,7 +107,7 @@ enum PushManager {
     }
 
     private static func client(session: String) -> (api: AppAPI, transport: URLSessionTransport) {
-        let t = URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version), session: session)
+        let t = URLSessionTransport(userAgent: AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build), session: session)
         return (AppAPI(base: AppConfig.baseURL, transport: t), t)
     }
 }

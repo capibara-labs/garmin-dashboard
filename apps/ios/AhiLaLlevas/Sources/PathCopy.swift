@@ -1,91 +1,200 @@
-import Foundation
+import SwiftUI
 import AhiCore
 
-/// What each case says, as catalog keys (twin of Android `PathTexts`). The arguments of all of them are the chosen app or
-/// watch (`%1$@`) and the other app seen (`%2$@`).
-struct PathCopy {
-    struct Link {
-        let head: String
-        let body: String
-        init(_ head: String, _ body: String) { self.head = "path.\(head)"; self.body = "path.\(body)" }
+/// The names, words and data of the sources as they are said on screen.
+@MainActor
+struct PathWords {
+    let style: ConnectStyle
+    let model: ConnectViewModel
+
+    private var locale: Locale { Locale(identifier: style.settings.language == "en" ? "en_US" : "es_MX") }
+
+    /// The name under a box and in the sentences.
+    func name(_ source: RunSource) -> String {
+        source == .other ? style.tr("path.your_watch_app") : style.tr("watch.\(source.rawValue).name")
     }
 
+    func word(_ found: TreeSource) -> String {
+        if found.word == .old, let state = model.states.first(where: { $0.source == found.source }) {
+            return style.tr("path.word.old", lastAgo(state))
+        }
+        return style.tr("path.word.\(found.word.rawValue)")
+    }
+
+    /// «3 months ago», «4 days ago».
+    func ago(minutes: Int) -> String {
+        let format = RelativeDateTimeFormatter()
+        format.locale = locale
+        format.unitsStyle = .full
+        return format.localizedString(for: Date().addingTimeInterval(-Double(minutes) * 60), relativeTo: Date())
+    }
+
+    /// How long ago the newest run of this source was, on the phone or on the server.
+    func lastAgo(_ s: PhoneState) -> String {
+        let end = PathGatherer.newestKnown(s) ?? s.now
+        return ago(minutes: max(0, Int(s.now.timeIntervalSince(end) / 60)))
+    }
+
+    /// «Garmin and Strava», «Garmin, Strava and 3 more».
+    func names(_ list: [String]) -> String {
+        switch list.count {
+        case 0: return ""
+        case 1: return list[0]
+        case 2: return style.tr("path.names_two", list[0], list[1])
+        case 3: return style.tr("path.names_three", list[0], list[1], list[2])
+        default: return style.tr("path.names_more", list[0], list[1], "\(list.count - 2)")
+        }
+    }
+
+    /// The sources with a run somewhere.
+    var withRuns: [String] {
+        model.states.filter { PathGatherer.newestKnown($0) != nil }.compactMap(\.source).map(name)
+    }
+
+    /// The run behind the data: what the server has, or else what the phone holds.
+    func run(_ s: PhoneState) -> (meters: Double?, seconds: Int, end: Date)? {
+        guard let source = s.source else { return nil }
+        let pathCase = model.path(of: s).pathCase
+        if [.arrived, .arrivedNotCounted, .backgroundOff, .step2].contains(pathCase), let there = PathGatherer.there(s) {
+            return (there.km * 1000, there.durationS, there.endedAt)
+        }
+        return s.read.flatMap { PathGatherer.newest(source, $0, alone: s.alone)?.run }.map { ($0.meters, $0.seconds, $0.end) }
+    }
+
+    func distance(_ meters: Double?) -> String? {
+        guard let meters, meters > 0 else { return nil }
+        return String(format: "%.2f km", locale: locale, meters / 1000)
+    }
+
+    /// «5.04 km · 41:16 · today, 7:30».
+    func data(_ s: PhoneState) -> String {
+        guard let run = run(s) else { return "" }
+        var out = [distance(run.meters)].compactMap { $0 }
+        if run.seconds > 0 {
+            out.append(Duration.seconds(run.seconds).formatted(.time(pattern: run.seconds >= 3600 ? .hourMinuteSecond : .minuteSecond)))
+        }
+        let time = run.end.formatted(.dateTime.hour().minute().locale(locale))
+        out.append(Calendar.current.isDateInToday(run.end) ? style.tr("path.today", time)
+                   : run.end.formatted(.dateTime.day().month(.abbreviated).locale(locale)))
+        return out.joined(separator: " · ")
+    }
+
+    /// «Garmin keeps working.»: the other sources that are good; empty when there is none.
+    func rest(of source: RunSource) -> String {
+        let good = model.drawn.filter { $0.isGood && $0.source != source }.map { name($0.source) }
+        if good.isEmpty { return "" }
+        return good.count == 1 ? style.tr("path.rest_one", good[0]) : style.tr("path.rest_two", good[0], good[1])
+    }
+}
+
+/// What the chosen source's case says (twin of Android `PathTexts`): title, line and card. `%1$@` in the catalog is the
+/// source's name.
+@MainActor
+struct PathCopy {
     let title: String
     let lead: String
-    let first: Link
-    let second: Link
+    let cardTitle: String
+    let cardText: String
 
-    private init(_ title: String, _ lead: String, _ first: Link, _ second: Link) {
-        self.title = "path.\(title)"; self.lead = "path.\(lead)"; self.first = first; self.second = second
+    /// `source` nil = the tree is still empty.
+    static func of(_ path: ConnectionPath, source: RunSource?, words: PathWords) -> PathCopy {
+        let style = words.style
+        let model = words.model
+        let state = model.state
+        let name = source.map(words.name) ?? ""
+        let copy = chosen(path, source: source, name: name, state: state, words: words)
+        // Right after connecting, the title says what was found.
+        guard model.found, model.peek == nil, !words.withRuns.isEmpty else { return copy }
+        return PathCopy(title: style.tr("path.found_t", words.names(words.withRuns)), lead: style.tr("path.found_l"),
+                        cardTitle: copy.cardTitle, cardText: copy.cardText)
     }
 
-    private static let step1 = Link("h_step1", "b_step1")
-    private static let step2 = Link("h_step2", "b_step2")
-    private static let unchecked = Link("h_unchecked", "b_when_permitted")
-    private static let canRead = Link("h_ok", "b_can_read")
-    private static let sawRun = Link("h_ok", "b_saw_runs")
-    private static let thisSide = Link("h_ok", "b_this_side")
-    private static let looking = Link("h_unproven", "b_looking")
+    private static func chosen(_ path: ConnectionPath, source: RunSource?, name: String, state: PhoneState,
+                               words: PathWords) -> PathCopy {
+        let style = words.style
+        let model = words.model
+        let data = words.data(state)
+        let rest = source.map(words.rest) ?? ""
+        func say(_ key: String, _ more: String...) -> String {
+            String(format: style.tr("path.\(key)"), arguments: [name] + more)
+        }
+        func line(_ parts: String...) -> String { parts.filter { !$0.isEmpty }.joined(separator: " ") }
+        /// A link of the path: what is missing and, when there are any, the steps.
+        func detail(_ head: String, _ body: String...) -> (String, String) {
+            (say(head), line(body.map { say($0) }.joined(separator: " ")))
+        }
+        func copy(_ title: String, _ lead: String, _ card: (String, String)) -> PathCopy {
+            PathCopy(title: title, lead: lead, cardTitle: card.0, cardText: card.1)
+        }
+        let steps = source.map { $0 == .apple ? say("steps_ran_apple") : style.tr("watch.\($0.rawValue).steps") } ?? ""
+        let checkRun = source == .apple ? say("steps_ran_apple") : say("steps_ran")
 
-    /// `reason` is only used when a run arrived and does not count.
-    static func of(_ path: ConnectionPath, source: RunSource, reason: String? = nil) -> PathCopy {
-        // An Apple Watch has nothing to turn on: its first link says so.
-        let automatic = source == .apple
-        let should = Link(automatic ? "h_auto" : "h_should", "b_next_run")
         switch path.pathCase {
-        case .choose:
-            return PathCopy("q_title", "q_text", step1, step2)
+        case .choose:   // drawn as the question, never here
+            return copy(say("q_title"), say("q_text"), ("", ""))
         case .incompatible:
-            return PathCopy("incompatible_t", "incompatible_l", Link("h_cut", "incompatible_a"), Link("h_cant", "incompatible_b"))
+            return copy(say("incompatible_t"), say("incompatible_l"), detail("h_cant", "incompatible_a", "incompatible_b"))
         case .healthUnsupported, .healthMissing:   // Apple Health is never «missing»: it is there or the device has none
-            return PathCopy("unsupported_t", "unsupported_l", Link("h_step1", "unsupported_a"), Link("h_cut", "unsupported_b"))
+            return copy(say("unsupported_t"), say("unsupported_l"), detail("h_cut", "unsupported_a", "unsupported_b"))
         case .appMissing:
-            return PathCopy("app_missing_t", "app_missing_l", Link("h_stops", "app_missing_a"), path.second == .ok ? canRead : step2)
+            return copy(say("app_missing_t"), say("app_missing_l"), detail("h_stops", "app_missing_a"))
         case .step1:
-            return PathCopy("step1_t", "step1_l", step1, step2)
-        case .step2:
-            if automatic { return PathCopy("step2_auto_t", "step2_auto_l", Link("h_auto", "b_auto"), Link("h_only", "b_step2")) }
-            return PathCopy("step2_t", "step2_l", Link("h_unchecked", "b_later"), step2)
+            return copy(say("step1_t"), line(rest, say("step1_l")), (say("card_how"), steps))
+        case .connectHealth, .step2:
+            // It had arrived: only the phone's health is missing, and one tap brings all of them back.
+            if path.pathCase == .step2, model.paused {
+                return copy(style.tr("connect.again.title"), say("paused_l"),
+                            (say("card_paused_t"), words.data(state).isEmpty ? say("card_paused_none") : say("card_paused_b", words.data(state))))
+            }
+            return copy(say("connect_health_t"), say("connect_health_l"), (say("card_health_t"), style.tr("connect.reads.only")))
+        case .old:
+            return copy(say("old_t"), say("old_l"), (say("card_old_t", words.lastAgo(state)), say("card_old_b") + "\n" + steps))
         case .connectFailed:
-            return PathCopy("connect_failed_t", "connect_failed_l", unchecked, Link("h_stops", "connect_failed_b"))
+            return copy(say("connect_failed_t"), say("connect_failed_l"), detail("h_stops", "connect_failed_b"))
         case .permissionDenied:
-            return PathCopy("denied_t", "denied_l", unchecked, Link("h_stops", "denied_b"))
+            return copy(say("denied_t"), say("denied_l"), (say("h_stops"), say("steps_denied")))
         case .permissionDistance:
-            return PathCopy("no_distance_t", "no_distance_l", unchecked, Link("h_stops", "no_distance_b"))
+            return copy(say("no_distance_t"), say("no_distance_l"), detail("h_stops", "no_distance_b"))
         case .account:
-            return PathCopy("account_t", "account_l", path.first == .assumed ? Link("h_unproven", "b_when_permitted") : sawRun,
-                            Link("h_stops", "account_b"))
+            return copy(say("account_t"), say("account_l"), detail("h_stops", "account_b"))
         case .checking:
-            return PathCopy("checking_t", "checking_l", looking, looking)
+            if source == nil || model.searching {
+                return copy(say("looking_apps_t"), say("checking_l"), detail("card_wait_t", "card_looking_apps"))
+            }
+            return copy(say("checking_t"), rest.isEmpty ? say("checking_l") : rest, detail("card_wait_t", "card_wait_b"))
         case .runWithoutDistance:
-            return PathCopy("run_no_distance_t", "run_no_distance_l", Link("h_nodistance", "run_no_distance_a"), thisSide)
+            return copy(say("run_no_distance_t"), say("run_no_distance_l"), (say("h_nodistance"), say("steps_distance")))
         case .onTheWay:
-            return PathCopy("on_the_way_t", "on_the_way_l", sawRun, Link("h_onway", "on_the_way_b"))
+            return copy(say("on_the_way_t"), say("on_the_way_l"), (say("h_onway"), line(data, say("on_the_way_b"))))
         case .stuckOffline:
-            return PathCopy("stuck_offline_t", "stuck_offline_l", sawRun, Link("h_offline", "stuck_offline_b"))
+            return copy(say("stuck_offline_t"), say("stuck_offline_l"), (say("h_offline"), line(data, say("stuck_offline_b"))))
         case .stuckServer:
-            return PathCopy("stuck_server_t", "stuck_server_l", sawRun, Link("h_noanswer", "stuck_server_b"))
+            return copy(say("stuck_server_t"), say("stuck_server_l"), (say("h_noanswer"), line(data, say("stuck_server_b"))))
         case .stuckUnknown:
-            return PathCopy("stuck_unknown_t", "stuck_unknown_l", sawRun, Link("h_notyet", "stuck_unknown_b"))
+            return copy(say("stuck_unknown_t"), say("stuck_unknown_l"), (say("h_notyet"), line(data, say("stuck_unknown_b"))))
         case .arrived:
-            return PathCopy("arrived_t", "arrived_l", sawRun, Link("h_ok", "arrived_b"))
+            let good = model.drawn.filter(\.isGood).count
+            let all = model.drawn.allSatisfy { $0.isGood || $0.pathCase == .old }
+            let title = all && good > 1 ? style.tr("path.arrived_many_t", "\(good)") : say("arrived_t")
+            let lead = model.drawn.count == 1 ? say("arrived_l") : say(all ? "arrived_many_l" : "arrived_among_l")
+            return copy(title, lead, (say("arrived_t"), say("card_ok_b", data)))
         case .arrivedNotCounted:
-            return PathCopy("not_counted_t", notCounted(reason), sawRun, Link("h_ok", "not_counted_b"))
+            return copy(say("not_counted_t"), say(notCounted(state.llegada?.reason)), (say("card_run_t"), line(data.hasSuffix(".") || data.isEmpty ? data : data + ".", say("not_counted_b"))))
         case .backgroundOff:
-            return PathCopy("background_t", "background_l", sawRun, Link("h_openonly", "background_b"))
+            return copy(say("background_t"), say("background_l"), detail("h_openonly", "background_b"))
         case .ready:
-            return PathCopy("ready_t", "ready_l", sawRun, canRead)
+            let run = words.run(state)
+            let when = run.map { words.ago(minutes: max(0, Int(Date().timeIntervalSince($0.end) / 60))) } ?? ""
+            let far = run.flatMap { words.distance($0.meters) } ?? ""
+            return copy(say("ready_t"), say("ready_l"), (say("card_seen_t"), say("card_seen_b", when, far)))
         case .distanceOnly:
-            return PathCopy("distance_only_t", "distance_only_l", Link("h_norun", "distance_only_a"), thisSide)
-        case .otherApp:
-            return PathCopy("other_t", "other_l", Link("h_nothing", "other_a"), canRead)
+            return copy(say("distance_only_t"), say("distance_only_l"), (say("h_norun"), steps))
         case .ranNotSeen:
-            return PathCopy("ran_t", "ran_l", Link("h_stops", "ran_a"),
-                            path.second == .ok ? thisSide : Link("h_unproven", "b_ran_check"))
+            return copy(say("ran_t"), rest.isEmpty ? say("ran_l") : rest, (say("card_bad_t"), checkRun))
         case .waiting:
-            return PathCopy("waiting_t", "waiting_l", should, canRead)
+            return copy(say("waiting_t"), line(rest, say("waiting_l")), detail("card_none_t", "card_none_b"))
         case .waitingUnconfirmed:
-            return PathCopy("unconfirmed_t", "unconfirmed_l", should, Link("h_unproven", "unconfirmed_b"))
+            return copy(say("waiting_t"), line(rest, say("unconfirmed_l")), detail("card_none_t", "card_none_b"))
         }
     }
 
@@ -96,19 +205,6 @@ struct PathCopy {
         case "sin_pulso": return "not_counted_pulse"
         case "a_mano": return "not_counted_manual"
         default: return "not_counted_other"
-        }
-    }
-
-    /// The steps of the link that is missing; nil = none. `asked` = the person asked to see them.
-    static func steps(_ pathCase: PathCase, source: RunSource, asked: Bool) -> String? {
-        let appSteps = source == .apple ? "path.steps_ran_apple" : "watch.\(source.rawValue).steps"
-        switch pathCase {
-        case .step1, .distanceOnly: return appSteps
-        case .otherApp: return asked ? appSteps : nil
-        case .permissionDenied: return "path.steps_denied"
-        case .runWithoutDistance: return "path.steps_distance"
-        case .ranNotSeen: return source == .apple ? "path.steps_ran_apple" : "path.steps_ran"
-        default: return asked && pathCase.offersRan ? (source == .apple ? "path.steps_ran_apple" : "path.steps_ran") : nil
         }
     }
 }

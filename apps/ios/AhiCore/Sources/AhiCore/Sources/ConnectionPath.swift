@@ -26,7 +26,11 @@ public struct OwnRun: Equatable, Sendable {
 public struct Arrived: Equatable, Sendable {
     public var counts: Bool
     public var older: Bool
-    public init(counts: Bool, older: Bool = false) { self.counts = counts; self.older = older }
+    /// How long ago it ended; nil = unknown, taken as recent.
+    public var minutes: Int?
+    public init(counts: Bool, older: Bool = false, minutes: Int? = nil) {
+        self.counts = counts; self.older = older; self.minutes = minutes
+    }
 }
 
 public struct PathFacts: Equatable, Sendable {
@@ -68,19 +72,21 @@ public enum PathAction: String, Sendable {
 }
 
 public enum PathCase: String, CaseIterable, Sendable {
+    /// Connecting the phone's health comes first, before asking anything.
+    case connectHealth = "connect_health", old
     case choose, incompatible, healthUnsupported = "health_unsupported", healthMissing = "health_missing", appMissing = "app_missing"
     case step1, step2, connectFailed = "connect_failed", permissionDenied = "permission_denied"
     case permissionDistance = "permission_distance", account, checking, runWithoutDistance = "run_without_distance"
     case onTheWay = "on_the_way", stuckOffline = "stuck_offline", stuckServer = "stuck_server", stuckUnknown = "stuck_unknown"
     case arrived, arrivedNotCounted = "arrived_not_counted", backgroundOff = "background_off", ready
-    case distanceOnly = "distance_only", otherApp = "other_app", ranNotSeen = "ran_not_seen", waiting
+    case distanceOnly = "distance_only", ranNotSeen = "ran_not_seen", waiting
     case waitingUnconfirmed = "waiting_unconfirmed"
 
     /// Nothing for the person to do; anything else is reported once a day.
-    public var isGood: Bool { [.arrived, .ready, .waiting, .waitingUnconfirmed, .onTheWay].contains(self) }
+    public var isGood: Bool { [.arrived, .old, .ready, .waiting, .waitingUnconfirmed, .onTheWay].contains(self) }
 
     /// «I ran and it does not show» is offered here: what arrived before does not prove that the next one will.
-    public var offersRan: Bool { [.waiting, .waitingUnconfirmed, .ready, .arrived, .arrivedNotCounted, .backgroundOff].contains(self) }
+    public var offersRan: Bool { [.waiting, .waitingUnconfirmed, .ready, .arrived, .arrivedNotCounted, .backgroundOff, .old].contains(self) }
 }
 
 /// `first` is the link app -> Health, `second` Health -> Ahí la Llevas.
@@ -94,14 +100,19 @@ public struct ConnectionPath: Equatable, Sendable {
         self.pathCase = pathCase; self.first = first; self.second = second; self.action = action
     }
 
+    /// What shows right after «I already connected it», while the phone is read again.
+    public static let looking = ConnectionPath(.checking, .assumed, .assumed, .none)
+
     /// After this many minutes a run that has not arrived is late.
     public static let lateMinutes = 30
+    /// A newest run older than this proves nothing any more: it may be disconnected, or just not used.
+    public static let oldMinutes = 30 * 24 * 60
 
+    /// Without a source it is about the phone's health alone: connect it, look, and only when nothing is found ask.
     public static func of(_ f: PathFacts) -> ConnectionPath {
-        guard let source = f.source else { return .init(.choose, .off, .off, .pick) }
         let android = f.platform == .android
         // A Pixel Watch does not pair with an iPhone either; the shared table only names the other two.
-        if (source == .apple && android) || ((source == .samsung || source == .pixel) && !android) {
+        if let source = f.source, (source == .apple && android) || ((source == .samsung || source == .pixel) && !android) {
             return .init(.incompatible, .broken, .off, .runWithUs)
         }
         switch f.health {
@@ -110,31 +121,34 @@ public struct ConnectionPath: Equatable, Sendable {
         case .ok: break
         }
         if f.permission == .denied { return .init(.permissionDenied, .assumed, .broken, .healthSettings) }
-        if f.permission == .none || !f.connected { return notConnected(f, source) }
+        if f.permission == .none || !f.connected { return notConnected(f) }
         if f.permission == .noDistance { return .init(.permissionDistance, .assumed, .broken, .givePermission) }
         if f.server == .rejected || f.server == .session {
             let first: LinkLook = f.arrived != nil || f.own?.afterConnect == true ? .live : f.own != nil ? .ok : .assumed
             return .init(.account, first, .broken, .reconnect)
         }
         if !f.read { return .init(.checking, .assumed, .assumed, .none) }
+        if f.source == nil { return .init(.choose, .off, f.permission == .asked ? .assumed : .ok, .pick) }
         return withRuns(f) ?? withoutRuns(f)
     }
 
-    private static func notConnected(_ f: PathFacts, _ source: RunSource) -> ConnectionPath {
+    private static func notConnected(_ f: PathFacts) -> ConnectionPath {
         // Permission is there and only the key is missing: asking for it failed.
         if f.permission != .none {
             if f.server == .offline || f.server == .down { return .init(.connectFailed, .assumed, .broken, .retry) }
             if f.server == .rejected || f.server == .session { return .init(.account, .assumed, .broken, .reconnect) }
         }
-        if f.installed == false { return .init(.appMissing, .broken, .off, .changeSource) }
+        guard let source = f.source else { return .init(.connectHealth, .off, .off, .givePermission) }
         // An Apple Watch saves to Apple Health on its own.
         let automatic = source == .apple && f.platform == .ios
-        if !f.claimed && !automatic { return .init(.step1, .off, .off, .openApp) }
-        return .init(.step2, .assumed, .off, .givePermission)
+        return .init(.step2, f.claimed || automatic ? .assumed : .off, .off, .givePermission)
     }
 
     /// A run of the chosen app, on the phone or on the server; nil = none anywhere.
     private static func withRuns(_ f: PathFacts) -> ConnectionPath? {
+        // The newest of the two decides; a server age nobody knows counts as recent.
+        let ages = [f.own?.minutes, f.arrived.map { $0.minutes ?? 0 }].compactMap { $0 }
+        if let newest = ages.min(), newest > oldMinutes, !f.ran { return .init(.old, .assumed, .ok, .none) }
         if f.own?.noDistance == true { return .init(.runWithoutDistance, .broken, .ok, .steps) }
         if let own = f.own, own.afterConnect, f.arrived == nil || f.arrived?.older == true {
             if f.server == .offline { return stuck(.stuckOffline) }
@@ -153,13 +167,15 @@ public struct ConnectionPath: Equatable, Sendable {
     }
 
     private static func withoutRuns(_ f: PathFacts) -> ConnectionPath {
-        // An iPhone that sees nothing at all cannot tell «there is nothing» from «you said no».
-        let unconfirmed = f.permission == .asked
+        // An iPhone that sees nothing at all cannot tell «there is nothing» from «you said no»; runs of others prove it reads.
+        let unconfirmed = f.permission == .asked && !f.others
         let health: LinkLook = unconfirmed ? .assumed : .ok
         if f.installed == false { return .init(.appMissing, .broken, .ok, .changeSource) }
         if f.distanceOnly { return .init(.distanceOnly, .broken, .ok, .steps) }
-        if f.others { return .init(.otherApp, .broken, .ok, .changeSource) }
         if f.ran { return .init(.ranNotSeen, .broken, health, .steps) }
+        // The app's own step was never said to be done: what others save does not count for this one.
+        let automatic = f.source == .apple && f.platform == .ios
+        if !f.claimed && !automatic { return .init(.step1, .off, health, .openApp) }
         if unconfirmed { return .init(.waitingUnconfirmed, .assumed, .assumed, .none) }
         return .init(.waiting, .assumed, .ok, .none)
     }

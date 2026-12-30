@@ -26,7 +26,7 @@ final class ConnectionPathTests: XCTestCase {
         f.others = flag("others")!
         f.distanceOnly = flag("distance_only")!
         f.server = text("server").flatMap(PathServer.init(rawValue:))
-        if let there = j["arrived"] as? [String: Any] { f.arrived = Arrived(counts: there["counts"] as! Bool, older: there["older"] as? Bool ?? false) }
+        if let there = j["arrived"] as? [String: Any] { f.arrived = Arrived(counts: there["counts"] as! Bool, older: there["older"] as? Bool ?? false, minutes: there["minutes"] as? Int) }
         f.ran = flag("ran")!
         return f
     }

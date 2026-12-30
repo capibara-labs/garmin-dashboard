@@ -49,7 +49,7 @@ final class WebViewController: UIViewController {
         view.backgroundColor = UIColor(Palette.of(isLight: AppTheme.currentIsLight()).background)
 
         let config = WKWebViewConfiguration()
-        config.applicationNameForUserAgent = AppURLs.applicationName(version: AppConfig.version)
+        config.applicationNameForUserAgent = AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build)
         config.limitsNavigationsToAppBoundDomains = true   // required for the service worker (WKAppBoundDomains in Info.plist)
         config.allowsInlineMediaPlayback = true
         bridge = BridgeHandler(base: base, urlProvider: { [weak self] in self?.webView?.url?.absoluteString },

@@ -18,6 +18,8 @@ public struct PhoneState: Equatable {
     public var llegada: Llegada?
     /// The server answered this time: then only what it said counts as arrived.
     public var serverAnswered = false
+    /// The only watch of the tree (or there is no tree): an app nobody knows may then be its own.
+    public var alone = true
     /// The apps whose runs or walks this phone already uploaded.
     public var runOrigins: [String] = []
     public var lastSuccess: Date?
@@ -38,7 +40,7 @@ public enum PathGatherer {
     /// Apple never says whether reading was refused: asked, until something can actually be read.
     public static func permission(asked: Set<PermissionRow>, read: TestRead?) -> PathPermission {
         guard asked.contains(.workouts) else { return .none }
-        return (read?.workouts ?? 0) > 0 ? .ok : .asked
+        return (read?.workouts ?? 0) > 0 || read?.apps.isEmpty == false ? .ok : .asked
     }
 
     /// What the test of the connection answered, or else what the last sync failed with.
@@ -58,19 +60,28 @@ public enum PathGatherer {
         }
     }
 
-    /// The newest run or walk of the chosen app.
-    public static func newest(_ source: RunSource, _ read: TestRead) -> (origin: String, run: RunSeen)? {
-        read.runs.filter { source.counts($0.key) }.max { $0.value.end < $1.value.end }.map { ($0.key, $0.value) }
+    /// The newest run or walk of this source's app.
+    public static func newest(_ source: RunSource, _ read: TestRead, alone: Bool = true) -> (origin: String, run: RunSeen)? {
+        read.runs.filter { source.counts($0.key, alone: alone) }.max { $0.value.end < $1.value.end }.map { ($0.key, $0.value) }
     }
 
-    /// The newest run or walk of an app that is not the chosen one.
-    public static func otherOrigin(_ source: RunSource, _ read: TestRead) -> String? {
-        read.runs.filter { !source.counts($0.key) }.max { $0.value.end < $1.value.end }?.key
+    /// What the server has, when it can be this source's: with two watches an app nobody knows proves neither.
+    public static func there(_ s: PhoneState) -> Llegada? {
+        guard let source = s.source, let there = s.llegada, source.counts(there.app, alone: s.alone) else { return nil }
+        return there
     }
 
     public static func facts(_ s: PhoneState) -> PathFacts {
-        guard let source = s.source else { return PathFacts() }
-        let run = s.read.flatMap { newest(source, $0)?.run }
+        guard let source = s.source else {
+            var f = PathFacts()
+            f.health = s.health
+            f.permission = permission(asked: s.asked, read: s.read)
+            f.connected = s.connected
+            f.read = s.read != nil
+            f.server = s.server
+            return f
+        }
+        let run = s.read.flatMap { newest(source, $0, alone: s.alone)?.run }
         let own = run.map { run in
             OwnRun(afterConnect: s.connectedAt.map { run.end > $0 } ?? false, noDistance: run.withoutDistance,
                    minutes: max(0, Int(s.now.timeIntervalSince(run.end) / 60)))
@@ -78,13 +89,14 @@ public enum PathGatherer {
         let arrived = arrived(s, source, run, own)
         var f = PathFacts(source: source)
         f.health = s.health
-        f.claimed = s.claimedAt != nil
+        // What arrived once, or is on the phone, proves that the app's own step was done: it is never asked again.
+        f.claimed = s.claimedAt != nil || there(s) != nil || own != nil || s.runOrigins.contains { source.counts($0, alone: s.alone) }
         f.permission = permission(asked: s.asked, read: s.read)
         f.connected = s.connected
         f.read = s.read != nil
         f.own = own
-        f.others = own == nil && s.read.map { otherOrigin(source, $0) != nil } == true
-        f.distanceOnly = s.read?.distanceOnly == true
+        f.others = own == nil && s.read.map { read in read.runs.keys.contains { !source.counts($0, alone: s.alone) } } == true
+        f.distanceOnly = s.read?.distanceOnly(source) == true
         f.server = s.server
         f.arrived = arrived
         f.ran = stillRan(s)
@@ -93,8 +105,8 @@ public enum PathGatherer {
 
     /// The end of the newest run of the chosen app known anywhere: on the phone or in the server.
     public static func newestKnown(_ s: PhoneState) -> Date? {
-        let phone = s.source.flatMap { source in s.read.flatMap { newest(source, $0)?.run.end } }
-        return [phone, s.llegada?.endedAt].compactMap { $0 }.max()
+        let phone = s.source.flatMap { source in s.read.flatMap { newest(source, $0, alone: s.alone)?.run.end } }
+        return [phone, there(s)?.endedAt].compactMap { $0 }.max()
     }
 
     /// «I ran» ends after a day, or when a run newer than what was known then shows.
@@ -106,26 +118,21 @@ public enum PathGatherer {
 
     private static func arrived(_ s: PhoneState, _ source: RunSource, _ run: RunSeen?, _ own: OwnRun?) -> Arrived? {
         let news = own?.afterConnect == true
-        if let there = s.llegada {
-            return Arrived(counts: there.counts, older: news && run!.end > there.endedAt.addingTimeInterval(sameRun))
+        if let there = there(s) {
+            return Arrived(counts: there.counts, older: news && run!.end > there.endedAt.addingTimeInterval(sameRun),
+                           minutes: max(0, Int(s.now.timeIntervalSince(there.endedAt) / 60)))
         }
         // The server does not answer, but this phone did upload a run of this app.
-        if s.serverAnswered || !s.runOrigins.contains(where: source.counts) { return nil }
+        if s.serverAnswered || !s.runOrigins.contains(where: { source.counts($0, alone: s.alone) }) { return nil }
         return Arrived(counts: true, older: news && s.lastSuccess.map { run!.end > $0 } == true)
     }
 }
 
-/// How the screen opens, from the web's settings row (`AhiApp.conectarReloj`) or the first start (twin of Android `PathEntry`).
+/// What the screen starts from, for someone who connected with an older version (twin of Android `PathEntry`).
 public enum PathEntry {
     /// Someone connected by an older version never picked: when what they uploaded points to exactly one known app or watch,
     /// that is it. Nil = ask. Nothing about the connection changes either way.
     public static func inferred(connected: Bool, origins: [String]) -> RunSource? {
         connected ? RunSource.inferred(origins: origins) : nil
-    }
-
-    /// The question shows first on the first start (except when connecting again with a known choice) and whenever nothing is
-    /// picked. From settings with a choice the screen opens straight on the picture.
-    public static func startsOnQuestion(offer: Bool, reconnect: Bool, source: RunSource?) -> Bool {
-        source == nil || (offer && !reconnect)
     }
 }

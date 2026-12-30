@@ -17,7 +17,7 @@ struct EntryView: View {
     @FocusState private var focus: Bool
     @Environment(\.colorScheme) private var colorScheme
     private let api = AppAPI(base: AppConfig.baseURL, transport: URLSessionTransport(
-        userAgent: AppURLs.applicationName(version: AppConfig.version)), mark: PhoneMark.value)
+        userAgent: AppURLs.applicationName(version: AppConfig.version, build: AppConfig.build)), mark: PhoneMark.value)
 
     private var p: UIPalette { UIPalette(settings.palette) }
     private func tr(_ key: String) -> String { settings.tr(key) }
@@ -41,7 +41,11 @@ struct EntryView: View {
                             .multilineTextAlignment(.center).padding(.top, 12)
                             .accessibilityIdentifier("entry.error.\(String(describing: f))")
                     }
-                    Spacer().frame(height: 32)
+                    // On every step, so anyone can say which build they have before signing in.
+                    Text(String(format: tr("entry.version"), "\(AppConfig.version) (\(AppConfig.build ?? "0"))"))
+                        .font(.system(size: 13)).foregroundStyle(p.ink2).padding(.top, 16)
+                        .accessibilityIdentifier("entry.version")
+                    Spacer().frame(height: 16)
                 }
                 .padding(.horizontal, 28)
                 .frame(maxWidth: .infinity)

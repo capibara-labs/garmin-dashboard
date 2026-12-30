@@ -36,10 +36,11 @@ public enum RunSource: String, CaseIterable, Sendable {
     }
 
     /// Whether a workout saved by `origin` is one of this source. A watch app may be renamed, so an unknown bundle counts
-    /// for a watch; for Strava and adidas Running only their own does.
-    public func counts(_ origin: String) -> Bool {
+    /// for a watch, but only when it is the only watch of the tree (`alone`): with two it proves neither. For Strava and
+    /// adidas Running only their own does.
+    public func counts(_ origin: String, alone: Bool = true) -> Bool {
         let known = ConnectModel.knownApp(origin)
-        if isPhoneApp { return known == app }
+        if isPhoneApp || !alone { return app != nil && known == app }
         if known == .strava || known == .adidas { return false }
         return app == nil || known == nil || known == app
     }

@@ -28,11 +28,11 @@ final class PathGathererTests: XCTestCase {
                   activityType: type, origin: origin)
     }
 
-    private func read(_ sessions: [HkSession] = [], source: RunSource = .strava, distance: [String] = []) async -> TestRead {
+    private func read(_ sessions: [HkSession] = [], distance: [String] = []) async -> TestRead {
         let hk = FakeHk()
         hk.modified = sessions
         hk.distanceSources = distance
-        return await TestRead.run(rows: [.workouts], hk: hk, sleep: NoSleep(), now: now, source: source)
+        return await TestRead.run(rows: [.workouts], hk: hk, sleep: NoSleep(), now: now)
     }
 
     private func state(_ read: TestRead?, llegada: Llegada? = nil, answered: Bool = true, runOrigins: [String] = []) -> PhoneState {
@@ -68,30 +68,32 @@ final class PathGathererTests: XCTestCase {
         let facts = PathGatherer.facts(state(found, runOrigins: [garmin]))
         XCTAssertNil(facts.own)
         XCTAssertNil(facts.arrived)
-        XCTAssertEqual(ConnectionPath.of(facts).pathCase, .otherApp)
+        XCTAssertEqual(ConnectionPath.of(facts).pathCase, .waiting)
     }
 
     func testDistanceAloneIsAskedOnlyWithoutSessionsOfTheApp() async {
         let health = "com.apple.health.AB"
         var found = await read(distance: [strava, health])
-        XCTAssertTrue(found.distanceOnly)
+        XCTAssertTrue(found.distanceOnly(.strava))
+        // One read, every source its own answer.
+        XCTAssertFalse(found.distanceOnly(.adidas))
+        XCTAssertFalse(found.distanceOnly(.garmin))
         found = await read([session(garmin, now)], distance: [strava])
-        XCTAssertTrue(found.distanceOnly)
+        XCTAssertTrue(found.distanceOnly(.strava))
+        XCTAssertFalse(found.distanceOnly(.garmin))
         found = await read([session(strava, now, .yoga)], distance: [strava])
-        XCTAssertFalse(found.distanceOnly)
+        XCTAssertFalse(found.distanceOnly(.strava))
         // The iPhone counts walking distance all day: it says nothing about an Apple Watch or an unknown watch.
-        for source: RunSource in [.apple, .other] {
-            found = await read(source: source, distance: [health])
-            XCTAssertFalse(found.distanceOnly)
-        }
+        found = await read(distance: [health])
+        for source: RunSource in [.apple, .other] { XCTAssertFalse(found.distanceOnly(source)) }
     }
 
     func testWhatTheServerHasIsTheSameRunOrAnOlderOne() async {
         let end = ago(600)
         let found = await read([session(strava, end)])
-        XCTAssertEqual(PathGatherer.facts(state(found, llegada: llegada(end.addingTimeInterval(40)))).arrived, Arrived(counts: true))
+        XCTAssertEqual(PathGatherer.facts(state(found, llegada: llegada(end.addingTimeInterval(40)))).arrived, Arrived(counts: true, minutes: 9))
         XCTAssertEqual(PathGatherer.facts(state(found, llegada: llegada(end.addingTimeInterval(-7200)))).arrived,
-                       Arrived(counts: true, older: true))
+                       Arrived(counts: true, older: true, minutes: 130))
     }
 
     func testThePhonesOwnUploadCountsOnlyWhileTheServerDoesNotAnswer() async {
@@ -182,9 +184,10 @@ final class PathGathererTests: XCTestCase {
         let kv = MemoryKeyValue()
         kv.values["watch.brand"] = "garmin"   // what the brand picker of older versions stored
         let store = PathStore(kv)
+        store.migrate(connected: false, now: now)
         XCTAssertEqual(store.source, .garmin)
         store.claim(.garmin, at: now)
-        store.ranAt = now
+        store.setRan(.garmin, at: now, newest: now)
         store.setLlegada(.garmin, llegada(now, counts: false))
         store.queue = (0..<30).map { QueuedReport(at: now, body: "r\($0)") }
         XCTAssertEqual(store.queue.count, 20)
@@ -194,7 +197,8 @@ final class PathGathererTests: XCTestCase {
         store.clearAccount()
         XCTAssertEqual(store.source, .garmin)
         XCTAssertNil(store.claimedAt(.garmin))
-        XCTAssertNil(store.ranAt)
+        XCTAssertNil(store.ranAt(.garmin))
+        XCTAssertEqual(store.added, [.garmin])
         XCTAssertNil(store.llegada(.garmin))
         XCTAssertTrue(store.queue.isEmpty)
     }

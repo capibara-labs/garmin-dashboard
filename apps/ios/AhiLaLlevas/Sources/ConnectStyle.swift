@@ -7,7 +7,7 @@ struct ConnectStyle {
     let settings: AppSettings
 
     var p: UIPalette { UIPalette(settings.palette) }
-    /// Proven green, the run that travels and the dashed line of the sample (docs/muestras/conectar/final.html).
+    /// Proven green, the run that travels and the dashed line of the sample (docs/muestras/conectar/arbol.html).
     var ok: Color { Color(RGB(settings.isLight ? 0x0B7A35 : 0x4CC47A)) }
     var okSoft: Color { Color(RGB(settings.isLight ? 0xDCEFDC : 0x153527)) }
     var line: Color { Color(RGB(settings.isLight ? 0xB9AB91 : 0x4D617B)) }

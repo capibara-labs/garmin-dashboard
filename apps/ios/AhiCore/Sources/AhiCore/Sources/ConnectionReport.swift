@@ -9,8 +9,16 @@ import Foundation
 /// Why it is sent.
 public enum ReportReason: String, Sendable { case change = "cambio", ran = "corri", test = "prueba", open = "abrir" }
 
+/// One entry of `fuentes`: the newest run or walk the server has of a source, however old.
+public struct SourceArrival: Equatable, Sendable {
+    public var source: RunSource
+    public var llegada: Llegada
+    public init(source: RunSource, llegada: Llegada) { self.source = source; self.llegada = llegada }
+}
+
 public enum ReportReply: Equatable, Sendable {
-    case sent(Llegada?)
+    /// What arrived of the reported source; `sources` = of every one (nil = an older server, which does not say).
+    case sent(Llegada?, sources: [SourceArrival]? = nil)
     /// Network or server: try again later.
     case unreachable
     /// The session is not accepted: keep it for when there is one.
@@ -32,7 +40,7 @@ public struct ReportDevice: Sendable {
 
 public enum ReportBody {
     public static func build(device: ReportDevice, state: PhoneState, path: ConnectionPath, reason: ReportReason,
-                             timeline: [TimelineStep], lastError: String?) -> [String: Any] {
+                             timeline: [TimelineStep], lastError: String?, tree: [String] = []) -> [String: Any] {
         let facts = PathGatherer.facts(state)
         func ago(_ t: Date) -> Int { max(0, Int(state.now.timeIntervalSince(t) / 60)) }
         var data: [String: Any] = [
@@ -45,6 +53,7 @@ public enum ReportBody {
         if let t = state.lastSuccess { data["ultimo_ok_hace_min"] = ago(t) }
         if let lastError { data["ultimo_error"] = String(lastError.replacingOccurrences(of: " ", with: "_").prefix(80)) }
         if let server = state.server { data["servidor"] = server.rawValue }
+        if !tree.isEmpty { data["arbol"] = Array(tree.prefix(SourceTree.maxReported)) }
         if let read = state.read {
             // The identifier of Apple's own apps carries a device id: it is cut off.
             var apps: [String] = []
@@ -52,7 +61,7 @@ public enum ReportBody {
                 apps.append(app)
             }
             data["lectura"] = ["entrenos": read.workouts, "apps": apps.prefix(10).map { String($0.prefix(100)) },
-                               "solo_distancia": read.distanceOnly] as [String: Any]
+                               "solo_distancia": state.source.map(read.distanceOnly) ?? false] as [String: Any]
             if let failure = read.failure { data["excepcion"] = String(failure.replacingOccurrences(of: " ", with: "_").prefix(80)) }
         }
         if let own = facts.own {
@@ -147,18 +156,29 @@ public final class ConnectionReporter: @unchecked Sendable {
         "\(source?.rawValue ?? ""):\(path.pathCase.rawValue):\(path.first.rawValue):\(path.second.rawValue)"
     }
 
-    /// Sends where `state` stands and keeps what the server says it has. A change that cannot be sent waits in the queue.
+    /// Sends where one source of `state` stands, with the codes of the whole tree, and keeps what the server says it has.
+    /// A change that cannot be sent waits in the queue.
     @discardableResult
-    public func send(_ state: PhoneState, reason: ReportReason, device: ReportDevice, lastError: String?) async -> ReportReply {
+    public func send(_ state: PhoneState, reason: ReportReason, device: ReportDevice, lastError: String?,
+                     tree: [String] = []) async -> ReportReply {
         let path = ConnectionPath.of(PathGatherer.facts(state))
         let account = store.generation
-        if state.source != nil && store.timeline.last?.pathCase != path.pathCase.rawValue {
-            store.timeline += [TimelineStep(at: state.now, pathCase: path.pathCase.rawValue)]
+        var timeline: [TimelineStep] = []
+        if let source = state.source {
+            timeline = store.timeline(source)
+            if timeline.last?.pathCase != path.pathCase.rawValue { timeline += [TimelineStep(at: state.now, pathCase: path.pathCase.rawValue)] }
+            store.setTimeline(source, timeline)
+            store.setReported(source, Self.signature(source, path))
         }
-        store.reported = Self.signature(state.source, path)
-        let body = ReportBody.build(device: device, state: state, path: path, reason: reason, timeline: store.timeline, lastError: lastError)
+        let body = ReportBody.build(device: device, state: state, path: path, reason: reason, timeline: timeline, lastError: lastError,
+                                    tree: tree)
         let reply = await sender.send(body, keep: reason != .open)
-        if account == store.generation, case .sent(let there) = reply, let source = state.source { store.setLlegada(source, there) }
+        if account == store.generation, case .sent(let there, let sources) = reply {
+            if let sources {
+                for other in RunSource.allCases { store.setLlegada(other, sources.first { $0.source == other }?.llegada) }
+            }
+            if let source = state.source { store.setLlegada(source, there) }
+        }
         return reply
     }
 

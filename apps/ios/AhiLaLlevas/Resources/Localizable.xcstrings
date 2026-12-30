@@ -3407,23 +3407,6 @@
         }
       }
     },
-    "path.garmin" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin"
-          }
-        }
-      }
-    },
     "path.your_watch_app" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3437,74 +3420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La app de tu reloj"
-          }
-        }
-      }
-    },
-    "path.change" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‹ Change"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‹ Cambiar"
-          }
-        }
-      }
-    },
-    "path.node_source" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your run is saved here."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí se guarda tu corrida."
-          }
-        }
-      }
-    },
-    "path.node_health" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your phone’s health hub."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La salud de tu celular."
-          }
-        }
-      }
-    },
-    "path.node_us" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Here it adds to your journey."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí suma a tu viaje."
           }
         }
       }
@@ -3539,108 +3454,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ahí la Llevas"
-          }
-        }
-      }
-    },
-    "path.h_step1" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step 1"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paso 1"
-          }
-        }
-      }
-    },
-    "path.h_step2" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step 2"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paso 2"
-          }
-        }
-      }
-    },
-    "path.h_unchecked" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step 1 done, not checked"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paso 1 hecho, sin comprobar"
-          }
-        }
-      }
-    },
-    "path.h_ok" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checked"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprobado"
-          }
-        }
-      }
-    },
-    "path.h_should" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Should be connected"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Debería estar conectado"
-          }
-        }
-      }
-    },
-    "path.h_unproven" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not checked"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin comprobar"
           }
         }
       }
@@ -3692,23 +3505,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No puede llegar"
-          }
-        }
-      }
-    },
-    "path.h_nothing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing comes through"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí no pasa nada"
           }
         }
       }
@@ -3828,142 +3624,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo con la app abierta"
-          }
-        }
-      }
-    },
-    "path.b_step1" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ saves your run to Apple Health."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ guarda tu corrida en Apple Health."
-          }
-        }
-      }
-    },
-    "path.b_step2" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahí la Llevas reads it from there."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahí la Llevas la lee de ahí."
-          }
-        }
-      }
-    },
-    "path.b_later" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We check it after step 2."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo revisamos al terminar el paso 2."
-          }
-        }
-      }
-    },
-    "path.b_when_permitted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We check it once we have permission."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo revisamos cuando tengamos permiso."
-          }
-        }
-      }
-    },
-    "path.b_can_read" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We can read Apple Health."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya podemos leer Apple Health."
-          }
-        }
-      }
-    },
-    "path.b_next_run" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your next run will tell."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo sabremos con tu próxima corrida."
-          }
-        }
-      }
-    },
-    "path.b_this_side" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All good on this side."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De este lado todo está bien."
-          }
-        }
-      }
-    },
-    "path.b_saw_runs" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We already saw a run of yours."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya vimos una corrida tuya."
           }
         }
       }
@@ -4110,13 +3770,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How your runs arrive"
+            "value" : "Connect %1$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Así llegan tus corridas"
+            "value" : "Conecta %1$@"
           }
         }
       }
@@ -4127,47 +3787,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Two permissions, and you give them only once."
+            "value" : "We haven’t found any runs from %1$@ yet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son dos permisos y los das una sola vez."
-          }
-        }
-      }
-    },
-    "path.step2_t" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One step left"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falta un paso"
-          }
-        }
-      }
-    },
-    "path.step2_l" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Now let us read your runs."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora danos permiso de leer tus corridas."
+            "value" : "Todavía no hemos encontrado corridas de %1$@."
           }
         }
       }
@@ -4253,23 +3879,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin él no podemos ver tus corridas en Apple Health."
-          }
-        }
-      }
-    },
-    "path.denied_b" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We are not allowed to see your workouts."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No tenemos permiso de ver tus entrenos."
           }
         }
       }
@@ -4382,13 +3991,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checking your connection"
+            "value" : "Looking for runs from %1$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisando tu conexión"
+            "value" : "Buscando corridas de %1$@"
           }
         }
       }
@@ -4416,13 +4025,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All set. Waiting for your next run"
+            "value" : "Done. All that’s left is to go for a run"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todo listo. Falta tu próxima corrida"
+            "value" : "Listo. Solo falta salir a correr"
           }
         }
       }
@@ -4433,30 +4042,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No runs from %1$@ yet. That is normal: only new ones arrive."
+            "value" : "Your next run with %1$@ arrives on its own."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todavía no vemos corridas de %1$@. Es normal: llegan las nuevas."
-          }
-        }
-      }
-    },
-    "path.unconfirmed_t" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for your next run"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falta tu próxima corrida"
+            "value" : "Tu próxima corrida con %1$@ llega sola."
           }
         }
       }
@@ -4467,30 +4059,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We see nothing yet. There may be no runs, or a permission may be missing: Apple does not tell us."
+            "value" : "Your next run with %1$@ arrives on its own. If not, check the permission in Health."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todavía no vemos nada. Puede ser que no haya corridas, o que falte un permiso: Apple no nos lo dice."
-          }
-        }
-      }
-    },
-    "path.unconfirmed_b" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check that you let us see your workouts."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa que nos diste permiso de ver tus entrenos."
+            "value" : "Tu próxima corrida con %1$@ llega sola. Si no, revisa el permiso en Salud."
           }
         }
       }
@@ -4501,13 +4076,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your run does not show"
+            "value" : "Your run from %1$@ isn’t showing"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu corrida no aparece"
+            "value" : "Tu corrida de %1$@ no aparece"
           }
         }
       }
@@ -4525,74 +4100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volvimos a revisar y no está en Apple Health. Lo más probable es que falte algo en %1$@."
-          }
-        }
-      }
-    },
-    "path.ran_a" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Most likely: %1$@ has not saved your run."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo más probable: %1$@ no ha guardado tu corrida."
-          }
-        }
-      }
-    },
-    "path.other_t" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We see runs from %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vemos corridas de %2$@"
-          }
-        }
-      }
-    },
-    "path.other_l" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "But none from %1$@. Which one do you run with?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pero ninguna de %1$@. ¿Con cuál corres?"
-          }
-        }
-      }
-    },
-    "path.other_a" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We see no runs from %1$@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No vemos corridas de %1$@."
           }
         }
       }
@@ -4631,23 +4138,6 @@
         }
       }
     },
-    "path.distance_only_a" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check what %1$@ shares."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa qué comparte %1$@."
-          }
-        }
-      }
-    },
     "path.run_no_distance_t" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4678,23 +4168,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin los kilómetros no la podemos sumar."
-          }
-        }
-      }
-    },
-    "path.run_no_distance_a" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ sent the run, but not the kilometres."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ mandó la corrida, pero no los kilómetros."
           }
         }
       }
@@ -4909,13 +4382,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your run is here!"
+            "value" : "%1$@ is coming through"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¡Llegó tu corrida!"
+            "value" : "%1$@ ya llega"
           }
         }
       }
@@ -4926,30 +4399,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everything works. The next ones arrive on their own."
+            "value" : "Do you run with another app too? Add it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todo funciona. Las siguientes llegan solas."
-          }
-        }
-      }
-    },
-    "path.arrived_b" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It already added to your journey."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya sumó a tu viaje."
+            "value" : "¿También corres con otra app? Agrégala."
           }
         }
       }
@@ -5079,13 +4535,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All set"
+            "value" : "%1$@ is connected!"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todo listo"
+            "value" : "¡%1$@ ya está conectada!"
           }
         }
       }
@@ -5096,13 +4552,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We see runs from %1$@. Older ones are not brought in: the next one arrives on its own."
+            "value" : "We found runs you already had there."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ya vemos corridas de %1$@. Las de antes no se traen: la próxima llega sola."
+            "value" : "Encontramos corridas que ya tenías ahí."
           }
         }
       }
@@ -5130,13 +4586,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done"
+            "value" : "I connected it"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ya lo hice"
+            "value" : "Ya lo conecté"
           }
         }
       }
@@ -5222,23 +4678,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revisar otra vez"
-          }
-        }
-      }
-    },
-    "path.run_with" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I run with %1$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Corro con %1$@"
           }
         }
       }
@@ -5392,23 +4831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoy, %1$@"
-          }
-        }
-      }
-    },
-    "path.a11y_link" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From %1$@ to %2$@: %3$@. %4$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De %1$@ a %2$@: %3$@. %4$@"
           }
         }
       }
@@ -5583,108 +5005,6 @@
         }
       }
     },
-    "path.h_auto" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It connects on its own"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se conecta solo"
-          }
-        }
-      }
-    },
-    "path.h_only" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your only step"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu único paso"
-          }
-        }
-      }
-    },
-    "path.b_auto" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to turn on."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No tienes que activar nada."
-          }
-        }
-      }
-    },
-    "path.step2_auto_t" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Just one permission left"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo falta un permiso"
-          }
-        }
-      }
-    },
-    "path.step2_auto_l" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Apple Watch already saves your runs to Apple Health."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu Apple Watch ya guarda tus corridas en Apple Health."
-          }
-        }
-      }
-    },
-    "path.b_ran_check" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Also check our permission in Health."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa también nuestro permiso en Salud."
-          }
-        }
-      }
-    },
     "path.open_health" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5732,23 +5052,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo. Revisa tu internet; si sigue igual, cierra sesión y vuelve a entrar."
-          }
-        }
-      }
-    },
-    "path.chip_minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d min"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d min"
           }
         }
       }
@@ -5834,6 +5137,1162 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Corrí otra vez y no aparece"
+          }
+        }
+      }
+    },
+    "path.done_go" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done, go to the app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo, ir a la app"
+          }
+        }
+      }
+    },
+    "path.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‹ Back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‹ Regresar"
+          }
+        }
+      }
+    },
+    "path.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ Add another app or watch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ Agregar otra app o reloj"
+          }
+        }
+      }
+    },
+    "path.q_more_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What else do you run with?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Con qué más corres?"
+          }
+        }
+      }
+    },
+    "path.q_more_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the ones you use. The ones you have stay as they are."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega las que uses. Las que ya tienes siguen igual."
+          }
+        }
+      }
+    },
+    "path.q_have" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está"
+          }
+        }
+      }
+    },
+    "path.q_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregar"
+          }
+        }
+      }
+    },
+    "path.more_node" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más"
+          }
+        }
+      }
+    },
+    "path.see_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver todas"
+          }
+        }
+      }
+    },
+    "path.all_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sources"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus fuentes"
+          }
+        }
+      }
+    },
+    "path.all_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to see where it stands."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una para ver su estado."
+          }
+        }
+      }
+    },
+    "path.word.connected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectada"
+          }
+        }
+      }
+    },
+    "path.word.on_the_way" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On its way"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En camino"
+          }
+        }
+      }
+    },
+    "path.word.looking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando"
+          }
+        }
+      }
+    },
+    "path.word.paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa"
+          }
+        }
+      }
+    },
+    "path.word.to_connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To connect"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por conectar"
+          }
+        }
+      }
+    },
+    "path.word.stuck" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta mandarla"
+          }
+        }
+      }
+    },
+    "path.word.arrives" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arriving"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya llega"
+          }
+        }
+      }
+    },
+    "path.word.old" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last: %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última: %1$@"
+          }
+        }
+      }
+    },
+    "path.word.run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go run"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta correr"
+          }
+        }
+      }
+    },
+    "path.word.cut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se corta"
+          }
+        }
+      }
+    },
+    "path.a11y_source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "path.a11y_trunk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Apple Health to Ahí la Llevas: %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Apple Health a Ahí la Llevas: %1$@"
+          }
+        }
+      }
+    },
+    "path.trunk.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not connected yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "falta conectar"
+          }
+        }
+      }
+    },
+    "path.trunk.assumed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not checked yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin comprobar"
+          }
+        }
+      }
+    },
+    "path.trunk.ok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "checked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "comprobado"
+          }
+        }
+      }
+    },
+    "path.trunk.live" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "checked, runs are arriving"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "comprobado, llegan corridas"
+          }
+        }
+      }
+    },
+    "path.trunk.broken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it stops here"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aquí se detiene"
+          }
+        }
+      }
+    },
+    "path.rest_one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ stays as it was."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sigue igual."
+          }
+        }
+      }
+    },
+    "path.rest_two" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@ stay as they were."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ y %2$@ siguen igual."
+          }
+        }
+      }
+    },
+    "path.arrived_many_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your %1$@ sources are arriving"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus %1$@ fuentes ya llegan"
+          }
+        }
+      }
+    },
+    "path.arrived_many_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run with whichever you like. It all adds to your journey."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corre con la que quieras. Todo suma a tu viaje."
+          }
+        }
+      }
+    },
+    "path.paused_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We stopped reading Apple Health. One tap brings them all back."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejamos de leer Apple Health. Con un toque vuelven todas."
+          }
+        }
+      }
+    },
+    "path.card_how" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to connect %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo conectar %1$@"
+          }
+        }
+      }
+    },
+    "path.card_wait_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One moment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un momento"
+          }
+        }
+      }
+    },
+    "path.card_wait_b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We are checking whether %1$@ already saved a run in Apple Health."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estamos revisando si %1$@ ya guardó alguna corrida en Apple Health."
+          }
+        }
+      }
+    },
+    "path.card_none_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: no runs yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: todavía no hay corridas"
+          }
+        }
+      }
+    },
+    "path.card_none_b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That’s normal if you just connected it. Go for a run, record it in %1$@ and this turns green."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es normal si la acabas de conectar. Sal a correr, grábala en %1$@ y aquí se pondrá en verde."
+          }
+        }
+      }
+    },
+    "path.card_seen_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We do get %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí nos llega %1$@"
+          }
+        }
+      }
+    },
+    "path.card_seen_b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The newest one is from %2$@: %3$@. Runs from before you connected don’t add to your journey; the next ones do."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La más reciente es de %2$@: %3$@. Las que corriste antes de conectarte no suman a tu viaje; las siguientes sí."
+          }
+        }
+      }
+    },
+    "path.card_ok_b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last run: %2$@\nThe next ones arrive on their own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última corrida: %2$@\nLas siguientes llegan solas."
+          }
+        }
+      }
+    },
+    "path.card_old_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: last run %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: última corrida %2$@"
+          }
+        }
+      }
+    },
+    "path.card_old_b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you still use it, your next run should arrive on its own. If it doesn’t, check these steps:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si la sigues usando, tu próxima corrida debe llegar sola. Si no llega, revisa estos pasos:"
+          }
+        }
+      }
+    },
+    "path.card_bad_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We don’t see your run"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No vemos tu corrida"
+          }
+        }
+      }
+    },
+    "path.card_paused_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está en pausa"
+          }
+        }
+      }
+    },
+    "path.card_paused_b" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last run: %2$@\nOne tap brings it back."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu última corrida: %2$@\nVuelve con un toque."
+          }
+        }
+      }
+    },
+    "path.remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take out of the tree"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar del árbol"
+          }
+        }
+      }
+    },
+    "path.remove_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing gets disconnected: it just stops showing here, and comes back if we see a new run."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No desconecta nada: solo deja de salir aquí, y vuelve si vemos una corrida nueva."
+          }
+        }
+      }
+    },
+    "path.card_run_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your run"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu corrida"
+          }
+        }
+      }
+    },
+    "path.connect_health_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your phone’s health hub"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta la salud de tu celular"
+          }
+        }
+      }
+    },
+    "path.connect_health_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch and apps save your runs there. With one permission we see which ones you use."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahí guardan tus corridas tu reloj y tus apps. Con un permiso vemos cuáles usas."
+          }
+        }
+      }
+    },
+    "path.connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        }
+      }
+    },
+    "path.your_sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your apps and watches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus apps y relojes"
+          }
+        }
+      }
+    },
+    "path.card_health_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What we read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué leemos"
+          }
+        }
+      }
+    },
+    "path.looking_apps_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for your runs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando tus corridas"
+          }
+        }
+      }
+    },
+    "path.card_looking_apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We are checking which apps saved runs in Apple Health."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estamos revisando qué apps guardaron corridas en Apple Health."
+          }
+        }
+      }
+    },
+    "path.found_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We found runs from %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontramos corridas de %1$@"
+          }
+        }
+      }
+    },
+    "path.found_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to see how it’s going."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una para ver cómo va."
+          }
+        }
+      }
+    },
+    "path.names_two" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ y %2$@"
+          }
+        }
+      }
+    },
+    "path.names_three" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ and %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ y %3$@"
+          }
+        }
+      }
+    },
+    "path.names_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ and %3$@ more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ y %3$@ más"
+          }
+        }
+      }
+    },
+    "path.old_t" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still using %1$@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sigues usando %1$@?"
+          }
+        }
+      }
+    },
+    "path.old_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s been a while since we saw a run from it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace tiempo que no vemos una corrida de ahí."
+          }
+        }
+      }
+    },
+    "path.card_paused_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One tap brings it back."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve con un toque."
+          }
+        }
+      }
+    },
+    "path.nothing_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We found no runs in Apple Health. Tell us what you run with."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No encontramos corridas en Apple Health. Dinos con qué corres."
+          }
+        }
+      }
+    },
+    "path.nothing_unsure_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We see no runs in Apple Health. You may have none yet, or a permission may be missing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No vemos corridas en Apple Health. Puede que todavía no tengas, o que falte el permiso."
+          }
+        }
+      }
+    },
+    "path.arrived_among_l" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs from %1$@ arrive on their own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las corridas de %1$@ llegan solas."
+          }
+        }
+      }
+    },
+    "entry.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión %@"
           }
         }
       }
