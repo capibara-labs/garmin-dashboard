@@ -92,6 +92,11 @@ def _is_duplicate(r: ActividadManual, rows: list, garmin: list, outing_zone: dic
         o.id != r.id and not not_credible(o) and _same(r.inicio, r.fin, o.inicio, o.fin) and _priority(o) < _priority(r) for o in rows)
 
 
+def is_old_copy_twin(db: Session, row: ActividadManual) -> bool:
+    """A believable hidden row whose run already counts through the person's old GitHub copy: for its owner it does count."""
+    return bool(row.oculta and not not_credible(row) and _is_duplicate(row, [], _garmin_intervals(db, row.usuario_id, row.fecha), {}))
+
+
 def _phone_rows(db: Session, user_id: int) -> list:
     return list(db.scalars(select(ActividadManual).where(
         ActividadManual.usuario_id == user_id, ActividadManual.origen.in_(PHONE_ORIGINS),

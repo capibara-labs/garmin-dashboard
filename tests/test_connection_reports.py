@@ -11,7 +11,7 @@ from sqlalchemy import select
 from ayudas import HOY, listo
 from dashboard import i18n
 from web import cli, cuenta
-from web.modelos import ConnectionReport, Usuario
+from web.modelos import ActividadManual, ConnectionReport, DatoGarmin, Usuario
 from web.sources import connection_reports as reports
 
 from test_web_sources import act, body, send
@@ -177,6 +177,20 @@ def test_the_arrival_says_why_it_does_not_count(web_ctx):
     send(cl, body(act("w"), run("d", fc_prom=None, fc_max=None)))   # the same run from the watch wins
     got = state(cl).json()["llegada"]
     assert (got["cuenta"], got["motivo"]) == (False, "duplicada")
+
+
+def test_a_run_that_the_old_copy_already_brought_counts(web_ctx):
+    uid, cl = listo(web_ctx)
+    with web_ctx.sesiones() as db:
+        db.add(DatoGarmin(usuario_id=uid, tipo="actividad", clave="old1", contenido={
+            "id": "old1", "startTimeLocal": "2026-11-24 07:00:00", "duration": 1800.0, "distance": 5000.0, "activityType": {"typeKey": "running"}}))
+        db.commit()
+    send(cl, body(act("g", inicio="2026-11-24T07:00:00-06:00", fin="2026-11-24T07:30:00-06:00")))
+    with web_ctx.sesiones() as db:
+        assert db.scalar(select(ActividadManual.oculta).where(ActividadManual.usuario_id == uid)) is True   # still hidden: never added twice
+    got = state(cl, source="garmin").json()
+    assert (got["llegada"]["cuenta"], got["llegada"]["motivo"]) == (True, None)
+    assert [(s["cuenta"], s["motivo"]) for s in got["fuentes"]] == [(True, None)]
 
 
 def test_a_row_with_no_app_is_no_arrival(web_ctx):

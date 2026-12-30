@@ -150,10 +150,11 @@ def record(db: Session, user_id: int, report: dict, now: datetime) -> None:
         db.execute(sa.delete(ConnectionReport).where(ConnectionReport.id.in_(extra)))
 
 
-def _summary(row: ActividadManual, now: datetime) -> dict:
+def _summary(db: Session, row: ActividadManual, now: datetime) -> dict:
+    counts = not row.oculta or dedupe.is_old_copy_twin(db, row)
     return {"app": row.app, "km": round((row.distancia_m or 0) / 1000, 2), "duracion_s": row.duracion_s,
             "hace_min": max(0, int((now - (row.fin or row.inicio)).total_seconds() // 60)),
-            "cuenta": not row.oculta, "motivo": (dedupe.reason(row) or "duplicada") if row.oculta else None}
+            "cuenta": counts, "motivo": None if counts else dedupe.reason(row) or "duplicada"}
 
 
 def arrivals(db: Session, user_id: int, report: dict, now: datetime) -> tuple[dict | None, list[dict]]:
@@ -174,8 +175,8 @@ def arrivals(db: Session, user_id: int, report: dict, now: datetime) -> tuple[di
             newest.setdefault(source, ident)
     wanted = {of_chosen, *newest.values()} - {None}
     rows = {r.id: r for r in db.scalars(select(ActividadManual).where(ActividadManual.id.in_(wanted)))} if wanted else {}
-    arrived = None if of_chosen is None else _summary(rows[of_chosen], now)
-    return arrived, [{"fuente": source, **_summary(rows[ident], now)} for source, ident in newest.items()]
+    arrived = None if of_chosen is None else _summary(db, rows[of_chosen], now)
+    return arrived, [{"fuente": source, **_summary(db, rows[ident], now)} for source, ident in newest.items()]
 
 
 @router.post("/api/app/conexion/estado")
