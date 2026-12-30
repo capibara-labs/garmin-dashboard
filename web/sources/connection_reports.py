@@ -1,6 +1,6 @@
 """`POST /api/app/conexion/estado`: where the «connect» path of a phone stands (docs/PLAN_CONECTAR.md section 6), so a failure can
-be debugged without asking the person. Keeps one row per change of case; answers with the newest run of the chosen source that the
-server has. Nothing personal is stored: no distance, exact time, route, heart rate or activity names (the body is a whitelist)."""
+be debugged without asking the person. Keeps one row per change of case; answers with the newest run that the server has of the
+chosen source and of every known one (docs/PLAN_ARBOL.md section 5). Nothing personal is stored: no distance, exact time, route, heart rate or activity names (the body is a whitelist)."""
 import json
 import re
 from datetime import datetime, timedelta, timezone
@@ -24,6 +24,7 @@ CASES = ("choose", "incompatible", "health_unsupported", "health_missing", "app_
          "permission_denied", "permission_distance", "checking", "waiting", "waiting_unconfirmed", "ran_not_seen", "other_app",
          "distance_only", "run_without_distance", "ready", "on_the_way", "stuck_offline", "stuck_unknown", "stuck_server", "account",
          "arrived", "arrived_not_counted", "background_off")
+RETIRED_CASES = ("other_app",)   # no new app sends them; older versions still do
 ARRIVED_CASES = ("arrived", "arrived_not_counted", "background_off")
 GOOD_CASES = ("checking", "waiting", "waiting_unconfirmed", "on_the_way", "ready", "arrived")   # nothing for anybody to fix
 NO_PERMISSION_CASES = ("choose", "incompatible", "health_unsupported", "health_missing", "app_missing", "step1", "step2", "permission_denied")
@@ -37,6 +38,7 @@ KEPT_ROWS = 60
 KEPT_DAYS = 180
 MAX_MINUTES = 10_000_000
 MAX_HISTORY = 20
+MAX_TREE = 15
 
 _CODE = re.compile(r"[A-Za-z0-9_.:$-]{1,80}")   # codes and class names: a message (with spaces) never gets in
 _SOURCE = re.compile(r"[a-z_]{1,20}")
@@ -81,13 +83,21 @@ def _object(fields: dict):
     return read
 
 
+def _tree(v) -> list[str] | None:
+    """`["garmin:arrived", ...]`, one code per source of the tree; anything that is not a known pair is dropped."""
+    if not isinstance(v, list):
+        return None
+    pairs = [(x, x.partition(":")) for x in v[:MAX_TREE] if isinstance(x, str)]
+    return [x for x, (source, _, case) in pairs if source in apps.SOURCES and case in CASES] or None
+
+
 _DATA = _object({
     "app": _text, "sistema": _text, "android": _text, "ios": _text, "marca": _text, "modelo": _text,
     "health": _code, "instalada": _flag, "permisos": lambda v: _texts(v, 20, 40), "segundo_plano": _flag, "conectada": _flag,
     "dijo_listo_hace_min": _count, "conectada_hace_min": _count, "ultimo_ok_hace_min": _count, "ultimo_error": _code, "servidor": _code,
     "lectura": _object({"entrenos": _count, "apps": lambda v: _texts(v, 10, 100), "solo_distancia": _flag}),
     "nueva": _object({"hace_min": _count, "sin_distancia": _flag, "despues_de_conectar": _flag}),
-    "excepcion": _code,
+    "excepcion": _code, "arbol": _tree,
 })
 
 
@@ -139,21 +149,32 @@ def record(db: Session, user_id: int, report: dict, now: datetime) -> None:
         db.execute(sa.delete(ConnectionReport).where(ConnectionReport.id.in_(extra)))
 
 
-def arrival(db: Session, user_id: int, source: str | None, now: datetime) -> dict | None:
-    """The newest phone run or walk of the chosen source that the server has: the proof that the whole path works."""
-    if source not in apps.SOURCES:
-        return None
+def _summary(row: ActividadManual, now: datetime) -> dict:
+    return {"app": row.app, "km": round((row.distancia_m or 0) / 1000, 2), "duracion_s": row.duracion_s,
+            "hace_min": max(0, int((now - (row.fin or row.inicio)).total_seconds() // 60)),
+            "cuenta": not row.oculta, "motivo": (dedupe.reason(row) or "duplicada") if row.oculta else None}
+
+
+def arrivals(db: Session, user_id: int, report: dict, now: datetime) -> tuple[dict | None, list[dict]]:
+    """The newest phone run or walk that the server has, the proof that a whole path works: of the chosen source (or None) and of
+    each known source, newest first."""
+    chosen, platform = report["elegida"], report["plataforma"]
+    tree = (report["datos"] or {}).get("arbol", [])
+    preferred = {chosen, *(code.partition(":")[0] for code in tree)}
     found = db.execute(select(ActividadManual.id, ActividadManual.app).where(
         ActividadManual.usuario_id == user_id, ActividadManual.origen.in_(("hc", "apple")),
         ActividadManual.tipo.in_(("correr", "caminar")), ActividadManual.app.is_not(None))
         .order_by(ActividadManual.inicio.desc(), ActividadManual.id.desc()))
-    ident = next((i for i, app in found if apps.is_from(app, source)), None)
-    if ident is None:
-        return None
-    row = db.get(ActividadManual, ident)
-    return {"app": row.app, "km": round((row.distancia_m or 0) / 1000, 2), "duracion_s": row.duracion_s,
-            "hace_min": max(0, int((now - (row.fin or row.inicio)).total_seconds() // 60)),
-            "cuenta": not row.oculta, "motivo": (dedupe.reason(row) or "duplicada") if row.oculta else None}
+    of_chosen, newest = None, {}
+    for ident, app in found:
+        if of_chosen is None and chosen in apps.SOURCES and apps.is_from(app, chosen):
+            of_chosen = ident
+        for source in apps.owners(app, platform, preferred):
+            newest.setdefault(source, ident)
+    wanted = {of_chosen, *newest.values()} - {None}
+    rows = {r.id: r for r in db.scalars(select(ActividadManual).where(ActividadManual.id.in_(wanted)))} if wanted else {}
+    arrived = None if of_chosen is None else _summary(rows[of_chosen], now)
+    return arrived, [{"fuente": source, **_summary(rows[ident], now)} for source, ident in newest.items()]
 
 
 @router.post("/api/app/conexion/estado")
@@ -180,7 +201,8 @@ def report_state(request: Request, db=Depends(get_db)):
     now = request.app.state.reloj().astimezone(timezone.utc).replace(tzinfo=None)
     record(db, u.id, report, now)
     db.commit()
-    return {"ok": True, "llegada": arrival(db, u.id, report["elegida"], now)}
+    arrived, sources = arrivals(db, u.id, report, now)
+    return {"ok": True, "llegada": arrived, "fuentes": sources}
 
 
 def of_person(db: Session, user_id: int) -> list[ConnectionReport]:

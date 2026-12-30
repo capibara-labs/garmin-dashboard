@@ -1,8 +1,11 @@
 """docs/PLAN_CONECTAR.md section 6: POST /api/app/conexion/estado, `web.cli conexiones`, the admin panel line, export and deletion."""
 import json
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
 from sqlalchemy import select
 
 from ayudas import HOY, listo
@@ -13,7 +16,9 @@ from web.sources import connection_reports as reports
 
 from test_web_sources import act, body, send
 
-CASES_FILE = Path(__file__).resolve().parent.parent / "apps" / "shared" / "connection_cases.json"
+ROOT = Path(__file__).resolve().parent.parent
+CASES_FILE = ROOT / "apps" / "shared" / "connection_cases.json"
+TREE_FILE = ROOT / "apps" / "shared" / "connection_tree.json"
 URL = "/api/app/conexion/estado"
 
 
@@ -29,8 +34,48 @@ def stored(ctx):
 
 def test_the_cases_are_the_ones_of_the_shared_table():
     rows = json.loads(CASES_FILE.read_text())["rows"]
-    assert {r["case"] for r in rows} == set(reports.CASES)
+    assert {r["case"] for r in rows} == set(reports.CASES) - set(reports.RETIRED_CASES)
     assert {r[k] for r in rows for k in ("first", "second")} <= set(reports.LINKS)
+
+
+@pytest.mark.parametrize("name", ["connection_cases", "connection_tree"])
+def test_the_shared_tables_are_what_their_scripts_write(name):
+    written = subprocess.run([sys.executable, ROOT / "scripts" / f"{name}.py"], capture_output=True, text=True, check=True).stdout
+    assert written == (ROOT / "apps" / "shared" / f"{name}.json").read_text()
+
+
+def test_the_situations_of_the_tree_are_ones_of_the_path():
+    paths = {(r["case"], r["first"], r["second"]) for r in json.loads(CASES_FILE.read_text())["rows"]}
+    used = {(s["case"], s["first"], s["second"]) for r in json.loads(TREE_FILE.read_text())["rows"] for s in r["sources"]}
+    assert used <= paths
+
+
+# Worked out by hand from docs/PLAN_ARBOL.md section 3, not copied from the script.
+@pytest.mark.parametrize("name,visible,more,pending,trunk", [
+    ("three: all of them show", ["garmin", "adidas", "strava"], 0, False, "ok"),
+    ("five, all good, the first focused: the first two", ["garmin", "adidas"], 3, False, "live"),
+    ("five, a hidden one focused: the first and it", ["garmin", "strava"], 3, False, "ok"),
+    ("five, the first focused: the first one that is not good comes along", ["garmin", "strava"], 3, True, "live"),
+    ("five, a pending one focused and another pending hidden", ["garmin", "strava"], 3, True, "ok"),
+    ("the focused one is off and another is ok: the trunk is the other's", ["garmin", "adidas"], 0, False, "live"),
+    ("the focused one has a broken trunk: it always shows", ["garmin", "adidas"], 0, False, "broken"),
+])
+def test_the_tree_by_hand(name, visible, more, pending, trunk):
+    (row,) = [r for r in json.loads(TREE_FILE.read_text())["rows"] if r["name"] == name]
+    assert (row["visible"], row["more"], row["hidden_pending"], row["trunk"]) == (visible, more, pending, trunk)
+
+
+@pytest.mark.parametrize("name,words", [
+    ("14 days since the last run: it still arrives", {"garmin": "arrives"}),
+    ("one minute more than 14 days: it is old", {"garmin": "old"}),
+    ("Garmin arrives, adidas just added", {"garmin": "arrives", "adidas": "to_connect"}),
+    ("Garmin arrives, adidas has runs from before", {"garmin": "arrives", "adidas": "connected"}),
+    ("Garmin old, adidas waiting for its first run", {"garmin": "old", "adidas": "run"}),
+    ("Garmin arrives, the adidas run does not show", {"garmin": "arrives", "adidas": "cut"}),
+])
+def test_the_words_by_hand(name, words):
+    (row,) = [r for r in json.loads(TREE_FILE.read_text())["rows"] if r["name"] == name]
+    assert row["words"] == words
 
 
 def test_every_case_has_plain_words_in_both_languages():
@@ -43,7 +88,7 @@ def test_every_case_has_plain_words_in_both_languages():
 def test_session_required_and_no_key_needed(web_ctx):
     assert state(web_ctx.cliente()).status_code == 401
     uid, cl = listo(web_ctx)
-    assert state(cl).json() == {"ok": True, "llegada": None}
+    assert state(cl).json() == {"ok": True, "llegada": None, "fuentes": []}
 
 
 def test_unknown_case_or_platform_and_bad_bodies(web_ctx):
@@ -140,6 +185,57 @@ def test_a_row_with_no_app_is_no_arrival(web_ctx):
     send(cl, body(act(app=None)))
     for source in reports.apps.SOURCES:
         assert state(cl, source=source).json()["llegada"] is None, source
+
+
+def test_every_source_that_arrived(web_ctx):
+    uid, cl = listo(web_ctx)
+    send(cl, body(act("g1", inicio="2026-05-01T07:00:00-06:00", fin="2026-05-01T07:30:00-06:00", distancia_m=3000),
+                  act("g2", inicio="2026-05-02T07:00:00-06:00", fin="2026-05-02T07:30:00-06:00", distancia_m=4000),
+                  act("a", app="com.runtastic.android", tipo="caminar", distancia_m=2000,
+                      inicio="2026-11-24T07:00:00-06:00", fin="2026-11-24T07:30:00-06:00"),
+                  act("x", app="com.unknown.watch", inicio="2026-11-25T07:00:00-06:00", fin="2026-11-25T07:30:00-06:00")))
+    got = state(cl, source="strava").json()
+    assert got["llegada"] is None
+    assert [(s["fuente"], s["app"], s["km"]) for s in got["fuentes"]] == [
+        ("adidas", "com.runtastic.android", 2.0), ("garmin", "com.garmin.android.apps.connectmobile", 4.0)]
+    assert got["fuentes"][0] == {"fuente": "adidas", "app": "com.runtastic.android", "km": 2.0, "duracion_s": 1750,
+                                 "hace_min": 28 * 60 + 30, "cuenta": True, "motivo": None}
+    one = state(cl, source="adidas").json()
+    assert {"fuente": "adidas", **one["llegada"]} == one["fuentes"][0]
+    assert state(cl, source="other").json()["llegada"]["app"] == "com.unknown.watch"   # `llegada` is as before
+
+
+def test_a_hidden_run_still_proves_its_source(web_ctx):
+    uid, cl = listo(web_ctx)
+    send(cl, body(act("w"), run("d", fc_prom=None, fc_max=None)))   # the same run from the watch wins
+    got = {s["fuente"]: (s["cuenta"], s["motivo"]) for s in state(cl).json()["fuentes"]}
+    assert got == {"garmin": (True, None), "strava": (False, "duplicada")}
+
+
+def test_one_source_for_the_app_that_two_share(web_ctx):
+    uid, cl = listo(web_ctx)
+    send(cl, body(act("f", app="com.fitbit.FitbitMobile")))
+
+    def found(**kw):
+        return [s["fuente"] for s in state(cl, **kw).json()["fuentes"]]
+
+    assert found() == ["pixel"]
+    assert found(plataforma="ios") == ["fitbit"]
+    assert found(plataforma="ios", source="pixel") == ["pixel"]
+    assert found(datos={"arbol": ["fitbit:waiting"]}) == ["fitbit"]
+
+
+def test_the_tree_keeps_only_known_codes(web_ctx):
+    uid, cl = listo(web_ctx)
+    good = ["garmin:arrived", "adidas:waiting"]
+    junk = ["x@y.com:arrived", "garmin:nope", "garmin", "garmin:arrived:5", 3, None, {}, "a b"]
+    state(cl, datos={"arbol": good + junk})
+    assert stored(web_ctx)[-1].datos == {"arbol": good}
+    state(cl, "step1", datos={"arbol": ["strava:step1"] * 40})
+    assert stored(web_ctx)[-1].datos == {"arbol": ["strava:step1"] * reports.MAX_TREE}
+    for bad in ("garmin:arrived", {"a": 1}, junk):
+        assert state(cl, "step2", datos={"arbol": bad}).status_code == 200
+        assert stored(web_ctx)[-1].datos is None
 
 
 def run_cli(ctx, capsys, *args):

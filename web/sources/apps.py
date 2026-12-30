@@ -35,5 +35,14 @@ def is_from(app: str | None, source: str) -> bool:
     return any(_starts(app, p) for p in PREFIXES.get(source, ()))
 
 
+def owners(app: str | None, platform: str, preferred: set[str]) -> list[str]:
+    """The listed sources whose own app is `app`; none for an unknown one (`other` owns nothing). Fitbit's app is both `pixel` and
+    `fitbit`: the ones the person has win, else the one the platform offers (Android has no `fitbit`)."""
+    found = [source for source in PREFIXES if is_from(app, source)]
+    if len(found) < 2:
+        return found
+    return [s for s in found if s in preferred] or ["pixel" if platform == "android" else "fitbit"]
+
+
 def is_running_app(app: str | None) -> bool:
     return any(is_from(app, source) for source in RUNNING_APPS)
