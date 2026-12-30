@@ -16,6 +16,7 @@ data class CaseText(val title: Int, val lead: Int, val first: LinkText, val seco
 fun RunSource.label(context: Context): String = when (this) {
     RunSource.APPLE -> context.getString(R.string.path_apple)
     RunSource.OTHER -> context.getString(R.string.path_your_watch_app)
+    RunSource.PIXEL -> "Google Health (Fitbit)"   // alone it reads like Health Connect, which is right below it
     else -> app?.label ?: name
 }
 
