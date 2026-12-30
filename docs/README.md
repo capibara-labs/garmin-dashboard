@@ -9,7 +9,8 @@ Vigentes:
 - `PLAN_VIAJES_EN_ORDEN.md`: viajes en orden (construido y encendido para todos); sigue vigente su «L1 Limpieza» (quitar el modo viejo; lo decide `web.cli modo-viejo-reporte`).
 - `PLAN_SIN_TUBO.md` y `PLAN_FUENTES.md` (+ `REQUISITOS_FUENTES.md`): datos solo desde las apps; el tubo de Garmin aún no se quita (`web.cli tubo-reporte`).
 - `PLAN_AMIGOS_PERFIL.md` y `PLAN_CHAT_WHATSAPP.md`: amigos, perfil y chat como WhatsApp (recién construidos).
-- `PLAN_CORRER_CON_CELULAR.md`: GPS que no se corta, diagnóstico de cada salida, conectar Adidas y Strava (borrador, por aprobar).
+- `PLAN_CORRER_CON_CELULAR.md`: GPS que no se corta, diagnóstico de cada salida, conectar Adidas y Strava (aprobado 2026-12-30).
+- `PLAN_CONECTAR.md`: conectar Strava, Adidas y relojes: casos, dibujo, informe al servidor (aprobado 2026-12-30).
 - `PLAN_COBRO.md`: lluvia de ideas de gratis/premium, sin construir (padrino, línea dorada, 2 grupos gratis).
 - `PLAN_JS_LEGIBLE.md`: la regla de JS legible (renglones de 140, base en `tests/js_estilo_base.json`).
 - `PLAN_REDISENO.md`: diseño cerrado, sin construir (tema Arena, monito con carita, logo nuevo, primer inicio sin pulso, pantalla de Viajes; fases R1–R6).

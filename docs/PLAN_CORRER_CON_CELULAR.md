@@ -1,6 +1,6 @@
 # Plan: correr solo con el celular (GPS que no se corta, diagnóstico a distancia, Adidas y Strava)
 
-Borrador del 2026-12-30, por aprobar. Origen: una salida en Android midió 2.09 km y Adidas Running, en el mismo celular y a la vez, 5.04 km.
+Aprobado el 2026-12-30. F1 y F4 a detalle: `PLAN_CONECTAR.md`. Origen: una salida en Android midió 2.09 km y Adidas Running, en el mismo celular y a la vez, 5.04 km.
 No se puede iterar saliendo a correr con cada marca: **cada salida debe traer lo necesario para saber qué pasó sin preguntar nada**.
 
 ## Decisiones ya tomadas (Pedro, 2026-12-30)

@@ -1,0 +1,63 @@
+"""Writes apps/shared/connection_cases.json, the table of situations of «connect» that Android, iOS and the web test against (docs/PLAN_CONECTAR.md).
+Run: .venv/bin/python scripts/connection_cases.py > apps/shared/connection_cases.json"""
+import json
+B={"platform":"android","source":"strava","health":"ok","installed":True,"claimed":True,"permission":"ok","background":True,"connected":True,"read":True,
+"own":None,"others":False,"distance_only":False,"server":"ok","arrived":None,"ran":False}
+OLD={"after_connect":False,"no_distance":False,"minutes":4000}
+NEW={"after_connect":True,"no_distance":False,"minutes":5}
+LATE={**NEW,"minutes":90}
+YES={"counts":True}
+rows=[]
+def c(name,case,a,b,action,**k): rows.append({"name":name,"facts":k,"case":case,"first":a,"second":b,"action":action})
+c("nothing picked","choose","off","off","pick",source=None,claimed=False,permission="none",connected=False,read=False)
+c("Apple Watch with Android","incompatible","broken","off","run_with_us",source="apple",claimed=False,permission="none",connected=False,read=False)
+c("Samsung watch with iPhone","incompatible","broken","off","run_with_us",platform="ios",source="samsung",claimed=False,permission="none",connected=False,read=False)
+c("phone without Health Connect","health_unsupported","off","broken","run_with_us",health="unsupported",permission="none",connected=False,read=False)
+c("Health Connect not installed or old","health_missing","off","broken","install_health",health="missing",permission="none",connected=False,read=False)
+c("the picked app is not on the phone","app_missing","broken","off","change_source",installed=False,claimed=False,permission="none",connected=False,read=False)
+c("step 1 to do","step1","off","off","open_app",claimed=False,permission="none",connected=False,read=False)
+c("installed is unknown: step 1 to do","step1","off","off","open_app",installed=None,claimed=False,permission="none",connected=False,read=False)
+c("step 1 said done, no permission yet","step2","assumed","off","give_permission",permission="none",connected=False,read=False)
+c("Apple Watch with iPhone needs no step 1","step2","assumed","off","give_permission",platform="ios",source="apple",installed=None,claimed=False,permission="none",connected=False,read=False)
+c("permission given, asking for the key failed offline","connect_failed","assumed","broken","retry",connected=False,read=False,server="offline")
+c("permission given, asking for the key failed, server down","connect_failed","assumed","broken","retry",connected=False,read=False,server="down")
+c("disconnected by the person","step2","assumed","off","give_permission",connected=False,read=False,server=None)
+c("workouts permission refused","permission_denied","assumed","broken","health_settings",permission="denied",read=False)
+c("permission taken away after runs had arrived","permission_denied","assumed","broken","health_settings",permission="denied",read=False,arrived=YES)
+c("distance permission missing","permission_distance","assumed","broken","give_permission",permission="no_distance",own=OLD)
+c("still reading","checking","assumed","assumed","none",read=False)
+c("nothing in Health Connect yet","waiting","assumed","ok","none")
+c("no answer about the server is not a failure","waiting","assumed","ok","none",server=None)
+c("offline with nothing to send is not a failure","waiting","assumed","ok","none",server="offline")
+c("waiting, but the phone only syncs with the app open","waiting","assumed","ok","none",background=False)
+c("iPhone: empty can also mean refused","waiting_unconfirmed","assumed","assumed","none",platform="ios",installed=None,permission="asked",background=None)
+c("Apple Watch, nothing yet","waiting_unconfirmed","assumed","assumed","none",platform="ios",source="apple",installed=None,claimed=False,permission="asked",background=None)
+c("the person ran and nothing shows","ran_not_seen","broken","ok","steps",ran=True)
+c("iPhone: the person ran and nothing shows","ran_not_seen","broken","assumed","steps",platform="ios",installed=None,permission="asked",background=None,ran=True)
+c("connected, but the picked app is not on the phone","app_missing","broken","ok","change_source",installed=False)
+c("only other apps save there","other_app","broken","ok","change_source",others=True)
+c("the person ran, only other apps save there","other_app","broken","ok","change_source",others=True,ran=True)
+c("iPhone: other apps prove that we can read","other_app","broken","ok","change_source",platform="ios",installed=None,permission="asked",background=None,others=True)
+c("the app saves distance but no run","distance_only","broken","ok","steps",distance_only=True)
+c("the run came without distance","run_without_distance","broken","ok","steps",own={**NEW,"no_distance":True})
+c("an older run without distance","run_without_distance","broken","ok","steps",own={**OLD,"no_distance":True})
+c("only runs from before connecting","ready","ok","ok","none",own=OLD)
+c("iPhone: only runs from before connecting","ready","ok","ok","none",platform="ios",installed=None,permission="asked",background=None,own=OLD)
+c("a new run is on its way","on_the_way","live","ok","none",own=NEW)
+c("a new run is on its way, offline","stuck_offline","live","broken","retry",own=NEW,server="offline")
+c("late, no error known","stuck_unknown","live","broken","retry",own=LATE)
+c("late, server down","stuck_server","live","broken","retry",own=LATE,server="down")
+c("just finished, server down","stuck_server","live","broken","retry",own=NEW,server="down")
+c("the server no longer takes this phone, nothing seen","account","assumed","broken","reconnect",server="rejected")
+c("the server no longer takes this phone, a run waits","account","live","broken","reconnect",own=NEW,server="rejected")
+c("the session ended","account","ok","broken","reconnect",own=OLD,server="session")
+c("a run arrived","arrived","live","live","none",own=NEW,arrived=YES)
+c("a run arrived, now offline","arrived","live","live","none",own=NEW,arrived=YES,server="offline")
+c("it arrived and Health no longer keeps it","arrived","live","live","none",arrived=YES)
+c("it arrived but does not count","arrived_not_counted","live","live","none",own=NEW,arrived={"counts":False})
+c("arrives only with the app open","background_off","live","live","give_background",own=NEW,arrived=YES,background=False)
+c("arrived before, the newest one is late","stuck_unknown","live","broken","retry",own=LATE,arrived={"counts":True,"older":True})
+c("arrived before, the newest one is on its way","on_the_way","live","ok","none",own=NEW,arrived={"counts":True,"older":True})
+c("arrived before, the server no longer takes this phone","account","live","broken","reconnect",own=OLD,arrived=YES,server="rejected")
+print(json.dumps({"about":"One row per situation of the path source app -> Health -> Ahí la Llevas. Read by the tests of Android (ConnectionPathTest), iOS (ConnectionPathTests) and the web (tests/test_connection_reports.py). `facts` override `defaults`. See docs/PLAN_CONECTAR.md.",
+"late_minutes":30,"defaults":B,"rows":"@"},ensure_ascii=False,indent=1).replace('"@"',"[\n"+",\n".join("  "+json.dumps(r,ensure_ascii=False) for r in rows)+"\n ]"))
