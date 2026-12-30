@@ -44,6 +44,9 @@ Muestra: `docs/muestras/conectar/index.html` (le gustó a Pedro el 2026-12-30).
 1. «¿Con qué corres?»: primero lo más usado (Adidas Running, Strava; Apple Watch, Garmin y Samsung, siempre los tres y en ese orden; el que no sirve con ese teléfono dice «Solo con iPhone» o «Solo con Android»), «Otros relojes» plegado y «Solo corro con Ahí la Llevas».
 2. Dibujo con el nombre de lo elegido: `tu app -> Health Connect (Apple Health en iPhone) -> Ahí la Llevas`; la corrida viaja por el camino. Apple Watch: el paso 1 ya viene hecho. Lo que no se puede conectar muestra dónde se corta y ofrece correr con nuestra app.
 3. Paso 1 con las instrucciones de esa app; paso 2 con nuestros permisos.
+   Estados (muestra `docs/muestras/conectar/estados.html`, tres estilos por elegir): verde continuo SOLO lo comprobado. Paso 1 hecho pero sin comprobar = puntitos y reloj.
+   Permiso dado sin corridas = verde de Health Connect a nosotros, puntitos de la app a Health Connect («Debería estar conectado»). Corrida vista en Health Connect = paso 1 verde con datos.
+   Corrida recibida por el servidor = todo verde con sus datos reales. Nunca se afirma el paso 1 sin haber visto una corrida de esa app (`WatchSetup.verdict`).
 4. El mismo dibujo, chico, queda arriba en cada paso: palomita en lo ya conectado y la flecha que falta resaltada. La prueba de conexión también lo usa.
 - En Android el nombre correcto es **Health Connect**; «Google Health» es otra app y confundiría.
 - Funciona igual para relojes. Altura fija, claro/oscuro, es/en, lector de pantalla.

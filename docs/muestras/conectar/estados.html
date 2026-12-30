@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Estados de la conexión</title>
+<meta name="claude:search" content="Muestra interactiva con tres estilos para enseñar si una app de correr ya está conectada con Ahí la Llevas. Se elige un momento, desde sin conectar hasta corrida recibida, y los tres dibujos cambian a la vez: línea punteada, línea verde continua y datos en movimiento. Comparador de diseños para celular, claro y oscuro.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f5f0e6,#111a24);--card:light-dark(#fffdf9,#1a2532);--ink:light-dark(#23262b,#e9eef4);--ink2:light-dark(#54504a,#c0cbd8);
+--line:light-dark(#cbbfa8,#40526a);--accent:light-dark(#136b63,#52cfc2);--on:light-dark(#fff,#111a24);--desk:light-dark(#e6dcc8,#0a1119);
+--ok:light-dark(#0b7a35,#4cc47a);--oksoft:light-dark(#dcefdc,#153527);--gold:#f7b538}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Lexend,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,4vw,34px);line-height:1.1;font-weight:700}
+header,main,footer{max-width:1240px;margin:auto;padding-inline:16px}
+header{padding-top:24px}header p,footer{color:var(--ink2)}header p{margin-top:8px}
+nav{position:sticky;top:0;z-index:5;background:var(--desk);padding:12px 16px}
+nav div{max-width:1208px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+nav button{min-height:52px;border-radius:14px;background:var(--page);font-size:14px;font-weight:500;line-height:1.2;padding:4px 8px}
+nav [aria-pressed=true]{background:var(--accent);color:var(--on)}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-block:8px 20px}
+section>h2{font-size:18px;font-weight:600}section>p{color:var(--ink2);font-size:14px;margin:2px 0 10px;min-height:40px}
+.phone{background:var(--page);border-radius:32px;padding:24px 18px 18px;display:flex;flex-direction:column;min-height:690px}
+.phone h3{font-size:23px;line-height:1.15;font-weight:700;min-height:2.3em}
+.lead{color:var(--ink2);font-size:15px;margin-top:6px;min-height:4.2em}
+.map{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:14px;margin:8px 0 14px}
+.node{width:76px;height:76px;border-radius:24px;background:var(--card);border:3px solid var(--line);display:grid;place-items:center;position:relative;z-index:1}
+.node svg{width:44px;height:44px;color:var(--accent)}
+.node.us{background:#14202e;border-color:#14202e}.node.us svg{width:66px;height:66px}
+.node.ok{border-color:var(--ok)}
+.node.ok::after,.node.wait::after{content:"";position:absolute;right:-9px;top:-9px;width:27px;height:27px;border-radius:50%;border:3px solid var(--page)}
+.node.ok::after{background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.500l4 4L18 8'/%3E%3C/svg%3E")}
+.node.wait::after{background:var(--ink2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='3.500' stroke-linecap='round'%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")}
+.name{align-self:center;font-size:14px;color:var(--ink2);line-height:1.3}.name b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+.road{justify-self:center;width:8px;min-height:98px;position:relative;background:repeating-linear-gradient(var(--line) 0 8px,transparent 8px 17px)}
+.road.wait{background:repeating-linear-gradient(var(--ink2) 0 3px,transparent 3px 13px);width:4px}
+.road.open,.road.flow{background:var(--ok)}
+.txt{align-self:center;font-size:14px;line-height:1.35;color:var(--ink2);padding:6px 0}
+.txt b{display:block;font-size:15px;font-weight:600;color:var(--ink)}.open+.txt b,.flow+.txt b{color:var(--ok)}
+.pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--gold);color:#111a24;font-weight:700;font-size:13px;line-height:1;padding:8px 9px;border-radius:99px;white-space:nowrap;z-index:2}
+.a .flow .pill{animation:fall 2.8s ease-in-out infinite}.a .late .pill{animation-delay:1.400s}
+@keyframes fall{0%{top:0;opacity:0;scale:.6}18%{top:8%;opacity:1;scale:1}80%{top:92%;opacity:1;scale:1}100%{top:100%;opacity:0;scale:.6}}
+.b .road{width:20px;border-radius:0;background:none;border:3px dashed var(--line);border-block:0}
+.b .road.wait{width:20px;border-style:dotted;border-color:var(--ink2)}
+.b .road.open{border:3px solid var(--ok);border-block:0;background:none}
+.b .road.flow{border:3px solid var(--ok);border-block:0;background:radial-gradient(circle,var(--gold) 0 4.500px,transparent 5px) 50% 0/14px 20px repeat-y;animation:tube .9s linear infinite}
+@keyframes tube{to{background-position:50% 20px}}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chips span{background:var(--oksoft);color:var(--ink);font-weight:600;font-size:13px;padding:4px 8px;border-radius:8px}
+.mono{position:absolute;left:50%;width:48px;height:48px;border-radius:50%;z-index:3;transform:translate(-50%,-50%)}
+.mono svg{width:100%;height:100%;display:block}
+.c .atHub{left:-15px;bottom:-17px;transform:none}
+.c .atHub.idle{animation:look 2.4s ease-in-out infinite}@keyframes look{0%,100%{rotate:-7deg}50%{rotate:7deg}}
+.c .flow .mono{animation:fall 3s ease-in-out infinite}.c .mono .pill{top:auto;bottom:-25px;transform:translateX(-50%)}
+.c .flow>.pill{animation:fall 2.600s ease-in-out infinite}
+.cta{margin-top:auto;min-height:52px;width:100%;border-radius:16px;background:var(--accent);color:var(--on);font-weight:600}
+footer{padding-bottom:36px;font-size:14px}
+@media(max-width:899px){main{grid-template-columns:minmax(0,1fr);gap:34px;max-width:480px}section>p,.phone h3,.lead{min-height:0}.phone{min-height:0}.cta{margin-top:12px}}
+@media(max-width:560px){nav button{font-size:13px;padding:4px 3px;min-height:58px;border-radius:12px}nav{padding-inline:8px}nav div{gap:4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>¿Ya está conectado?</h1><p>Elige un momento y compara los tres estilos. Verde continuo es solo lo que ya comprobamos.</p></header>
+<nav aria-label="Momento"><div id="nav"></div></nav>
+<main id="main"></main>
+<footer>Es una muestra con Strava en Android y datos de ejemplo. En iPhone dice Apple Health, y con un reloj sale su app.</footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const RUN=svg('<circle cx="15" cy="4.6" r="1.9"/><path d="M13.4 8.6 10.6 13.6M13.4 8.6l3.8 2.8 1.6-1.8M13.2 9.2 9.6 10.8 7.6 9.2M10.6 13.6l3.6 2.4-1.2 4.6M10.6 13.6l-2.2 3.8-3.2 1"/>');
+const HEART=svg('<path d="M12 20S3.500 15 3.500 8.900A4.500 4.500 0 0 1 12 6.700a4.500 4.500 0 0 1 8.500 2.200C20.500 15 12 20 12 20z"/><path d="M6.500 12h3l1.500-2.800 2 5 1.400-2.200h3"/>');
+const FACE='<circle cx="66" cy="52" r="33.900" fill="#14202e"/><circle cx="66" cy="52" r="30" fill="#52cfc2"/><path d="M39.500 42.500Q66 30 92.500 42.500" stroke="#fff" stroke-width="6.600"/><circle cx="57" cy="58" r="3.150" fill="#14202e"/><circle cx="75" cy="58" r="3.150" fill="#14202e"/><path d="M58.800 67Q66 81.400 73.200 67" stroke="#14202e" stroke-width="2.700"/>';
+const at='fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const US=`<svg viewBox="8 14 108 108" ${at}><path d="M38 48C30 44 24 48 16 44" stroke="#fff" stroke-width="7"/><path d="M32 119V112C32 95 46 86 66 86s34 9 34 26v7z" fill="#f7b538"/><path d="M70 100L90 110L101 93" stroke="#14202e" stroke-width="17"/><path d="M70 100L90 110L101 93" stroke="#fff" stroke-width="9"/>${FACE}</svg>`;
+const HEAD=`<svg viewBox="32 18 68 68" ${at}>${FACE}</svg>`;
+const STATES=[
+ {tab:'Sin conectar',t:'Así llegan tus corridas',l:'Son dos permisos y los das una sola vez.',cta:'Empezar con el paso 1',n:['','',''],
+  r:[['off','Paso 1','Strava guarda tu corrida en Health Connect.'],['off','Paso 2','Ahí la Llevas la lee de ahí.']]},
+ {tab:'Paso 1 hecho',t:'Falta un paso',l:'Con el paso 2 ya podremos ver si tus corridas pasan.',cta:'Seguir con el paso 2',n:['','wait',''],
+  r:[['wait','Paso 1 hecho, sin comprobar','Lo revisamos al terminar el paso 2.'],['off','Paso 2','Ahí la Llevas lee de Health Connect.']]},
+ {tab:'Sin corridas aún',t:'Ya leemos Health Connect',l:'Todavía no hay corridas de Strava. Es normal: llegan las nuevas y a veces tardan.',cta:'Revisar ahora',n:['','ok',''],
+  r:[['wait','Debería estar conectado','Lo sabremos con tu próxima corrida.'],['open','Paso 2 comprobado','Ya tenemos permiso y pudimos leer.']]},
+ {tab:'Corrida en camino',t:'¡Strava sí está conectado!',l:'Ya vimos una corrida suya. Falta que llegue a Ahí la Llevas.',cta:'Revisar ahora',n:['ok','ok',''],
+  r:[['flow','Paso 1 comprobado','Tu corrida ya está en Health Connect.'],['open','Va en camino','Puede tardar unos minutos.']]},
+ {tab:'Ya llegó',t:'¡Llegó tu corrida!',l:'Todo funciona. Las siguientes llegan solas.',cta:'Ver mi corrida',n:['ok','ok','ok'],
+  r:[['flow','Paso 1 comprobado','Strava guarda en Health Connect.'],['flow','Paso 2 comprobado','Ahí la Llevas ya la recibió.']]}];
+const LOOKS=[['a','A. La corrida viaja','La línea se vuelve verde y tu corrida baja por ella.'],['b','B. Tubería de datos','Los datos corren por dentro y se ve cuáles llegan.'],['c','C. El monito va por ella','Espera en Health Connect y la trae a casa.']];
+let now=2;
+const PILL='<span class="pill" aria-hidden="true">5.04 km</span>';
+function road(look,s,i){
+ const [k,h,t]=s.r[i];let inside='',more='';
+ if(k==='flow'){
+  if(look==='a')inside=PILL;
+  if(look==='b')more='<div class="chips"><span>5.04 km</span><span>41:16</span><span>Hoy, 7:30</span></div>';
+  if(look==='c')inside=i?`<span class="mono" aria-hidden="true">${HEAD}${PILL}</span>`:PILL;
+ }
+ return `<div class="road ${k} ${i?'late':''}">${inside}</div><div class="txt"><b>${h}</b>${more&&i===0&&s.n[2]?'':t}${more}</div>`;
+}
+function phone(look,s){
+ const node=(i,icon,b,t,x='')=>`<div class="node ${i===2?'us':''} ${s.n[i]}">${icon}${x}</div><div class="name"><b>${b}</b>${t}</div>`;
+ const waits=look==='c'&&(now===2||now===3)?`<span class="mono atHub idle" aria-hidden="true">${HEAD}</span>`:'';
+ return `<div class="phone ${look}"><h3>${s.t}</h3><p class="lead">${s.l}</p><div class="map">${node(0,RUN,'Strava','Aquí grabas tu corrida.')}${road(look,s,0)}${node(1,HEART,'Health Connect',waits?(now===2?'Aquí espero tu corrida.':'¡Ya la tengo!'):'La salud de tu celular.',waits)}${road(look,s,1)}${node(2,US,'Ahí la Llevas',now===4?'5.04 km en 41:16, sumados.':'Aquí suma a tu viaje.')}</div><button class="cta">${s.cta}</button></div>`;
+}
+function draw(){
+ $('nav').innerHTML=STATES.map((s,i)=>`<button id="s${i}" data-i="${i}" aria-pressed="${i===now}">${s.tab}</button>`).join('');
+ $('main').innerHTML=LOOKS.map(([k,h,p])=>`<section><h2>${h}</h2><p>${p}</p>${phone(k,STATES[now])}</section>`).join('');
+}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){now=+b.dataset.i;draw();$('s'+now).focus({preventScroll:true})}});
+$('main').addEventListener('click',e=>{if(e.target.closest('.cta')){now=(now+1)%5;draw()}});
+draw();
+}
+</script>
+</body>
+</html>
