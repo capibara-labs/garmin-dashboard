@@ -1,4 +1,4 @@
 requests==2.34.2
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 pyyaml==6.0.5
-garmin-fit-sdk==21.223.0
+garmin-fit-sdk==21.225.0
